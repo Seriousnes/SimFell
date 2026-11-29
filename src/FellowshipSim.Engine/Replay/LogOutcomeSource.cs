@@ -19,8 +19,23 @@ public sealed class LogOutcomeSource : IOutcomeSource
     private readonly HashSet<LogAura> _claimedAuraEvidence = new();
     private readonly HashSet<LogDamage> _claimedDamageEvidence = new();
 
+    /// <summary>The enemy of the last proof of a <c>StrikesProofEnemy</c> proc, with its damage ID and the roll's time.</summary>
+    private (int LogId, UnitRef Enemy, double Time)? _proofEnemy;
+
+    // The script, for the application lines of an effect (SelectApplicationTargets), and those lines by effect.
+    private readonly ReplayScript _script;
+    private readonly Dictionary<int, LoggedApplications> _applications = new();
+
+    /// <summary>The enemies the log's application lines of the effect name now (<see cref="LoggedApplications"/>).</summary>
+    public IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
+    {
+        if (!_applications.TryGetValue(effectLogId, out var lines)) _applications[effectLogId] = lines = new LoggedApplications(_script, effectLogId);
+        return lines.Enemies(ctx, _options);
+    }
+
     public LogOutcomeSource(ReplayScript script, ReplayOptions options, HitLedger hits, ReplayVerifier verifier)
     {
+        _script = script;
         _options = options;
         _hits = hits;
         _verifier = verifier;
@@ -45,6 +60,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
             _enemyDebuffApplications[group.Key] = group.Where(a => a.Type is "applydebuff" or "refreshdebuff").OrderBy(a => a.Time).ToList();
             (_enemyStackGains[group.Key], _enemyStackLosses[group.Key]) = ProcEvidence.StackChanges(group);
         }
+        // The player's absorbs on players as they go on, by absorb ID and target (an area absorb's members).
+        foreach (var group in script.Observations.Absorbs
+                     .Where(a => a.Source == script.Player.Id && a.Type is "applybuff" or "refreshbuff")
+                     .GroupBy(a => (a.AbilityId, a.Target)))
+        {
+            _absorbsByKey[group.Key] = group.Select(a => a.Time).OrderBy(t => t).ToList();
+        }
         foreach (var c in script.Commands.Where(c => c.Kind == CommandKind.EnemyDemise && c.Enemy != null))
         {
             _demise[new UnitRef(c.Enemy!.Id, c.Enemy.Instance)] = c.Time;
@@ -52,6 +74,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
     }
 
     private readonly Dictionary<UnitRef, double> _demise = new();
+    private readonly Dictionary<(int AbilityId, int Target), List<double>> _absorbsByKey = new();
     private readonly Dictionary<(int LogId, UnitRef Target), List<(LogAura Event, int Added)>> _enemyStackGains = new();
     // The player's debuffs on enemies, applied or refreshed (for enemy-debuff evidence).
     private readonly Dictionary<(int LogId, UnitRef Target), List<LogAura>> _enemyDebuffApplications = new();
@@ -126,6 +149,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
             var fallback = preferred ?? (candidates.Count > 0 ? candidates[0] : null);
             return group is [var reserved, ..] ? ctx.FindEnemy(reserved.Id, reserved.Instance) ?? fallback : fallback;
         }
+        // A proc whose proof reserved a log hit in this moment strikes that hit's enemy (ProcEvidence.Evidence.StrikesProofEnemy).
+        if (_proofEnemy is { } proof)
+        {
+            _proofEnemy = null;
+            if (proof.LogId == damageLogId && proof.Time == ctx.CurrentTime.TotalSeconds
+                && ctx.FindEnemy(proof.Enemy.Id, proof.Enemy.Instance) is { } proven) return proven;
+        }
         if (preferred != null)
         {
             // The preferred enemy's log hit landing now; else the log hit nearest the expected landing, the preferred
@@ -199,6 +229,116 @@ public sealed class LogOutcomeSource : IOutcomeSource
     public double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) =>
         _hits.Next(damageLogId, new UnitRef(target.Id, target.InstanceId), ctx.CurrentTime.TotalSeconds, _options)?.UnblockedAmount ?? 0.0;
 
+    // ------------------------------------------------------------------ hits taken and heals
+
+    /// <summary>The logged hit on the hero the replay is dealing now (<see cref="HealthReplay"/>); null between hits.</summary>
+    internal LogHitTaken? HitTaken { get; set; }
+
+    /// <summary>The logged hit's outcome from its <c>hitType</c>; a hit the log does not give rolls as a sim's does, on <see cref="SimulationContext.PartyRng"/>.</summary>
+    public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
+        HitTaken is { } logged ? IncomingOutcomes.FromHitType(logged.HitType) : IncomingRolls.Outcome(ctx.PartyRng, chances);
+
+    /// <summary>1 for the logged hit, whose amount has its spread; a roll on <see cref="SimulationContext.PartyRng"/> otherwise.</summary>
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => HitTaken != null ? 1.0 : IncomingRolls.Spread(ctx.PartyRng, spread);
+
+    /// <summary>The actor ID of each party member (<see cref="HealthReplay"/>).</summary>
+    internal IReadOnlyDictionary<PartyMember, int> HealTargetIds { get; set; } = new Dictionary<PartyMember, int>();
+
+    /// <summary>The log's heals of the hero's, in time order.</summary>
+    internal IReadOnlyList<LogHeal> LogHeals
+    {
+        get => _logHeals;
+        set
+        {
+            _logHeals = value;
+            _healsByKey = value.GroupBy(h => (h.AbilityId, h.Target)).ToDictionary(g => g.Key, g => g.OrderBy(h => h.Time).ToList());
+        }
+    }
+
+    private IReadOnlyList<LogHeal> _logHeals = [];
+    private Dictionary<(int AbilityId, int Target), List<LogHeal>> _healsByKey = new();
+    private readonly HashSet<LogHeal> _claimedHeals = new(ReferenceEqualityComparer.Instance);
+    private (HealRequest Request, LogHeal? Log) _lastHeal;
+
+    /// <summary>
+    /// A heal of the hero's ability takes the log's unclaimed heal of the ability's ID on its target nearest now, within
+    /// <see cref="ReplayOptions.HealMatchSeconds"/>: its crit is the log's, and its spread is 1, the middle of the range the
+    /// measure compares the log's heal with. A heal with no log heal does not crit.
+    /// </summary>
+    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx)
+    {
+        LogHeal? match = null;
+        if (heal.AbilityId > 0 && HealTargetIds.TryGetValue(heal.Member, out int target)
+            && _healsByKey.TryGetValue((heal.AbilityId, target), out var list))
+        {
+            double now = ctx.CurrentTime.TotalSeconds;
+            foreach (var h in list)
+            {
+                if (h.Time < now - _options.HealMatchSeconds || _claimedHeals.Contains(h)) continue;
+                if (h.Time > now + _options.HealMatchSeconds) break;
+                if (match == null || Math.Abs(h.Time - now) < Math.Abs(match.Time - now)) match = h;
+            }
+        }
+        if (match != null) _claimedHeals.Add(match);
+        _lastHeal = (heal, match);
+        return new HealOutcome(heal.CanCrit && match?.Crit == true, 1.0);
+    }
+
+    /// <summary>
+    /// The members of <paramref name="candidates"/> with a log heal of <paramref name="healLogId"/> that no heal has claimed,
+    /// within <see cref="ReplayOptions.HealMatchSeconds"/> of now: the members the log's heals of the cast name. Each heal of
+    /// the cast then claims its log heal in <see cref="ResolveHeal"/>. For an absorb's ID, the members the log's applications
+    /// of the absorb name in the same window.
+    /// </summary>
+    public IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
+    {
+        var selected = new List<PartyMember>();
+        double now = ctx.CurrentTime.TotalSeconds, window = _options.HealMatchSeconds;
+        foreach (var member in candidates)
+        {
+            if (member.Health.IsDead || !HealTargetIds.TryGetValue(member, out int target)) continue;
+            if (_healsByKey.TryGetValue((healLogId, target), out var list))
+            {
+                foreach (var h in list)
+                {
+                    if (h.Time < now - window || _claimedHeals.Contains(h)) continue;
+                    if (h.Time > now + window) break;
+                    selected.Add(member);
+                    break;
+                }
+            }
+            else if (_absorbsByKey.TryGetValue((healLogId, target), out var applied)
+                     && applied.Any(t => t >= now - window && t <= now + window))
+            {
+                selected.Add(member);
+            }
+        }
+        return selected;
+    }
+
+    /// <summary>The request of the heal resolved last and its log heal (null for none), for the heal's pair.</summary>
+    internal (HealRequest Request, LogHeal? Log) TakeHeal()
+    {
+        var last = _lastHeal;
+        _lastHeal = default;
+        return last;
+    }
+
+    /// <summary>
+    /// The deduction crit of each absorb in the logged hit the log settles (<see cref="AbsorbCritReading"/>), by log ID; null
+    /// between hits (<see cref="HealthReplay"/>).
+    /// </summary>
+    internal Dictionary<int, bool>? AbsorbCrits { get; set; }
+
+    /// <summary>
+    /// An absorb's consumption crit in the logged hit, as the log's pools settle it (<see cref="AbsorbCrits"/>); an absorb they
+    /// leave open rolls as a sim's does, on <see cref="SimulationContext.PartyRng"/>.
+    /// </summary>
+    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) =>
+        AbsorbCrits != null && AbsorbCrits.TryGetValue(LogIds.Effect(absorb.EffectId), out bool crit)
+            ? crit
+            : chance > 0 && ctx.PartyRng.Roll(chance);
+
     // ------------------------------------------------------------------ periodic ticks
 
     /// <summary>A periodic effect's log ticks: each tick's reserved log time (null without one) and each predicted time, paired in order.</summary>
@@ -248,7 +388,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
                 ticks.Group = ticks.LastGroup;
                 return SimTime.FromSeconds(reservedAt);
             }
-            ticks.Reserved.RemoveLast();
+            // The ask's entry may already be paired with its prediction (a refresh of a running effect, Vigour's Soulbrand), and
+            // then it has left the list.
+            if (ticks.Reserved.Count > 0) ticks.Reserved.RemoveLast();
         }
         double scheduled = tick.Scheduled.TotalSeconds;
         double half = effect.PeriodSecondsAt(ctx.CurrentTime) / 2.0;
@@ -456,6 +598,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
             // enemies in the same server frame are other procs.
             _hits.ReserveForMatch(hit);
             _claimedDamageEvidence.Add(hit);
+            if (evidence.StrikesProofEnemy) _proofEnemy = (logId, hit.Target, now);
             return true;
         }
         if (evidence.EachHitProves)
@@ -774,8 +917,15 @@ public sealed class HitLedger
         if (_byAbility.TryGetValue(logId, out var list))
         {
             List<LogDamage>? current = null;
+            bool single = options.SingleTargetHitIds.Contains(logId);
             foreach (var h in list)
             {
+                if (single)
+                {
+                    groups.Add(current = [h]);
+                    _groupOf[h] = current;
+                    continue;
+                }
                 if (current == null || h.Time - current[0].Time > options.GroupSecondsOf(logId) || current.Any(x => x.Target == h.Target))
                 {
                     // A repeated target opens a new group only if no later open group can take it.

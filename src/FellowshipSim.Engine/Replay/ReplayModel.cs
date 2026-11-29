@@ -29,8 +29,11 @@ public class ReplayOptions
     /// target, and
     /// The Vehement's counter (effect 3194) does not count them (4Ln6PQZCRzc7Wpta fight 77 @ 116.780, fight 78 @
     /// 1311.371, GWChJ8P7tn6fHgV3 fight 22 @ 597.179, Rzg1nQNHpm2fhYtB fight 23 @ 981.460).
+    /// Aeona's Time Shard (1889) is the same: 3ZFzwxmn4JaYqR12 fight 1 has 11 of its 403 completed casts with no hit on
+    /// a living target, and zgxBpVKw2m71cDdk fight 5 @ 52.188 and 404.531; the exact replay pairs each of the log's
+    /// eruptions of The Vehement with an engine eruption with these casts missing.
     /// </summary>
-    public HashSet<int> UnmatchedHitsMissIds { get; set; } = [Core.Heroes.Rime.Abilities.FrostBolt.AbilityId];
+    public HashSet<int> UnmatchedHitsMissIds { get; set; } = [Core.Heroes.Rime.Abilities.FrostBolt.AbilityId, Core.Heroes.Aeona.Abilities.TimeShard.AbilityId];
     /// <summary>
     /// Abilities whose cast the game ends at its completion with nothing done, by the log ID of the debuff a completed
     /// cast applies: a cast the log completes with no application of it by the player within a server frame is cancelled
@@ -122,6 +125,16 @@ public class ReplayOptions
     /// </summary>
     public Dictionary<int, double> HitGroupSecondsById { get; set; } = new() { [Core.Heroes.Elarion.Abilities.Multishot.AbilityId] = 0.2 };
 
+    /// <summary>
+    /// Damage IDs whose hits each strike one enemy: each log hit is a group of its own, so hits of two sources landing in one
+    /// server frame are two groups. Prickly Vine's throw is one projectile at one enemy (game data, game-data-authority:
+    /// <c>BP_Mosse_ProjectileTurret</c> <c>FireProjectile</c> 1527 to 1620 calls <c>SpawnProjectile</c> once, and the
+    /// projectile applies effect 1440 to its one target handle). Combat logs, the 21 Sylvie slices: 1,889 groups of two
+    /// enemies and 38 of three within <see cref="HitGroupSeconds"/>. Over the 18 current-patch fights, with each hit a group,
+    /// the exact replay pairs 66,780 vine hits for 66,144, with 2,020 engine-only for 2,636.
+    /// </summary>
+    public HashSet<int> SingleTargetHitIds { get; set; } = [Core.Domain.LogIds.Effect(Core.Heroes.Sylvie.Abilities.PricklyVine.VineEffectId)];
+
     /// <summary>The window of one multi-target hit with damage ID <paramref name="logId"/>.</summary>
     public double GroupSecondsOf(int logId) => HitGroupSecondsById.TryGetValue(logId, out double seconds) ? seconds : HitGroupSeconds;
     /// <summary>A log hit still unmatched this long after it landed is reported as missing from the engine.</summary>
@@ -138,6 +151,26 @@ public class ReplayOptions
     public double ResourceSnapshotWindowSeconds { get; set; } = 0.002;
     /// <summary>A periodic tick may fire this far from the engine's predicted tick time.</summary>
     public double TickTimeToleranceSeconds { get; set; } = PeriodicEffect.ServerFrameSeconds;
+
+    /// <summary>
+    /// The engine's health further from the log's than this share of the log's max health is set to the log's (a
+    /// correction): the package's rule for the replay of damage taken (WP10).
+    /// </summary>
+    public double HealthCorrectionShare { get; set; } = 0.05;
+
+    /// <summary>
+    /// An absorbed event with no hit at its timestamp pairs with the hit of its attacker and ability this far from it. Combat
+    /// logs, 1cAfr4DvZKzMqV76 fight 10: of the absorbed events on the Xavian player (107), 5,761 have a hit of their attacker
+    /// and ability at their timestamp and 428 within 50 ms; on the Vigour player (106), 2,238 and 207.
+    /// </summary>
+    public double AbsorbedPairSeconds { get; set; } = 0.05;
+
+    /// <summary>
+    /// An engine heal of the hero's pairs with the log's heal of its ID on its target this far before or after it: the window
+    /// of a proc's aura (<see cref="ProcAuraWindowSeconds"/>), since a heal is logged in its server frame or the next.
+    /// UNVERIFIED by a heal of an engine ability in two fights.
+    /// </summary>
+    public double HealMatchSeconds { get; set; } = 0.1;
 }
 
 public enum IssueCategory
@@ -275,6 +308,8 @@ public sealed class ReplayResult
     public string FightName { get; init; } = string.Empty;
     public string PlayerName { get; init; } = string.Empty;
     public string Hero { get; init; } = string.Empty;
+    /// <summary>The player's actor ID.</summary>
+    public int PlayerId { get; init; }
     public int TotalSteps { get; init; }
 
     public List<ReplayStep> Steps { get; } = new();
@@ -300,6 +335,33 @@ public sealed class ReplayResult
     public Dictionary<string, int> LogCasts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, int> EngineCasts { get; } = new(StringComparer.OrdinalIgnoreCase);
     public int MatchedLogHits { get; set; }
+
+    /// <summary>Each logged hit on the hero and the engine's result of it (an exact replay's).</summary>
+    public List<HitTakenPair> HitsTaken { get; } = new();
+    /// <summary>The expected outcomes of the hits on the hero: the sum of each hit's chances, in an exact replay and in free dice.</summary>
+    public IncomingOutcomes ExpectedOutcomes { get; set; } = IncomingOutcomes.None;
+    /// <summary>Each heal of the hero's in the engine, with the log's heal it pairs with (an exact replay's).</summary>
+    public List<HealPair> Heals { get; } = new();
+    /// <summary>The log's heals of the hero's.</summary>
+    public List<LogHeal> LogHeals { get; } = new();
+    /// <summary>The absorbs' applications in the replay: the hero's in the engine, and the log's of other casters on the hero.</summary>
+    public List<AbsorbApplication> AbsorbApplications { get; } = new();
+    /// <summary>The absorbs' applications, refreshes and removals in the log, with the hero as caster or target.</summary>
+    public List<LogAbsorbAura> LogAbsorbs { get; } = new();
+    /// <summary>The log's absorbed events with the hero as caster or target.</summary>
+    public List<LogAbsorbed> LogAbsorbed { get; } = new();
+    /// <summary>The amount each of the other casters' absorbs on the hero took in the engine, by its log ID: the log's parts.</summary>
+    public Dictionary<int, double> ExternalAbsorbed { get; } = new();
+    /// <summary>The amount each absorb of the hero's took in the engine, by its log ID.</summary>
+    public Dictionary<int, double> EngineAbsorbed { get; } = new();
+    /// <summary>The hero's member effect IDs (<see cref="Core.Domain.Hero.MemberEffectLogIds"/>).</summary>
+    public List<int> MemberEffectIds { get; } = new();
+    /// <summary>The engine's amount and count of each member effect ID of the hero's.</summary>
+    public Dictionary<int, (double Amount, int Count)> EngineMemberEffects { get; } = new();
+    /// <summary>The log's damage of the hero's member effect IDs that each member dealt itself.</summary>
+    public List<LogSelfDamage> LogSelfDamage { get; } = new();
+    /// <summary>The hero's health in the log against the engine's, at each hit and heal of another's with a reading.</summary>
+    public List<HealthReading> HealthReadings { get; } = new();
 
     public int PassedSteps => Steps.Count(s => s.Passed);
     /// <summary>The whole fight replayed and every step passed.</summary>

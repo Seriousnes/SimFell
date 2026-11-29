@@ -5,10 +5,17 @@ action list. Keep profiles in `data/profiles/<Hero>/`.
 
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
-`reaction_delays` and `proc_reaction` (seconds). `target_error` is SimulationCraft's: the sim ends once the margin of
+`reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
+1), `incoming_damage` (`false` by default; for a hero with role tank or healer, and a problem with a DPS hero),
+`external_healing_interval` (seconds, [External healing required](#external-healing-required)), and
+`enemy_difficulty` and the damage pattern's settings ([The damage pattern](#the-damage-pattern)).
+`target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
-is the most fights (1,000,000 without an `iterations` line). A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
-order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before.
+is the most fights (1,000,000 without an `iterations` line). In a tank's sim with `incoming_damage=true` it reads
+external healing required in place of DPS. A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
+order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
+`party_member=` line adds a member to the party ([The party](#the-party)), and each `incoming_hit=` line a kind of hit to
+the damage pattern.
 Every option of the **Sim** page is a line of this text, and a sim's job is the text alone.
 
 The **Sim** page loads a profile file or pasted text, sets iterations and the fight, and starts the sim.
@@ -16,6 +23,239 @@ The sim's page (a tab in the desktop app) shows its progress, then its result: m
 standard deviation, the margin of error, the fights by DPS, and DPS for each ability. **Save as HTML** saves the result as an HTML file. **Advanced**, at the
 end, has the sim's profile. **Load** puts its build, action list and settings in the Sim page, as a compare run's
 **Load** does.
+
+## The party
+
+A `party_member=<name>` line adds a member of the hero's party, with the keys of a dungeon's enemy group line after the
+name:
+
+```
+party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900
+party_member=Tom,role=healer
+party_member=Ada,hero=Ardeos
+```
+
+| Key | Value | Default |
+| --- | --- | --- |
+| `role` | `tank`, `healer` or `dps` | the role of the member's hero; `dps` for a member with no `hero` either |
+| `hero` | the name of a hero record | the role's default hero: Helena (tank), Vigour (healer), Elarion (DPS) |
+| `stamina` | the member's Stamina, 0 or more | the simulated hero's Stamina |
+| `armor` | the member's Armor, 0 or more | the simulated hero's Armor |
+| `damage_taken` | a tank member's mitigation shares of the enemies' hits, `<physical auto attack>/<physical>/<magic>`, each 0 or more | the shares of the member's hero (`TankMemberShares`) |
+| `sustain` | the share of each hit the member leaves to the hero after the heals and absorbs of every player but the simulated hero, 0 or more | its hero's (`TankMemberShares.SustainFor`, `DpsMemberDamageTaken.SustainFor`); 1 for a healer |
+
+The lines name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
+DPS heroes. A name with a comma is quoted. The lines are a third family beside the settings and the dungeon's lines, in
+any order among them, and every hero's profile reads and writes them. `party_member=none` is a party of the hero alone.
+
+With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
+(Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
+
+`damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
+
+### The party in a healer's sim
+
+In a sim of a hero with role healer, every member has health and takes the hits naming it, and the hero alone casts. A member's auras are the hero's on it: a damage reduction, a periodic heal, an absorb.
+
+- **A tank member** takes each hit as its raw amount times its `damage_taken` share of the hit's class and its `sustain`,
+  with no armor, dodge, parry or block; the hero's auras and absorbs on it act on the rest. A hit's class is its preset's:
+  a magic hit, a physical auto attack (a preset with a dodge roll), or another physical hit.
+- **A living Helena member's auras** scale every other member's hit, the hero's among them: × (1 − 0.175 × 0.3751) for
+  Martial Command's party buff (0.825 on 0.3751 of the other players' damage in her fights), and a magic hit × (1 − 0.2 ×
+  0.0563) besides for Grand Melee's friendly aura (`TankMemberEffects`).
+- **Every other member**, the hero among them, takes each hit through the damage-taken formula with its own Armor and its
+  hero's record. A DPS member takes its hero's mitigation of the formula's amount and its `sustain`
+  (`DpsMemberDamageTaken`). A damage pattern's hit takes every term, as any enemy's hit does: its amount is unmitigated.
+- **Levels.** A member's enemy hits have four levels (`Engine/Replay/PartyLevels`, the hits the pattern reader counts):
+  1, the `unmitigatedAmount`, a miss, dodge or parry at the mean of its ability's landed hits on the member; 2, after the
+  member's mitigation and before every absorb and heal, the health lost plus `absorbed`; 3, level 2 less the heals and
+  absorbs on the member of every player but the simulated one; 4, the health lost, 0 with an absorb pool left after the
+  hit and else `amount` − `absorbed`. The log's `amount` has the absorbed part in it: over the 41 whole-fight files of
+  0.5.1.0 the 11,574 absorbed hits with no pool left have an `amount` of 0.982 of the unabsorbed rate of their member and
+  ability, and `amount` + `absorbed` 1.499 of it; the 48,092 with a pool left have an `absorbed` of 0.948 of it.
+- **Terms.** Over the 41 whole-fight files of 0.5.1.0 with a healer, the healer as the simulated player, outside every aura
+  the sim gives a member from its own source (`Engine/Replay/MemberDamageTakenAuras`; `PartyTermMeasureTests`,
+  data/research/tank-healer/pattern-model/party-terms.txt): a tank hero's class shares are its level 2 over its level 1,
+  so they hold its avoidance; a DPS hero's mitigation is its level 2 over the formula's amount of its landed hits; each
+  hero's sustain is its level 3 over its level 2. A share of the hit varies less per file than the same heals and absorbs
+  a second (coefficients of variation 0.04 to 0.21 against 0.24 to 0.60).
+
+| Member | Shares (auto attack / physical / magic) or mitigation | Sustain |
+| --- | --- | --- |
+| Helena | 0.1006 / 0.1405 / 0.3328 | 0.6245 |
+| Meiko | 0.0766 / 0.1534 / 0.2376 | 0.7611 |
+| Xavian | 0.0702 / 0.1942 / 0.2711 | 0.4279 |
+| Ardeos | 0.7220 | 0.8424 |
+| Elarion | 0.6069 | 0.8835 |
+| Gunde | 0.7143 | 0.8769 |
+| Mara | 0.6225 | 0.8608 |
+| Rime | 0.6034 | 0.8470 |
+| Tariq | 0.5433 | 0.8923 |
+
+- **Deaths.** A member at 0 health dies. A pull after downtime starts with every member alive at full health; a pull
+  chained to the one before it starts with each member's health and deaths at that pull's end. The hero's Revive
+  revives a dead member in combat. With every member dead the pull's times go on, and every member is alive at full health `PartyRevival.Seconds` (8) later; a revived hero keeps 0.75 of its Spirit Points.
+
+A dungeon import from a whole-fight file writes the dungeon's text, one `party_member` line for each other player of
+the fight, and for a tank or a healer hero the fight's `incoming_hit` lines ([The pattern reader](#the-pattern-reader)). A player's line has its name, role and hero, the Stamina at which the hero's record gives the health of its
+`combatantinfo` event, and that event's Armor (`Engine/Replay/PartyReader`). It has the player's own terms from the
+fight: a tank's `damage_taken` class share where the class has 200 landed hits outside the auras above, and every
+player's `sustain` where it has 200 hits; the hero's value stands for a class or a player with fewer. The event's own Stamina is the gear's alone,
+without the base Stamina, the gem power overcap and Blood of the Undying. A player with no `combatantinfo` event
+(2FWA9pVC1MjLKTzv fight 3) has the Stamina of its hits' highest max health and the simulated hero's Armor.
+
+## The damage pattern
+
+A tank's or a healer's fight with `incoming_damage=true` has a damage pattern: generic enemy hits on the party, with no
+enemy casting. Each kind of hit is an `incoming_hit` line, a family of lines beside the settings, as `party_member` is:
+
+```
+incoming_hit=auto_attack,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=285.3,interval=1.391,phase=boss,spread=2,interval_sigma=1.51
+incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=121.6,interval=5.226,phase=boss,spread=2,interval_sigma=1.24
+incoming_hit=volley,target=random,count=2,school=physical,preset=EnemyPhysicalArea,amount=200,interval=20,burst=3,burst_gap=1
+incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=67.2,interval=45.042,period=1.2,duration=5
+```
+
+| Key | Value | Default |
+| --- | --- | --- |
+| the name | the kind's row in the result's damage taken | needed |
+| `target` | `tank`: the hero of role tank, else the first living member of role tank; `all`: every living member; `random`: `count` random living members; `not_tank`: `count` random living members of another role | needed |
+| `count` | the members of a `random` or `not_tank` cast, 1 or more | 1 |
+| `school` | `physical` or `magic` | needed |
+| `preset` | a row of the game's `EffectCalculationPresets`: the flags of each member's damage-taken terms | needed |
+| `amount` | the base amount, 0 or more | needed |
+| `interval` | the mean seconds between events, above 0 | needed |
+| `first` | the seconds of the kind's phase to its first event | one interval |
+| `burst`, `burst_gap` | the casts of an event and the seconds between them | 1, 0 |
+| `period`, `duration` | a damage over time: a cast puts it on each of its members, ticking `amount` every `period` seconds for `duration` seconds, and a cast on a member with it refreshes its duration; its ticks are periodic hits | none |
+| `phase` | `any`, `boss` or `trash` | `any` |
+| `spread`, `interval_spread` | the kind's spreads, from 0 to 2 | `damage_spread` and `damage_interval_spread` |
+| `interval_sigma` | the log-normal sigma of the kind's intervals, from 0 to 3, in place of `interval_spread` | none |
+
+- **Amounts.** A hit is `amount` × the damage scale of the fight's difficulty × `damage_scale` × its spread roll, an
+  unmitigated amount: `enemy_difficulty` in a training fight (the game's difficulty number, 47 unless given, Eternal 27,
+  175.45), the dungeon's difficulty in a dungeon fight. An aura of the hero's on the hit's enemy with the outgoing damage
+  attribute scales it. Each member's own terms take it once: the hero's damage-taken formula under the preset's flags and
+  the school, a tank member's shares, a DPS member's mitigation, each member's sustain, and a Helena member's auras ([The party in a healer's
+  sim](#the-party-in-a-healers-sim)).
+- **Members.** A cast picks among the living members, and its hit goes to a picked member that takes damage. In a tank's
+  sim the hero alone takes damage, so the hero takes each `tank` and `all` cast and its share of a `random` one.
+- **Phases.** A training fight is a boss phase, with the first training dummy as each hit's enemy. A dungeon fight's boss
+  phase is a time with a boss in combat, and its trash phase a time with enemies in combat and no boss. A kind runs in its
+  phase alone: the time to its next event waits outside it, in downtime, and from a party's wipe to its revival, and runs
+  on in the kind's next window. Each hit's enemy is the first boss in combat in a boss window, else the first enemy in
+  combat.
+- **Spreads.** A spread s is a uniform roll from 1 − s / 2 to 1 + s / 2 of the value. Its mean is 1 and its coefficient
+  of variation s / (2 sqrt 3): 0.058 at 0.2, 0.577 at 2. `spread` is each hit's and `interval_spread` each interval's.
+  `damage_spread` (0.2) and `damage_interval_spread` (0.2) are the spreads of a kind with none of its own. `damage_scale`
+  (1) multiplies every amount. Every roll is on the party's dice.
+- **Interval sigma.** With `interval_sigma` σ, each interval is `interval` × exp(σz − σ² / 2), z a standard normal roll.
+  The roll is log-normal, of mean 1 and coefficient of variation sqrt(exp(σ²) − 1): 1.31 at σ 1. Most gaps are short and
+  a few are long, so a kind's casts come in clusters, and `interval` stays the mean gap. A line has `interval_spread` or
+  `interval_sigma`.
+- **Text.** `incoming_hit=none` is a pattern of no hit. A bad line is a problem of its line, and an `incoming_hit` line in
+  a sim of a DPS hero is a problem.
+
+### The default list
+
+A profile with `incoming_damage=true` and no `incoming_hit` line has the built-in default list
+(`DamagePatternDefaults`): the pattern reader's lines over the 41 whole-fight files of patch 0.5.1.0 in 11 dungeons,
+14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.03
+against the logs' 515.39.
+
+| Phase | Name | Target | School, preset | Amount | Interval | Spread | Interval sigma |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.51 |
+| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.46 | 0.57 |
+| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.29 |
+| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.69 | 1.03 |
+| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.1 |
+| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.18 |
+| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.24 |
+| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 0.96 |
+| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.67 | 1.25 |
+| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 2 | 1.28 |
+| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.31 |
+| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.21 |
+| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.21 |
+| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.02 |
+
+### The pattern reader
+
+`Engine/Replay/PatternReader` reads a whole-fight file's lines, and a fight's import ([Import a logged
+fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
+
+- **Hits.** A hit is a `damage` event of an enemy of the fight on a party member while an enemy is in combat, from its
+  first contact to its death or last contact. Thorns' hits are left out: they reflect the party's own hits. A hit within a
+  boss's time in combat is of phase boss, any other of phase trash. A hit's base amount is its `unmitigatedAmount` over
+  the damage scale of the fight's difficulty. A miss, dodge or parry counts in its line's rate at the mean base amount of
+  its ability's landed hits on its member, and a crit counts in the rate alone.
+- **Casts.** Hits of one source and ability within 0.1 s of each other are one cast. A member's ticks of one source and
+  ability are one damage over time while each comes within two periods of the one before, and those starting together
+  are one cast.
+- **Kinds.** A cast is, in order: `dot` (periodic hits: a tick, or a creature hit with a period and a duration),
+  `auto_attack` (an auto attack slot of its creature), `aoe` (three members or more), `tank_buster` (the tank alone, a base
+  amount of 1000 or more: above 99% of the auto attacks, 841 at their 99th percentile), and `physical_hit` or `spell` by
+  its school. Its target is `all` on three members or more, `tank` on the tank alone, `random` with count 2 on the tank
+  and one other, and `not_tank` on others alone.
+- **Values.** A line's `amount` is the mean base amount of its landed hits, crits among them, and its `interval` the amount
+  × the members a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line
+  has the logs' base damage a second and its casts a second. The import measures each line's spreads from the log:
+  `spread` is 2 sqrt 3 × the coefficient of variation of its landed hits' base amounts (at most 2), and `interval_sigma`
+  is sqrt(ln(1 + c²)) of the coefficient of variation c of the gaps between its casts in each fight's phase time,
+  each over its fight's mean gap (none under two gaps). In a reading of several fights, as the default list's, each
+  fight weighs the same in both coefficients. Both rolls have a mean of 1, so the line keeps its amount and its rate. A line's hits pool abilities of
+  several sizes, and a pack's casts come together: over the 41 files the lines' amounts have a coefficient of variation
+  of 0.12 to 2.91, and their gaps within a fight 0.62 to 2.96. `school` is the plurality of its hits', and `preset` the plurality of its hits' of that school (a creature
+  hit's, else the log's rule).
+  `burst` and `burst_gap` are the median burst of casts of one source within 2 s and its median gap, for a median of 2 or
+  more. A damage over time has the median period and duration of its applications. A line under 1% of its phase's base
+  amount goes into the line of its target and name with the most, else of its target, else of its name, so each target's
+  rate stays whole wherever the target has a line.
+
+### Import a logged fight
+
+`ISimEngine.ImportFightAsync(wholeFight, playerId, profile, settings)` imports a logged fight into a profile. The fight
+is a whole-fight file: the party download of a fight, every party member's events (`<report>_fight<N>.raw.json`), from
+`ReplayLibrary.GetPartyFightFileAsync`. The profile's character plays as the player with actor ID `playerId`. The result
+is an `ImportedProfile`: `Text`, the profile's text; `Problem`, the problem of a fight the engine cannot read; and
+`CurrentPatch`, true for a fight of the patch the engine models.
+
+- **Dungeon.** The fight's dungeon lines replace the profile's dungeon.
+- **Party.** A `party_member` line for each other player of the fight replaces the profile's party.
+- **Pattern.** A tank or a healer hero has the party's `incoming_hit` lines in place of the profile's, with
+  `incoming_damage=true`. The profile's `damage_spread`, `damage_interval_spread` and `damage_scale` stay. Each imported
+  line has its own `spread`, and each with two gaps or more its own `interval_sigma`, so `damage_spread` acts on no
+  imported line and `damage_interval_spread` on a line of fewer than two gaps alone. A DPS hero's
+  profile has no `incoming_hit` line.
+- **Problems.** A player's slice of a fight (`<report>_fight<N>_p<player>.raw.json`) has the player's damage events
+  alone, and its import for a tank or a healer hero is a problem. So is a file the readers cannot read, and an actor ID of no player of the fight.
+
+The import's text is a profile like any other: save it, change its `incoming_hit` lines, and sim it.
+
+The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a healer's pattern, with incoming damage on:
+
+- **Lists.** **Default list** is the built-in default list: the profile has no `incoming_hit` line, and its rows are
+  read-only. **Edit the list** copies them into the profile as `incoming_hit` lines. **Custom list** is the profile's
+  own lines, and **None** is `incoming_hit=none`.
+- **Rows.** Each line is a row with a field for each key: name, target, count (for `random` and `not_tank`), school,
+  preset, amount, interval, first, burst, burst gap, period, duration, phase, spread, interval spread and interval sigma. An empty
+  optional field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
+  **+ random hit** and **+ not_tank hit** add a row with the values of the default list's first line of the target; a
+  `random` row has those of its first `not_tank` line. A row's problem is its line's, under its fields.
+- **Settings.** **Scale**, **Hit spread** and **Interval spread** are `damage_scale`, `damage_spread` and
+  `damage_interval_spread`. The two spreads act on a line with no spread of its own: every line of the default list has
+  its own `spread` and `interval_sigma`.
+- **Import.** The card's **Import** takes a FellowshipLogs link with its fight and player (`?fight=N&source=P`). The page
+  downloads the fight's party file (`ReplayLibrary.GetPartyFightFileAsync`, 17 to 99 MB, kept for the next import) and
+  imports it with the page's character and settings. The fight's dungeon, party and pattern are the page's, and the
+  build, its action list and the tab stay. A log of an earlier patch has a warning on the card. The browser app
+  downloads and imports the file on a sim worker (`WorkerFightImporter`, `SimWorker.ImportPartyFight`), and the page
+  has the profile's text alone. With a tank's or a healer's incoming damage on, the Dungeon card's **Import** takes a
+  dungeon profile, and a fight's link imports on the Damage pattern card.
+
+A result's damage taken rows have the kinds' names, one row for each kind and enemy. The command line's text summary has
+one row for each kind's name, with the sum over its enemies.
 
 ## Fights
 
@@ -50,8 +290,8 @@ fight's enemy deaths and one player's damage events, dealt and taken: the fight'
 dealer's (`Engine/Replay/DungeonReader`):
 
 - The difficulty is the Eternal level of the fight's `difficultyLevel` (50 is Eternal 30).
-- The enemies are the enemies that player hit or was hit by, and the enemies dying without either. Each enemy's name, hit
-  points, Spirit Points and boss rank are its creature's in the game data; an enemy of no creature is left out and named
+- The enemies are the enemies that player hit or was hit by, and the enemies dying without either. Each enemy's
+  `creature` is its game ID, and its name, hit points, Spirit Points and boss rank are its creature's in the game data; an enemy of no creature is left out and named
   in the dungeon's comment.
 - The pulls are the dungeon's packs: its creature placements in the Codex's data export, a patrol's placements together
   and every other placement with those within 1,200 units of it. Each enemy is in the pack of the nearest placement of its
@@ -106,12 +346,16 @@ checkbox for each.
   power of the orb's gem colour for 60 seconds, 3 stacks of a colour at most.
 - `storm_shield` (Storm Shield): every 59 to 72 seconds of the run, the hero has Storm Shield for 8 seconds, then
   Storm's Fury for 20 seconds: 20% crit chance.
+- `ultimatum` (Ultimatum): the hero's cooldown reduction is 10% more, added to the hero's other cooldown reduction.
+- `vayrs_legacy`, `ashas_regret`, `blood_shards`, `challenge`, `binding_ice`, `empowered_minions`, `meteor_rain`,
+  `stone_skin`, `shadow_lords_trial`, `ghorn_the_avalanche` and `eira_the_white_witch` change no enemy or member of a
+  dungeon's text.
 
 A wave of orbs or a charge due in a boss fight comes 12.4 seconds later, and a boss's end drops it for a new wait.
 
 `pull.X=/` starts pull X and `pull.X+=/` adds a line to it. A pull name has letters, digits and `_`. A line is an enemy
 group (`count=`), a boss (`boss.N`; several make a council) or the pull's options. Group values: `count`, `name` (in
-quotes when it has a comma), `spirit_points` (each enemy's), `priority=1`, `hit_points` (the creature's health, before
+quotes when it has a comma), `creature` (the creature's ID; an import writes each enemy's), `spirit_points` (each enemy's), `priority=1`, `hit_points` (the creature's health, before
 the difficulty scale), `interrupt_ability`, `cooldown` and `cast_time` (2.5 s unless given; the first cast is one
 cooldown after the enemy arrives), `first_seen` and `dies`. A group without `spirit_points` or `hit_points` takes the
 value of the game data's creature of its name, so `name="Ancient Koros"` alone is the boss with its game data health and
@@ -153,12 +397,67 @@ Action lists read the fight with these values:
 | `target.time_to_die` | seconds until the target dies, from its health loss so far, its group's `dies` or pull duration, or the training dummy fight's end |
 | `target.casting` | 1 when the target is casting an interruptible ability |
 | `target.cast.remains` | seconds until the target's cast ends; 0 when it is not casting |
+| `target.targets_hero` | 1 in the sim of a tank hero with `incoming_damage=true`, whose damage pattern hits the hero |
 
 Rime's Brain Freeze and Gunde's Jawbreaker interrupt a casting target. An uninterrupted cast has no effect.
 
 A boss that is not the final boss is `dungeon_event.boss.exists&!dungeon_event.boss.final`. A list with
 `raid_event.<x>` reads it as `dungeon_event.<x>`, and `fight_remains` as `dungeon_event.fight.remains`; the editor
 shows and saves the new names.
+
+## Damage taken, healing and deaths
+
+A sim in which enemies hit the hero, or the hero heals or gives an absorb, has these in its result beside DPS. A sim
+with none of them has each of them null.
+
+- **Damage taken.** DTPS (`MeanDtps`) is the hero's damage taken amount a second, after mitigation and absorbs, and
+  `MeanUnmitigatedDtps` the amount before them. A killing hit counts whole. `DamageTaken` has a row for each enemy
+  ability and its creature: hits a fight, unmitigated, mitigated, blocked, absorbed and amount, the misses, dodges,
+  parries, blocks and crits, and the ability's share of the amount. Hits count every hit, the avoided ones among them,
+  and unmitigated is amount + mitigated + absorbed.
+- **Healing.** HPS (`MeanHps`) is the hero's healing amount and the amount its absorbs took, a second. `MeanRawHps` adds
+  the overhealing and counts each absorb's whole amount. `OverhealShare` is overhealing over healing with overhealing.
+  `Healing` has a row for each ability: casts, heals, crits, amount and overhealing, on the hero and on the other
+  members, and the ability's absorbs, their amount applied and the amount they took.
+- **Deaths.** `Deaths` has the hero's deaths a fight, the share of fights with one, the mean time of the first, the
+  seconds dead a fight (to a revive or the fight's end), and the deaths by the enemy ability whose hit killed the hero.
+  `PartyDeaths` has each other member's deaths a fight, and the share of fights with every member dead at one time.
+- **Health.** `HealthTimeline` has the hero's health share at the start of each second: the mean and the 10th percentile
+  over the run's first 100 fights.
+- **The party.** A sim in which other members take hits has `PartyDamageTaken`, a row for each enemy ability over every
+  member and a row for each member, and `MeanPartyDtps`, the amount every member takes a second, the hero's among it.
+- **The typical fight** has its hits on the hero (`HitsTaken`), its heals and absorbs (`Heals`) and its deaths
+  (`DeathEvents`) in order, beside its casts and hits.
+
+Each value a second is the total over the fights' seconds. The command line's text summary has the DTPS, HPS, overheal
+and deaths lines, and the DTPS of each enemy ability, for a result with them.
+
+### External healing required
+
+A sim of a hero with role tank and `incoming_damage=true` has one number for the healing the hero needs from outside
+itself: external healing required a second. Lower is better.
+
+- **The rule.** The hero's health drops by each hit's amount, after its mitigation and absorbs, and rises by its own
+  heals; a heal on a full hero is overhealing. A hit leaving the hero under full health with no restore due makes one
+  due `external_healing_interval` seconds later, and the restore gives the hero full health. The restore is no heal: it
+  has no caster, no roll and no aura, and it is in no healing row. A hit of more than the hero's health is a death of
+  the fight's count: the hero's health is full again at once, the restore due is gone, and the fight goes on with the
+  hero's auras, cooldowns and resources. `deaths=false` stops the hero's health at 1 with no death.
+- **The number.** A fight's external healing is the hero's damage taken (a killing hit whole) less the health its own
+  heals restore. `MeanExternalHealingRequired` is the mean over the fights of each fight's external healing over its
+  seconds, and `MeanExternalHealingRequiredShare` the same as a share of the hero's max health a second; each has its
+  standard deviation. `ExternalHealingTimeline` has the mean external healing at each second, each hit at its time and
+  each own heal at its time, over the fights going then. `ExternalHealingInterval` is the interval. `Deaths` counts the
+  killing hits by enemy ability, with no seconds dead.
+- **The interval.** `external_healing_interval` defaults to 0.171 s: the median seconds from a hit with a health loss on a tank to the
+  next heal on it from another player, over six tank slices of the logs (`tools/measure-external-healing-interval.cs`).
+  The interval decides the missing health a self-heal has to restore, and the hits a death takes; mitigation and absorbs
+  lower the number at every interval. Two results compare at one interval.
+- **`target_error`** reads external healing required: its margin is 1.96 standard errors over the larger of its mean
+  and 1% of `MeanUnmitigatedDtps`, so a sim with every hit absorbed ends at its margin too.
+
+Every other sim has each of these members null. The command line's text summary has the external healing required,
+its share of max health and the interval.
 
 Each finished sim is saved in `data/results/` (the desktop app) or `data/visitors/<visitor id>/results/` (the web app),
 so it stays after a restart.
@@ -176,8 +475,8 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 Replace `PROFILE` with the name of your profile file.
 
 `simfell` writes the result to stdout and its progress to stderr. Ctrl+C cancels the sim. You can run several at once.
-Each option is a line added at the end of the profile, so it replaces the profile's own line for that setting. The
-options are the following:
+Each sim setting option is a line added at the end of the profile, so it replaces the profile's own line for that
+setting. The options are the following:
 
 - `--profile <file>`: the profile to sim (required)
 - `--iterations <n>`: fights (default 100 for a profile with no sim settings)
@@ -186,4 +485,19 @@ options are the following:
 - `--targets <n>`: training dummies in each fight (default 1)
 - `--seed <n>`: seed of the first fight; fight i has seed + i (default 1)
 - `--threads <n>`: most threads the fights use (default 80% of the logical processors)
+- `--import-fight <file>`: the dungeon, party and damage pattern of a whole-fight file, as the profile's character
+  playing as `--player` ([Import a logged fight](#import-a-logged-fight)). They replace the profile's dungeon,
+  `party_member` and `incoming_hit` lines, and the other options are lines after them. `--dungeon` with it is a usage
+  error
+- `--player <id|name>`: the player of `--import-fight`'s fight, by actor ID or name (required with `--import-fight`)
+- `--print-profile`: writes the profile the sim runs to stdout, options and imported lines included, and runs no sim
 - `--format <text|json>`: a text summary, or the `SimResult` record as JSON (default `text`)
+
+A tank's sim of a logged fight, its profile saved to edit its pattern:
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/REPORT_fightN.raw.json --player NAME --print-profile > imported.simc
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc --iterations 100
+```
+
+Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's file and the logged player's name.

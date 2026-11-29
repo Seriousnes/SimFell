@@ -5,6 +5,12 @@ public class Topaz : Gem
 {
     public const double AdrenalineRushSeconds = 10.0;
 
+    /// <summary>Rogue's Resurgence's heal: game data effect 1966 (rank I).</summary>
+    public const int RoguesResurgenceEffectId = 1966;
+
+    /// <summary>Rogue's Resurgence - II's heal: game data effect 1967.</summary>
+    public const int RoguesResurgenceIIEffectId = 1967;
+
     public static readonly GemNode[] AllNodes =
     [
         new(318, 1, "Adrenaline Rush", 80, V(("HasteBonus", 0.03), ("Duration", AdrenalineRushSeconds), ("HealthThreshold", 0.3)),
@@ -44,9 +50,50 @@ public class Topaz : Gem
                 hero.PassiveAuras.Add(node.Grants!);
                 BindVirtuoso(hero, node);
                 return true;
-            default: // Rogue's Resurgence (healing).
+            case 3: // Rogue's Resurgence: a heal when the health falls below a threshold.
+                BindRogues(hero);
+                return true;
+            default:
                 return true;
         }
+    }
+
+    /// <summary>
+    /// The marker of Rogue's Resurgence's lockout, on the hero from the heal. Gem ability 344 and 345: "This effect can only occur
+    /// once every 20 seconds" (node value Cooldown).
+    /// </summary>
+    public static readonly AuraDef RoguesResurgenceCooldown = AuraDef.Internal("Rogue's Resurgence cooldown", 20.0);
+
+    private bool _roguesBound;
+
+    /// <summary>
+    /// "When you are below 50% health you are instantly healed for 8% (24%) of your Maximum Health": effects 1966 and 1967, a heal of
+    /// the target's MaxHealth with <c>HealthPercentageHeal.Small</c> and <c>.Medium</c> 0.08 and 0.24 (node HealPercent). It
+    /// fires at a loss that leaves the health under the threshold, with the lockout off. UNVERIFIED: the trigger as a state below the
+    /// threshold at a loss (not a crossing), and the 20 s from the heal.
+    /// </summary>
+    private void BindRogues(Hero hero)
+    {
+        if (_roguesBound) return;
+        _roguesBound = true;
+        hero.OnHealthChanged += (before, ctx) =>
+        {
+            // A replay takes the heal from the log (Hero.FollowsLog).
+            if (hero.FollowsLog || NodeInSlot(3) is not { } node) return;
+            var health = ctx.HeroMember.Health;
+            if (health.IsDead || health.Current >= before || health.Current / health.Max >= node.Value("HealthThreshold")) return;
+            var now = ctx.CurrentTime;
+            if (hero.Auras.HasAura(RoguesResurgenceCooldown, now)) return;
+            hero.Auras.Apply(RoguesResurgenceCooldown, now);
+            MaxHealthHeal.Instant(ctx, hero, node.Value("HealPercent"));
+        };
+    }
+
+    protected override void BindLater(Hero hero, GemNode node, SimTime now)
+    {
+        if (node.Slot == 1) BindAdrenalineRush(hero, node);
+        if (node.Slot == 3) BindRogues(hero);
+        if (node.Slot == 5) BindVirtuoso(hero, node);
     }
 
     // Adrenaline Rush and Essence of the Virtuoso of the active ranks (null: none).
@@ -80,12 +127,6 @@ public class Topaz : Gem
         _rush = NodeInSlot(1)?.Grants;
         _rushThreshold = NodeInSlot(1)?.Value("HealthThreshold") ?? 0.0;
         _essence = NodeInSlot(5)?.Grants;
-    }
-
-    protected override void BindLater(Hero hero, GemNode node, SimTime now)
-    {
-        if (node.Slot == 1) BindAdrenalineRush(hero, node);
-        if (node.Slot == 5) BindVirtuoso(hero, node);
     }
 
     /// <summary>

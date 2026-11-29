@@ -94,7 +94,7 @@ public class DungeonReaderTests
     // A line of a creature's enemies, with the seconds after their pull's start at which they enter combat and die.
     private static EnemyGroup Line(int count, CodexCreature creature, double firstSeen = 0, double? dies = null) =>
         new(count, creature.Name, creature.SpiritPoints, creature.Id == AnomalousOrbGameCreature.ID, Math.Round(creature.BaseHealth, 2),
-            FirstSeenSeconds: firstSeen, DiesSeconds: dies);
+            FirstSeenSeconds: firstSeen, DiesSeconds: dies, CreatureId: creature.Id);
 
     [Fact]
     public void A_Pack_Met_At_Its_Placements_Is_One_Pull_Until_Its_Last_Death()
@@ -123,17 +123,17 @@ public class DungeonReaderTests
     [Fact]
     public void The_Import_Writes_The_Affixes_The_Engine_Models_And_Each_Orb_As_A_Priority_Target()
     {
-        // The dungeonstart event's affixes 4, 6, 24, 25, 16 and 22: the engine models 24 (Anomalous Orbs), 25 (Storm Shield) and 16 (Ultimatum).
-        var dungeon = Read(Contacts, Deaths, "4, 6, 24, 25, 16, 22");
-        Assert.Equal(["anomalous_orbs", "storm_shield", "ultimatum"], dungeon.Affixes);
-        Assert.Contains("\naffixes=anomalous_orbs,storm_shield,ultimatum\n", dungeon.Format());
+        // The dungeonstart event's affixes 4, 6, 24, 25, 16, 22 and 99: the engine has a class for each but 99.
+        var dungeon = Read(Contacts, Deaths, "4, 6, 24, 25, 16, 22, 99");
+        Assert.Equal(["vayrs_legacy", "ashas_regret", "anomalous_orbs", "storm_shield", "ultimatum", "eira_the_white_witch"], dungeon.Affixes);
+        Assert.Contains("\naffixes=vayrs_legacy,ashas_regret,anomalous_orbs,storm_shield,ultimatum,eira_the_white_witch\n", dungeon.Format());
         var orbs = Assert.Single(dungeon.Pull("3")!.Groups);
         Assert.True(orbs.Priority);
-        Assert.Contains("name=Anomalous Orb,spirit_points=0,priority=1,", dungeon.Format());
+        Assert.Contains($"name=Anomalous Orb,creature={AnomalousOrbGameCreature.ID},spirit_points=0,priority=1,", dungeon.Format());
         Assert.All(dungeon.Pulls.Where(p => p.Name != "3").SelectMany(p => p.Groups), g => Assert.False(g.Priority));
         // A fight without them has none.
         Assert.Empty(Read(Contacts, Deaths).Affixes);
-        Assert.Empty(Read(Contacts, Deaths, "4, 6, 22").Affixes);
+        Assert.Empty(Read(Contacts, Deaths, "99").Affixes);
     }
 
     [Fact]

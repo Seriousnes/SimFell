@@ -141,6 +141,7 @@ public abstract class Ability
         Owner = owner;
         Id = id;
         DamageLogId = id;
+        HealLogId = id;
         Name = name;
         Category = category;
         IgnoresCooldownRecovery = category == AbilityCategory.Weapon;
@@ -182,6 +183,12 @@ public abstract class Ability
     public void ResetDamageMultiplier() => DamageMultiplier = 1.0;
 
     public bool IsInstant => CastTime == SimTime.Zero;
+
+    /// <summary>
+    /// The ability's button is held down for its next press, not tapped (Vigour's Grand Design: "Hold down the ability button
+    /// until a cast bar is displayed"). A replay holds a press the log begins with a begincast.
+    /// </summary>
+    public bool Held { get; set; }
 
     /// <summary>Haste shortens the cast time (game data castTimeScalesWithHaste).</summary>
     public bool CastTimeScalesWithHaste { get; protected set; } = true;
@@ -358,6 +365,110 @@ public abstract class Ability
         var hit = ctx.RentHit(Owner, target, overrideId ?? DamageLogId, overrideName ?? Name, canCrit, forcedCrit, onLanded, SnapshotsDamage);
         hit.FromAbility(this, damageMultiplier * castDamage, castCrit, extraCritChance);
         return ctx.ApplyDamage(hit);
+    }
+
+    // ------------------------------------------------------------------ party targets and heals
+
+    /// <summary>What the ability targets: an enemy unless the ability sets another kind.</summary>
+    public AbilityTargetKind TargetKind { get; protected set; } = AbilityTargetKind.Enemy;
+
+    /// <summary>
+    /// True for an ability that deals damage to an enemy target or heals an ally target (Twilight Skybolt, Temporal Barrage).
+    /// A cast given a party member (<see cref="Hero.CastMember"/>) heals, and so does a cast with no enemy. A replay gives the
+    /// member where the log's cast heals.
+    /// </summary>
+    public bool HealsAnAlly { get; protected set; }
+
+    /// <summary>
+    /// The party member of the cast resolving now (<see cref="CastBonus.Member"/>); the hero's member for a cast with none, as
+    /// a cast of an ability with a party member target and no member given targets the hero.
+    /// </summary>
+    protected PartyMember CastTargetMember(SimulationContext ctx) => CurrentCast?.Member ?? ctx.MemberOf(Owner);
+
+    /// <summary>
+    /// The spread of a hero's heal: <c>DefaultSpread</c> of the effect calculation preset <c>HeroMagicalDirect</c>
+    /// (<c>DT_EffectCalculationPresets</c>), the preset of <c>GE_Sune_CastedSingleTargetHeal_Heal</c>; SpreadRoll in [−0.5, 0.5],
+    /// so ±10% (native 0x14510C5D0, <see cref="IncomingRolls.Spread"/>).
+    /// </summary>
+    public const double HealSpread = 0.2;
+
+    /// <summary>
+    /// The heal of <paramref name="coefficient"/> before crit, spread and the member's terms:
+    /// coefficient × the hero's main attribute × (1 + Expertise) (for an ability that <see cref="ScalesWithExpertise"/>) ×
+    /// HealScale × the hero's BalancingHealAura (<see cref="Hero.ClassHealTuning"/>). Binary: the heal gather 0x1450DB8C0
+    /// captures Expertise under the preset's <c>ApplySourceExpertiseMultiplier</c> (0x1450DB9DC), HealScale (0x1450DB969) and
+    /// BalancingHealAura (0x1450DBA00), and the formula 0x145107770 multiplies them in.
+    /// </summary>
+    public double BaseHeal(SimulationContext ctx, double coefficient)
+    {
+        var now = ctx.CurrentTime;
+        double expertise = ScalesWithExpertise ? 1.0 + Owner.Expertise(now) : 1.0;
+        return coefficient * Owner.PrimaryAttribute(now) * expertise * Owner.HealScale(now) * Owner.ClassHealTuning;
+    }
+
+    /// <summary>
+    /// Heals <paramref name="member"/> for <paramref name="coefficient"/> of the hero's main attribute (<see cref="BaseHeal"/>),
+    /// with the hero's crit chance and this ability's crit power and the spread <see cref="HealSpread"/>
+    /// (<see cref="SimulationContext.ApplyHeal"/>). <paramref name="periodic"/> marks a periodic heal's tick, and
+    /// <paramref name="logId"/> is the heal's ID in the logs (<see cref="HealLogId"/> when null).
+    /// </summary>
+    public HealingDone Heal(SimulationContext ctx, PartyMember member, double coefficient, bool periodic = false, int? logId = null)
+    {
+        var now = ctx.CurrentTime;
+        return ctx.ApplyHeal(Owner, this, member, BaseHeal(ctx, coefficient), canCrit: true, Owner.CritChance(now) + CritChanceBonus,
+            CritMultiplierAt(now), HealSpread, periodic, logId ?? HealLogId);
+    }
+
+    /// <summary>
+    /// The ID the logs give this ability's heals: its own ID unless the ability sets another, such as an effect's
+    /// (<see cref="LogIds.Effect"/>). A call with a log ID of its own (a periodic heal beside the cast's direct heal) passes it.
+    /// </summary>
+    public int HealLogId { get; protected set; }
+
+    /// <summary>
+    /// Heals <paramref name="member"/> for <paramref name="share"/> of its max health, times its incoming heal multiplier, with
+    /// no crit and no spread (Rejuvenate: "with no spread", relic power record).
+    /// </summary>
+    public HealingDone HealHealthShare(SimulationContext ctx, PartyMember member, double share, int? logId = null) =>
+        ctx.ApplyHeal(Owner, this, member, share * member.Health.Max, canCrit: false, 0.0, 1.0, 0.0, logId: logId ?? HealLogId);
+
+    /// <summary>
+    /// Heals <paramref name="member"/> for <paramref name="amount"/> (a heal of a share of damage dealt), times its incoming heal
+    /// multiplier, with no crit and no spread. UNVERIFIED: no game data or log in hand gives such a heal's crit or spread.
+    /// </summary>
+    public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false, int? logId = null) =>
+        ctx.ApplyHeal(Owner, this, member, amount, canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId);
+
+    /// <summary>
+    /// A periodic heal of <paramref name="member"/>: a <see cref="PeriodicEffect"/> of <paramref name="durationSeconds"/> whose
+    /// ticks come every <paramref name="periodSeconds"/> divided by the hero's Haste (<see cref="PeriodicEffect.BeginHasted"/>),
+    /// each a <see cref="Heal"/> of <paramref name="coefficientPerTick"/>, and whose last tick is partial, the fraction of a
+    /// period left, as a periodic damage effect's (game data: Dot and Hot effects alike, <c>docs/effect-periods.md</c> of the
+    /// extractor). Binary: each tick runs the heal driver 0x1450DE250 again, rolling crit and spread, with the partial tick
+    /// factor of an <c>EffectType.Hot</c> effect (0x1450DE527). A tick on a dead member restores nothing.
+    /// </summary>
+    public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
+        double periodSeconds, string? name = null, int? logId = null) =>
+        PeriodicEffect.BeginHasted(ctx, Owner, name ?? Name, durationSeconds, periodSeconds, tickOnStart: false, partialFinalTick: true,
+            onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true, logId));
+
+    /// <summary>
+    /// The members an area heal of this ability heals now: <see cref="IOutcomeSource.SelectMembers"/> over the fight's party,
+    /// with <paramref name="logId"/> (<see cref="HealLogId"/> when null) as the heal ID and <paramref name="members"/>, the mean
+    /// count of members a cast heals in the logs.
+    /// </summary>
+    public IReadOnlyList<PartyMember> AreaMembers(SimulationContext ctx, double members, int? logId = null) =>
+        ctx.Outcomes.SelectMembers(logId ?? HealLogId, ctx.Party, members, ctx);
+
+    /// <summary>
+    /// An area heal: a <see cref="Heal"/> of <paramref name="coefficient"/> on each member of <see cref="AreaMembers"/>. Returns
+    /// the members healed.
+    /// </summary>
+    public IReadOnlyList<PartyMember> HealArea(SimulationContext ctx, double coefficient, double members, int? logId = null)
+    {
+        var healed = AreaMembers(ctx, members, logId);
+        for (int i = 0; i < healed.Count; i++) Heal(ctx, healed[i], coefficient, logId: logId);
+        return healed;
     }
 
     public virtual double DealAoeDamage(SimulationContext ctx, IEnumerable<EnemyTarget> targets, double damageMultiplier = 1.0, bool canCrit = true, string? overrideName = null, int? overrideId = null, bool? forcedCrit = null,

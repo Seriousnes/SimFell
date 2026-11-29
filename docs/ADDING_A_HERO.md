@@ -14,6 +14,7 @@ src/FellowshipSim.Core/
   Customization/  gear shared by all heroes: Aspects/, Sigils/, ProtectiveEnchants/ (all Augmentations/), Glyphs/, Gems/,
                   RelicPassives/, Legendaries/, Weapons/, WeaponAbilities/
   Import/         CharacterBuild (a build by game IDs) and HeroImporter (build -> hero)
+  Dungeons/       dungeons, difficulty and affixes (Affixes/)
   Catalog.cs      finds every class above by its ID: nothing to register by hand. A talent's, augmentation's, glyph's
                   and relic passive's Id, a legendary's ItemIds and HeroName and a weapon's WeaponAbilityId are read
                   from an instance
@@ -72,6 +73,27 @@ the name of a generated field constant or `Constants` is a build error (CODEX009
 errors): rename the member. A test checks a game data value as a number with a `// Game data:` comment, never as the
 generated constant, so a new export with another value fails it.
 
+### Creatures and settings tables
+
+Each `<Name>GameCreature` class has the constants `STRENGTH`, `AGILITY`, `INTELLECT`, `ARMOR` and `RESIST`, and the static
+`Passives` (effect IDs), `PassiveAbilities`, `FoundIn` (dungeon IDs) and `Abilities`: a `CreatureAbilitySlot` for each entry of
+the record's `abilities[]` that names an ability. A slot has the phase, `Priority`, `Activation`, the `SlotTimer`s
+(`InitialCooldown`, `Cooldown`, `InterruptCooldown`, `CcCooldown`, `Padding`), the ability's cast values, its
+`CreatureTargetRule` (`Target`, null for an ability with no policy), its `Hits` (`CreatureAbilityHit`: coefficient, attribute,
+school, spread, calculation preset) and its `Applies` (`CreatureAbilityEffect`). `GameCreatures.All` has the same values as
+`CodexCreature`, with `Abilities` made on the first read. A member of a hand-written `partial` of a creature class with a
+generated member's name is CODEX052. A hit with no coefficient is CODEX054, a slot's phase with no tag CODEX055 and an
+effect with several coefficients CODEX056, each a warning in the script's build.
+
+The replay reads a logged hit's school and preset from its creature hit (`IncomingHitTerms.CreatureHitOf`), and a creature's
+debuff on the player from its `Applies` (`PartyBuffs.EnemyDebuff`, `CreatureEffectAuras.AuraOf`). A hero's interrupt calls
+`SimulationContext.Interrupt`.
+
+`GameSettingsGenerator` writes the tables of `settings.json`: `EffectCalculationPresets` (`All`, `ByName` and a member for each
+row, with `EffectCalculationFlags` and the default spread), `ThreatSettings`, `AiGlobals`, `PartyScaling`,
+`DungeonModifierScales` and `DifficultyScaling.Levels`. A hand-written member of a `partial` of one of them with a generated
+member's name is CODEX058.
+
 ### Regenerating the game data
 
 The build compiles the committed generated files and runs no generator. The generators run in
@@ -112,6 +134,11 @@ record is the hero of that name in the game data. `HeroGenerator` writes the cla
   `HeroMaxResources`, `HeroResources`, `HeroMaxResourcesSecond`, `HeroMaxMana`, `HeroManaRegenRate`, `HeroBaseHealth`...;
 - `HeroTalentTree`, the hero's talent slot records, and `HeroWeapons`, each weapon item's name by the ability its weapon
   power grants, with the `WeaponNames` override of `Hero`;
+- `HeroRecord`, the record's `GameHeroRecord`: ID, name, role, main stat, `BaseHealth`, `StaminaToMaxHealthMultiplier`,
+  `DodgeChance`, `ParryChance`, `BlockChance`, `DamageThreatMultiplier`, `HealThreatMultiplier`,
+  `IncomingDamageMultiplier` and `Melee` (a parry chance above 0), with the `Record` override of `Hero`.
+  `GameHeroData.Heroes` has the `GameHeroRecord` of every hero record, a hero class or not, and `GameHeroData.ByName`
+  finds one;
 - `Constants`, with each tuning value of the record with no owner or the hero as its owner.
 
 A number is an `int` when it is whole and a `double` otherwise. The class's own part has
@@ -143,6 +170,21 @@ public sealed partial class Elarion : Hero
     public override void ResetForIteration() => ResetCombatState();
 }
 ```
+
+A fight's party is `SimulationContext.Party`: the hero's `PartyMember` (`HeroMember`) first, then one for each
+`PartyMemberSpec` of `FightOptions.Party`, each with a `PartyActor`: a name, a role and the auras the hero gives it. The
+hero alone casts. Each member has a `Health`:
+`Max` is `StatBlock.MaxHealth`, `StatBlock.BaseHealth` + Stamina x `StatBlock.StaminaToMaxHealth` (the record's
+`BaseHealth` and `StaminaToMaxHealthMultiplier`) or the log's in a replay, times the `StatType.MaxHealth` modifiers of the
+actor's auras (`LegendaryStats.BloodOfTheUndying` on a legendary item, Patient Soul). `Hero.MaxHealth` is the same value
+with no Stamina aura.
+Health changes through `Health.Lose` and `Health.Restore` alone. A member at 0 dies: its cast and channel end,
+`Hero.OnDied` and `PartyMember.Died` are raised, and its auras end but those with `KeepsOnDeath`, the passive and
+situational ones and the engine's own. A dead hero casts nothing. `PartyMember.BeforeDeath` keeps a member at 1 health
+for one loss, `SimulationContext.Revive` brings it back at a share of its health (`PartyMember.Revived`), and with the
+setting `deaths=false` health stops at 1. In a tank's sim with incoming damage (`SimulationContext.ExternalHealing`) a
+loss to 0 that no `BeforeDeath` handler stops is a death of the fight's count with no `Died`: the hero's health is full
+again, its auras stay, and `Hero.OnHealthChanged` is raised. The restore after a hit goes through `Health.Restore`.
 
 Shared mechanics are already in `Hero` and need no code: Spirit Refund (chance Spirit / (1 + Spirit), Rising Spirit,
 the refund arriving 0.2s later), Spirit of Heroism, the global cooldown, cooldown recovery and haste, primary stat,
@@ -223,6 +265,11 @@ What the base class gives you:
 | Can it be cast now (costs, requirements) | override `CanCast` |
 | One hit | `DealDamage(ctx, target, damageMultiplier, canCrit, ..., onLanded, extraCritChance)` |
 | Hits on every enemy, with sqrt(T/N) falloff beyond T targets | `AoeTargetThreshold = T`, then `DealAoeDamage(ctx, ctx.ActiveEnemies)` |
+| A party member as the target | `TargetKind = AbilityTargetKind.LivingMember` (or `Hero`, `DeadMember`, `Party`) in the constructor; `CastTargetMember(ctx)` in `Execute` is the cast's member (`SimulationContext.BeginCast(..., member: m)`), the hero's member when the cast names none, and `hero.CastMember` is that member inside the cast hooks |
+| One heal | `Heal(ctx, member, coefficient)`: coefficient × main attribute × (1 + Expertise) × HealScale × BalancingHealAura (`hero.ClassHealTuning`), crit and spread 0.2 rolled on `ctx.PartyRng` (`IOutcomeSource.ResolveHeal`), × the member's `IncomingHealMultiplier`. The result is a `HealingDone` (amount restored, overheal, crit, periodic); a dead member restores nothing |
+| A heal of a share of max health, or of an amount | `HealHealthShare(ctx, member, share)`, `HealAmount(ctx, member, amount)`: no crit and no spread |
+| A heal over time | `BeginPeriodicHeal(ctx, member, coefficientPerTick, seconds, period)`: the period divides by Haste and the last tick is partial |
+| An absorb | `ctx.ApplyAbsorb(member, Owner, effectId, amount, seconds, consumptionScaler, this)`: the ability is the absorb's row in the result's healing; × the member's `IncomingAbsorptionMultiplier`, in place of the member's absorb of that effect from that caster |
 | Damage logged under an effect ID | `DamageLogId = LogIds.Effect(effectId)` |
 | A hasted damage-over-time or pulsing effect | `PeriodicEffect.BeginHasted(...)` (handles haste changes and the partial final tick), with `damageLogId` and, for an effect on one enemy, `target`: an exact replay fires each tick at its log tick |
 | A buff | `public static readonly AuraDef Buff = AuraDef.Effect(name, effectId, seconds, maxStacks, modifiers)`, then `Owner.Auras.Apply(Buff, ctx.CurrentTime)` (an aura built at runtime, e.g. from a rank, is passed to `hero.Register(aura)` so it is listed too) |
@@ -279,6 +326,8 @@ Hooks every hero has:
 | `hero.OnChannelTick`, `hero.OnChannelEnded` | a channel ticks / ends or is stopped |
 | `ability.Hit` | one of that ability's hits lands (target, damage, whether it crit) |
 | `hero.OnDamageDealt` | any hit lands (with its damage and whether it crit) |
+| `hero.OnHealingDone`, `member.HealingTaken` | a heal of the hero's restores a member's health (its `HealingDone`, ability and member) |
+| `hero.OnAbsorbApplied`, `hero.OnAbsorbed` | an absorb of the hero's goes on a member / takes an amount of a hit |
 | `hero.OnCastResolving` | a cast is about to resolve: add to it ("your next X critically strikes"), see below |
 | `hero.OnResourceGained`, `hero.OnResourceSpent`, `hero.OnResourceOverflow` | resource is gained (and from which enemy) / spent / gained past its maximum |
 | `hero.AbilityDamageMultipliers`, `hero.TargetDamageMultipliers`, `hero.TargetCritChanceBonuses` | read on every hit |
@@ -328,7 +377,11 @@ All found by the catalog through their ID constants; add the file and it is used
 
 Percentage bonuses to crit, haste, expertise or spirit go in `hero.Stats.Bonus*` (they apply in replays too: logs only give
 ratings). Flat or percentage Main Stat bonuses apply only when `!hero.Stats.UsesSheetValues`, since a logged Main Stat
-already includes them. A protective enchant derives from `ProtectiveEnchant`, which has no effect on damage.
+already includes them. A protective enchant derives from `ProtectiveEnchant`, which has no effect on the hero's damage. An enchant that changes
+the damage the hero takes binds a passive aura (`hero.PassiveAuras.Add`: The Shadow, The Lake and The Oak, with the
+modifiers of their effects), or a handler on the hero's party member bound in `hero.FightBegun`, which the fight's
+`SimulationContext` is the argument of: `PartyMember.HitReductions` (The Beetle) and `PartyMember.BeforeDeath` (The
+Mountain). Each handler keeps its cooldown in the closure that `FightBegun` creates, so each fight starts it ready.
 
 ## 5. Checking against combat logs
 

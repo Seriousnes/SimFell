@@ -11,7 +11,8 @@ namespace FellowshipSim.Engine.Replay;
 
 /// <summary>
 /// Reads the dungeon a logged run was from its fight with one player's damage events
-/// (<c>FellowshipLogsReports.GetDungeonFightAsync</c>):
+/// (<c>FellowshipLogsReports.GetDungeonFightAsync</c>), or from a whole-fight file's every party member's damage events
+/// (<see cref="WholeFight.ToDungeonFight"/>, with <c>contact_player</c> JSON null):
 /// <list type="bullet">
 /// <item>The enemies are the fight's enemy NPCs that player hit or was hit by (<c>enemy_contacts</c>), each actor instance
 /// once, and the enemy NPCs dying without contact (<c>enemy_deaths</c>). An enemy is in combat from its first contact to its
@@ -25,7 +26,8 @@ namespace FellowshipSim.Engine.Replay;
 /// <item>Each pack and spawn group is a pull, numbered by its start: the first contact of its enemies. Its duration runs
 /// from there to its enemies' last death. A pull starting while the pulls before it are in combat is taken in by the pull
 /// before it with <c>pull_with</c> at the offset of its start; any other pull starts its downtime after those pulls end.</item>
-/// <item>A group is enemies of one creature in a pull, with the creature's name, base health, Spirit Points and rank
+/// <item>A group is enemies of one creature in a pull, with the creature's name, ID (<c>creature</c>, the enemy's gameID),
+/// base health, Spirit Points and rank
 /// (<see cref="GameCreatures.ById"/>). A boss is a creature of rank Boss, and the last pull with a boss is final. An enemy
 /// whose gameID has no creature is left out and named in the dungeon's comment.</item>
 /// <item>Each enemy has its own time in combat, in seconds after its pull's start: <c>first_seen</c> at its first contact
@@ -181,8 +183,9 @@ public static class DungeonReader
         // Room for the length variance: a fight of longer pulls still ends before its time limit.
         double timeLimit = Math.Max(DungeonProfile.DefaultTimeLimitSeconds, Math.Ceiling(seconds * TimeLimitShare / 60) * 60);
         string zone = Str(fight["gameZone"]["name"]);
+        string damageOf = raw["contact_player"].IsNull ? "the party's" : $"{Str(raw["contact_player"]["name"])}'s";
         string comment = $"From FellowshipLogs report {Str(raw["report_code"])}, fight {Num(fight["id"])} ({Clock(seconds)}), " +
-                         $"with {Str(raw["contact_player"]["name"])}'s damage events.";
+                         $"with {damageOf} damage events.";
         if (leftOut.Count > 0) comment += $"\nEnemies without game data: {string.Join(", ", leftOut)}.";
         // The run's affixes the engine models, in the order of the log.
         var affixes = raw["affixes"].Items.Select(a => DungeonAffix.ById(Int(a) ?? 0)?.Key).OfType<string>().Distinct().ToList();
@@ -216,7 +219,8 @@ public static class DungeonReader
                 firstSeen = Math.Min(firstSeen, Math.Round(dies - 0.1, 1));
             }
             yield return new EnemyGroup(line.Count, creature.Name, creature.SpiritPoints, creature.Id == AnomalousOrbGameCreature.ID,
-                HitPoints: Math.Round(creature.BaseHealth, 2), Boss: boss, FirstSeenSeconds: firstSeen, DiesSeconds: dies == duration ? null : dies);
+                HitPoints: Math.Round(creature.BaseHealth, 2), Boss: boss, FirstSeenSeconds: firstSeen, DiesSeconds: dies == duration ? null : dies,
+                CreatureId: creature.Id);
         }
     }
 

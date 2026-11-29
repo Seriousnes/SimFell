@@ -141,6 +141,52 @@ public class SimcLanguageServerTests
     }
 
     [Fact]
+    public void A_Party_Member_Line_Has_Tokens_And_A_Bad_Role_Has_Its_Diagnostic()
+    {
+        const string text = "rime=\"x\"\nparty_member=Gwen,role=tank,stamina=900\nparty_member=Sam,role=wizard";
+        var check = Language.Check(null, text)!;
+        string[] words(AplTokenKind kind) => check.Tokens.Where(t => t.Kind == kind).Select(t => text.Substring(t.Start, t.Length)).ToArray();
+
+        Assert.Equal(["party_member", "role", "stamina", "party_member", "role"], words(AplTokenKind.Keyword).Skip(0).Where(w => w != "true").ToArray());
+        Assert.Equal(["Gwen", "tank", "Sam", "wizard"], words(AplTokenKind.Named).Where(w => w != "\"x\"").ToArray());
+        Assert.Equal(["900"], words(AplTokenKind.Number));
+        Assert.Contains(new SimProfileProblem(3, "'wizard' is not a role (tank, healer, dps)"), check.Problems);
+        var diagnostic = SimcLanguageServer.Diagnostics(text, check).Single()!;
+        Assert.Equal(2, (int)diagnostic["range"]!["start"]!["line"]!);
+        Assert.Contains("'wizard' is not a role", (string)diagnostic["message"]!);
+    }
+
+    [Fact]
+    public void A_Party_Member_Line_Has_Its_Keys_And_Their_Values()
+    {
+        Assert.Contains("party_member", Items(Hero + "party_member=A\npart|"));
+        Assert.Equal(["none"], Items(Hero + "party_member=|"));
+        Assert.Equal(SimProfile.PartyKeys, Items(Hero + "party_member=A,|"));
+        Assert.Equal(["hero", "stamina", "armor", "damage_taken", "sustain"], Items(Hero + "party_member=A,role=tank,|"));
+        Assert.Equal("role", Items(Hero + "party_member=A,ro|").First());
+        Assert.Equal(["stamina"], Items(Hero + "party_member=A,stam|"));
+        Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A,role=|"));
+        Assert.Equal(GameHeroData.Heroes.Select(h => h.Name).Order(), Items(Hero + "party_member=A,hero=|").Order());
+        Assert.Equal(["Helena"], Items(Hero + "party_member=A,hero=Hel|"));
+        Assert.Empty(Items(Hero + "party_member=A,stamina=|"));
+        Assert.Equal("party_member=", Pick("rime=\"x\"\nparty_m|", "party_member").Written);
+    }
+
+    [Fact]
+    public void An_Incoming_Hit_Line_Has_Its_Keys_And_Their_Values()
+    {
+        Assert.Contains("incoming_hit", Items(Hero + "incoming_|"));
+        Assert.Equal(["none"], Items(Hero + "incoming_hit=|"));
+        Assert.Equal(IncomingHitLine.Keys, Items(Hero + "incoming_hit=a,|"));
+        Assert.DoesNotContain("target", Items(Hero + "incoming_hit=a,target=tank,|"));
+        Assert.Equal(["tank", "all", "random", "not_tank"], Items(Hero + "incoming_hit=a,target=|"));
+        Assert.Equal(["physical", "magic"], Items(Hero + "incoming_hit=a,school=|"));
+        Assert.Equal(["any", "boss", "trash"], Items(Hero + "incoming_hit=a,phase=|"));
+        Assert.Contains("EnemyMagicalArea", Items(Hero + "incoming_hit=a,preset=EnemyMag|"));
+        Assert.Empty(Items(Hero + "incoming_hit=a,amount=|"));
+    }
+
+    [Fact]
     public void A_Source_Link_Is_One_Token()
     {
         const string text = "rime=\"x\"\nsource=https://example.com/a?b=1";
@@ -172,9 +218,12 @@ public class SimcLanguageServerTests
         Assert.DoesNotContain("iterations", keys);
         Assert.DoesNotContain("frost_bolt", keys);
         Assert.Contains("actions", keys);
-        Assert.Contains("dungeon", keys);
-        Assert.Contains("pull", keys);
+        // The list has at most CodeEdits.MaxItems items, and "dungeon" and "pull" are past them.
+        Assert.Contains("dungeon", Items(Hero + "dun|"));
+        Assert.Contains("pull", Items(Hero + "pu|"));
         Assert.Contains(SimProfile.Seed, Items(Hero + "se|"));
+        Assert.Contains(SimProfile.IncomingDamage, Items(Hero + "inc|"));
+        Assert.Equal(["true", "false"], Items(Hero + "incoming_damage=|"));
         Assert.Contains("talents", Items(Hero + "tal|"));
         Assert.Equal("talents=", Pick(Hero + "tal|", "talents").Written);
         Assert.True(Pick(Hero + "tal|", "talents").OpensNext);
@@ -184,8 +233,9 @@ public class SimcLanguageServerTests
     public void The_Affixes_Key_Lists_The_Affixes_Without_Those_Listed()
     {
         Assert.Contains("affixes", Items(Hero + "aff|"));
-        Assert.Equal(["ultimatum", "anomalous_orbs", "storm_shield"], Items(Hero + "affixes=|"));
-        Assert.Equal(["ultimatum", "storm_shield"], Items(Hero + "affixes=anomalous_orbs,|"));
+        var all = FellowshipSim.Core.Dungeons.Affixes.DungeonAffix.All.Select(a => a.Key).ToList();
+        Assert.Equal(all, Items(Hero + "affixes=|"));
+        Assert.Equal(all.Where(k => k != "anomalous_orbs"), Items(Hero + "affixes=anomalous_orbs,|"));
         Assert.Contains("anomalous_orbs", Items(Hero + "affixes=anom|"));
     }
 

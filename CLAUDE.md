@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 SimFell is a combat simulator for *Fellowship* (.NET 10, C# preview language version). It checks itself against
-FellowshipLogs combat logs. The heroes are Rime, Ardeos, Gunde, Mara, Tariq, Elarion, Xavian, Meiko and Helena. `docs/DEVELOPMENT.md` has setup, `docs/SIMULATING.md` and `docs/ACTION_LISTS.md` have use, and `CONTRIBUTING.md` and `AI_POLICY.md` have the rules of a contribution. `docs/ADDING_A_HERO.md` has the engine
+FellowshipLogs combat logs. The heroes are Rime, Ardeos, Gunde, Mara, Tariq, Elarion, Xavian, Meiko, Helena, Vigour, Aeona and Sylvie. `docs/DEVELOPMENT.md` has setup, `docs/SIMULATING.md` and `docs/ACTION_LISTS.md` have use, and `CONTRIBUTING.md` and `AI_POLICY.md` have the rules of a contribution. `docs/ADDING_A_HERO.md` has the engine
 layout, the hook tables and the conventions for heroes, abilities, talents and gear. Read it before adding or changing
 game content.
 
@@ -30,6 +30,9 @@ dotnet run --project src/FellowshipSim.Desktop -c Release -f net10.0-windows10.0
 # a sim from the command line
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Rime/PROFILE.simc --iterations 1000 --threads 8
 
+# a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
+
 # all tests (also replays every fight in data/fights and rewrites its review page)
 dotnet test -c Release
 
@@ -38,6 +41,10 @@ dotnet test tests/FellowshipSim.Tests -c Release --filter "FullyQualifiedName~Ap
 
 # one hero's current-patch fights from FellowshipLogs into data/fights (credentials from the environment or the simfell user secrets)
 dotnet run tools/fetch-fights.cs -- --hero Rime --count 15
+
+# the same fights as party downloads (every party member's events, data/fights/<report>_fight<N>.raw.json), or one dungeon's
+dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party
+dotnet run tools/fetch-fights.cs -- --hero Helena --count 5 --party --dungeon "Cithrel's Fall"
 
 # one hero's accuracy over those fights, saved as data/accuracy/<Hero>/<label>.txt (docs/REPLAY_ACCURACY.md)
 ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests -c Release --filter HeroAccuracyTests
@@ -58,7 +65,9 @@ or the desktop app).
 ## Architecture
 
 - **FellowshipSim.Core** is the simulation and has no reference to logs or replays. `Engine/SimulationKernel` is the
-  event queue; `SimulationContext` is the state for one run; `MonteCarloSimulator` runs iterations. Every random
+  event queue; `SimulationContext` is the state for one run; `MonteCarloSimulator` runs iterations. A tank's or a
+  healer's fight with incoming damage has the damage pattern (`Engine/DamagePatternRun`): generic hits of the profile's
+  `incoming_hit` lines, or of the default list `DamagePatternDefaults`, by boss and trash phase. Every random
   outcome (crit, proc, spread, travel time), each hit's damage (`Land`) and each periodic tick's time with a damage log ID
   (`TickAt`) go through `IOutcomeSource`. `RandomOutcomeSource` rolls dice;
   `LogOutcomeSource` (exact replay) and `FreeDiceOutcomeSource` (free dice) in FellowshipSim.Engine are the other two.
@@ -66,8 +75,9 @@ or the desktop app).
   the character's lines and action list, the `SimSettings` lines and a dungeon fight's dungeon lines, in any order. The
   last line of a setting wins, and the last dungeon replaces the ones before. The Sim page writes every option into it, a
   sim's job is that text alone, and the CLI's options are lines added at its end.
-- **Catalog** (`Core/Catalog.cs`) finds heroes, talents, traits, blessings, sets, legendaries and weapons by reflection
-  over their ID constants. A new class with its ID constant and a parameterless constructor needs no registration.
+- **Catalog** (`Core/Catalog.cs`) finds heroes, talents, traits, blessings, sets, legendaries, weapons and dungeon
+  affixes by reflection over their ID constants. A new class with its ID constant and a parameterless constructor needs no
+  registration.
 - **Talents** attach to the hero in `Bind` through events and multiplier lists on `Hero` and `Ability`. Abilities never
   check for talents.
 - **APL** (`Core/APL`) is a simc-style action-list grammar parsed with Superpower, plus a formatter.
@@ -77,8 +87,10 @@ or the desktop app).
   fights one fight of a run with such a program (`AplFightTrace`); its casts are `RollFight`'s for every hero
   (`AplFightTraceTests`).
 - **FellowshipSim.Engine** is a class library. `ISimEngine` is every call a frontend makes: heroes, action-list
-  vocabulary, checks, parse and write, reviews, sims and traced fights. `LocalSimEngine` runs them in-process. Every argument and result
-  round-trips through JSON (`SimEngineContractTests`). `Replay/` has replay-script building from a logged fight, exact
+  vocabulary, checks, parse and write, reviews, fight imports, sims and traced fights. `LocalSimEngine` runs them in-process. Every argument and result
+  round-trips through JSON (`SimEngineContractTests`). `Replay/PatternReader` reads a whole-fight file's `incoming_hit`
+  lines, `Replay/PartyLevels` each member's hits by level (`PatternFidelityTests`, `PartyTermMeasureTests`), and `ImportFightAsync` (`Replay/FightImport`) writes a profile's dungeon, party and pattern from a whole-fight
+  file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
   as jobs with progress, a few at once, the rest queued.
@@ -129,7 +141,8 @@ or the desktop app).
   replay runs without the raw fight. The data folder is in the runtime's in-memory file system,
   copied to IndexedDB (`BrowserDataFolder`).
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
-  progress on stderr.
+  progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
+  profile first, and `--print-profile` writes the profile in place of the sim.
 - **FellowshipSim.LanguageServer** is the language server of `.simc` files over stdio, for the VS Code extension in
   `src/FellowshipSim.VsCode` (`vscode-languageclient`, packaged per platform with the server self-contained in it). It
   has the APL Editor's check (`AplListCheck`) as semantic tokens and diagnostics, and its completion list
@@ -153,7 +166,13 @@ or the desktop app).
   segment naming the record's own hero is dropped, and one naming another hero is that hero's name (`Firemage` is
   `Ardeos`); `HeroSegments` has the internal names from the heroes' portraits. A hand-written member with a generated
   field's name or `Constants` is a build error (CODEX009 and the like), and so is a hand-written constant with a
-  `Constants` member's name (CODEX039). `FellowshipSim.Codex.Generators` writes each creature's `<Name>GameCreature` class from it. Its `DungeonGenerator`
+  `Constants` member's name (CODEX039). `FellowshipSim.Codex.Generators` writes each creature's `<Name>GameCreature` class from it, with the constants
+`STRENGTH`, `AGILITY`, `INTELLECT`, `ARMOR` and `RESIST`, and the static `Passives`, `PassiveAbilities`, `FoundIn` and
+`Abilities` (a `CreatureAbilitySlot` for each ability the record's `abilities[]` names: timers, priority, activation, target
+rule, `Hits` and `Applies`); a member of a hand-written half with a generated member's name is CODEX052. Its
+`GameSettingsGenerator` writes `EffectCalculationPresets`, `ThreatSettings`, `AiGlobals`, `PartyScaling`,
+`DungeonModifierScales` and `DifficultyScaling.Levels` from `settings.json` (CODEX058 for a hand-written member with a generated
+member's name). Its `DungeonGenerator`
   writes a `partial` `<Name>GameDungeon` class for each dungeon record, with or without a hand-written half for the
   dungeon's mechanics: `DungeonId`, `DungeonName`, the record's fields as `Dungeon<Field>` (`DungeonLevelType`,
   `DungeonQualifierTime`, `DungeonDifficulties`...), the tuning values, `DungeonPlacements` with each creature by its
@@ -190,7 +209,10 @@ or the desktop app).
   affixes a dungeon fight runs (`AffixRun`). Its `HeroGenerator` writes the game data's half of each `partial` hero class in `Heroes/<Hero>`
   named after a hero record: `HeroId`, `HeroName`, the record's fields as `Hero<Field>` (`HeroTitle`, `HeroMainStat`,
   `HeroRole`...), its base attributes as `Hero<Attribute>` (`HeroBalancingDamageAura`, `HeroMaxResources`,
-  `HeroMaxMana`...), the tuning values the hero owns, `HeroTalentTree` and `HeroWeapons`. Every icon and texture field
+  `HeroMaxMana`...), the tuning values the hero owns, `HeroTalentTree`, `HeroWeapons` and `HeroRecord` (`Hero.Record`, a `GameHeroRecord`:
+role, main stat, base health, Stamina multiplier, dodge, parry and block chances, threat and incoming damage
+multipliers). `GameHeroData.Heroes` has the `GameHeroRecord` of every hero record, and `GameHeroData.ByName` finds one.
+Every icon and texture field
   is its texture's full size image URL (`https://cdn.codex.fellowshipanalyzer.com/ui/<name>_full.webp`): `AbilityIcon`,
   `TalentIcon`, `<Type>Icon`, `GlyphIcon`, a legendary's `PowerIcon` and `<Slot>ItemIcon`, a weapon's `WeaponPowerIcon`
   and `WeaponPowerAbilityIcon`, `RelicPassiveIcon` and each `RelicItem`'s `Icon`, `HeroPortrait`, `HeroRoleIcon`,

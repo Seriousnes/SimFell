@@ -38,7 +38,7 @@ public sealed class SimWorkerPool(IJSRuntime js)
     /// returns the chunks of the result: fewer ends the sim at them.
     /// </summary>
     public async Task<string> SimulateAsync(string profileJson, string settingsJson, int chunkCount, int? workers,
-        Func<int, DpsMoments, int> chunkDone, CancellationToken ct)
+        Func<int, TargetErrorMoments, int> chunkDone, CancellationToken ct)
     {
         var pool = await PoolAsync();
         int run = Interlocked.Increment(ref _nextRun);
@@ -97,6 +97,44 @@ public sealed class SimWorkerPool(IJSRuntime js)
         }
     }
 
+    /// <summary>
+    /// The profile of player <paramref name="playerId"/> in a whole-fight file's UTF-8 JSON, read on a worker; the worker's
+    /// <see cref="ImportedProfile"/> JSON.
+    /// </summary>
+    public async Task<string> ImportFightAsync(byte[] wholeFight, int playerId, string profileJson, string settingsJson)
+    {
+        var pool = await PoolAsync();
+        try
+        {
+            return await pool.InvokeAsync<string>("importFight", CancellationToken.None, wholeFight, playerId, profileJson, settingsJson);
+        }
+        catch (JSException e)
+        {
+            throw new SimEngineException(Reason(e));
+        }
+    }
+
+    /// <summary>
+    /// Downloads a fight's party file and imports player <paramref name="playerId"/> on a worker
+    /// (<see cref="SimWorker.ImportPartyFight"/>), as the signed-in user (<paramref name="accessToken"/>) or else with a
+    /// developer's <paramref name="credentials"/>; the worker's <see cref="ImportedProfile"/> JSON. The fight never reaches the page.
+    /// </summary>
+    public async Task<string> ImportPartyFightAsync(string reportCode, int fightId, int playerId, string? accessToken, LogsCredentials? credentials,
+        string profileJson, string settingsJson, IProgress<string>? progress)
+    {
+        var pool = await PoolAsync();
+        using var sink = DotNetObjectReference.Create(new Sink(null, progress));
+        try
+        {
+            return await pool.InvokeAsync<string>("importPartyFight", CancellationToken.None, reportCode, fightId, playerId,
+                accessToken ?? "", credentials?.ClientId ?? "", credentials?.ClientSecret ?? "", profileJson, settingsJson, sink);
+        }
+        catch (JSException e)
+        {
+            throw new SimEngineException(Reason(e));
+        }
+    }
+
     /// <summary>The first fight of a sim with every decision of its action list, on a worker; the worker's <see cref="TraceReply"/> JSON.</summary>
     public async Task<string> TraceFightAsync(string profileJson, string settingsJson)
     {
@@ -120,11 +158,15 @@ public sealed class SimWorkerPool(IJSRuntime js)
     }
 
     /// <summary>What simPool.js tells the page as a run goes: chunks done, or a replay's progress lines.</summary>
-    public sealed class Sink(Func<int, DpsMoments, int>? chunkDone, IProgress<string>? progress)
+    public sealed class Sink(Func<int, TargetErrorMoments, int>? chunkDone, IProgress<string>? progress)
     {
-        /// <summary>Chunk <paramref name="chunk"/> is done, with its fights' DPS moments; returns the chunks of the result.</summary>
+        /// <summary>
+        /// Chunk <paramref name="chunk"/> is done, with the moments of the values <c>target_error</c> reads
+        /// (<see cref="MonteCarloChunk.ErrorMoments"/>); returns the chunks of the result.
+        /// </summary>
         [JSInvokable]
-        public int OnChunk(int chunk, long count, double mean, double m2) => chunkDone?.Invoke(chunk, new DpsMoments(count, mean, m2)) ?? -1;
+        public int OnChunk(int chunk, long count, double mean, double m2, double unmitigatedDamage, double seconds) =>
+            chunkDone?.Invoke(chunk, new TargetErrorMoments(new DpsMoments(count, mean, m2), unmitigatedDamage, seconds)) ?? -1;
 
         [JSInvokable]
         public void OnProgress(string text) => progress?.Report(text);

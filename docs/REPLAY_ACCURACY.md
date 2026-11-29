@@ -28,6 +28,65 @@ Each player of the hero gets an exact replay (the log's dice) and a free-dice ru
 default). The result is in `data/accuracy/<Hero>/<label>.txt` and `.json`. A label other than `baseline` prints each
 headline number next to the baseline's.
 
+### Damage taken and healing
+
+After the damage sections, the measure has five sections of the damage the hero takes and the healing, from the exact
+replay (`HealthMeasure`). The review page has the same tables, and its findings JSON has the rows outside a target in
+`health`.
+
+The replay gives the hero each logged enemy hit through the engine's damage-taken formula, with the log's
+`unmitigatedAmount` and outcome (`hitType`). Its terms are those of its damage effect (`IncomingHitTerms`): a logged
+ability ID is its creature slot's direct hit, a tick its periodic hit, and an ID of an effect + 1,000,000 that effect. The
+effect's calculation preset sets each target term by its flag: Armor, Avoidance, the incoming damage multipliers, each of
+the school pair's two terms, and the area multiplier. The school is the effect's tag, `EffectType.Physical` tested before
+`EffectType.Magic`, so a magic hit of a physical preset (High Tide) takes neither pair. An ID of no creature hit takes the
+ability's FellowshipLogs type (1024 is Magic), and the auto attack's preset for an ability with a miss, a dodge or a parry
+in the fight. A heal of
+another player's on the hero restores the log's `amount + overheal`. An absorb of another player's on the hero takes the
+log's part of each hit, before the hero's own absorbs take theirs. A hit's `absorbed` events are those of its attacker and
+ability within 50 ms, nearest first, while their sum stays within the hit's `absorbed`: a hit's events straddle a
+millisecond. Each absorb's deduction crit in a hit is the log's where the hit's pools settle it (`AbsorbCritReading`):
+the player's pool before the hit (`absorb_before`, the latest reading) less the pool after it is Σ part × scaler × crit
+factor over the hit's absorbs, and an absorb whose factor every fitting assignment shares has that crit. An absorb left
+open rolls. The hero's heals and absorbs are the engine's, with a
+heal's crit from the log. The hero's gem reactions to its hits and health come from the log (`Hero.FollowsLog`): the
+auras of Might of the Minotaur and Tranquil Resolve, the heals of Reaper's Reprieve, Unyielding Vitality and Rogue's
+Resurgence, and the absorbs of Sentinel's Bastion (`FollowedGemEffects`). Helena's Toughness takes the log's share before
+each hit, the higher of the hit's reading and the reading before it (`LogResources`, `AtHitsTaken`): the share sets the
+tier of the hit's reduction. Another player's aura on the hero is its `PartyBuffs` entry's, at the log's events of it.
+An entry with `LoggedAs` follows another effect's events: Bluey's Gambit has no log event and follows Fluttercall: Protect
+from a Sylvie with the talent (`GiverTalentId`, the script's players' talents). Another player's aura whose first event on
+the hero is its removal was up as the fight began: the hero has it from the start, and the max health of the combatantinfo
+leaves out its Stamina part (Natural Selection, Stamina × 1.25, removed at its Sylvie's death: `NaturalSelectionLogTests`).
+A hit on the hero from a player (Aeona's Stagger ticks, Xavian's Aura of Solace transfers, the hero's own abilities in a
+dungeon that turns them on it) is the log's damage after mitigation: the log's parts of other casters' absorbs come off it,
+the hero's absorbs take their part of the rest, and health loses what is left. A hit of the hero's own member effects is
+the hero's (`Hero.MemberEffectLogIds`). Resonating Soul has no log events, and is a
+factor of each hit at the replayed health. The other players are party members with the log's health.
+
+| Section | A row | Columns |
+| --- | --- | --- |
+| `damage taken` | an enemy ability (damage ID) | hits; compared (the hits whose log has `unmitigated = amount + mitigated + absorbed`) and sum broken; the log's and the engine's `mitigated`, `absorbed` and amount over the compared hits, the log's amount with its `overkill`; share; calibration (engine over log); hits within 2% |
+| `outcomes` | Hits, Misses, Dodges, Parries, Blocks, Crits | the log's count; the exact replay's expected count (the sum of each hit's chance); the free dice's expected count (the mean over the runs) |
+| `healing` | a heal ID of the hero's | the log's and the engine's heals; pairs; the log's and the engine's `amount + overheal` over the pairs; share; calibration (engine over log); the log's and the engine's crits; pairs with the log's heal inside the engine's spread; the log's and the engine's `amount` and `overheal` over every heal |
+| `absorbs` | an absorb ID, the hero's (`hero`) or another caster's on the hero (`other`) | the log's and the engine's applications; the log's applied amount and the engine's at the log's `applybuff`s (within 0.1 s; a `refreshbuff` logs no amount); calibration (engine over log, the hero's rows); the log's and the engine's absorbed amount |
+| `health` | one line | the readings (the log's health at each hit and heal of another's), the corrections and their share of the hits taken, the mean of the engine's health share less the log's and of its absolute value, the mean of the engine's max health over the log's |
+
+A health reading is the log's health against the engine's health before or after the event, whichever is nearer.
+More than 5% of the log's max health apart, the replay sets the engine's health to the log's: a correction. At a heal
+the log's health is its `hitPoints`. At a hit it is `hitPoints` + `amount` + `overkill` − H: the log writer
+(0x145296FB0) takes `amount` off the health before the hit, and the health loses H alone. With no pool left, `amount` has
+the absorbed part in it, and H is `amount` less the absorbs' parts. A hook's part (Stagger, Aura of Solace's transfer) is
+outside `amount`, the hero's own as much as another caster's: Aeona's Stagger of her own hits is 0.300 of H before it on
+652 hits with Stagger alone and 787 with absorbs (`AeonaOwnStaggerLogTests`). The hero's next event with no hit or heal on it, within 0.5 s of a hit with no pool left
+and an `absorbed` part, reads this health and not `hitPoints` (all downloaded fights of the six tanks and healers:
+absorbs 2,399 against 40, hooks 2,832 against 145, both 659 against 7; 572, 744 and 138 read neither).
+Under Epoch Break's pause (1002613) on the hero the health holds, and a hit's log health is `hitPoints` + `amount`
+(`EpochBreakPauseLogTests`). The Dune's Grace and The Wolf's Guile, which come with the hero's defensive ability, are on
+the hero at the log's events of them (`ProtectiveEnchantAuraLogTests`).
+The hero's max health is the combatantinfo's `health`. It has the MaxHealth modifiers of the auras up as the fight begins
+in it (Patient Soul's × 1.05), so the replay takes them out of it.
+
 `tools/fetch-fights.cs` downloads the fights:
 
 ```
@@ -80,10 +139,22 @@ A finding in `WithinTargets` has its numbers alone.
 | Calibration (mean log/engine), normal and crit, each damage ID over 1% of the log's damage | 0.98 to 1.02 |
 | Log hits matched | 98% or more |
 | Engine-only hits, each damage ID over 1% of the log's damage | 2% of its log hits or fewer |
+| Damage taken calibration, each enemy ability with 1% of the log's amount or more | 0.98 to 1.02 |
+| Healing calibration, each heal ID with 1% of the log's `amount + overheal` or more | 0.98 to 1.02 |
+| Absorb calibration, each absorb ID of the hero's with 1% of the log's applied amount or more | 0.98 to 1.02 |
+| Health corrections | under 2% of the hero's hits taken |
 
 The free-dice percentile is the share of the engine's runs below the log's damage. A model with the game's mechanics
 puts the log near the middle of its runs. A percentile near 0% or 100% means the engine is low or high on average, or
 its spread is too narrow.
+
+Free dice takes the fight's positions from the log, as it takes the casts. A multi-target hit strikes the enemies of the
+log's group of its damage ID that an exact replay pairs it with (`HitLedger.ClaimGroup`), as an exact replay strikes
+them. A hit with no such group, and a hit that picks its own target, reaches the enemies the log shows the player
+hitting between the latest cast and the next. A hit lands nowhere where an exact replay's would: an ID of
+`ReplayOptions.UnmatchedHitsMissIds` with no log hit of its own on its target, and a hit at an enemy that dies in the
+log within `ReplayOptions.DefaultTravelSeconds` with no log hit of its ID on it. Free dice lands a hit at its release,
+with no travel.
 
 ## The order of work
 
@@ -98,6 +169,11 @@ its spread is too narrow.
    occurrence in a fight is the place to read.
 
 Each step ranks damage IDs by `log damage x |1 - ratio|`, largest first.
+
+A tank's or a healer's sections follow the same order, after the damage's: the abilities and customizations with an effect
+on damage taken or healing, then the calibration of the `damage taken`, `healing` and `absorbs` rows, then the `outcomes`
+counts, then the `health` corrections. A row's calibration agrees with its hits when its mitigated and absorbed parts are
+the log's; a gap in mitigated is a reduction (an aura, Armor, a school's term), and a gap in absorbed is an absorb.
 
 ## Evidence
 

@@ -70,6 +70,14 @@ public interface IOutcomeSource
     /// </remarks>
     EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null);
 
+    /// <summary>
+    /// Which of <paramref name="candidates"/> an application of the effect <paramref name="effectLogId"/> on the enemies in an
+    /// area reaches (Entropic Burst's eruption). Simulations reach every candidate; a replay reaches the enemies the log's
+    /// application lines of the effect name now, and none without them.
+    /// </summary>
+    IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
+        candidates;
+
     /// <summary>Decides a hit's crit, travel time and spread when it is released.</summary>
     HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx);
 
@@ -102,6 +110,40 @@ public interface IOutcomeSource
     /// (<see cref="Hero.DealDefensiveProcHit"/>): the log hit's in a replay, 0 in a sim.
     /// </summary>
     double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx);
+
+    /// <summary>
+    /// The outcome of an enemy's hit on <paramref name="member"/>, its crit among them: one roll over the hit's table
+    /// (<see cref="IncomingRolls.Outcome"/> on <see cref="SimulationContext.PartyRng"/>), so a hit has one outcome.
+    /// </summary>
+    IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx);
+
+    /// <summary>
+    /// The multiplier of an enemy hit's raw amount with its preset's <paramref name="spread"/> (<see cref="IncomingRolls.Spread"/>
+    /// on <see cref="SimulationContext.PartyRng"/>).
+    /// </summary>
+    double RollIncomingSpread(double spread, SimulationContext ctx);
+
+    /// <summary>
+    /// The crit and spread of a hero's heal (<see cref="HealRolls.Resolve"/> on <see cref="SimulationContext.PartyRng"/>), so the
+    /// hero's damage rolls on <see cref="SimulationContext.Rng"/> are the same with and without its heals.
+    /// </summary>
+    HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx);
+
+    /// <summary>
+    /// The crit roll of <paramref name="absorb"/> on a hit, at <paramref name="chance"/>
+    /// (<see cref="DamageTakenFormula.AbsorbCritChance"/>): true lowers its consumption by
+    /// <see cref="DamageTakenFormula.AbsorbDeductionCritScaler"/>. Rolled on <see cref="SimulationContext.PartyRng"/>.
+    /// </summary>
+    bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx);
+
+    /// <summary>
+    /// The members an area heal with heal ID <paramref name="healLogId"/> heals, out of <paramref name="candidates"/>: in a sim,
+    /// a draw of <paramref name="members"/> living members on <see cref="SimulationContext.PartyRng"/>
+    /// (<see cref="MemberRolls.Select"/>); in an exact replay, the members the log's heals of that ID name now.
+    /// </summary>
+    /// <param name="members">The ability's mean count of members a cast heals, from the logs.</param>
+    IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
+        MemberRolls.Select(ctx.PartyRng, candidates, members);
 }
 
 /// <summary>
@@ -124,10 +166,13 @@ public class RandomOutcomeSource : IOutcomeSource
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 
+    public virtual IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
+        candidates;
+
     public virtual EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) =>
         preferred ?? (candidates.Count == 0 ? null : candidates[(int)(_rng.NextDouble() * candidates.Count) % candidates.Count]);
 
-    public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
+    public virtual HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
     {
         // A hit at an enemy that has left combat misses and rolls nothing. The one exception is the tick of an effect with
         // PeriodicEffect.TicksAfterTargetDies: its tick hits its own target after that target dies.
@@ -164,6 +209,18 @@ public class RandomOutcomeSource : IOutcomeSource
 
     /// <summary>0: defensive procs fire in a replay only.</summary>
     public virtual double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) => 0.0;
+
+    public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
+        IncomingRolls.Outcome(ctx.PartyRng, chances);
+
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
+
+    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
+
+    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
+
+    public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
+        MemberRolls.Select(ctx.PartyRng, candidates, members);
 }
 
 /// <summary>The simulation's random numbers: xoshiro256** (Blackman and Vigna, 2018), seeded through SplitMix64.</summary>
@@ -176,10 +233,17 @@ public sealed class SimulationRng
         Seed(seed);
     }
 
-    public void Seed(int seed)
+    public SimulationRng(ulong seed)
+    {
+        Seed(seed);
+    }
+
+    public void Seed(int seed) => Seed((ulong)seed);
+
+    public void Seed(ulong seed)
     {
         // SplitMix64 spreads the seed over the four state words, so the state is never all zero.
-        ulong x = (ulong)seed;
+        ulong x = seed;
         _s0 = SplitMix64(ref x);
         _s1 = SplitMix64(ref x);
         _s2 = SplitMix64(ref x);
@@ -202,6 +266,18 @@ public sealed class SimulationRng
         _s2 ^= t;
         _s3 = BitOperations.RotateLeft(_s3, 45);
         return result;
+    }
+
+    /// <summary>
+    /// A hash of a fight's seed, apart from the fight's own dice: <see cref="FightOptions.VarianceScale"/> and
+    /// <see cref="SimulationContext.PartyRng"/>'s seed.
+    /// </summary>
+    public static ulong SeedHash(int seed)
+    {
+        ulong z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
+        z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
+        z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EBUL);
+        return z ^ (z >> 31);
     }
 
     private static ulong SplitMix64(ref ulong x)

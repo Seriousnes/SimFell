@@ -21,6 +21,11 @@ try {
       view.dispose();
       return fights.save(fights.key(reportCode, fightId, playerId), text);
     },
+    savePartyFight: (fightKey, view) => {
+      const text = view.slice();
+      view.dispose();
+      return fights.save(fightKey, text);
+    },
   });
   const exports = await runtime.getAssemblyExports('FellowshipSim.Web');
   worker = exports.FellowshipSim.Web.SimWorker;
@@ -37,9 +42,10 @@ onmessage = async ({ data }) => {
       case 'start': worker.Start(data.runId, data.profileJson, data.settingsJson); break;
       case 'chunk': {
         reply.json = worker.Chunk(data.runId, data.chunk);
-        // The chunk's fights' DPS moments, for the page's merge in chunk order: read here, so the page reads no chunk.
-        const { count, mean, m2 } = JSON.parse(reply.json);
-        reply.moments = [count, mean, m2];
+        // The moments of the chunk's values target_error reads (DPS, or external healing required in a tank's sim), for the
+        // page's merge in chunk order: read here, so the page reads no chunk.
+        const { fights: { count, mean, m2 }, unmitigatedDamage, seconds } = JSON.parse(reply.json).errorMoments;
+        reply.moments = [count, mean, m2, unmitigatedDamage, seconds];
         break;
       }
       case 'finish': worker.Finish(data.runId); return;
@@ -50,6 +56,24 @@ onmessage = async ({ data }) => {
         worker.HoldFight(data.rawFight);
         reply.bytes = await worker.Review(data.playerId, data.id);
         break;
+      case 'importFight':
+        // The whole-fight file goes in a call of its own, as a review's fight does.
+        worker.HoldFight(data.wholeFight);
+        reply.json = await worker.ImportFight(data.playerId, data.profileJson, data.settingsJson);
+        break;
+      case 'importPartyFight': {
+        // A party file the browser keeps imports from it, costing no FellowshipLogs points; any other is downloaded and kept.
+        const kept = fights.bytes(await fights.read(fights.partyKey(data.reportCode, data.fightId)));
+        if (kept != null) {
+          postMessage({ id: data.id, type: 'progress', text: 'Using the fight saved in this browser' });
+          worker.HoldFight(kept);
+        }
+        reply.json = kept != null
+          ? await worker.ImportFight(data.playerId, data.profileJson, data.settingsJson)
+          : await worker.ImportPartyFight(data.reportCode, data.fightId, data.playerId, data.accessToken, data.clientId,
+            data.clientSecret, data.profileJson, data.settingsJson, data.id);
+        break;
+      }
       case 'reviewFight': {
         // A fight the browser keeps replays from it, costing no FellowshipLogs points; any other is downloaded and kept.
         const kept = fights.bytes(await fights.read(fights.key(data.reportCode, data.fightId, data.playerId)));

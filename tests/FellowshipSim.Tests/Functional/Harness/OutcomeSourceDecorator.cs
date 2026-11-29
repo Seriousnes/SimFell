@@ -43,4 +43,16 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
     public virtual double RollDuration(in EffectDurationRequest application, SimulationContext ctx) => Inner.RollDuration(application, ctx);
 
     public virtual double RollDelay(double maxSeconds, SimulationContext ctx) => Inner.RollDelay(maxSeconds, ctx);
+
+    public virtual IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
+        Inner.ResolveIncomingHit(hit, member, chances, ctx);
+
+    public virtual double RollIncomingSpread(double spread, SimulationContext ctx) => Inner.RollIncomingSpread(spread, ctx);
+
+    public virtual HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => Inner.ResolveHeal(heal, ctx);
+
+    public virtual bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => Inner.RollAbsorbCrit(absorb, chance, ctx);
+
+    public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
+        Inner.SelectMembers(healLogId, candidates, members, ctx);
 }

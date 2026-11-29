@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices.JavaScript;
+using System.Runtime.Versioning;
 using System.Text.Json;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
@@ -35,7 +36,7 @@ public static partial class SimWorker
         JsonSerializer.Serialize(new SimChunks(Read<SimcProfile>(profileJson), Read<SimSettings>(settingsJson))
             .Combine(chunksJson.Select(Read<MonteCarloChunk>).ToList()), SimChunks.Json);
 
-    // The raw fight the next Review replays (HoldFight).
+    // The raw fight the next Review replays, or the whole-fight file the next ImportFight reads (HoldFight).
     private static RawFightHolder? HeldFight;
 
     /// <summary>
@@ -66,6 +67,59 @@ public static partial class SimWorker
             reply = new ReviewReply(null, e.Message);
         }
         return Bytes(reply.ToBytes());
+    }
+
+    /// <summary>
+    /// The profile of player <paramref name="playerId"/> in the whole-fight file from <see cref="HoldFight"/>
+    /// (<see cref="FightImport"/>): an <see cref="ImportedProfile"/> as JSON, with the profile's text or the problem of the
+    /// fight.
+    /// </summary>
+    [JSExport]
+    public static async Task<string> ImportFight(int playerId, string profileJson, string settingsJson)
+    {
+        var fight = HeldFight ?? throw new InvalidOperationException("No fight is held for an import.");
+        HeldFight = null;
+        var profile = Read<SimcProfile>(profileJson);
+        var settings = Read<SimSettings>(settingsJson);
+        var imported = await Task.Run(() => FightImport.Run(fight.Take(), playerId, profile, settings));
+        return JsonSerializer.Serialize(imported, SimChunks.Json);
+    }
+
+    /// <summary>
+    /// Downloads the party file of fight <paramref name="fightId"/> of report <paramref name="reportCode"/> (every party
+    /// member's events) from FellowshipLogs with the signed-in user's token (<paramref name="accessToken"/>), else a
+    /// developer's API client, and imports player <paramref name="playerId"/> (<see cref="FightImport"/>): an
+    /// <see cref="ImportedProfile"/> as JSON. The file is kept in the browser's storage for the next import of the fight
+    /// (sim/fights.js), never in the page's memory. A download that fails is the import's problem.
+    /// </summary>
+    [JSExport, SupportedOSPlatform("browser")]
+    public static async Task<string> ImportPartyFight(string reportCode, int fightId, int playerId, string accessToken, string clientId,
+        string clientSecret, string profileJson, string settingsJson, int callId)
+    {
+        using var http = new HttpClient();
+        var client = accessToken.Length > 0 ? FellowshipLogsClient.ForUser(http, accessToken) : new FellowshipLogsClient(http, clientId, clientSecret);
+        var progress = new ProgressTo(callId);
+        ImportedProfile imported;
+        try
+        {
+            progress.Report("Downloading the fight's party from FellowshipLogs");
+            var download = new FightDownload();
+            await client.DownloadFightAsync(reportCode, fightId, download, progress);
+            byte[]? text = download.ToArray();
+            await SavePartyFight(ReplayLibrary.PartyFightId(reportCode, fightId), text);
+            var fight = new RawFightHolder(text);
+            text = null;
+            progress.Report("Reading the fight's dungeon, party and damage pattern");
+            var profile = Read<SimcProfile>(profileJson);
+            var settings = Read<SimSettings>(settingsJson);
+            // The import runs on a stack of its own, as a replay does: the download's resumed frame holds the file's bytes.
+            imported = await Task.Run(() => FightImport.Run(fight.Take(), playerId, profile, settings));
+        }
+        catch (Exception e) when (e is FellowshipLogsException or HttpRequestException)
+        {
+            imported = new ImportedProfile(null, e.Message, null);
+        }
+        return JsonSerializer.Serialize(imported, SimChunks.Json);
     }
 
     /// <summary>
@@ -143,6 +197,13 @@ public static partial class SimWorker
     [JSImport("saveFight", "simWorker")]
     private static partial Task SaveFight(string reportCode, int fightId, int playerId,
         [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> text);
+
+    /// <summary>
+    /// Keeps a downloaded party file's UTF-8 JSON in the browser's storage under <paramref name="fightKey"/>
+    /// (<see cref="ReplayLibrary.PartyFightId"/>), for the next import of the fight. The script copies the bytes before it returns.
+    /// </summary>
+    [JSImport("savePartyFight", "simWorker")]
+    private static partial Task SavePartyFight(string fightKey, [JSMarshalAs<JSType.MemoryView>] ArraySegment<byte> text);
 
     /// <summary>The bytes as a Uint8Array of the script's own.</summary>
     [JSImport("bytes", "simWorker")]

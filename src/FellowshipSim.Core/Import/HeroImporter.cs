@@ -43,7 +43,9 @@ public static class HeroImporter
         // bonus adds to them as it binds.
         hero.Stats.PrimaryStat = build.PrimaryStat + StatBlock.BasePrimaryStat;
         hero.Stats.Stamina = build.Stamina + StatBlock.BaseStamina;
-        hero.Stats.Armor = build.Armor;
+        if (hero.TakesLoggedHealth && build.MaxHealth > 0) hero.Stats.LoggedMaxHealth = build.MaxHealth;
+        // The build's Armor is the character's; the attribute's base has The Oak's multiplier taken out (TheOak).
+        hero.Stats.Armor = Customization.ProtectiveEnchants.TheOak.BaseArmor(build);
         hero.Stats.CritRating = build.CritRating + build.EnchantRating(StatType.CritRating);
         hero.Stats.HasteRating = build.HasteRating + build.EnchantRating(StatType.HasteRating);
         hero.Stats.ExpertiseRating = build.ExpertiseRating + build.EnchantRating(StatType.ExpertiseRating);
@@ -136,7 +138,18 @@ public static class HeroImporter
             }
             hero.PassiveAuras.Add(LegendaryStats.StrandOfEternity);
             hero.PassiveAuras.Add(LegendaryStats.MoteOfCreation);
-            hero.PassiveAuras.Add(LegendaryStats.BloodOfTheUndying);
+            // Every legendary item of the game data has Blood of the Undying. A DPS hero has it for any legendary item ID.
+            if (!hero.TakesLoggedHealth
+                || GameHeroData.Legendaries.GetValueOrDefault(build.Hero) is { } legendaryItems && build.LegendaryItemIds.Any(legendaryItems.ContainsKey))
+            {
+                hero.PassiveAuras.Add(LegendaryStats.BloodOfTheUndying);
+                // The build's max health has the aura's bonus in it.
+                if (hero.Stats.LoggedMaxHealth is { } logged)
+                {
+                    hero.Stats.LoggedMaxHealth = logged / LegendaryStats.BloodOfTheUndyingMaxHealth;
+                    hero.Stats.LoggedBaseHealth = hero.Stats.BaseHealth / LegendaryStats.BloodOfTheUndyingMaxHealth;
+                }
+            }
         }
 
         hero.FinalizeBuild();

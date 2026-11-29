@@ -75,6 +75,19 @@ public sealed class LocalSimEngine : ISimEngine
         }
     }
 
+    public async Task<ImportedProfile> ImportFightAsync(Stream wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default)
+    {
+        var bytes = new MemoryStream(wholeFight.CanSeek ? (int)(wholeFight.Length - wholeFight.Position) : 0);
+        await wholeFight.CopyToAsync(bytes, ct);
+        return await ImportFightAsync(bytes.GetBuffer().AsMemory(0, (int)bytes.Length), playerId, profile, settings, ct);
+    }
+
+    /// <summary>The import of player <paramref name="playerId"/> in a whole-fight file's UTF-8 JSON (<see cref="FightImport"/>).</summary>
+    public Task<ImportedProfile> ImportFightAsync(ReadOnlyMemory<byte> wholeFight, int playerId, SimcProfile profile, SimSettings settings,
+        CancellationToken ct = default) =>
+        Task.Run(() => FightImport.Run(wholeFight, playerId, profile, settings), ct);
+
     public Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default) =>
         Task.Run(() =>
@@ -87,7 +100,7 @@ public sealed class LocalSimEngine : ISimEngine
             var result = simulator.Run(SimTime.FromSeconds(settings.DurationSeconds), settings.Iterations, settings.TargetCount,
                 settings.FirstSeed, settings.DegreeOfParallelism, rollTypicalFight: true,
                 progress: progress == null ? null : completed => progress.Report(SimChunks.Progress(settings, completed, (double?)error)),
-                cancellationToken: ct, fight: settings.Fight, targetError: settings.TargetError,
+                cancellationToken: ct, fight: settings.FightFor(profile), targetError: settings.TargetError,
                 merged: progress == null || settings.TargetError <= 0 ? null : moments => error = moments.MarginPercent);
             progress?.Report(SimChunks.Progress(settings, result.Iterations, (double?)error, done: true));
             return SimResult.From(result);
@@ -98,6 +111,6 @@ public sealed class LocalSimEngine : ISimEngine
         {
             SimChunks.CheckDungeon(settings);
             return SimChunks.NewSimulator(profile).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
-                settings.FirstSeed, settings.Fight);
+                settings.FirstSeed, settings.FightFor(profile));
         }, ct);
 }

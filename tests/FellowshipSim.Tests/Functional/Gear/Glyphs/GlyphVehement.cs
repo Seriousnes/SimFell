@@ -41,6 +41,9 @@ public class GlyphVehement
     [InlineData("Tariq", "Wild Swing", 4, 3)]
     [InlineData("Xavian", "Blinding Slash", 4, 3)]
     [InlineData("Xavian", "Sun Strike", 4, 3)]
+    [InlineData("Aeona", "Time Shard", 4, 3)]
+    [InlineData("Sylvie", "Nettlebolt", 4, 3)]
+    [InlineData("Vigour", "Dawnflare", 4, 3)]
     public void The_Vehement_Erupts_Every_Few_Basic_Abilities(string hero, string basic, int rank, int castsPerEruption)
     {
         const int Enemies = 3;

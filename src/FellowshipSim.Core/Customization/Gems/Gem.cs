@@ -71,6 +71,12 @@ public abstract class Gem
 
     private Hero? _hero;
     private IReadOnlyList<GemNode> _baseNodes = Array.Empty<GemNode>();
+
+    /// <summary>The hero the gem is bound to; null before <see cref="Bind"/>.</summary>
+    protected Hero? BoundHero => _hero;
+
+    /// <summary>The node of <paramref name="slot"/> at the power the gem was bound with.</summary>
+    protected GemNode? BaseNodeInSlot(int slot) => _baseNodes.FirstOrDefault(n => n.Slot == slot);
     private readonly HashSet<int> _boundSlots = new();
     private AuraDef? _liveStats;
 
@@ -135,9 +141,15 @@ public abstract class Gem
         var modifiers = new List<StatModifier>();
         foreach (var node in after.Except(_baseNodes)) modifiers.AddRange(StatEffects(node));
         foreach (var node in _baseNodes.Except(after)) modifiers.AddRange(StatEffects(node).Select(Inverse));
-        // The overcap bonus captures the live power (no snapshot); the bound power's is in the bound stats.
+        // The overcap bonus captures the live power (no snapshot); the bound power's is in the bound stats. It raises Stamina
+        // as well as the Main Stat (GE_Shared_GemOvercapBonus: Stamina and PrimaryAttributeMultiplier, both Multiplicitive,
+        // magnitude GEC_Shared_GemOvercapBonus_OvercapCalculation), and Stamina raises max health (Health.Max).
         double overcap = Math.Max(0.0, power - OvercapPower) - Math.Max(0.0, BasePower - OvercapPower);
-        if (overcap != 0.0) modifiers.Add(StatModifier.Increased(StatType.PrimaryAttributeMultiplier, 1.0 + OvercapBonusPerPower * overcap));
+        if (overcap != 0.0)
+        {
+            modifiers.Add(StatModifier.Increased(StatType.PrimaryAttributeMultiplier, 1.0 + OvercapBonusPerPower * overcap));
+            modifiers.Add(StatModifier.Increased(StatType.Stamina, 1.0 + OvercapBonusPerPower * overcap));
+        }
         if (_liveStats != null) hero.Auras.Remove(_liveStats, now);
         _liveStats = modifiers.Count == 0 ? null : AuraDef.Internal($"{Color} gem power", 0, 1, modifiers.ToArray());
         if (_liveStats != null) hero.Auras.Apply(_liveStats, now);

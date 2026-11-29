@@ -52,6 +52,47 @@ public class AplLanguageTests
         Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx));
     }
 
+    /// <summary>A fight of Rime alone, at full health with no absorb and no hit: the health, party and member values.</summary>
+    [Theory]
+    [InlineData("health.pct", 100.0)]
+    [InlineData("health.deficit", 0.0)]
+    [InlineData("absorb", 0.0)]
+    [InlineData("incoming_damage_5s", 0.0)]
+    [InlineData("incoming_damage_5s.pct", 0.0)]
+    [InlineData("incoming_hits_5s", 0.0)]
+    [InlineData("incoming_hits_5s.pct", 0.0)]
+    [InlineData("party.size", 1.0)]
+    [InlineData("party.alive", 1.0)]
+    [InlineData("party.dead", 0.0)]
+    [InlineData("party.health.pct.min", 100.0)]
+    [InlineData("party.health.pct.avg", 100.0)]
+    [InlineData("party.below.100", 0.0)]
+    [InlineData("party.deficit", 0.0)]
+    [InlineData("tank.health.pct", 100.0)]
+    [InlineData("healer.health.pct", 100.0)]
+    [InlineData("member.health.pct", 100.0)]
+    [InlineData("member.is_hero", 1.0)]
+    [InlineData("member.role.dps", 1.0)]
+    [InlineData("member.role.tank", 0.0)]
+    [InlineData("member.buff.chill.up", 0.0)]
+    [InlineData("member.no_such_value", 0.0)]
+    public void Health_Party_And_Member_Values_Read_The_Same_Bound_And_Interpreted(string text, double expected)
+    {
+        var (hero, ctx) = Fight([]);
+        var expression = AplParser.ParseExpression(text);
+        Assert.Equal(expected, expression.EvaluateNumeric(hero, ctx), 9);
+        Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 9);
+    }
+
+    [Theory]
+    [MemberData(nameof(AplParserTests.EveryNewPath), MemberType = typeof(AplParserTests))]
+    public void Each_Named_Numbered_And_Member_Path_Reads_The_Same_Bound_And_Interpreted(string path)
+    {
+        var (hero, ctx) = Fight([]);
+        var expression = AplParser.ParseExpression(path);
+        Assert.Equal(expression.EvaluateNumeric(hero, ctx), BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 9);
+    }
+
     [Fact]
     public void Gcd_Deficit_And_Execute_Time_Read_The_Hero()
     {
@@ -162,6 +203,9 @@ public class AplLanguageTests
     [InlineData("Xavian")]
     [InlineData("Meiko")]
     [InlineData("Helena")]
+    [InlineData("Sylvie")]
+    [InlineData("Vigour")]
+    [InlineData("Aeona")]
     public void Each_Heros_Lists_Bind_And_Cast(string heroName)
     {
         var names = DefaultActionLists.Names(heroName);
@@ -183,6 +227,9 @@ public class AplLanguageTests
     [InlineData("Xavian")]
     [InlineData("Meiko")]
     [InlineData("Helena")]
+    [InlineData("Sylvie")]
+    [InlineData("Vigour")]
+    [InlineData("Aeona")]
     public void Every_Aura_Gear_Gives_Is_In_The_Vocabulary(string heroName)
     {
         var auras = AplVocabulary.For(heroName).Auras.Select(a => a.Slug).ToHashSet();

@@ -2,6 +2,7 @@ using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Sigils;
+using FellowshipSim.Core.Heroes.Aeona.Talents;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Heroes.Ardeos.Talents;
 using FellowshipSim.Core.Heroes.Elarion;
@@ -20,6 +21,7 @@ using FellowshipSim.Core.Heroes.Rime.Abilities;
 using FellowshipSim.Core.Heroes.Rime.Talents;
 using FellowshipSim.Core.Heroes.Tariq.Abilities;
 using FellowshipSim.Core.Heroes.Tariq.Talents;
+using FellowshipSim.Core.Heroes.Sylvie.Talents;
 using FellowshipSim.Core.Heroes.Xavian;
 using FellowshipSim.Core.Heroes.Xavian.Abilities;
 using FellowshipSim.Core.Heroes.Xavian.Talents;
@@ -54,14 +56,16 @@ public static class ProcEvidence
     /// player's applied or refreshed on the proc's enemy. With <paramref name="AnyEnemy"/>, a hit on any enemy is proof,
     /// not only on the proc's. With <paramref name="QuietBeforeSeconds"/>, a hit is proof only when no other hit with the ID
     /// landed that long before it (the first hit of a chain, not a bounce of another). With <paramref name="EachHitProves"/>,
-    /// each hit with the ID is the proof of one proc: hits in one server frame are as many procs, not one group.
+    /// each hit with the ID is the proof of one proc: hits in one server frame are as many procs, not one group. With
+    /// <paramref name="StrikesProofEnemy"/>, the proc's next target choice for the ID in the roll's moment
+    /// (<see cref="LogOutcomeSource.ChooseTarget"/>) is the proof's enemy.
     /// </summary>
     public sealed record Evidence(string ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
         int FollowingHits = 0, double FollowingSpacingSeconds = 0.0, double FollowingSlackSeconds = 0.0, ResourceDef? Resource = null, double ResourceGain = 0.0,
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false);
+        bool EachHitProves = false, bool StrikesProofEnemy = false);
 
     public static readonly Evidence[] All =
     [
@@ -190,6 +194,9 @@ public static class ProcEvidence
         // Lethal Shots takes Highwind Arrow past full crit chance: its first hit, shortly after the cast, is a grievous crit.
         new(LethalShots.ProcKey, HighwindArrow.AbilityId, DelaySeconds: 0.5, HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
 
+        // Sylvie: Sprouting Nettles' proc is its buff 1001419 (139 applications in 3 Sylvie slices, dBgbn8wD1RxL7Kma fight 9 among them).
+        new(SproutingNettles.ProcKey, SproutingNettles.Buff.LogId),
+
         // Xavian
         // A Swift Reprieval stack comes with the hit that rolled it (XyGpcHjNaAzgk7mW fight 20 @ 17.238).
         new(SunStrike.ProcKey, Xavian.SwiftReprieval.LogId),
@@ -212,6 +219,15 @@ public static class ProcEvidence
         // Aura of Solace: the hits of one pulse (a logged pulse).
         new(AuraOfSolace.PulseProcKey, LogIds.Effect(AuraOfSolace.DamageEffectId)),
 
+        // Vigour: each proc's buff on the hero.
+        new(Core.Heroes.Vigour.Talents.BeaconInTheDark.ProcKey, Core.Heroes.Vigour.Talents.BeaconInTheDark.Buff.LogId),
+        new(Core.Heroes.Vigour.Talents.ExpansiveMind.ProcKey, Core.Heroes.Vigour.Talents.ExpansiveMind.Buff.LogId),
+        // A Dawnbreaker Orb touch's hit on an enemy: a log hit of the orb within the touch's 0.1 s, each hit its own touch, on
+        // the proof's enemy (D1fBhVPkwYKXWbpr fight 1 @ 18.871: the log hits 5.1, 6.1 and 6.2, and a hit on the enemy drawn
+        // lands on 8.1 and 7.2).
+        new(Core.Heroes.Vigour.Abilities.DawnbreakerOrb.OrbHitProcKey, Core.Heroes.Vigour.Abilities.DawnbreakerOrb.AbilityId,
+            DelaySeconds: 0.05, MinDelaySeconds: -0.05, EachHitProves: true, AnyEnemy: true, ReservesHit: true, StrikesProofEnemy: true),
+
         // Helena
         // Each bounce of a Shield Throw is a hit on an enemy the shield has not hit yet, landing 0.03-0.2s after the hit
         // before it (HrNZ6wQfFKGxybDR fight 1 @ 16.027). A hit lands no earlier than the engine releases it, and the first
@@ -233,6 +249,10 @@ public static class ProcEvidence
         new(UnscarredSoul.ProcKey, LogIds.Effect(UnscarredSoul.ReflectEffectId), ReservesHit: true),
         // Hold the Line's own Empowered Shield Slam (the log names 975 as its cause) is no proof of Sword & Board's.
         new(SwordAndBoard.ProcKey, HoldTheLine.Empowered.LogId, NotCausedByAbilityId: HoldTheLine.AbilityId),
+
+        // Aeona
+        // A Quickening stack comes with the Time Shard hit that rolled it.
+        new(Quickening.ProcKey, Quickening.Buff.LogId),
     ];
 
     private static readonly Dictionary<string, Evidence> ByKey = All.ToDictionary(e => e.ProcKey);

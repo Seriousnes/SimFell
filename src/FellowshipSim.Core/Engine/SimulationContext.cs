@@ -98,7 +98,26 @@ public class SimulationContext
 
     /// <summary>Raised as an enemy first enters the fight.</summary>
     public event Action<EnemyTarget>? EnemySpawned;
+    /// <summary>The fight's dice of the hero's own rolls: crits, procs, spread and reactions.</summary>
     public SimulationRng Rng { get; } = new();
+
+    /// <summary>
+    /// The fight's second dice: every roll of an incoming hit (<see cref="IOutcomeSource.ResolveIncomingHit"/>) and of the
+    /// party's side, so the hero's rolls on <see cref="Rng"/> are the same with and without them. Its seed is
+    /// <see cref="SimulationRng.SeedHash"/> of the fight's seed (<see cref="SeedRolls"/>).
+    /// </summary>
+    public SimulationRng PartyRng { get; } = new(SimulationRng.SeedHash(DefaultSeed));
+
+    /// <summary>The seed of a context's dice before <see cref="SeedRolls"/>.</summary>
+    private const int DefaultSeed = 42;
+
+    /// <summary>Seeds <see cref="Rng"/> with <paramref name="seed"/> and <see cref="PartyRng"/> with its <see cref="SimulationRng.SeedHash"/>.</summary>
+    public void SeedRolls(int seed)
+    {
+        Rng.Seed(seed);
+        PartyRng.Seed(SimulationRng.SeedHash(seed));
+    }
+
     public IOutcomeSource Outcomes { get; set; }
 
     /// <summary>
@@ -161,7 +180,73 @@ public class SimulationContext
         player.SimContext = this;
         player.Auras.RunOutIn(this);
         Outcomes = new RandomOutcomeSource(Rng);
+        HeroMember = new PartyMember(new PartyMemberSpec(player.Name, player.Record.Role, player.Record.Name, player.Stats.TotalStamina, player.Stats.Armor),
+            player, player.Record, takesDamage: true);
+        _party.Add(HeroMember);
+        HeroMember.Health.Fill();
     }
+
+    // ------------------------------------------------------------------ party
+
+    private readonly List<PartyMember> _party = new();
+
+    /// <summary>The fight's party: the hero's member first, then a member for each spec of <see cref="MakeParty"/>.</summary>
+    public IReadOnlyList<PartyMember> Party => _party;
+
+    /// <summary>The hero's member of the party, <see cref="Party"/>'s first.</summary>
+    public PartyMember HeroMember { get; }
+
+    /// <summary>
+    /// The member an action list's <c>member.*</c> reads: each candidate of a <c>target_if</c> over the party in turn, and the
+    /// picked member in that action's <c>if</c>. Null outside them, where <c>member.*</c> reads <see cref="HeroMember"/>.
+    /// </summary>
+    public PartyMember? AplMember { get; set; }
+
+    /// <summary>
+    /// True when a member at 0 health dies (the setting <c>deaths</c>); false stops a member's health at 1
+    /// (<see cref="Health.Lose"/>).
+    /// </summary>
+    public bool Deaths { get; set; } = true;
+
+    /// <summary>The fight's external healing rule (<see cref="Engine.ExternalHealing"/>): a tank's sim with incoming damage; null in every other fight.</summary>
+    public ExternalHealing? ExternalHealing { get; internal set; }
+
+    /// <summary>
+    /// The fight's party: the hero's member, then a <see cref="PartyActor"/> member for each of <paramref name="specs"/>,
+    /// every member at full health. A member takes damage in a sim of a hero with role <see cref="Role.Healer"/>
+    /// (<see cref="PartyMember.TakesDamage"/>). A spec whose hero has no record throws an <see cref="ArgumentException"/>.
+    /// </summary>
+    public void MakeParty(IEnumerable<PartyMemberSpec> specs)
+    {
+        _party.RemoveRange(1, _party.Count - 1);
+        bool healer = Player.Record.Role == Role.Healer;
+        foreach (var spec in specs)
+        {
+            var record = Import.GameHeroData.ByName(spec.Hero)
+                ?? throw new ArgumentException($"Party member {spec.Name} has hero {spec.Hero}, which has no hero record", nameof(specs));
+            _party.Add(new PartyMember(spec, new PartyActor(spec, record), record, healer));
+        }
+        foreach (var member in _party) member.Health.Fill();
+    }
+
+    /// <summary>
+    /// The dead <paramref name="member"/> is back, at <paramref name="share"/> of its max health (at least 1), and raises
+    /// <see cref="PartyMember.Revived"/>. Returns false for a member alive.
+    /// </summary>
+    public bool Revive(PartyMember member, double share)
+    {
+        if (!member.Health.IsDead) return false;
+        member.Health.Revive(share);
+        member.RaiseHealthChanged(0.0, this);
+        member.RaiseRevived(this);
+        return true;
+    }
+
+    /// <summary>
+    /// <paramref name="member"/> dies now whatever its health, with no <see cref="PartyMember.BeforeDeath"/> asked: a
+    /// death the log has.
+    /// </summary>
+    public void Kill(PartyMember member) => member.Health.Kill(this);
 
     // ------------------------------------------------------------------ time
 
@@ -255,6 +340,20 @@ public class SimulationContext
         return true;
     }
 
+    // ------------------------------------------------------------------ the tank member
+
+    /// <summary>
+    /// The effects of the first living member with <see cref="PartyMember.AllyEffects"/>; null when no such member lives.
+    /// </summary>
+    public TankMemberEffect? LivingTankMemberEffects()
+    {
+        foreach (var member in _party)
+        {
+            if (member.AllyEffects is { } effects && !member.Health.IsDead) return effects;
+        }
+        return null;
+    }
+
     /// <summary>
     /// An enemy leaves combat: <paramref name="defeated"/> for one the party defeats, <paramref name="died"/> for one that dies.
     /// </summary>
@@ -279,15 +378,40 @@ public class SimulationContext
     /// </summary>
     /// <param name="force">Cast even if the ability is not ready (cooldown, resources, global cooldown); a replay uses this
     /// to follow the log 1:1. A missing cooldown charge is granted so the cast still starts its cooldown.</param>
-    public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false)
+    /// <param name="member">The party member of an ability with a party member target (<see cref="Ability.TargetKind"/>); the
+    /// hero's member when null. The cast, its channel and each cast hook have it (<see cref="Hero.CastMember"/>).</param>
+    public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false, PartyMember? member = null)
     {
         // The server activates a player's ability from the client's request or its ability queue before the frame's timers
         // (client RPCs and actor ticks, then the timers), unless an ability's end in the frame's timers flushes the
         // queue: a tick's execution, or a cast's completion or a channel's end right before.
         int outer = AbilityActivation;
         if (ExecutingTick == null && (CurrentTime - _lastAbilityEnd).TotalSeconds > AbilityQueueWindowSeconds) AbilityActivation = ++_activations;
-        try { return Activate(hero, ability, target, force); }
+        try { return Activate(hero, ability, target, force, CastMemberOf(hero, ability, member)); }
         finally { AbilityActivation = outer; }
+    }
+
+    /// <summary>
+    /// The member a cast of <paramref name="ability"/> targets: <paramref name="member"/>, or the hero's member when none is
+    /// given, for an ability with a party member target; the hero's member for one that targets the hero;
+    /// <paramref name="member"/> for an ability with <see cref="Ability.HealsAnAlly"/>; null otherwise.
+    /// </summary>
+    private PartyMember? CastMemberOf(Hero hero, Ability ability, PartyMember? member) => ability.TargetKind switch
+    {
+        AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember => member ?? MemberOf(hero),
+        AbilityTargetKind.Hero => MemberOf(hero),
+        _ => ability.HealsAnAlly ? member : null,
+    };
+
+    /// <summary>The party member whose actor is <paramref name="actor"/>; the hero's member for an actor of no member.</summary>
+    public PartyMember MemberOf(Actor actor)
+    {
+        if (ReferenceEquals(actor, HeroMember.Actor)) return HeroMember;
+        foreach (var member in _party)
+        {
+            if (ReferenceEquals(member.Actor, actor)) return member;
+        }
+        return HeroMember;
     }
 
     /// <summary>The ability of the last cast started in this fight (<c>prev.&lt;ability&gt;</c>); null before the first.</summary>
@@ -313,8 +437,10 @@ public class SimulationContext
     public double AbilityQueueWindowSeconds { get; set; }
     private SimTime _lastAbilityEnd = SimTime.FromSeconds(-1.0);
 
-    private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force)
+    private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force, PartyMember? member)
     {
+        // A dead hero casts nothing; a replay follows the log's casts.
+        if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected("dead");
         if (!ability.CanCast(this, out var reason))
         {
             if (!force) return CastAttempt.Rejected(reason ?? "cannot cast");
@@ -355,23 +481,26 @@ public class SimulationContext
 
         var castTime = ability.GetAdjustedCastTime(CurrentTime);
         PreviousCast = ability;
-        hero.TriggerCastStarted(ability, target, CurrentTime);
+        var outerMember = hero.CastMember;
+        hero.CastMember = member;
+        try { hero.TriggerCastStarted(ability, target, CurrentTime); }
+        finally { hero.CastMember = outerMember; }
 
         if (castTime == SimTime.Zero)
         {
-            FinishCast(hero, ability, target);
+            FinishCast(hero, ability, target, member);
             return CastAttempt.Resolved(castTime);
         }
 
-        BeginCast(hero, ability, target, castTime);
+        BeginCast(hero, ability, target, castTime, member);
         return CastAttempt.Casting(castTime);
     }
 
     // A method of its own, so Activate allocates the closure only for a cast with a cast time: a closure's captures are
     // allocated where their scope begins.
-    private void BeginCast(Hero hero, Ability ability, EnemyTarget? target, SimTime castTime)
+    private void BeginCast(Hero hero, Ability ability, EnemyTarget? target, SimTime castTime, PartyMember? member)
     {
-        var cast = new ActiveCast(ability, target, CurrentTime, CurrentTime + castTime);
+        var cast = new ActiveCast(ability, target, CurrentTime, CurrentTime + castTime) { Member = member };
         cast.CompletionEvent = ScheduleAt(cast.EndTime, c => c.CompleteCast(hero), ability.Name);
         hero.CurrentCast = cast;
     }
@@ -395,7 +524,7 @@ public class SimulationContext
         var cast = hero.CurrentCast;
         if (cast == null) return false;
         cast.CompletionEvent?.Cancel();
-        FinishCast(hero, cast.Ability, cast.Target);
+        FinishCast(hero, cast.Ability, cast.Target, cast.Member);
         _lastAbilityEnd = CurrentTime;
         return true;
     }
@@ -410,7 +539,10 @@ public class SimulationContext
         // Cancelling a cast frees the global cooldown it started (combat logs, 10 Rime logs: instants cast
         // after a cancelled Frost Bolt, inside its global cooldown).
         if (hero.GlobalCooldownEndTime > CurrentTime) hero.GlobalCooldownEndTime = CurrentTime;
-        hero.TriggerCastCancelled(cast.Ability, cast.Target, CurrentTime);
+        var outerMember = hero.CastMember;
+        hero.CastMember = cast.Member;
+        try { hero.TriggerCastCancelled(cast.Ability, cast.Target, CurrentTime); }
+        finally { hero.CastMember = outerMember; }
         return true;
     }
 
@@ -436,21 +568,27 @@ public class SimulationContext
         return true;
     }
 
-    private void FinishCast(Hero hero, Ability ability, EnemyTarget? target)
+    private void FinishCast(Hero hero, Ability ability, EnemyTarget? target, PartyMember? member)
     {
         // An instant off-GCD ability used mid-cast leaves that cast running.
         if (hero.CurrentCast?.Ability == ability) hero.CurrentCast = null;
-        // Untargeted casts act on the hero's current target where they need one; cast events keep the cast's own target.
-        ability.ResolveCast(this, target ?? hero.CurrentTarget);
-        hero.TriggerCastCompleted(ability, target, CurrentTime);
+        var outerMember = hero.CastMember;
+        hero.CastMember = member;
+        try
+        {
+            // Untargeted casts act on the hero's current target where they need one; cast events keep the cast's own target.
+            ability.ResolveCast(this, target ?? hero.CurrentTarget);
+            hero.TriggerCastCompleted(ability, target, CurrentTime);
+        }
+        finally { hero.CastMember = outerMember; }
 
         if (ability.IsChanneled)
         {
-            BeginChannel(hero, ability, target);
+            BeginChannel(hero, ability, target, member);
         }
     }
 
-    private void BeginChannel(Hero hero, Ability ability, EnemyTarget? target)
+    private void BeginChannel(Hero hero, Ability ability, EnemyTarget? target, PartyMember? member)
     {
         double period = ability.ChannelTickPeriodFor(this) / (1.0 + hero.GetHaste(CurrentTime));
         ActiveChannel? channel = null;
@@ -463,14 +601,26 @@ public class SimulationContext
             ability.ChannelPartialFinalTick,
             onTick: (c, fraction) =>
             {
-                ability.OnChannelTick(c, target ?? hero.CurrentTarget, fraction);
-                hero.TriggerChannelTick(ability, target ?? hero.CurrentTarget, fraction, c);
+                var outerMember = hero.CastMember;
+                hero.CastMember = member;
+                try
+                {
+                    ability.OnChannelTick(c, target ?? hero.CurrentTarget, fraction);
+                    hero.TriggerChannelTick(ability, target ?? hero.CurrentTarget, fraction, c);
+                }
+                finally { hero.CastMember = outerMember; }
             },
             onEnd: (c, clipped) =>
             {
                 if (hero.CurrentChannel == channel) hero.CurrentChannel = null;
-                ability.OnChannelEnd(c, target ?? hero.CurrentTarget, clipped);
-                hero.TriggerChannelEnded(ability, target, c.CurrentTime, clipped);
+                var outerMember = hero.CastMember;
+                hero.CastMember = member;
+                try
+                {
+                    ability.OnChannelEnd(c, target ?? hero.CurrentTarget, clipped);
+                    hero.TriggerChannelEnded(ability, target, c.CurrentTime, clipped);
+                }
+                finally { hero.CastMember = outerMember; }
                 if (!clipped) _lastAbilityEnd = c.CurrentTime;
             },
             // Combat logs: channel ticks come one server frame after the channel starts (Freezing Torrent @ 34.229 ->
@@ -480,7 +630,7 @@ public class SimulationContext
 
         if (ticks.IsActive)
         {
-            channel = new ActiveChannel(ability, target, ticks);
+            channel = new ActiveChannel(ability, target, ticks) { Member = member };
             hero.CurrentChannel = channel;
         }
     }
@@ -671,6 +821,221 @@ public class SimulationContext
             c => new HitNumbers(baseDamage, source.CritChanceAgainst(target, c.CurrentTime) + bonusCritChance, source.CritMultiplier(c.CurrentTime)),
             forcedCrit);
 
+    // ------------------------------------------------------------------ damage taken
+
+    /// <summary>
+    /// An enemy's hit on <paramref name="member"/> goes through the member's damage-taken formula, in this order; the terms
+    /// of a flag of <see cref="EffectCalculationFlags"/> apply under that flag of the hit's preset alone:
+    /// <list type="number">
+    /// <item>The outcome (<see cref="IOutcomeSource.ResolveIncomingHit"/>, with the chances of <see cref="IncomingChances"/>):
+    /// a miss, a dodge or a parry is a hit of 0. A crit is the raw amount times the enemy's
+    /// <see cref="EnemyTarget.CritMultiplier"/>.</item>
+    /// <item><see cref="EffectCalculationFlags.Armor"/>: × <see cref="DamageTakenFormula.ArmorMultiplier"/> of the member's
+    /// <see cref="StatType.Armor"/>.</item>
+    /// <item><see cref="EffectCalculationFlags.Avoidance"/>: × clamp(1 − <see cref="StatType.Avoidance"/>, 0, 1).</item>
+    /// <item><see cref="EffectCalculationFlags.IncomingMultipliers"/>: × <see cref="StatType.IncomingDamageMultiplier"/> × the
+    /// member's <see cref="PartyMember.IncomingDamageFactors"/>. × the member's
+    /// <see cref="PartyMember.OwnDamageTaken"/>, and for a member with no <see cref="PartyMember.TankShares"/> × a living tank
+    /// member's <see cref="TankMemberEffect.AllyDamageTaken"/> under the school's incoming multiplier flag, and × its
+    /// <see cref="TankMemberEffect.AllyMagicDamageTaken"/> for a magic hit.</item>
+    /// <item>The school's pair, each term under its own flag: × clamp(1 − <see cref="StatType.PhysicalDamageReduction"/>, 0, 1)
+    /// (<see cref="EffectCalculationFlags.PhysicalDamageReduction"/>) × <see cref="StatType.PhysicalIncomingDamageMultiplier"/>
+    /// (<see cref="EffectCalculationFlags.PhysicalIncomingDamageMultiplier"/>) for <see cref="DamageSchool.Physical"/>, × clamp(1 −
+    /// <see cref="StatType.MagicDamageReduction"/>, 0, 1) (<see cref="EffectCalculationFlags.MagicDamageReduction"/>) ×
+    /// <see cref="StatType.MagicalIncomingDamageMultiplier"/> (<see cref="EffectCalculationFlags.MagicalIncomingDamageMultiplier"/>)
+    /// for <see cref="DamageSchool.Magic"/>. The gather of the target's attributes captures an attribute only under its flag
+    /// (binary 0x1450DB100, formula 0x145107A70, build 26320967): a magic hit of a preset with the magic flags clear
+    /// (High Tide's <c>EnemyPhysicalArea</c>) takes no pair.</item>
+    /// <item><see cref="EffectCalculationFlags.AoeMultiplier"/>: × <see cref="StatType.AoeIncomingDamageMultiplier"/>.</item>
+    /// <item>A blocked hit: <see cref="DamageTakenFormula.Blocked"/>.</item>
+    /// <item>The absorbs outside the member's list take their part (<see cref="PartyMember.ExternalAbsorbs"/>), then the
+    /// member's absorbs take theirs of the rest (<see cref="PartyMember.Absorbs"/>).</item>
+    /// <item><see cref="StatType.DamageMitigationScale"/>: max(amount × the scale − the absorbed amount, 0), the amount
+    /// before the absorbs.</item>
+    /// <item><see cref="Health.Lose"/> of the result.</item>
+    /// </list>
+    /// A member with <see cref="PartyMember.TankShares"/> takes the hit with the flags of <see cref="DamageTakenFormula.TankShareFlags"/>
+    /// alone that the hit has, its amount after the outcome times the share of the hit's class (<see cref="DamageTakenShares.ClassOf"/>),
+    /// and the share's part counts as mitigated; the hero's auras and absorbs on the member still act on the rest.
+    /// Each attribute is the member's base (<see cref="MemberStat"/>) with the modifiers of its actor's auras. The member
+    /// raises <see cref="PartyMember.DamageTaken"/> with the result. A dead member takes no hit: the result is 0 and nothing
+    /// rolls.
+    /// </summary>
+    public DamageTaken DealDamageTo(PartyMember member, in IncomingHit hit)
+    {
+        if (member.Health.IsDead) return default;
+        if (member.Actor is Hero target) target.RaiseIncomingHit(hit, this);
+        var flags = hit.Flags;
+        // A tank member's share of the hit's class stands for its own mitigation and self-healing: the hit keeps the flags of
+        // the incoming multipliers and the school pair alone, for the hero's auras on the member.
+        double share = 1.0;
+        if (member.TankShares is { } shares)
+        {
+            share = shares.Of(DamageTakenShares.ClassOf(hit.School, flags));
+            flags &= DamageTakenFormula.TankShareFlags;
+        }
+        var outcome = Outcomes.ResolveIncomingHit(hit with { Flags = flags }, member, IncomingChances(member, hit.Enemy, flags), this);
+        if (outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry)
+        {
+            var avoided = new DamageTaken(0, 0, 0, 0, 0, outcome);
+            member.RaiseDamageTaken(avoided, hit, this);
+            return avoided;
+        }
+        double amount = hit.Amount;
+        if (outcome == IncomingHitOutcome.Crit) amount *= hit.Enemy.CritMultiplier;
+        double unmitigated = amount;
+        amount *= share;
+        double armor = MemberStat(member, StatType.Armor);
+        if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
+        if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
+        if ((flags & EffectCalculationFlags.IncomingMultipliers) != 0)
+            amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
+        // A DPS member's own mitigation and healing, and a living tank member's auras on the other members, on every enemy's hit:
+        // a damage pattern's amounts are unmitigated, and a replay has the log's auras of the tank on the hero instead (PartyBuffs).
+        amount *= member.OwnDamageTaken * member.Sustain;
+        if (member.TankShares == null && !Player.FollowsLog && LivingTankMemberEffects() is { } tank)
+        {
+            // Martial Command's party buff and Grand Melee's friendly aura are the school's incoming damage multipliers.
+            if (hit.School == DamageSchool.Magic && (flags & EffectCalculationFlags.MagicalIncomingDamageMultiplier) != 0)
+                amount *= tank.AllyDamageTaken * tank.AllyMagicDamageTaken;
+            else if (hit.School == DamageSchool.Physical && (flags & EffectCalculationFlags.PhysicalIncomingDamageMultiplier) != 0)
+                amount *= tank.AllyDamageTaken;
+        }
+        amount *= SchoolPair(member, hit.School, flags);
+        if ((flags & EffectCalculationFlags.AoeMultiplier) != 0) amount *= MemberStat(member, StatType.AoeIncomingDamageMultiplier);
+        double blocked = 0.0;
+        if (outcome == IncomingHitOutcome.Block)
+        {
+            double before = amount;
+            amount = DamageTakenFormula.Blocked(amount, MemberStat(member, StatType.BlockDamageReductionMultiplier), armor);
+            blocked = Math.Max(0.0, before - amount);
+        }
+        // The scale multiplies the amount before the absorbs, and the absorbs come off the scaled amount (driver 0x1450DCF40:
+        // 0x1451078C0 at 0x1450DD3DE scales Σabsorbed + rest, then max(total − Σabsorbed, 0) at 0x1450DD3E9).
+        double external = member.TakeByExternalAbsorbs(amount, this);
+        double absorbed = external + member.TakeByAbsorbs(amount - external, this);
+        amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
+        double reduced = member.ReduceHit(amount, this);
+        amount -= reduced;
+        absorbed += reduced;
+        var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome);
+        member.Health.Lose(amount, this);
+        member.RaiseDamageTaken(taken, hit, this);
+        return taken;
+    }
+
+    // The school's pair of terms, each under its own flag of the hit's preset.
+    private double SchoolPair(PartyMember member, DamageSchool school, EffectCalculationFlags flags)
+    {
+        bool physical = school == DamageSchool.Physical;
+        double pair = 1.0;
+        if ((flags & (physical ? EffectCalculationFlags.PhysicalDamageReduction : EffectCalculationFlags.MagicDamageReduction)) != 0)
+            pair *= DamageTakenFormula.Reduction(MemberStat(member, physical ? StatType.PhysicalDamageReduction : StatType.MagicDamageReduction));
+        if ((flags & (physical ? EffectCalculationFlags.PhysicalIncomingDamageMultiplier : EffectCalculationFlags.MagicalIncomingDamageMultiplier)) != 0)
+            pair *= MemberStat(member, physical ? StatType.PhysicalIncomingDamageMultiplier : StatType.MagicalIncomingDamageMultiplier);
+        return pair;
+    }
+
+    // ------------------------------------------------------------------ healing and absorbs
+
+    /// <summary>
+    /// <paramref name="source"/>'s heal of <paramref name="member"/>: <paramref name="amount"/> (the caster's terms: coefficient,
+    /// attribute, Expertise, HealScale and BalancingHealAura) times the crit multiplier on a crit, times the spread, times the
+    /// member's <see cref="StatType.IncomingHealMultiplier"/>. The crit and the spread come from
+    /// <see cref="IOutcomeSource.ResolveHeal"/>. A crit chance above 1 is a grievous crit: × (crit multiplier + (crit
+    /// chance − 1) × <see cref="GrievousCritScalar"/>). Binary: the heal formula 0x145107770 multiplies the spread
+    /// (0x1451077A0), IncomingHealSign and IncomingHealMultiplier (0x145107803, 0x145107811), HealScale, the crit (0x145107822,
+    /// grievous 0x14510782D), (1 + Expertise) (0x145107844), the partial tick factor (0x145107878) and BalancingHealAura
+    /// (0x145107883), with no rounding, and reads no damage reduction of the member. The member's health regains the heal
+    /// up to its max (<see cref="Health.Restore"/>), and the rest is the overhealing (0x1450DED34). The caster raises <see cref="Hero.OnHealingDone"/> and the member <see cref="PartyMember.HealingTaken"/>.
+    /// A heal on a dead member restores nothing, rolls nothing and raises nothing.
+    /// </summary>
+    /// <param name="ability">The heal's ability; null for a heal of no ability.</param>
+    /// <param name="spread">The heal's spread (<see cref="IncomingRolls.Spread"/>); 0 for none.</param>
+    /// <param name="periodic">True for a periodic heal's tick.</param>
+    /// <param name="logId">The heal's ID in the logs (<see cref="HealRequest.AbilityId"/>); the ability's ID when null.</param>
+    public HealingDone ApplyHeal(Hero source, Ability? ability, PartyMember member, double amount, bool canCrit, double critChance,
+        double critMultiplier, double spread, bool periodic = false, int? logId = null)
+    {
+        if (member.Health.IsDead) return default;
+        var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, logId ?? ability?.Id ?? 0, canCrit, critChance, spread), this);
+        double multiplier = 1.0;
+        if (outcome.IsCrit) multiplier = critChance > 1.0 ? critMultiplier + (critChance - 1.0) * GrievousCritScalar : critMultiplier;
+        double heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
+        double restored = member.Health.Restore(heal, this);
+        var done = new HealingDone(restored, Math.Max(0.0, heal - restored), outcome.IsCrit, periodic);
+        source.RaiseHealingDone(done, ability, member, this);
+        member.RaiseHealingTaken(done, source, ability, this);
+        return done;
+    }
+
+    /// <summary>
+    /// <paramref name="caster"/>'s absorb of effect <paramref name="effectId"/> on <paramref name="member"/>:
+    /// <paramref name="amount"/>, the caster's terms (coefficient × attribute × (1 + Expertise) × OutgoingAbsorptionMultiplier,
+    /// native 0x14521C000 and 0x14521C037 of <c>CrAddOnAbsorbValue</c> 0x14521BE40), times the member's
+    /// <see cref="StatType.IncomingAbsorptionMultiplier"/> (0x14521BFF6), for
+    /// <paramref name="durationSeconds"/>, its hits' shares taken at <paramref name="consumptionScaler"/>
+    /// (<see cref="Absorb.ConsumptionScaler"/>). It replaces the member's absorb of that effect from that caster
+    /// (<see cref="PartyMember.AddAbsorb"/>), and the caster raises <see cref="Hero.OnAbsorbApplied"/>. It ends at its duration
+    /// with its unused amount, or when a hit uses it up. A dead member takes none: the result is null.
+    /// </summary>
+    /// <param name="ability">The absorb's ability (<see cref="Absorb.Ability"/>); null for an absorb of no ability.</param>
+    public Absorb? ApplyAbsorb(PartyMember member, Hero caster, int effectId, double amount, double durationSeconds, double consumptionScaler,
+        Ability? ability = null)
+    {
+        if (member.Health.IsDead) return null;
+        var absorb = new Absorb(caster, effectId,
+            amount * caster.OutgoingAbsorptionMultiplier(CurrentTime) * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
+            CurrentTime + SimTime.FromSeconds(durationSeconds), ability);
+        member.AddAbsorb(absorb);
+        caster.RaiseAbsorbApplied(absorb, member, this);
+        return absorb;
+    }
+
+    /// <summary>
+    /// The chances of <paramref name="enemy"/>'s hit with <paramref name="flags"/> on <paramref name="member"/>, each under its
+    /// flag (native 0x1450DB760, then 0x1450E3100): <see cref="DamageTakenFormula.MissChance"/>; the member's
+    /// <see cref="StatType.DodgeChance"/>, <see cref="StatType.ParryChance"/> and <see cref="StatType.BlockChance"/>, each 0
+    /// while the member casts or channels (binary 0x1450E324F); the enemy's <see cref="EnemyTarget.CritChance"/>, at most 1
+    /// (0x1450DB7C1).
+    /// </summary>
+    public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)
+    {
+        bool casting = member.Actor is Hero { CurrentCast: not null } or Hero { CurrentChannel: not null };
+        return new(
+            (flags & EffectCalculationFlags.Miss) != 0 ? DamageTakenFormula.MissChance : 0.0,
+            (flags & EffectCalculationFlags.Dodge) != 0 && !casting ? MemberStat(member, StatType.DodgeChance) : 0.0,
+            (flags & EffectCalculationFlags.Parry) != 0 && !casting ? MemberStat(member, StatType.ParryChance) : 0.0,
+            (flags & EffectCalculationFlags.Block) != 0 && !casting ? MemberStat(member, StatType.BlockChance) : 0.0,
+            (flags & EffectCalculationFlags.Crit) != 0 ? Math.Min(enemy.CritChance, 1.0) : 0.0);
+    }
+
+    /// <summary>
+    /// An attribute of <paramref name="member"/> now: its base with the modifiers of the member's actor's auras. The bases are
+    /// the actor's <see cref="StatBlock.Armor"/>; the dodge, parry and block chances and the
+    /// <see cref="StatType.IncomingDamageMultiplier"/> of the member's <see cref="PartyMember.Record"/>;
+    /// <see cref="DamageTakenFormula.BlockDamageReductionMultiplier"/>; the actor's <see cref="StatBlock.MaxHealth"/>; 0 for
+    /// the reductions and Avoidance; 1 for the other multipliers.
+    /// </summary>
+    public double MemberStat(PartyMember member, StatType type)
+    {
+        var record = member.Record;
+        double baseValue = type switch
+        {
+            StatType.Armor => member.Actor.Stats.Armor,
+            StatType.DodgeChance => record.DodgeChance,
+            StatType.ParryChance => record.ParryChance,
+            StatType.BlockChance => record.BlockChance,
+            StatType.IncomingDamageMultiplier => record.IncomingDamageMultiplier,
+            StatType.BlockDamageReductionMultiplier => DamageTakenFormula.BlockDamageReductionMultiplier,
+            StatType.MaxHealth => member.Actor.Stats.MaxHealth,
+            StatType.DamageMitigationScale => DamageTakenFormula.DamageMitigationScale,
+            StatType.Avoidance or StatType.PhysicalDamageReduction or StatType.MagicDamageReduction => 0.0,
+            _ => 1.0,
+        };
+        return member.Actor.Auras.Fold(type, baseValue, CurrentTime);
+    }
+
     public void Reset()
     {
         CurrentTime = SimTime.Zero;
@@ -691,6 +1056,7 @@ public class SimulationContext
             enemy.IsSleeping = false;
             enemy.HasDied = false;
         }
+        foreach (var member in _party) member.Health.Fill();
     }
 }
 
@@ -706,6 +1072,10 @@ public sealed class ActiveCast
 
     public Ability Ability { get; }
     public EnemyTarget? Target { get; }
+
+    /// <summary>The party member the cast targets; null for a cast of an ability with no party member target.</summary>
+    public PartyMember? Member { get; init; }
+
     public SimTime StartTime { get; }
     public SimTime EndTime { get; }
     internal ScheduledEvent? CompletionEvent { get; set; }
@@ -722,6 +1092,10 @@ public sealed class ActiveChannel
 
     public Ability Ability { get; }
     public EnemyTarget? Target { get; }
+
+    /// <summary>The party member the channel targets; null for a channel of an ability with no party member target.</summary>
+    public PartyMember? Member { get; init; }
+
     public PeriodicEffect Ticks { get; }
 }
 

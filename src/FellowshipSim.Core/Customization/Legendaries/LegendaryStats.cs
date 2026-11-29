@@ -16,10 +16,15 @@ public static class LegendaryStats
     /// </summary>
     public const double MoteOfCreationPrimaryStat = 0.1;
 
+    /// <summary>Legendary stat 790, Blood of the Undying: "+10% Maximum Health", on every legendary item of the game data.</summary>
+    public const int BloodOfTheUndyingStatId = 790;
     public const int BloodOfTheUndyingEffectId = 3366;
     /// <summary>
-    /// Max health bonus: legendary stat 790, effect 3366, MaxHealth Multiplicitive (game data; items 5898, 5899 and 5900 list
-    /// it with Strand of Eternity and Mote of Creation). Combat logs: the raw gear players of RawGearStatsTests.
+    /// Max health bonus: legendary stat 790, effect 3366 tuning <c>MaxHealthMultiplier</c>, MaxHealth Multiplicitive (game
+    /// data; items 5898, 5899 and 5900 list it with Strand of Eternity and Mote of Creation). Combat logs: the raw gear players
+    /// of RawGearStatsTests; and with it, <see cref="StatBlock.MaxHealth"/> of the combatantinfo Stamina is within 1% of the
+    /// log's maxHitPoints for 171 of the 199 players wearing a legendary item in data/fights (1cAfr4DvZKzMqV76 fight 10, Rime:
+    /// Stamina 426, 1.1 x 24332 = 26765, the log's 26765).
     /// </summary>
     public const double BloodOfTheUndyingMaxHealth = 1.1;
 

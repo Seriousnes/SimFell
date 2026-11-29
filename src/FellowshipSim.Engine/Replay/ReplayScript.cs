@@ -21,6 +21,13 @@ public class ReplayScript
     [JsonPropertyName("duration_s")] public double DurationSeconds { get; set; }
     /// <summary>The run's dungeon modifiers (the dungeonstart event's affixes), see <see cref="FellowshipSim.Core.Dungeons.Affixes.DungeonAffix.ApplyToHero"/>.</summary>
     [JsonPropertyName("dungeon_modifiers")] public List<int> DungeonModifierIds { get; set; } = new();
+    /// <summary>
+    /// The run's difficulty (the dungeonstart event's <c>level</c>), for a hero whose damage or heals read an enemy's
+    /// difficulty (<see cref="Hero.ReplayReadsDifficulty"/>); null for any other hero, and left out of the JSON then.
+    /// </summary>
+    [JsonPropertyName("difficulty")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Difficulty { get; set; }
     [JsonPropertyName("player")] public ReplayPlayer Player { get; set; } = new();
     [JsonPropertyName("character")] public CharacterBuild? Character { get; set; }
     /// <summary>Every player's augmentation ranks, by player ID (buffs they give scale with their rank).</summary>
@@ -38,6 +45,12 @@ public class ReplayScript
         if (script.Schema != SchemaVersion)
         {
             throw new InvalidOperationException($"Unsupported replay schema '{script.Schema}', expected '{SchemaVersion}'. Rebuild it with tools/replay/build_replay_script.py.");
+        }
+        var observations = script.Observations;
+        if (observations.HitsTaken.Any(h => h.FromPlayer))
+        {
+            observations.HitsFromPlayers = observations.HitsTaken.Where(h => h.FromPlayer).ToList();
+            observations.HitsTaken = observations.HitsTaken.Where(h => !h.FromPlayer).ToList();
         }
         return script;
     }
@@ -58,6 +71,14 @@ public class ReplayPartyMember
     [JsonPropertyName("gear_traits")] public Dictionary<string, int> GearTraits { get; set; } = new();
     /// <summary>Weapon-tree points by log augmentation ID (3,000,000 + game augmentation ID).</summary>
     [JsonPropertyName("weapon_traits")] public Dictionary<string, int> WeaponTraits { get; set; } = new();
+    /// <summary>The player's hero (<c>master_data.actors[].subType</c>).</summary>
+    [JsonPropertyName("hero")] public string? Hero { get; set; }
+    /// <summary>The combatantinfo's Stamina, Armor and maximum health (<c>health</c>).</summary>
+    [JsonPropertyName("stamina")] public double Stamina { get; set; }
+    [JsonPropertyName("armor")] public double Armor { get; set; }
+    [JsonPropertyName("max_health")] public double MaxHealth { get; set; }
+    /// <summary>The game talent IDs of the combatantinfo's talents (each 2,000,000 + the game ID there).</summary>
+    [JsonPropertyName("talents")] public List<int> Talents { get; set; } = new();
 }
 
 public record UnitRef(
@@ -80,6 +101,9 @@ public static class CommandKind
     public const string StopChannel = "stop_channel";
     public const string PlayerDeath = "player_death";
     public const string PlayerRevive = "player_revive";
+    public const string MemberHealth = "member_health";
+    public const string MemberDeath = "member_death";
+    public const string MemberRevive = "member_revive";
 }
 
 public class ReplayCommand
@@ -106,6 +130,10 @@ public class ReplayCommand
     [JsonPropertyName("stack")] public int? Stack { get; set; }
     [JsonPropertyName("duration_ms")] public double? DurationMs { get; set; }
 
+    // the other players
+    /// <summary>The player of a member_health, member_death or member_revive command.</summary>
+    [JsonPropertyName("member")] public int? Member { get; set; }
+
     public bool IsPlayerAction => Kind is CommandKind.Cast or CommandKind.BeginCast;
 
     public override string ToString() => Kind switch
@@ -122,6 +150,24 @@ public class ReplayObservations
     [JsonPropertyName("auras")] public List<LogAura> Auras { get; set; } = new();
     [JsonPropertyName("resources")] public List<LogResourceSnapshot> Resources { get; set; } = new();
     [JsonPropertyName("channels")] public List<ReplayCommand> Channels { get; set; } = new();
+    /// <summary>Each hit on the player from an actor that is no player.</summary>
+    [JsonPropertyName("hits_taken")] public List<LogHitTaken> HitsTaken { get; set; } = new();
+    /// <summary>Each heal of the player's, and each heal on the player.</summary>
+    [JsonPropertyName("heals")] public List<LogHeal> Heals { get; set; } = new();
+    /// <summary>Each absorb's application, refresh and removal with the player as caster or target.</summary>
+    [JsonPropertyName("absorbs")] public List<LogAbsorbAura> Absorbs { get; set; } = new();
+    /// <summary>Each part of a hit an absorb with the player as caster or target took.</summary>
+    [JsonPropertyName("absorbed")] public List<LogAbsorbed> Absorbed { get; set; } = new();
+    /// <summary>Each party member's damage on itself of the hero's member effect IDs; null for a hero with none.</summary>
+    [JsonPropertyName("self_damage")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<LogSelfDamage>? SelfDamage { get; set; }
+
+    /// <summary>
+    /// Each hit on the player from a player, the hero's own member effects aside: the script has them in <c>hits_taken</c>
+    /// with <c>from_player</c>, and <see cref="ReplayScript.FromJson"/> moves them here.
+    /// </summary>
+    [JsonIgnore] public List<LogHitTaken> HitsFromPlayers { get; set; } = new();
 }
 
 public class LogDamage

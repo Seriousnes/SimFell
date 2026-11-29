@@ -19,7 +19,20 @@ SimFell runs in the following ways:
 ## Features
 
 - **Sim**: fights a `.simc` profile many times against training dummies or the pulls of a dungeon, and gives the DPS
-  with its margin of error, the fights by DPS, and the DPS of each ability.
+  with its margin of error, the fights by DPS, and the DPS of each ability. A `party_member=<name>,role=...,hero=...,stamina=...,armor=...`
+  line of the profile adds a member to the hero's party, in any composition of up to four members; `party_member=none` is
+  the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
+  DPS heroes, the hero in the place of its role. With `incoming_damage=true` a tank's or a healer's training fight and
+  dungeon fight have a damage pattern of generic hits, each an `incoming_hit=<name>,target=...,school=...,preset=...,amount=...,interval=...`
+  line (a built-in default list measured from logged fights with no line; a dungeon import writes the fight's own), at
+  `enemy_difficulty=<n>` (47 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with
+  `damage_spread`, `damage_interval_spread` and `damage_scale`. In a healer's sim every member takes the hits: a tank member takes each hit's raw amount times its
+  hero's measured share of the hit's class, `damage_taken=<physical auto attack>/<physical>/<magic>` on its line, and
+  every other member takes the damage-taken formula, a DPS member times its hero's measured mitigation. Each member's
+  `sustain=<share>` is the part of each hit the other players' heals and absorbs leave to the hero. A tank's sim
+  with incoming damage gives the external healing the tank requires a second, lower being better: each hit leaving the
+  tank under full health has a restore to full health `external_healing_interval=<seconds>` later (0.171 unless given,
+  from the logs), and a hit of more than its health is a death of the count. The tank then goes on at full health.
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.
@@ -56,7 +69,7 @@ For the web app, the desktop app, the FellowshipLogs sign-in and the game data g
 
 The `docs/` folder has the following pages:
 
-- [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text and the command line.
+- [Sim a profile](docs/SIMULATING.md): profiles, sim settings, fights, the dungeon text, the party's lines and the command line.
 - [Action lists](docs/ACTION_LISTS.md): the editor, the action list text and the debugger.
 - [Edit .simc files in VS Code](docs/VSCODE_EXTENSION.md): the extension and its packaging.
 - [Development](docs/DEVELOPMENT.md): requirements, build, each app's run commands, tests and folders.

@@ -33,6 +33,17 @@ public class EnemyTarget : Actor
     /// <summary>True for a boss.</summary>
     public bool IsBoss { get; set; }
 
+    /// <summary>
+    /// The enemy's crit chance on a party member (<see cref="SimulationContext.DealDamageTo"/>), at first
+    /// <see cref="DamageTakenFormula.EnemyCritChance"/>.
+    /// </summary>
+    public double CritChance { get; set; } = DamageTakenFormula.EnemyCritChance;
+
+    /// <summary>
+    /// The enemy's crit multiplier on a party member, at first <see cref="DamageTakenFormula.EnemyCritMultiplier"/>.
+    /// </summary>
+    public double CritMultiplier { get; set; } = DamageTakenFormula.EnemyCritMultiplier;
+
     /// <summary>True for a priority target of a trash pull.</summary>
     public bool IsPriority { get; set; }
 
@@ -80,6 +91,15 @@ public class EnemyTarget : Actor
 
     /// <summary>True while the enemy is casting.</summary>
     public bool IsCasting => CastAbility != null;
+
+    /// <summary>
+    /// The difficulty of the run the enemy is in, in a replay of a hero that reads it (<see cref="Hero.ReplayReadsDifficulty"/>);
+    /// null elsewhere.
+    /// </summary>
+    public DifficultyLevel? Difficulty { get; set; }
+
+    /// <summary>The enemy's damage scale at <paramref name="now"/>: its auras of <see cref="StatType.DamageScale"/>.</summary>
+    public double DamageScale(SimTime now) => Auras.Fold(StatType.DamageScale, 1.0, now);
 
     private ScheduledEvent? _nextCast, _castEnd;
 

@@ -21,6 +21,33 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 {
     public static readonly FightOptions Default = new();
 
+    /// <summary>The specs of the party's members other than the hero (<see cref="SimulationContext.MakeParty"/>); none for the hero alone.</summary>
+    public IReadOnlyList<PartyMemberSpec> Party { get; init; } = [];
+
+    /// <summary>The setting <c>deaths</c>: a member at 0 health dies; false stops its health at 1 (<see cref="SimulationContext.Deaths"/>).</summary>
+    public bool Deaths { get; init; } = true;
+
+    /// <summary>
+    /// The setting <c>incoming_damage</c>, for a hero with role <see cref="Domain.Role.Tank"/> or <see cref="Domain.Role.Healer"/>:
+    /// a training fight and a dungeon fight have the damage pattern (<see cref="Pattern"/>).
+    /// </summary>
+    public bool IncomingDamage { get; init; }
+
+    /// <summary>The setting <c>enemy_difficulty</c>: the game's difficulty number of a training fight's damage pattern.</summary>
+    public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;
+
+    /// <summary>The difficulty of a training fight's damage pattern with no <c>enemy_difficulty</c> line: 47, Eternal 27.</summary>
+    public const int DefaultEnemyDifficulty = 47;
+
+    /// <summary>
+    /// The setting <c>external_healing_interval</c>: the seconds from a hit to its restore in a sim of a hero with role
+    /// <see cref="Domain.Role.Tank"/> and <see cref="IncomingDamage"/> (<see cref="ExternalHealing"/>).
+    /// </summary>
+    public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
+
+    /// <summary>The damage pattern of a fight with <see cref="IncomingDamage"/> (<see cref="DamagePattern"/>).</summary>
+    public DamagePattern Pattern { get; init; } = DamagePattern.Default;
+
     /// <summary>
     /// The length of the fight with seed <paramref name="seed"/> in a sim of <paramref name="duration"/>; a dungeon fight's
     /// time limit.
@@ -36,16 +63,9 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
     public double VarianceScale(int seed) => LengthVariance <= 0 ? 1.0 : 1 + LengthVariance * (2 * Uniform(seed) - 1);
 
     /// <summary>
-    /// SplitMix64 of the seed: a uniform share in [0, 1) that leaves the fight's own dice alone.
+    /// The seed's <see cref="SimulationRng.SeedHash"/> as a uniform share in [0, 1) that leaves the fight's own dice alone.
     /// </summary>
-    private static double Uniform(int seed)
-    {
-        ulong z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
-        z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
-        z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EBUL);
-        z ^= z >> 31;
-        return (z >> 11) * (1.0 / (1UL << 53));
-    }
+    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> 11) * (1.0 / (1UL << 53));
 
     /// <summary>The longest fight of a sim of <paramref name="duration"/>: a dungeon's time limit.</summary>
     public SimTime LongestLength(SimTime duration) => Dungeon != null

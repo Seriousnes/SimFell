@@ -74,7 +74,8 @@ public class DungeonAffixTests
     [Fact]
     public void The_Affixes_Key_Reads_Back_From_Its_Text()
     {
-        Assert.Equal(["ultimatum", "anomalous_orbs", "storm_shield"], DungeonAffix.All.Select(a => a.Key));
+        Assert.Equal(["vayrs_legacy", "ashas_regret", "blood_shards", "challenge", "binding_ice", "empowered_minions", "meteor_rain", "stone_skin",
+            "ultimatum", "shadow_lords_trial", "ghorn_the_avalanche", "eira_the_white_witch", "anomalous_orbs", "storm_shield"], DungeonAffix.All.Select(a => a.Key));
         Assert.Contains(DungeonProfile.AffixesKey, DungeonProfile.Keys);
         var dungeon = Dungeon("pull.1=/duration=30,count=1,name=Imp,hit_points=900", "anomalous_orbs,storm_shield");
         Assert.Equal(["anomalous_orbs", "storm_shield"], dungeon.Affixes);
@@ -191,6 +192,29 @@ public class DungeonAffixTests
         Assert.Equal(without, hero.DamageMultiplierAgainst(orb, now, incoming: false), 9);
         orb.Auras.Remove(AnomalousOrbs.Instability, now);
         Assert.Equal(without, hero.DamageMultiplierAgainst(orb, now), 9);
+    }
+
+    /// <summary>
+    /// A stack of Residue on a gem at the overcap's 1,500 raises Stamina × (1 + 0.00005 × 480) = 1.024, and the Stamina part
+    /// of max health with it. Combat logs: Xavian's max health steps × 1.0224 at Residue: Sapphire or Emerald with both at
+    /// 1,500 in 1cAfr4DvZKzMqV76 fight 10 (41,446 at the start).
+    /// </summary>
+    [Fact]
+    public void Residue_Over_The_Gem_Power_Cap_Raises_Max_Health_Through_Stamina()
+    {
+        var hero = HeroImporter.Import(Build("Gunde"));
+        var ctx = new SimulationContext(hero);
+        hero.BeginFight(ctx);
+        var gem = hero.Gems.FirstOrDefault(g => g.Color == GemColor.Sapphire);
+        double scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
+        double basePower = gem?.BasePower ?? 0;
+        double before = ctx.HeroMember.Health.Max;
+        AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 1, ctx.CurrentTime);
+        double overcap = Math.Max(0, basePower + 480 * scale - 1500) - Math.Max(0, basePower - 1500);
+        double baseHealth = hero.Stats.BaseHealth;
+        Assert.Equal(baseHealth + (before - baseHealth) * (1 + 0.00005 * overcap), ctx.HeroMember.Health.Max, 6);
+        AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 0, ctx.CurrentTime);
+        Assert.Equal(before, ctx.HeroMember.Health.Max, 6);
     }
 
     [Fact]
@@ -406,5 +430,20 @@ public class DungeonAffixTests
         Assert.Equal(baseline + 0.10, hero.Stats.CooldownReductionPct);
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         Assert.Equal(baseline + 0.10, hero.Stats.CooldownReductionPct);
+    }
+
+    [Fact]
+    public void A_Dungeon_With_The_Affixes_Of_No_Effect_On_The_Hero_Has_The_Result_Of_The_Dungeon_Without_Them()
+    {
+        string Json(string affixLine)
+        {
+            var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=24\ntime_limit=300\n{affixLine}pull.1=/duration=290\npull.1+=/count=2,name=Trash Mob,hit_points=100000000\n"
+                + "pull.2=/duration=60,downtime=5\npull.2+=/boss.1,name=Big Boss,hit_points=500000000");
+            var simulator = new MonteCarloSimulator(() => HeroImporter.Import(Build("Gunde")), AplParser.ParseScript("actions=attack"));
+            return JsonSerializer.Serialize(simulator.Run(SimTime.FromSeconds(300), 10, firstSeed: 1, degreeOfParallelism: 1,
+                fight: new FightOptions(Dungeon: dungeon)));
+        }
+        Assert.Equal(Json(""), Json("affixes=vayrs_legacy,ashas_regret,blood_shards,challenge,binding_ice,empowered_minions,meteor_rain,stone_skin,"
+            + "shadow_lords_trial,ghorn_the_avalanche,eira_the_white_witch\n"));
     }
 }

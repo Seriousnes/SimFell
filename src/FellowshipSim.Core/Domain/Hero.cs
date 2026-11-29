@@ -11,6 +11,8 @@ public abstract class Hero : Actor
 {
     protected Hero()
     {
+        Stats.BaseHealth = Record.BaseHealth;
+        Stats.StaminaToMaxHealth = Record.StaminaToMaxHealthMultiplier;
         AddResource(SpiritPoints);
         OnDamageDealt += (in dmg) =>
         {
@@ -28,7 +30,7 @@ public abstract class Hero : Actor
     }
 
     /// <summary>The stats <see cref="CooldownRate"/> reads.</summary>
-    private static readonly int CooldownRateStats =
+    private static readonly ulong CooldownRateStats =
         AuraDef.MaskOf(StatType.CooldownRecovery) | AuraDef.MaskOf(StatType.Haste) | AuraDef.MaskOf(StatType.HasteRating);
 
     /// <summary>
@@ -76,6 +78,24 @@ public abstract class Hero : Actor
         return _rateInputsVersion;
     }
 
+    /// <summary>
+    /// The hero's record of the game data: role, main stat, and the base attributes of health, avoidance and threat. A
+    /// hero class has it from its generated half (<c>HeroRecord</c>). It is read once, as the hero is made, into
+    /// <see cref="StatBlock.BaseHealth"/> and <see cref="StatBlock.StaminaToMaxHealth"/>, so an override returns a value set
+    /// before the constructor runs.
+    /// </summary>
+    public abstract GameHeroRecord Record { get; }
+
+    /// <summary>
+    /// True for a tank or a healer (<see cref="GameHeroRecord.Role"/>): the hero takes its build's max health
+    /// (<see cref="Import.CharacterBuild.MaxHealth"/>, a log's combatantinfo <c>health</c>) at import, and a replay takes the
+    /// log's max health and health. The reason is the Stamina formula's missing terms for those builds: the Sin Warding set
+    /// bonus (effect 2274, MaxHealth x 1.05 at 2 pieces; D1fBhVPkwYKXWbpr fight 1, Helena 40,896 against the formula's
+    /// 35,408) and Heart of Stone (effect 89, StaminaToMaxHealthMultiplier x 1.025 to 1.093) are in no record of the Codex
+    /// export. A DPS hero has upstream's formula health in a sim and in a replay.
+    /// </summary>
+    public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
+
     /// <summary>The simulation the hero is in (for effects triggered by events that carry no context, e.g. casts).</summary>
     public SimulationContext? SimContext { get; internal set; }
 
@@ -114,9 +134,16 @@ public abstract class Hero : Actor
 
     /// <summary>
     /// Auras that depend on what the engine does not simulate (your own health, standing still, fighting a boss). A sim
-    /// keeps them up all fight; a replay applies and removes them when the log does.
+    /// keeps them up all fight but Might of the Minotaur, which follows the hero's health (<see cref="OnHealthChanged"/>); a replay
+    /// applies and removes them when the log does.
     /// </summary>
     public List<AuraDef> SituationalAuras { get; } = new();
+
+    /// <summary>
+    /// Auras that follow a <see cref="SituationalAuras"/> one in the game and that a sim never applies (Patient Soul's 6 s
+    /// after the hero moves): a replay applies and removes them when the log does, as it does a situational aura.
+    /// </summary>
+    public List<AuraDef> LoggedSituationalAuras { get; } = new();
 
     private readonly List<DefensiveProc> _defensiveProcs = new();
 
@@ -129,8 +156,12 @@ public abstract class Hero : Actor
     /// enemy, or the current target for a proof without one. <paramref name="fire"/> deals the proc's damage (Xavian's
     /// Solaris, through <see cref="DealDefensiveProcHit"/>) or does what else the proc does (Helena's Second Wind buff).
     /// </summary>
-    public void AddDefensiveProc(string procKey, Action<SimulationContext, EnemyTarget?> fire) =>
-        _defensiveProcs.Add(new DefensiveProc(procKey, fire));
+    /// <param name="simTriggered">
+    /// True for a proc the hero's code fires from an engine event (a hit taken, a block): a replay fires it from that event too,
+    /// and never at the log's proofs.
+    /// </param>
+    public void AddDefensiveProc(string procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
+        _defensiveProcs.Add(new DefensiveProc(procKey, fire, simTriggered));
 
     /// <summary>
     /// Deals one hit of a defensive proc whose amount the log gives: the log's hit
@@ -144,6 +175,60 @@ public abstract class Hero : Actor
     /// hero code runs the pulse's own periodic chain while it is false, in a sim.
     /// </summary>
     public bool PulsesFollowLog { get; set; }
+
+    /// <summary>
+    /// True in a replay, where the hero's gem and relic reactions to its hits and health that the log shows come from the log's
+    /// events: an aura (Might of the Minotaur, Tranquil Resolve), a heal (Reaper's Reprieve, Unyielding Vitality, Rogue's
+    /// Resurgence, Gilded Broach) and an absorb (Sentinel's Bastion). Their handlers do nothing, a revive's change of health
+    /// included. Resonating Soul, which no log has, is a factor of each replayed hit at the replayed health
+    /// (<see cref="PartyMember.IncomingDamageFactors"/>) in place of its aura.
+    /// </summary>
+    public bool FollowsLog { get; set; }
+
+    /// <summary>
+    /// True for a hero whose damage or heals read an enemy's difficulty (<see cref="EnemyTarget.Difficulty"/>: Vigour's
+    /// Dawnbreaker Orb). A replay of such a hero gives each enemy the run's difficulty; any other hero's replay script is as
+    /// it was.
+    /// </summary>
+    public virtual bool ReplayReadsDifficulty => false;
+
+    /// <summary>
+    /// The hero's auras on party members whose members come from what the engine does not simulate (where each member stands:
+    /// Sylvie's Safe Haven). A sim applies each by its ability's own rule (<see cref="ApplyMemberAura"/>); a replay applies and
+    /// removes each on each member when the log does, the hero's member included.
+    /// </summary>
+    public virtual IReadOnlyList<AuraDef> MemberAuras => [];
+
+    /// <summary>
+    /// Puts <paramref name="aura"/> on <paramref name="member"/>, unless it is one of <see cref="MemberAuras"/> and the hero
+    /// follows the log, whose events then give it. True when it applied the aura.
+    /// </summary>
+    public bool ApplyMemberAura(PartyMember member, AuraDef aura, SimTime now)
+    {
+        if (FollowsLog && MemberAuras.Contains(aura)) return false;
+        member.Actor.Auras.Apply(aura, now);
+        return true;
+    }
+
+    /// <summary>
+    /// A replay's part of a logged hit on another party member that an absorb of the hero's took (<paramref name="absorbLogId"/>
+    /// is its log ID): the replay deals no hit to the other members, so a hero whose absorb on them keeps state the hero's
+    /// abilities read reads it here (Aeona's Stagger). Nothing by default.
+    /// </summary>
+    public virtual void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount) { }
+
+    /// <summary>
+    /// The log IDs of the hero's effects on members that are neither a heal nor an absorb, which the replay measures against
+    /// the log (<see cref="OnMemberEffect"/>): Aeona's staggered parts (1002739) and Stagger ticks (1002696). A replay script
+    /// keeps the log's damage of these IDs that a member deals itself. None by default.
+    /// </summary>
+    public virtual IReadOnlyList<int> MemberEffectLogIds => [];
+
+    /// <summary>An amount of one of <see cref="MemberEffectLogIds"/> on a member: the log ID, the member and the amount.</summary>
+    public event Action<int, PartyMember, double, SimulationContext>? OnMemberEffect;
+
+    public void RaiseMemberEffect(int logId, PartyMember member, double amount, SimulationContext ctx) =>
+        OnMemberEffect?.Invoke(logId, member, amount, ctx);
 
     /// <summary>
     /// Declares a pulse whose timing the log gives (Xavian's Aura of Solace). A replay calls <paramref name="pulse"/> at
@@ -171,6 +256,12 @@ public abstract class Hero : Actor
 
     /// <summary>The hero's talent tree, as in game.</summary>
     public abstract IReadOnlyList<TalentSlot> TalentTreeSlots { get; }
+
+    /// <summary>
+    /// The hero's row of the protective enchants' "Hero To Data Map" (The Viper, The Dragon), with each value a constant of the
+    /// hero's class; null for a hero whose row is not read, which neither enchant triggers for.
+    /// </summary>
+    public virtual PerkHeroRow? PerkRow => null;
 
     /// <summary>The hero's main stat; it names the hero's stat enchants.</summary>
     public abstract MainStat MainStat { get; }
@@ -350,6 +441,62 @@ public abstract class Hero : Actor
 
     public void TriggerDied(SimulationContext ctx) => OnDied?.Invoke(ctx);
 
+    /// <summary>
+    /// A heal of the hero's restored health (<see cref="SimulationContext.ApplyHeal"/>): its result, its ability (null for a heal
+    /// of no ability) and the member it healed. A heal on a dead member raises nothing.
+    /// </summary>
+    public event Action<HealingDone, Ability?, PartyMember, SimulationContext>? OnHealingDone;
+
+    internal void RaiseHealingDone(in HealingDone heal, Ability? ability, PartyMember member, SimulationContext ctx) =>
+        OnHealingDone?.Invoke(heal, ability, member, ctx);
+
+    /// <summary>An absorb of the hero's went on a member (<see cref="SimulationContext.ApplyAbsorb"/>), with its amount then.</summary>
+    public event Action<Absorb, PartyMember, SimulationContext>? OnAbsorbApplied;
+
+    internal void RaiseAbsorbApplied(Absorb absorb, PartyMember member, SimulationContext ctx) => OnAbsorbApplied?.Invoke(absorb, member, ctx);
+
+    /// <summary>An absorb of the hero's took an amount of a hit on a member: the absorb, the member and the amount it took.</summary>
+    public event Action<Absorb, PartyMember, double, SimulationContext>? OnAbsorbed;
+
+    internal void RaiseAbsorbed(Absorb absorb, PartyMember member, double amount, SimulationContext ctx) => OnAbsorbed?.Invoke(absorb, member, amount, ctx);
+
+    /// <summary>
+    /// The hero's own health changed (<see cref="Health.Lose"/>, <see cref="Health.Restore"/>): the health before the change
+    /// and the context. <see cref="PartyMember.Health"/> of the hero's member has the health after it.
+    /// </summary>
+    public event Action<double, SimulationContext>? OnHealthChanged;
+
+    internal void RaiseHealthChanged(double before, SimulationContext ctx) => OnHealthChanged?.Invoke(before, ctx);
+
+    /// <summary>An enemy's hit reaches the hero's member (<see cref="SimulationContext.DealDamageTo"/>), before any term of the hit applies.</summary>
+    public event Action<IncomingHit, SimulationContext>? OnIncomingHit;
+
+    internal void RaiseIncomingHit(in IncomingHit hit, SimulationContext ctx) => OnIncomingHit?.Invoke(hit, ctx);
+
+    /// <summary>An enemy's hit on the hero's member has its result (<see cref="PartyMember.DamageTaken"/>, after the health lost its amount).</summary>
+    public event Action<DamageTaken, IncomingHit, SimulationContext>? OnDamageTaken;
+
+    internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx) => OnDamageTaken?.Invoke(taken, hit, ctx);
+
+    /// <summary>
+    /// The party member of the cast whose hook runs now: inside <see cref="OnCastStarted"/>, <see cref="OnCastCompleted"/>,
+    /// <see cref="OnCastCancelled"/>, <see cref="OnChannelTick"/>, <see cref="OnChannelEnded"/> and the cast's own resolve
+    /// (<see cref="CastBonus.Member"/>). Null outside them and for a cast of an ability with no party member target.
+    /// </summary>
+    public PartyMember? CastMember { get; internal set; }
+
+    /// <summary>
+    /// The class tuning aura of the hero's heals: a multiplier the game sets per hero (hero attribute BalancingHealAura). 1.0
+    /// unless the hero sets its own value in <see cref="Initialize"/>.
+    /// </summary>
+    public double ClassHealTuning { get; set; } = 1.0;
+
+    /// <summary>The hero's HealScale attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
+    public double HealScale(SimTime now) => Auras.Fold(StatType.HealScale, 1.0, now);
+
+    /// <summary>The hero's OutgoingAbsorptionMultiplier attribute at <paramref name="now"/>: 1 with the modifiers of its auras.</summary>
+    public double OutgoingAbsorptionMultiplier(SimTime now) => Auras.Fold(StatType.OutgoingAbsorptionMultiplier, 1.0, now);
+
     /// <summary>The cast in progress, if any (abilities with a cast time between begin and completion).</summary>
     public ActiveCast? CurrentCast { get; internal set; }
 
@@ -447,7 +594,15 @@ public abstract class Hero : Actor
         regen = Regen;
         ctx.Schedule(SimTime.FromSeconds(SpiritPointRegenSeconds), regen, "Spirit Point regeneration");
         OnFightBegins(ctx);
+        FightBegun?.Invoke(ctx);
     }
+
+    /// <summary>
+    /// Raised as each fight begins (the end of <see cref="BeginFight"/>), with the fight's context: gear binds its handlers
+    /// on the fight's party members here and starts what runs on the fight's clock for the whole fight, since the hero
+    /// outlives each fight's <see cref="SimulationContext"/>.
+    /// </summary>
+    public event Action<SimulationContext>? FightBegun;
 
     /// <summary>Starts what runs for the whole fight on its own for one hero (Mara: Energy regeneration).</summary>
     protected virtual void OnFightBegins(SimulationContext ctx) { }
@@ -492,7 +647,8 @@ public abstract class Hero : Actor
     /// <summary>Lets talents add to a cast about to resolve (<see cref="OnCastResolving"/>); see <see cref="Ability.ResolveCast(SimulationContext, EnemyTarget, object?)"/>.</summary>
     public CastBonus PrepareCast(Ability ability, EnemyTarget? target, SimTime now, object? source = null, SimulationContext? ctx = null)
     {
-        var cast = new CastBonus(ability, target, now, source, ctx);
+        // A free cast of a proc has no member of its own: the ability's target rule picks one.
+        var cast = new CastBonus(ability, target, now, source, ctx) { Member = source == null ? CastMember : null };
         OnCastResolving?.Invoke(cast);
         return cast;
     }
@@ -865,6 +1021,7 @@ public abstract class Hero : Actor
         }
         foreach (var passive in PassiveAuras) Auras.Apply(passive, SimTime.Zero);
         foreach (var situational in SituationalAuras) Auras.Apply(situational, SimTime.Zero);
+        if (TankReducedIncomingDamage.Has(this)) Auras.Apply(TankReducedIncomingDamage.Aura, SimTime.Zero);
     }
 }
 

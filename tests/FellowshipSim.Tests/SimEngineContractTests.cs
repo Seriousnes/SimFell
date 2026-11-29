@@ -2,9 +2,12 @@ using System.Text.Json;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.APL.Expressions;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
@@ -48,6 +51,15 @@ public class SimEngineContractTests
         Assert.NotEmpty(vocabulary.BuildNames[PropertyExpression.TalentScope]);
         AssertRoundTrip(vocabulary);
         Assert.Null(await _engine.GetVocabularyAsync("Nobody"));
+    }
+
+    [Fact]
+    public async Task A_Vocabularys_Party_Member_Targets_Read_Back_From_Its_Json()
+    {
+        var vocabulary = (await _engine.GetVocabularyAsync("Xavian"))!;
+        AssertRoundTrip(vocabulary);
+        var read = JsonSerializer.Deserialize<AplVocabulary>(JsonSerializer.Serialize(vocabulary, Web), Web)!;
+        Assert.Equal(Core.Domain.AbilityTargetKind.LivingMember, read.MemberTargets["brilliant_flare"]);
     }
 
     [Fact]
@@ -106,6 +118,101 @@ public class SimEngineContractTests
     }
 
     [Fact]
+    public async Task A_Sim_With_No_Incoming_Hit_Has_No_Damage_Taken_Healing_Or_Deaths()
+    {
+        var result = await _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(Iterations: 5, DurationSeconds: 30, DegreeOfParallelism: 1));
+        AssertNewMembersNull(result);
+    }
+
+    [Fact]
+    public void A_Result_With_Damage_Taken_Healing_And_Deaths_Reads_Back_From_Its_Json()
+    {
+        var options = new FightOptions { Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)] };
+        var result = SimResult.From(IncomingFights.Simulator(IncomingFights.Rolled, scripted: false)
+            .Run(SimTime.FromSeconds(60), 4, degreeOfParallelism: 1, fight: options, rollTypicalFight: true));
+
+        Assert.NotNull(result.MeanDtps);
+        Assert.NotNull(result.MeanUnmitigatedDtps);
+        Assert.NotNull(result.MeanHps);
+        Assert.NotNull(result.MeanRawHps);
+        Assert.NotNull(result.OverhealShare);
+        Assert.NotEmpty(result.DamageTaken!);
+        Assert.NotEmpty(result.Healing!);
+        Assert.NotEmpty(result.Deaths!.ByAbility);
+        Assert.NotEmpty(result.PartyDeaths!.Members);
+        Assert.NotEmpty(result.PartyDamageTaken!.ByMember);
+        Assert.NotNull(result.MeanPartyDtps);
+        Assert.NotEmpty(result.HealthTimeline!.Mean);
+        Assert.NotEmpty(result.HitsTaken!);
+        Assert.NotEmpty(result.Heals!);
+        Assert.NotEmpty(result.DeathEvents!);
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
+    }
+
+    [Fact]
+    public void A_Saved_Result_Of_Main_Opens_With_Each_New_Member_Null()
+    {
+        // A result of the CLI at main's commit bb7f56de.
+        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
+        var result = JsonSerializer.Deserialize<SimResult>(json, Web)!;
+
+        Assert.Equal(2, result.Iterations);
+        Assert.True(result.MeanDps > 0);
+        AssertNewMembersNull(result);
+    }
+
+    private static void AssertNewMembersNull(SimResult result)
+    {
+        Assert.Null(result.MeanDtps);
+        Assert.Null(result.MeanUnmitigatedDtps);
+        Assert.Null(result.MeanHps);
+        Assert.Null(result.MeanRawHps);
+        Assert.Null(result.OverhealShare);
+        Assert.Null(result.DamageTaken);
+        Assert.Null(result.Healing);
+        Assert.Null(result.Deaths);
+        Assert.Null(result.PartyDeaths);
+        Assert.Null(result.PartyDamageTaken);
+        Assert.Null(result.MeanPartyDtps);
+        Assert.Null(result.HealthTimeline);
+        Assert.Null(result.HitsTaken);
+        Assert.Null(result.Heals);
+        Assert.Null(result.DeathEvents);
+        Assert.Null(result.MeanExternalHealingRequired);
+        Assert.Null(result.MeanExternalHealingRequiredShare);
+        Assert.Null(result.ExternalHealingRequiredStandardDeviation);
+        Assert.Null(result.ExternalHealingRequiredShareStandardDeviation);
+        Assert.Null(result.ExternalHealingTimeline);
+        Assert.Null(result.ExternalHealingInterval);
+    }
+
+    [Fact]
+    public async Task A_Tanks_Result_With_External_Healing_Round_Trips_Through_Json()
+    {
+        var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
+            DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
+            + "incoming_damage=true\nexternal_healing_interval=2\n");
+        var request = new SimRequest(profile.Profile, profile.Settings);
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(2, sent.Settings.ExternalHealingInterval);
+        var result = await _engine.SimulateAsync(sent.Profile, sent.Settings);
+        Assert.NotNull(result.MeanExternalHealingRequired);
+        Assert.NotNull(result.MeanExternalHealingRequiredShare);
+        Assert.NotNull(result.ExternalHealingRequiredStandardDeviation);
+        Assert.NotNull(result.ExternalHealingRequiredShareStandardDeviation);
+        Assert.NotEmpty(result.ExternalHealingTimeline!);
+        Assert.Equal(2, result.ExternalHealingInterval);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(request.Profile, request.Settings), Web));
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
+    }
+
+    [Fact]
     public async Task A_Dungeon_Sim_Request_From_Json_Has_The_Result_Of_The_Request()
     {
         var settings = new SimSettings(Iterations: 10, DurationSeconds: DefaultDungeons.Default.TimeLimitSeconds, DegreeOfParallelism: 1,
@@ -124,6 +231,108 @@ public class SimEngineContractTests
         Assert.InRange(result.GroupDamageShare!.Value, 0.0001, 1.0);
         Assert.NotNull(result.Timeline!.PartyDps);
         AssertRoundTrip(result);
+    }
+
+    [Fact]
+    public async Task A_Profile_With_Three_Party_Member_Lines_Round_Trips_Through_Json()
+    {
+        const string party = "party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900\nparty_member=Sam,role=healer\nparty_member=Ada,hero=Rime,armor=0\n";
+        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(3, sent.Settings.Party!.Count);
+        Assert.Equal(profile.Settings.Party, sent.Settings.Party);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+    }
+
+    [Fact]
+    public void A_Tank_Members_Damage_Taken_Key_Round_Trips_Through_Json()
+    {
+        const string party = "party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3\n";
+        var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), sent.Settings.Party!.Single().DamageTaken);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var options = sent.Settings.FightFor(sent.Profile);
+        var read = JsonSerializer.Deserialize<FightOptions>(JsonSerializer.Serialize(options, Web), Web)!;
+        Assert.Equal(options.Party, read.Party);
+        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), read.Party.Single().DamageTaken);
+    }
+
+    [Fact]
+    public async Task A_Tank_Profile_With_Incoming_Damage_Round_Trips_Through_Json()
+    {
+        var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 },
+            DefaultActionLists.Read("Xavian", DefaultActionLists.Names("Xavian")[0])!);
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + "incoming_damage=true\n");
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.True(sent.Settings.IncomingDamage);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+    }
+
+    [Fact]
+    public async Task A_Tank_Profile_With_A_Damage_Pattern_Round_Trips_Through_Json()
+    {
+        var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
+            DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
+        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
+            + "incoming_damage=true\ndeaths=false\nenemy_difficulty=35\ndamage_spread=0.1\ndamage_scale=1.5\n"
+            + "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=150,interval=1.5,spread=1.2,interval_sigma=1.4\n"
+            + "incoming_hit=rot,target=random,count=2,school=magic,preset=EnemyMagicalOT,amount=40,interval=8,first=2,burst=2,burst_gap=0.5,period=1,duration=4,phase=boss,spread=0,interval_spread=0.1\n");
+        var request = new SimRequest(profile.Profile, profile.Settings);
+
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        Assert.Equal(35, sent.Settings.EnemyDifficulty);
+        Assert.Equal(profile.Settings.Pattern, sent.Settings.Pattern);
+        Assert.Equal(150, sent.Settings.Pattern!.Hits![0].Amount);
+        Assert.Equal(1.4, sent.Settings.Pattern.Hits[0].IntervalSigma);
+        Assert.Equal(IncomingHitPhase.Boss, sent.Settings.Pattern.Hits[1].Phase);
+        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
+        var options = sent.Settings.FightFor(sent.Profile);
+        Assert.Equal(options.Pattern, JsonSerializer.Deserialize<FightOptions>(JsonSerializer.Serialize(options, Web), Web)!.Pattern);
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Contains(result.DamageTaken!, r => r.Name == "swing" && r.Creature == "Training Dummy 1");
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+    }
+
+    [Fact]
+    public async Task An_Imported_Profile_Reads_Back_From_Its_Json()
+    {
+        var character = SimcProfile.Parse(Profile);
+        var settings = new SimSettings(5, 60);
+        var request = new SimRequest(character, settings);
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+
+        // A fight the readers cannot read: its problem, with no text and no patch.
+        using var empty = new MemoryStream("{}"u8.ToArray());
+        var problem = await _engine.ImportFightAsync(empty, 1, sent.Profile, sent.Settings);
+        Assert.Equal((null, false, null), (problem.Text, string.IsNullOrEmpty(problem.Problem), problem.CurrentPatch));
+        AssertRoundTrip(problem);
+        AssertRoundTrip(problem, SimChunks.Json);
+        AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true));
+        AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true), SimChunks.Json);
+
+        // A whole-fight file: the stream's import is the bytes'.
+        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        if (!File.Exists(path)) return;
+        await using var fight = File.OpenRead(path);
+        var imported = await _engine.ImportFightAsync(fight, 107, sent.Profile, sent.Settings);
+        Assert.NotNull(imported.Text);
+        Assert.Equal(imported, await _engine.ImportFightAsync(await File.ReadAllBytesAsync(path), 107, character, settings));
+        AssertRoundTrip(imported);
     }
 
     [Fact]

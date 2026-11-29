@@ -185,6 +185,9 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Anchor", false)]
     [InlineData("Rime", "Making Camp", false)]
     [InlineData("Rime", "Mount", false)]
+    [InlineData("Xavian", "Restore Mana", false)]
+    [InlineData("Rime", "Obsidian Skin", false)]
+    [InlineData("Rime", "Sanctuary", false)]
 
     // Weapon abilities
     [InlineData("Rime", "Al'zerac's Shackle", true)]
@@ -192,6 +195,7 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Nature's Fury", true)]
     [InlineData("Rime", "Voidbringer's Touch", true)]
     [InlineData("Rime", "Zeraleth's Hunger", true)]
+    [InlineData("Rime", "Twilight Skybolt", true)]
     [InlineData("Rime", "Chronoshift", false)]
     [InlineData("Rime", "Icicles of An'zhyr", false)]
     [InlineData("Rime", "Sahril's Wrath", false)]
@@ -244,7 +248,8 @@ public class SigilHuntersFocus
         var missing = new[] { "Ardeos", "Rime", "Elarion", "Gunde", "Mara", "Tariq" }
             .SelectMany(hero => StepFights.Of(hero).Hero.Abilities.Select(ability => (hero, ability.Name)))
             .Concat(WeaponAbilities.Keys.Select(name => ("Rime", name)))
-            .Where(entry => !listed.Contains(entry) && !listed.Contains(("Rime", entry.Item2)))  // abilities every hero has are listed on Rime
+            // abilities every hero has are listed on Rime, and on Xavian when they need Mana
+            .Where(entry => !listed.Contains(entry) && !listed.Contains(("Rime", entry.Item2)) && !listed.Contains(("Xavian", entry.Item2)))
             .Distinct().ToList();
 
         Assert.True(missing.Count == 0, "not listed: " + string.Join(", ", missing));
