@@ -112,6 +112,15 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (`TwilightSkybolt.StruckEnemy`): of the log's 1,505 hits, 1,423 matched with 81 engine-only hits before, all 1,505 matched
   with none after.
 
+## Gear
+
+- Seized Opportunity's counter (1002111) takes a stack at each crit of her damage and of her heals, direct or periodic, on
+  any member, all-overheal ones too (GA_Trait_Passive_CritsToIncreasedCritRating, ubergraph 928; the crit event sender
+  0x1452E4900). While the buff (1002110) is down, her damage crits and heal crits equal the counter's stacks in each of the
+  14 slices with the sigil (3tM2NRFDCnhkqdx6 fight 7: 344 + 492 = 836; mThk4v1f8WGbBd7Q fight 1: 780 + 1,204 = 1,984).
+  Pre-cast checks that differ: the counter 3,502 of 4,933 before, 1,184 of 4,607 after; the buff 638 of 10,383 before, 152 of
+  10,200.
+
 ## Not yet explained
 
 - In xkGbdm8aNDwTcgjF fight 17 Heart Bloom's pulses are 0.0924 of the Flutterfly healing since the cast, not 0.0800.
