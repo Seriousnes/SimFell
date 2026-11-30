@@ -131,10 +131,12 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   enemy than the focus logs `removebuff` and `applybuff` of 1002141 in the cast's millisecond (kYCNMwGW6cRKngr2 fight 2 at
   108.657). Pre-cast checks that differ: 495 of 25,349 before, 363 of 25,348 after.
 - Adrenaline Rush - II (1001940) comes with a non-crit direct hit or a non-crit direct heal of hers on a target at or below
-  0.3 of its health, an enemy or a member (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium, ubergraph 364
-  and 152-226; a crit or a tick has a child tag, which its exact wait does not take). Of her heals on a member at or below 0.3
+  0.3 of its health before it, an enemy or a member (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium,
+  ubergraph 364 and 152-226; a crit or a tick has a child tag, which its exact wait does not take; LowHealth is Health <=
+  MaxHealth x 0.3, LowHealthFractionTheshold, set in the target's next Tick). Of her heals on a member at or below 0.3
   before the heal, 355 of 587 non-crit direct ones come with a gain, 15 of 127 crits and 2 of 443 ticks; of her damage over
-  time ticks on such an enemy, 22 of 14,834. Pre-cast checks that differ: 203 of 13,816 before, 81 of 13,701 after.
+  time ticks on such an enemy, 22 of 14,834. Pre-cast checks that differ: 203 of 13,816 before, 77 of 13,694 after (81 with
+  the target's health after the hit).
 
 ## Not yet explained
 
@@ -178,11 +180,12 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   death since that check, against 1,890 of 19,180 agreeing checks (the shared `Hero.EarnSpiritPoints` gives the Spirit of an
   enemy's health lost, and the rest at its death). Sources checked: the question to game-data-authority on Sylvie's Spirit
   gains, open.
-- Adrenaline Rush - II (1001940, A12): with the trigger of the Gear section, 81 of 13,701 pre-cast checks differ. 6,687 of
-  the log's 31,328 gains share their millisecond with hits of hers whose `targetResources` the log leaves out, so the
-  target's health there is not known (3nm4cBv9ACQw7THd fight 7 at 46.985, Shroomsplosion). The threshold is the gem's
-  `HealthThreshold` 0.3, the tooltip's value of the native LowHealthFractionTheshold; the question of its value and its
-  comparison is open with game-data-authority.
+- Adrenaline Rush - II (1001940, A12): with the trigger of the Gear section, 77 of 13,694 pre-cast checks differ, 18 with
+  the engine's and not the log's and 59 the reverse. 6,687 of the log's 31,328 gains share their millisecond with hits of
+  hers whose `targetResources` the log leaves out, so the target's health there is not known (3nm4cBv9ACQw7THd fight 7 at
+  46.985, Shroomsplosion). The tag is the state of the target's last server frame, where the engine reads the health before
+  the one hit. Sources checked: ability 1325's
+  graph, the crit event sender and CRCharacterBase::Tick (game-data-authority, game-data-binary).
 - Health corrections (A30): 1,229 of 7,737 hits taken (15.9%). Of the corrections, 394 come at a hit, 225 at one of her own
   heals and 604 at other events. 342 hits in 25 slices have an `absorbed` field above the sum of their `absorbed` events by 50
   or more with no pool left after (kYCNMwGW6cRKngr2 fight 2 at 44.516: 19,380 against 15,164). Where some parts are logged,

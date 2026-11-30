@@ -106,7 +106,10 @@ public class Topaz : Gem
     /// 364) waits with OnlyMatchExact on Event.Damage.Ability, Event.Damage.AutoAttack, Event.Damage.CriticalHit and
     /// Event.Healing, and needs the target's CharacterContext.LowHealth (152-226) with no faction test. The sender
     /// (CRCharacterBase +0xB20, 0x1452E4900) tags a crit, a damage over time tick and a heal over time tick with child tags,
-    /// which an exact wait does not take. Combat logs, the 26 Sylvie slices of patch 0.5.1.0: of her heals on a member at or
+    /// which an exact wait does not take. The tag is Health &lt;= MaxHealth x 0.3 (LowHealthFractionTheshold, DefaultGame.ini
+    /// [/Script/fellowship.CRCharacterBase]; the node's HealthThreshold), set once a frame in CRCharacterBase::Tick
+    /// (0x1452F3F10, setae 0x1452F44BF) and read at the event before the target's next Tick, so it is the target's health before
+    /// the hit or heal (game-data-binary). Combat logs, the 26 Sylvie slices of patch 0.5.1.0: of her heals on a member at or
     /// below 0.3 of its health before the heal, 355 of 587 non-crit direct ones come with a gain of 1001940, 15 of 127 crits
     /// and 2 of 443 ticks; of her damage over time ticks on such an enemy, 22 of 14,834.
     /// </summary>
@@ -116,7 +119,8 @@ public class Topaz : Gem
         hero.OnDamageDealt += (in dmg) =>
         {
             if (_rush == null || dmg.IsCrit || hero.DotDamageIds.Contains(dmg.AbilityId)) return;
-            if (dmg.Target is { } target && target.HealthFraction <= _rushThreshold) hero.Auras.Apply(_rush, dmg.Timestamp);
+            if (dmg.Target is { } target && target.MaxHealth > 0 && HealthBefore(target, dmg.Amount) <= _rushThreshold)
+                hero.Auras.Apply(_rush, dmg.Timestamp);
         };
         hero.OnHealingDone += (done, _, member, ctx) =>
         {
@@ -124,6 +128,10 @@ public class Topaz : Gem
             if ((member.Health.Current - done.Amount) / member.Health.Max <= _rushThreshold) hero.Auras.Apply(_rush, ctx.CurrentTime);
         };
     }
+
+    // The enemy's health share before the hit: an enemy whose health follows the fight's time has the same share before it.
+    private static double HealthBefore(EnemyTarget target, double amount) =>
+        target.DiesAt == SimTime.Infinite ? Math.Min(1.0, (target.CurrentHealth + amount) / target.MaxHealth) : target.HealthFraction;
 
     private void BindVirtuoso(Hero hero, GemNode node)
     {
