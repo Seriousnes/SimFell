@@ -150,7 +150,9 @@ or the desktop app).
   `SimcProfileTokens`, `SimcProfileEdits` and the engine's own parsers: `SimProfile.Problems` reads the text through
   `SimProfile.Parse`, one problem per bad line (`SimcLineException`). Their keys are `SimcProfile.Keys`,
   `SimProfile.SettingNames` and `DungeonProfile`'s `Keys`, `GroupKeys` and `PullKeys`. `SimcFile` splits a file into its
-  action list and profile and finds the hero. The extension's token types and colours in `package.json` come from `AplTokenKind` and the `.tok-<kind>`
+  action list and profile and finds the hero. These and `SimcLanguage` are in FellowshipSim.Engine's `Simc/`, so the
+  Sim page's incoming damage cards colour and complete their text the same way (`Shared/ProfileLinesField`,
+  `SimcLanguage.CheckLines` and `CompleteLines`). The extension's token types and colours in `package.json` come from `AplTokenKind` and the `.tok-<kind>`
   rules of FellowshipSim.UI's CSS (`ExtensionContributes`, written by `npm run package`; `SimcLanguageServerTests` checks
   them).
 - **FellowshipSim.Logs** is the FellowshipLogs client and the data folder's fights and reviews. It has no reference to
@@ -203,7 +205,8 @@ member's name). Its `DungeonGenerator`
   fields as `RelicPassive<Field>` (`RelicPassiveCooldown`, `RelicPassiveProcsPerMinute`), the tuning values, each
   granting item's `RelicItemId` and `RelicItemName`, and `RelicPassiveItems`. `Catalog` reads a relic passive's ID and
   items from an instance. Its `DungeonAffixGenerator` writes the game data's half of each `partial` dungeon affix class
-  in `Dungeons/Affixes` named after a dungeon affix record: `AffixId`, `AffixName`, `AffixAbilityId`, the cast and
+  in `Dungeons/Affixes` named after a dungeon affix record: `AffixId`, `AffixName`, `AffixIcon`, `AffixDescription` (without
+  its markup) with the `DungeonAffix` overrides `Icon` and `Description`, `AffixAbilityId`, the cast and
   cooldowns of the affix creature's abilities (`DetonateCastTime`, `DetonateInterruptCooldown`...), each effect's
   `<Effect>EffectId`, duration, stacks and modifiers, and the abilities' tuning values. A dungeon's `affixes=` names the
   affixes a dungeon fight runs (`AffixRun`). Its `HeroGenerator` writes the game data's half of each `partial` hero class in `Heroes/<Hero>`
@@ -216,7 +219,7 @@ Every icon and texture field
   is its texture's full size image URL (`https://cdn.codex.fellowshipanalyzer.com/ui/<name>_full.webp`): `AbilityIcon`,
   `TalentIcon`, `<Type>Icon`, `GlyphIcon`, a legendary's `PowerIcon` and `<Slot>ItemIcon`, a weapon's `WeaponPowerIcon`
   and `WeaponPowerAbilityIcon`, `RelicPassiveIcon` and each `RelicItem`'s `Icon`, `HeroPortrait`, `HeroRoleIcon`,
-  `DungeonIcon` and `DungeonBackground`. `Talent`, `Augmentation`, `Glyph`, `Legendary` and `Weapon` have their icon in
+  `DungeonIcon`, `DungeonBackground` and `AffixIcon`. `Talent`, `Augmentation`, `Glyph`, `Legendary` and `Weapon` have their icon in
   `Icon`. Its `ItemGenerator` writes `GameGearData`: each hero's gear items with their stats untempered at the drop item
   level, their most tempers, the Stamina a temper adds, their dungeons, weapon ability and icon URL, and each gear kind's
   empty slot icon. `GameIcons` and `GameHeroData` (`Core/Import`) have the icon URLs and hero data of the records with no

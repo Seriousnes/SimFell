@@ -14,6 +14,12 @@ public abstract class DungeonAffix
 
     public abstract string Name { get; }
 
+    /// <summary>The full size image URL of the affix's icon; null for an affix record with none.</summary>
+    public abstract string? Icon { get; }
+
+    /// <summary>The affix's game description, without its markup.</summary>
+    public abstract string Description { get; }
+
     /// <summary>The affix's name in a dungeon's text: <see cref="Name"/> in lower case, its words joined by '_'.</summary>
     public string Key => KeyOf(Name);
 

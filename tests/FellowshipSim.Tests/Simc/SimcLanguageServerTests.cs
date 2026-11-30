@@ -1,3 +1,4 @@
+using FellowshipSim.Engine.Simc;
 using System.Text.Json.Nodes;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Editing;

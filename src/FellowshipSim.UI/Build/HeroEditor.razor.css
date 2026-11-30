@@ -800,15 +800,6 @@
   width: 44px;
   padding: 6px 8px;
   background: var(--surface);
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.gear-bonus input::-webkit-outer-spin-button,
-.gear-bonus input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 
@@ -862,15 +853,6 @@
   width: 56px;
   padding: 6px 8px;
   background: var(--surface);
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.enchant input::-webkit-outer-spin-button,
-.enchant input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 .badge {

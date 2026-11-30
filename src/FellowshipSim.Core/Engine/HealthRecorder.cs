@@ -45,6 +45,14 @@ internal sealed class HealthRecorder
     private double[] _externalSeconds = [];
     private double _maxHealth;
 
+    /// <summary>
+    /// This fight's hero series at each second (<see cref="HealthTally.AddSeries"/>): its healing and absorbed damage, its
+    /// damage taken, the damage armor, avoidance and blocks took from it, and its heals and absorbs on itself.
+    /// <see cref="_seriesUsed"/> is true once the fight has one of them.
+    /// </summary>
+    private double[] _healingSeconds = [], _takenSeconds = [], _mitigatedSeconds = [], _selfSeconds = [];
+    private bool _seriesUsed;
+
     private List<HitTakenReport>? _hitsTaken;
     private List<HealReport>? _heals;
     private List<DeathReport>? _deaths;
@@ -63,9 +71,14 @@ internal sealed class HealthRecorder
         _onRestored = (member, ctx) => HealthChanged(member, ctx.CurrentTime);
         hero.OnHealingDone += OnHealingDone;
         hero.OnAbsorbApplied += OnAbsorbApplied;
-        hero.OnAbsorbed += (absorb, _, amount, _) =>
+        hero.OnAbsorbed += (absorb, member, amount, ctx) =>
         {
-            if (_tally != null) Row(absorb).Absorbed += amount;
+            if (_tally == null) return;
+            Row(absorb).Absorbed += amount;
+            AddSeries(_healingSeconds, ctx.CurrentTime, amount);
+            if (!member.IsHero) return;
+            Row(absorb).HeroAbsorbed += amount;
+            AddSeries(_selfSeconds, ctx.CurrentTime, amount);
         };
     }
 
@@ -102,6 +115,26 @@ internal sealed class HealthRecorder
         _hitsTaken = keep ? new() : null;
         _heals = keep ? new() : null;
         _deaths = keep ? new() : null;
+        _seriesUsed = false;
+        Clear(ref _healingSeconds);
+        Clear(ref _takenSeconds);
+        Clear(ref _mitigatedSeconds);
+        Clear(ref _selfSeconds);
+    }
+
+    // A series of the fight's seconds, all 0.
+    private void Clear(ref double[] series)
+    {
+        if (series.Length == _seconds) Array.Clear(series);
+        else series = new double[_seconds];
+    }
+
+    /// <summary>Adds <paramref name="amount"/> at <paramref name="now"/> to one of the fight's hero series.</summary>
+    private void AddSeries(double[] series, SimTime now, double amount)
+    {
+        if (series.Length == 0) return;
+        _seriesUsed = true;
+        series[Math.Clamp((int)now.TotalSeconds, 0, series.Length - 1)] += amount;
     }
 
     /// <summary>Listens to the fight's party members (<see cref="SimulationContext.Party"/>, made by now).</summary>
@@ -146,6 +179,11 @@ internal sealed class HealthRecorder
             int fightSeconds = Math.Min(_externalSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
             tally.AddExternal(_externalSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds), _maxHealth, _external.IntervalSeconds);
         }
+        if (_seriesUsed)
+        {
+            int fightSeconds = Math.Min(_seconds, (int)Math.Ceiling(duration.TotalSeconds));
+            tally.AddSeries(_healingSeconds, _takenSeconds, _mitigatedSeconds, _selfSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds));
+        }
         _tally = null;
         if (_health == null) return null;
         int seconds = Math.Min(_health.Length, (int)Math.Ceiling(duration.TotalSeconds));
@@ -174,6 +212,8 @@ internal sealed class HealthRecorder
             _hitsTaken?.Add(new HitTakenReport(ctx.CurrentTime.TotalSeconds, hit.AbilityName, hit.AbilityId, creature, taken.Unmitigated,
                 taken.Mitigated, taken.Absorbed, taken.Amount, taken.Outcome));
             if (_external != null) AddExternal(ctx.CurrentTime, taken.Amount);
+            AddSeries(_takenSeconds, ctx.CurrentTime, taken.Amount);
+            AddSeries(_mitigatedSeconds, ctx.CurrentTime, taken.Mitigated);
             HealthChanged(member, ctx.CurrentTime);
         }
         else
@@ -291,7 +331,9 @@ internal sealed class HealthRecorder
             row.HeroHeals++;
             row.HeroAmount += heal.Amount;
             row.HeroOverheal += heal.Overheal;
+            AddSeries(_selfSeconds, ctx.CurrentTime, heal.Amount);
         }
+        AddSeries(_healingSeconds, ctx.CurrentTime, heal.Amount);
         _heals?.Add(new HealReport(ctx.CurrentTime.TotalSeconds, name, id, Name(member), heal.Amount, heal.Overheal, heal.IsCrit, false));
     }
 

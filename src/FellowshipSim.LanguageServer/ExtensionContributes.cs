@@ -1,3 +1,4 @@
+using FellowshipSim.Engine.Simc;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
@@ -58,7 +59,7 @@ public static partial class ExtensionContributes
         var rules = new JsonObject();
         foreach (var kind in Enum.GetValues<AplTokenKind>())
         {
-            string type = SimcLanguage.TokenType(kind);
+            string type = SemanticTokenTypes.Of(kind);
             types.Add(new JsonObject { ["id"] = type, ["description"] = $"An action list's {kind.ToString().ToLowerInvariant()} token." });
             if (!classes.TryGetValue(kind.ToString().ToLowerInvariant(), out string? body)) continue;
 

@@ -1,7 +1,6 @@
 using FellowshipSim.Core.APL;
-using FellowshipSim.Engine;
 
-namespace FellowshipSim.LanguageServer;
+namespace FellowshipSim.Engine.Simc;
 
 /// <summary>
 /// The check of a .simc file: the tokens of its action list and its profile lines, the check of its action list (null with

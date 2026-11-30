@@ -71,14 +71,6 @@
             Time limit (s)
             <input type="number" min="1" step="any" @bind:get="State.Dungeon.TimeLimitSeconds" @bind:set="v => Change(State.Dungeon with { TimeLimitSeconds = v })" />
         </label>
-        @foreach (var affix in DungeonAffix.All)
-        {
-            string key = affix.Key;
-            <label @key="key" class="field check" data-tooltip="The run's dungeon affix @affix.Name">
-                @affix.Name
-                <input type="checkbox" @bind:get="State.Dungeon.Affixes.Contains(key)" @bind:set="on => SetAffix(key, on)" />
-            </label>
-        }
         @if (DifficultyShown)
         {
             <label class="field">
@@ -91,6 +83,23 @@
                 </select>
             </label>
         }
+    </div>
+
+    @* The run's affixes as the Hero tab's augmentation tiles: each with its icon and name, gold while the run has it. *@
+    <div class="affixes" role="group" aria-label="Dungeon affixes">
+        <span class="affixes-label">Affixes</span>
+        <div class="affix-grid">
+            @foreach (var affix in DungeonAffix.All)
+            {
+                string key = affix.Key;
+                bool on = State.Dungeon.Affixes.Contains(key);
+                <label @key="key" class="affix @(on ? "taken" : "")" data-tooltip="@affix.Description">
+                    <input type="checkbox" @bind:get="on" @bind:set="v => SetAffix(key, v)" />
+                    <GameIcon Url="@affix.Icon" Size="28" />
+                    <span class="name">@affix.Name</span>
+                </label>
+            }
+        </div>
     </div>
 
     <ol class="pulls">

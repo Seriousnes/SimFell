@@ -50,15 +50,6 @@
   width: 130px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.seed input::-webkit-outer-spin-button,
-.seed input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
 }
 
 .seed button {

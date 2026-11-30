@@ -10,6 +10,12 @@ partial class MeteorRain
     /// <summary>Game data: <c>name</c> of dungeon affix 14.</summary>
     public const string AffixName = "Meteor Rain";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 14.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Fire_36_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 14, without its markup.</summary>
+    public const string AffixDescription = "Periodically, burning meteors crash down on heroes, splitting up into fragments that damage and stun on impact.\n\nBONUS\nEach time a meteor strikes the ground, heroes generate 2 Spirit towards their Spirit Ability.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 14, ability 143.</summary>
     public const int AffixAbilityId = 143;
 
@@ -21,6 +27,10 @@ partial class MeteorRain
 
     /// <summary>Meteor Rain: Meteor, effect 1351 of the game data.</summary>
     public const int MeteorRainMeteorEffectId = 1351;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 14's abilities.</summary>
     public static class Constants

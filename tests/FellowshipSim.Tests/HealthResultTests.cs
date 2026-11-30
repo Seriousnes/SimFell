@@ -250,5 +250,31 @@ public class HealthResultTests
         Assert.Null(result.HitsTaken);
         Assert.Null(result.Heals);
         Assert.Null(result.DeathEvents);
+        Assert.Null(result.HeroSeries);
+        Assert.Null(result.HpsDistribution);
     }
+
+    [Fact]
+    public void The_Hero_Series_Have_Each_Seconds_Healing_Damage_Taken_Mitigation_And_Self_Healing()
+    {
+        var result = HeroFight();
+        var series = result.HeroSeries!;
+
+        // The absorb takes 300 of Blast's 800 at 3.5 s; the heals restore 1500 at 4.5 s and 2400 at 5.5 s, past it overhealing.
+        Assert.Equal([0, 0, 0, 300, 1500, 2400, 0, 0, 0, 0], Rounded(series.Healing));
+        Assert.Equal(Rounded(series.Healing), Rounded(series.SelfHealing));
+        // Strike 1000 and 2400, Blast dodged, Blast 500 past the absorb, Blast 560 past the block, and Strike 100,000.
+        Assert.Equal([1000, 2400, 0, 500, 0, 560, 100_000, 0, 0, 0], Rounded(series.Taken));
+        Assert.Equal([0, 0, 0, 0, 0, 140, 0, 0, 0, 0], Rounded(series.Mitigated));
+        Assert.Equal(result.MeanHps!.Value * 10, series.Healing.Sum(), 6);
+
+        var distribution = result.HpsDistribution!;
+        Assert.Equal([1], distribution.Counts);
+        Assert.Equal((420.0, 420.0), (distribution.Min, distribution.Max));
+
+        var row = result.Healing!.Single();
+        Assert.Equal(300, row.HeroAbsorbed, 6);
+    }
+
+    private static double[] Rounded(IEnumerable<double> values) => [.. values.Select(v => Math.Round(v, 6))];
 }

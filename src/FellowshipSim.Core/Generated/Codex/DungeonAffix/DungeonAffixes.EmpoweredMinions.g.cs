@@ -10,6 +10,12 @@ partial class EmpoweredMinions
     /// <summary>Game data: <c>name</c> of dungeon affix 12.</summary>
     public const string AffixName = "Empowered Minions";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 12.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Gold_01_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 12, without its markup.</summary>
+    public const string AffixDescription = "Several enemies in each dungeon are empowered, gaining +100% Health and +150% Power.\n\nBONUS\nEmpowered Minions award triple Kill Score, and upon defeating an Empowered Minion heroes gain +20% Haste and +20% Movement Speed for 40 seconds.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 12, ability 146.</summary>
     public const int AffixAbilityId = 146;
 
@@ -42,4 +48,8 @@ partial class EmpoweredMinions
 
     /// <summary>Game data: modifier <c>PassiveMoveSpeed</c> (Additive) of effect 44.</summary>
     public const double EmpoweredMinionVictoryRushPassiveMoveSpeed = 0.2;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 }

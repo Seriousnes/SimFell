@@ -55,6 +55,46 @@ internal sealed class HealthTally
         }
     }
 
+    /// <summary>
+    /// The hero series of the fights with a hit taken, heal or absorb (<see cref="HealthRecorder"/>) at each second, added
+    /// up: the hero's healing and absorbed damage, its damage taken, the damage armor, avoidance and blocks took from it, and
+    /// its heals and absorbs on itself; with the fights going at each second.
+    /// </summary>
+    public double[] HealingSum = [], TakenSum = [], MitigatedSum = [], SelfSum = [];
+    public int[] SeriesFights = [];
+    /// <summary>Each of those fights' healing and absorbed damage a second, in the order the fights ran.</summary>
+    public readonly List<double> FightHps = [];
+
+    /// <summary>
+    /// Adds a fight's hero series at each second up to <paramref name="seconds"/>, and its healing a second over its
+    /// <paramref name="lengthSeconds"/>.
+    /// </summary>
+    public void AddSeries(double[] healing, double[] taken, double[] mitigated, double[] self, int seconds, double lengthSeconds)
+    {
+        GrowSeries(seconds);
+        double healed = 0;
+        for (int i = 0; i < seconds; i++)
+        {
+            HealingSum[i] += healing[i];
+            TakenSum[i] += taken[i];
+            MitigatedSum[i] += mitigated[i];
+            SelfSum[i] += self[i];
+            SeriesFights[i]++;
+            healed += healing[i];
+        }
+        FightHps.Add(healed / lengthSeconds);
+    }
+
+    private void GrowSeries(int seconds)
+    {
+        if (SeriesFights.Length >= seconds) return;
+        Array.Resize(ref HealingSum, seconds);
+        Array.Resize(ref TakenSum, seconds);
+        Array.Resize(ref MitigatedSum, seconds);
+        Array.Resize(ref SelfSum, seconds);
+        Array.Resize(ref SeriesFights, seconds);
+    }
+
     private static void Grow(ref double[] sum, ref int[] fights, int seconds)
     {
         if (sum.Length >= seconds) return;
@@ -84,7 +124,7 @@ internal sealed class HealthTally
     }
 
     private bool IsEmpty => Taken.Count == 0 && Healing.Count == 0 && HeroDeaths == 0 && PartyByAbility.Count == 0 && MemberDeaths.Count == 0
-        && HealthChangedFights == 0 && External.Count == 0;
+        && HealthChangedFights == 0 && External.Count == 0 && FightHps.Count == 0;
 
     public void Merge(HealthTally other)
     {
@@ -121,6 +161,21 @@ internal sealed class HealthTally
                 ExternalFights[i] += other.ExternalFights[i];
             }
         }
+        MergeSeries(other.HealingSum, other.TakenSum, other.MitigatedSum, other.SelfSum, other.SeriesFights, other.FightHps);
+    }
+
+    private void MergeSeries(double[] healing, double[] taken, double[] mitigated, double[] self, int[] fights, IEnumerable<double> fightHps)
+    {
+        GrowSeries(fights.Length);
+        for (int i = 0; i < fights.Length; i++)
+        {
+            HealingSum[i] += healing[i];
+            TakenSum[i] += taken[i];
+            MitigatedSum[i] += mitigated[i];
+            SelfSum[i] += self[i];
+            SeriesFights[i] += fights[i];
+        }
+        FightHps.AddRange(fightHps);
     }
 
     /// <summary>These totals in a chunk's form; null when the fights had no hit, heal, absorb or death.</summary>
@@ -128,7 +183,7 @@ internal sealed class HealthTally
     {
         Taken = Taken.Values.Select(t => t.ToTotals()).ToList(),
         Healing = Healing.Values.Select(h => new MonteCarloChunk.HealingTotals(h.Name, h.Id, h.Heals, h.HeroHeals, h.Crits, h.Amount,
-            h.Overheal, h.HeroAmount, h.HeroOverheal, h.AbsorbApplications, h.AbsorbApplied, h.Absorbed)).ToList(),
+            h.Overheal, h.HeroAmount, h.HeroOverheal, h.AbsorbApplications, h.AbsorbApplied, h.Absorbed, h.HeroAbsorbed)).ToList(),
         HeroDeaths = HeroDeaths,
         DeathFights = DeathFights,
         FirstDeathSeconds = FirstDeathSeconds,
@@ -142,6 +197,9 @@ internal sealed class HealthTally
         HealthChangedFights = HealthChangedFights,
         ExternalHealing = External.Count > 0
             ? new MonteCarloChunk.ExternalHealingTotals(ExternalInterval, External, ExternalShare, [.. ExternalSum], [.. ExternalFights])
+            : null,
+        Series = FightHps.Count > 0
+            ? new MonteCarloChunk.HeroSeriesTotals([.. HealingSum], [.. TakenSum], [.. MitigatedSum], [.. SelfSum], [.. SeriesFights], [.. FightHps])
             : null,
     };
 
@@ -157,7 +215,7 @@ internal sealed class HealthTally
             {
                 Heals = h.Heals, HeroHeals = h.HeroHeals, Crits = h.Crits, Amount = h.Amount, Overheal = h.Overheal,
                 HeroAmount = h.HeroAmount, HeroOverheal = h.HeroOverheal, AbsorbApplications = h.AbsorbApplications,
-                AbsorbApplied = h.AbsorbApplied, Absorbed = h.Absorbed,
+                AbsorbApplied = h.AbsorbApplied, Absorbed = h.Absorbed, HeroAbsorbed = h.HeroAbsorbed,
             };
         }
         tally.HeroDeaths = totals.HeroDeaths;
@@ -179,6 +237,7 @@ internal sealed class HealthTally
             tally.ExternalSum = [.. external.Sum];
             tally.ExternalFights = [.. external.Fights];
         }
+        if (totals.Series is { } series) tally.MergeSeries(series.Healing, series.Taken, series.Mitigated, series.Self, series.Fights, series.FightHps);
         return tally;
     }
 
@@ -228,7 +287,7 @@ internal sealed class HealthTally
             .OrderByDescending(h => h.Amount + h.Absorbed)
             .Select(h => new HealingReport(h.Name, h.Id, casts(h.Name) / n, h.Heals / n, h.Crits / n, h.Amount / n, h.Overheal / n,
                 h.HeroHeals / n, h.HeroAmount / n, h.HeroOverheal / n, (h.Heals - h.HeroHeals) / n, (h.Amount - h.HeroAmount) / n,
-                (h.Overheal - h.HeroOverheal) / n, h.AbsorbApplications / n, h.AbsorbApplied / n, h.Absorbed / n))
+                (h.Overheal - h.HeroOverheal) / n, h.AbsorbApplications / n, h.AbsorbApplied / n, h.Absorbed / n, h.HeroAbsorbed / n))
             .ToList();
     }
 
@@ -270,6 +329,22 @@ internal sealed class HealthTally
         var mean = new double[ExternalSum.Length];
         for (int i = 0; i < mean.Length; i++) mean[i] = ExternalFights[i] > 0 ? ExternalSum[i] / ExternalFights[i] : 0;
         return mean;
+    }
+
+    /// <summary>
+    /// The hero series' mean at each second over the fights going then: healing, damage taken, mitigated damage and self
+    /// healing; null for fights with no hit taken, heal or absorb.
+    /// </summary>
+    public HeroSeries? Series()
+    {
+        if (FightHps.Count == 0) return null;
+        double[] Mean(double[] sum)
+        {
+            var mean = new double[SeriesFights.Length];
+            for (int i = 0; i < mean.Length; i++) mean[i] = SeriesFights[i] > 0 ? sum[i] / SeriesFights[i] : 0;
+            return mean;
+        }
+        return new HeroSeries(Mean(HealingSum), Mean(TakenSum), Mean(MitigatedSum), Mean(SelfSum));
     }
 
     /// <summary>
@@ -337,7 +412,7 @@ internal sealed class HealthTally
         public string Name { get; } = name;
         public int Id { get; } = id;
         public long Heals, HeroHeals, Crits, AbsorbApplications;
-        public double Amount, Overheal, HeroAmount, HeroOverheal, AbsorbApplied, Absorbed;
+        public double Amount, Overheal, HeroAmount, HeroOverheal, AbsorbApplied, Absorbed, HeroAbsorbed;
 
         public void Add(HealTally other)
         {
@@ -351,6 +426,7 @@ internal sealed class HealthTally
             HeroOverheal += other.HeroOverheal;
             AbsorbApplied += other.AbsorbApplied;
             Absorbed += other.Absorbed;
+            HeroAbsorbed += other.HeroAbsorbed;
         }
     }
 

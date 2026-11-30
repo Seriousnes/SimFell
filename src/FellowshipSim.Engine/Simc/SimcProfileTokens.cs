@@ -3,7 +3,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 
-namespace FellowshipSim.LanguageServer;
+namespace FellowshipSim.Engine.Simc;
 
 /// <summary>
 /// The tokens of a .simc file's profile lines, in the action list's kinds. A hero line's key and a pull's are

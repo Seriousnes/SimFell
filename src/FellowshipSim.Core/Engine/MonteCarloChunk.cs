@@ -101,7 +101,15 @@ public sealed class MonteCarloChunk
         public long HealthChangedFights { get; init; }
         /// <summary>The external healing of a tank's sim (<see cref="Engine.ExternalHealing"/>); null for fights of no tank's sim.</summary>
         public ExternalHealingTotals? ExternalHealing { get; init; }
+        /// <summary>The hero series at each second (<see cref="HealthTally.AddSeries"/>); null for fights with no hit taken, heal or absorb.</summary>
+        public HeroSeriesTotals? Series { get; init; }
     }
+
+    /// <summary>
+    /// The fights' hero series at each second, added up: healing and absorbed damage, damage taken, mitigated damage and
+    /// self healing, with the fights going at each second; and each fight's healing a second, in the order the fights ran.
+    /// </summary>
+    public sealed record HeroSeriesTotals(double[] Healing, double[] Taken, double[] Mitigated, double[] Self, int[] Fights, double[] FightHps);
 
     /// <summary>
     /// The fights' external healing: their interval, each fight's external healing required a second and its share of the
@@ -116,7 +124,7 @@ public sealed class MonteCarloChunk
 
     /// <summary>One source's heals and absorbs, added up.</summary>
     public sealed record HealingTotals(string Name, int Id, long Heals, long HeroHeals, long Crits, double Amount, double Overheal,
-        double HeroAmount, double HeroOverheal, long AbsorbApplications, double AbsorbApplied, double Absorbed);
+        double HeroAmount, double HeroOverheal, long AbsorbApplications, double AbsorbApplied, double Absorbed, double HeroAbsorbed = 0);
 
     public sealed record DeathCauseTotals(string Name, int Id, long Deaths);
 

@@ -10,7 +10,7 @@ internal sealed class FightRecorder
     /// <summary>The fights (the run's first, by seed) whose damage per second is kept for the 5-95% band.</summary>
     public const int BandFights = 1000;
     /// <summary>The window of the DPS timeline's rolling average.</summary>
-    public const double RollingSeconds = 10.0;
+    public const double RollingSeconds = SimTimeline.WindowSeconds;
     /// <summary>The fights (the run's first, by seed) whose aura spans are kept, for one typical fight's timeline.</summary>
     public const int SpanFights = 100;
 

@@ -10,8 +10,18 @@ partial class StoneSkin
     /// <summary>Game data: <c>name</c> of dungeon affix 15.</summary>
     public const string AffixName = "Stone Skin";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 15.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_EarthWall_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 15, without its markup.</summary>
+    public const string AffixDescription = "Non-boss enemies have 30% increased Maximum Health\n\nBONUS\nNon-boss enemies explode on death, dealing 15% of their maximum health as physical damage over 6 seconds to all other enemies and bosses in an area around them. This effect does not stack. The highest damage Stoneskin effect overwrites existing ones.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 15, ability 142.</summary>
     public const int AffixAbilityId = 142;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 15's abilities.</summary>
     public static class Constants

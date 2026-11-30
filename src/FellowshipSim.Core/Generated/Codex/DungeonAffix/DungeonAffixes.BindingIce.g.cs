@@ -10,6 +10,12 @@ partial class BindingIce
     /// <summary>Game data: <c>name</c> of dungeon affix 11.</summary>
     public const string AffixName = "Binding Ice";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 11.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_FrozenStep_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 11, without its markup.</summary>
+    public const string AffixDescription = "Periodically, one hero is afflicted by an icy curse. After 5 seconds the curse erupts, dealing magic damage to all heroes within the radius and rooting them for 3 seconds.\n\nBONUS\nEnemies hit by Binding Ice are stunned for 2 seconds. Binding Ice deals 100% increased damage against enemies.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 11, ability 9.</summary>
     public const int AffixAbilityId = 9;
 
@@ -18,6 +24,10 @@ partial class BindingIce
 
     /// <summary>Game data: <c>duration</c> of effect 48.</summary>
     public const int BindingIceFreezeDuration = 2;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 11's abilities.</summary>
     public static class Constants

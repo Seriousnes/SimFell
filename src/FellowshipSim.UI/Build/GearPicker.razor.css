@@ -53,15 +53,6 @@
   width: 48px;
   padding: 4px 8px;
   background: var(--surface);
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.stepper input::-webkit-outer-spin-button,
-.stepper input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
 }
 
 .tempers-max {

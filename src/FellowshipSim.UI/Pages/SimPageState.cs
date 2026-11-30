@@ -428,6 +428,59 @@ public sealed class SimPageState
             : MessageState.None;
     }
 
+    /// <summary>
+    /// Puts the <c>party_member</c> lines of <paramref name="imported"/>'s text in the page as <see cref="Party"/>, the rest
+    /// of the page unchanged. The message is as <see cref="UseImportedFight"/>'s.
+    /// </summary>
+    public MessageState UseImportedParty(ImportedProfile imported)
+    {
+        if (imported.Text is not { } text) return MessageState.Error(imported.Problem ?? "The fight gave no profile.");
+        Party = SimProfile.Parse(text).Settings.Party ?? [];
+        NotifyChanged();
+        return imported.CurrentPatch == false
+            ? new MessageState($"This log is from before patch {GamePatch.Current.Name}: its party may have changed.", MessageKind.Warning)
+            : MessageState.None;
+    }
+
+    /// <summary>The keys of the Incoming damage card's text.</summary>
+    public static IReadOnlyList<string> IncomingKeys { get; } =
+        [SimProfile.IncomingDamage, SimProfile.Deaths, SimProfile.ExternalHealingInterval, SimProfile.EnemyDifficulty];
+
+    /// <summary>The keys of the Party card's text.</summary>
+    public static IReadOnlyList<string> PartyKeys { get; } = [SimProfile.Party];
+
+    /// <summary>The keys of the Damage pattern card's text.</summary>
+    public static IReadOnlyList<string> PatternKeys { get; } = [SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
+
+    /// <summary>
+    /// The lines of <paramref name="keys"/> in the profile a sim of the page runs. A party of no line is written as the
+    /// <see cref="StandardParty"/> lines it runs.
+    /// </summary>
+    public string LinesOf(IReadOnlyCollection<string> keys)
+    {
+        var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
+        var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
+            .Select(l => l.TrimEnd('\r'))
+            .Where(l => keys.Contains(SimProfile.KeyOf(l.Trim())));
+        return string.Join('\n', lines);
+    }
+
+    /// <summary>
+    /// Puts the settings of <paramref name="text"/>, lines of <paramref name="keys"/> alone, in the page. A key with no line
+    /// takes its default: no <c>party_member</c> line is the standard party, and no <c>incoming_hit</c> line the default list.
+    /// A <see cref="FormatException"/> names the line at fault.
+    /// </summary>
+    public void UseLines(string text, IReadOnlyCollection<string> keys)
+    {
+        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{text}").Settings;
+        if (keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
+        if (keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
+        if (keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
+        if (keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
+        if (keys.Contains(SimProfile.Party)) Party = settings.Party;
+        if (keys.Contains(SimProfile.IncomingHit)) Pattern = settings.Pattern ?? DamagePattern.Default;
+    }
+
     // The pattern a sim of a hero of the role writes: a DPS hero's has no incoming_hit line, and the default pattern is null.
     private DamagePattern? PatternFor(Role role)
     {
