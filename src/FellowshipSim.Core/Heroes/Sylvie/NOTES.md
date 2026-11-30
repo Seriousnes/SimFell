@@ -18,6 +18,10 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 - Fluttercall: Heal's ticks are 1001445. With Synchronized Fluttering a cast is two `cast` events about 0.9 s apart (the
   first at the begin of the overcharge) and four `applybuff` of 1001445. The ticks are 1.5 s / Haste for 12 s after each
   assignment and 3 s / Haste after it (xkGbdm8aNDwTcgjF fight 17, target 2: 1.0 s from 18.7 s to 30.5 s, then 1.7 s).
+- A Fluttercall: Heal cast on members who all hold a Pink Flutterfly logs `applybuff` then `removebuff` of 1001445 on each in
+  one millisecond, and the ticks go on: the removal ends the old instance (1,122 of 1,128 such pairs on the Sylvie player in 25
+  of the 26 slices of patch 0.5.1.0; 3nm4cBv9ACQw7THd fight 7 at 27.116 and 45.881). The replay's aura state drops such a
+  removal (`LogAuraTimeline`): the pre-cast checks of 1001445 on Sylvie that differ go from 1,164 to 82.
 - Restore Life's direct heal is 1061, 2 s / Haste after the cast; its heal over time is 1001448.
 - A Restore Life cast removes 1001445 from two members at the cast, or from none while two Pink Flutterflies are idle
   (xkGbdm8aNDwTcgjF fight 17: 27 of 46 casts remove two, 19 none; p8VJDcBdxa7ghqG3 fight 124: 37 of 63 two, 1 one, 25

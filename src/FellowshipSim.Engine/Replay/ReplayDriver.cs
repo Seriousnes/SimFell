@@ -42,7 +42,9 @@ public sealed class ReplayDriver
         _ledger = new HitLedger(_options.FreeDiceSeed.HasValue ? [] : script.Observations.Damage);
         // The log's aura states, for the state checks (free dice makes none).
         _logAuras = FreeDice ? null : new LogAuraTimeline(script.Observations.Auras.Where(a => a.Target.Id == script.Player.Id), ModeledAuras.LogIds(hero),
-            logId => hero.Auras.Active(_ctx.CurrentTime).FirstOrDefault(a => a.LogId == logId)?.Stacks ?? 0);
+            logId => hero.Auras.Active(_ctx.CurrentTime).FirstOrDefault(a => a.LogId == logId)?.Stacks ?? 0,
+            script.Observations.Heals.Where(h => h.Tick && h.Target == script.Player.Id).Select(h => (h.AbilityId, h.Source, h.Time))
+                .Concat(script.Observations.HitsTaken.Where(h => h.Tick).Select(h => (h.AbilityId, h.Source.Id, h.Time))));
         _verifier = new ReplayVerifier(script, _options, hero, _logAuras);
         _oracle = new LogOutcomeSource(script, _options, _ledger, _verifier);
         _ctx.Outcomes = _options.FreeDiceSeed is { } seed
@@ -1010,10 +1012,12 @@ public sealed class LogAuraTimeline
     /// The engine's stacks of an aura by log ID. The log has no number for the stacks of an inhibited effect's return
     /// (<see cref="InhibitedAuras.StackNotLogged"/>), so until its next number the state reads as the engine's.
     /// </param>
-    public LogAuraTimeline(IEnumerable<LogAura> playerAuraEvents, IEnumerable<int> modeledLogIds, Func<int, int> engineStacks)
+    /// <param name="playerTicks">The periodic heals and hits on the player, for <see cref="WithoutReplacedRemovals"/>.</param>
+    public LogAuraTimeline(IEnumerable<LogAura> playerAuraEvents, IEnumerable<int> modeledLogIds, Func<int, int> engineStacks,
+        IEnumerable<(int AbilityId, int Source, double Time)>? playerTicks = null)
     {
         _engineStacks = engineStacks;
-        _events = InhibitedAuras.Read(playerAuraEvents.OrderBy(e => e.Time).ToList());
+        _events = WithoutReplacedRemovals(InhibitedAuras.Read(playerAuraEvents.OrderBy(e => e.Time).ToList()), playerTicks ?? []);
         _tracked = modeledLogIds.ToHashSet();
         foreach (var e in _events)
         {
@@ -1024,6 +1028,46 @@ public sealed class LogAuraTimeline
 
     private readonly Dictionary<int, int> _initial = new();
     private readonly Func<int, int> _engineStacks;
+
+    /// <summary>The window of an application and the old instance's removal it replaces: one server frame's logging spread.</summary>
+    public const double ReplacedRemovalSeconds = 0.005;
+
+    /// <summary>
+    /// The events less each removal that ends the old instance of an aura re-applied in its server frame: a removal within
+    /// <see cref="ReplacedRemovalSeconds"/> after an application of the same ID from the same source, with a tick of that ID
+    /// from that source on the player after it and before the aura's next event. The log writes the new instance's
+    /// application before the old one's removal at times. Combat logs, the 26 Sylvie slices of patch 0.5.1.0: a Fluttercall:
+    /// Heal cast on members who all hold a Pink Flutterfly logs applybuff then removebuff of 1001445 on each, and the ticks
+    /// go on (1,122 of 1,128 such pairs on the Sylvie player in 25 slices; 3nm4cBv9ACQw7THd fight 7 @ 27.116 and 45.881,
+    /// mThk4v1f8WGbBd7Q fight 1). Of the 62 pairs of other IDs (absorbs taken in the frame, Focused Haste) none ticks after.
+    /// </summary>
+    private static List<LogAura> WithoutReplacedRemovals(List<LogAura> events, IEnumerable<(int AbilityId, int Source, double Time)> playerTicks)
+    {
+        var ticks = playerTicks.GroupBy(t => (t.AbilityId, t.Source)).ToDictionary(g => g.Key, g => g.Select(t => t.Time).Order().ToList());
+        if (ticks.Count == 0) return events;
+        var dropped = new HashSet<LogAura>();
+        for (int i = 0; i < events.Count; i++)
+        {
+            var removal = events[i];
+            if (removal.Type is not ("removebuff" or "removedebuff")) continue;
+            if (!ticks.TryGetValue((removal.AbilityId, removal.Source.Id), out var times)) continue;
+            bool replaced = false;
+            for (int j = i - 1; j >= 0 && removal.Time - events[j].Time <= ReplacedRemovalSeconds; j--)
+            {
+                var e = events[j];
+                if (e.AbilityId == removal.AbilityId && e.Source.Id == removal.Source.Id && e.Type is "applybuff" or "applydebuff") { replaced = true; break; }
+            }
+            if (!replaced) continue;
+            double next = double.PositiveInfinity;
+            for (int j = i + 1; j < events.Count; j++)
+                if (events[j].AbilityId == removal.AbilityId) { next = events[j].Time; break; }
+            int k = times.BinarySearch(removal.Time);
+            k = k < 0 ? ~k : k + 1;
+            while (k < times.Count && times[k] <= removal.Time) k++;
+            if (k < times.Count && times[k] < next) dropped.Add(removal);
+        }
+        return dropped.Count == 0 ? events : events.Where(e => !dropped.Contains(e)).ToList();
+    }
 
     public bool IsTracked(int logId) => logId > 0 && _tracked.Contains(logId);
 
