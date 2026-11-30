@@ -106,6 +106,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   8.320 s with 2.59 s left at 119.510; kYCNMwGW6cRKngr2 fight 2: 7.321 s with 0.89 s left at 22.708). With both, Twilight
   Skybolt's damage calibration goes from 1.028 to 1.002 (crits 1.028 to 1.004), its heal from 0.914 to 0.985, and the
   pre-cast issues of 1002174 from 352 to 0.
+- Twilight Skybolt's casts name target -1, and its hit strikes an enemy of its own: 81 of its 1,505 hits in the 26 slices of
+  patch 0.5.1.0 strike another enemy than her target, each in the cast's millisecond (3nm4cBv9ACQw7THd fight 7 at 29.515,
+  Cv2g1xmVtpGnjzL3 fight 13 at 499.113, CwmX2Tb8GA6hyc1v fight 8 at 91.500). The replay strikes the log's enemy
+  (`TwilightSkybolt.StruckEnemy`): of the log's 1,505 hits, 1,423 matched with 81 engine-only hits before, all 1,505 matched
+  with none after.
 
 ## Not yet explained
 
