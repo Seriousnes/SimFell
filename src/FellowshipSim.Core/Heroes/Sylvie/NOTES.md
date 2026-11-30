@@ -142,14 +142,16 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 ## Not yet explained
 
 - In xkGbdm8aNDwTcgjF fight 17 Heart Bloom's pulses are 0.0924 of the Flutterfly healing since the cast, not 0.0800.
-- Heart Bloom reads 0.938 of the log (0.900 before the vine's lifetime).
-- Life Petal reads 0.952 of the log over its pairs, with 67,919 engine heals for the log's 66,474. In xkGbdm8aNDwTcgjF
-  fight 17 the first ticks read 0.72 (21.672 s: log 3701, engine 2679). Its pairs mix the ticks of two petals and
-  Symbiosis's ticks, and the vine's engine-only throws (3,346) give Symbiosis ticks the log does not have.
+- Heart Bloom reads 0.991 of the log over the 26 slices of patch 0.5.1.0, with 36,743 engine pulses for the log's 36,795
+  (0.938 over the 21 slices before them).
+- Life Petal reads 0.996 of the log over its 57,273 pairs in the 26 slices of patch 0.5.1.0, with 67,550 engine heals for
+  the log's 66,054. In xkGbdm8aNDwTcgjF fight 17 the first ticks read 0.72 (21.672 s: log 3701, engine 2679). Its pairs mix
+  the ticks of two petals and Symbiosis's ticks, and the vine's engine-only throws (4,137) give Symbiosis ticks the log
+  does not have.
 - Game data names a HealScale x1.25 on a target with `CharacterContext.LowHealth`
   (`GE_Mosse_Talent_IncreasedHealOnLowHealthTarget`, from `CAA_Talent_Mosse_PassiveTalent1`), whose threshold and talent
   are native and not built.
-- Fluttercall: Heal has 63,354 engine ticks against 61,299 logged, 42,566 of them paired.
+- Fluttercall: Heal has 92,053 engine ticks for the log's 89,076 in the 26 slices of patch 0.5.1.0, 59,846 of them paired.
 - Shroomsplosion's x1.2 `Talent.IncreasedDamage` needs `CAA_Talent_Mosse_PassiveTalent9`, whose talent is not known; it is
   not built, and Shroomsplosion reads 1.005 of the log without it.
 - Prickly Vine's hit counts (A2), over the 26 slices of patch 0.5.1.0: of the log's 89,796 hits 87,826 are matched (97.8%),
@@ -164,7 +166,12 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   enemy), of 97 cast vines with a first hit 1.30 to 1.87 s after the cast, a hit within 0.12 s of first + 3k is there for
   k = 1 to 9 at 76, 69, 72, 61, 49, 50, 52, 51 and 54: throws go missing in the middle of a vine's life (cast at 605.861:
   throws 0, 1 and 3; at 613.674: 0 and 9). A launch with no valid main target gives such a gap. The engine throws at every
-  one.
+  one. Of the engine's 4,137 throws with no log hit (3.96 M damage, 0.8% of her log damage), 1,941 strike an enemy with no
+  log damage of hers within 1.5 s, and 1,024 come with no log vine hit on any enemy within 1.5 s (XQHxvNmwRp8TcMJG fight 3:
+  no vine hit from 617.381, the last on enemy 18.2, to 639.389, the first on enemy 22). Of her 3,393 vine casts at an
+  enemy, 3,091 (91.1%) have a vine hit on that enemy 1.2 to 2.0 s after the cast, falling with her distance to it at the
+  cast, in the log's position units: 97.2% under 500, 95.6% at 500 to 1,000, 92.5% at 1,000 to 1,500, 81% to 84% at 1,500
+  to 3,000, with no step; 75.6% at an enemy she had not hit before.
 - Mana (A4): 757 of the 19,544 pre-cast checks differ by more than 3: out of Spirit of Heroism 55 high and 462 low, under it
   41 high and 199 low. The lows out of it are most often 10.4 and 9.7 (143), one Natural Knowledge gain (ability 1580, 0.01 x
   max Mana at each Nettlebolt damage) less a cost of 4, and 59.2 and 62.4 (58) (3tM2NRFDCnhkqdx6 fight 7 at 61.843: a gain of
@@ -173,6 +180,23 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 - Seized Opportunity's counter (1002111, A6): 1,184 of 4,607 pre-cast checks differ. The replay's heals are not the log's
   one for one (Fluttercall: Heal has 92,053 engine ticks for the log's 89,076), and an engine heal with no log heal rolls
   its own crit. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating and the crit event sender (Gear section).
+- Fluttercall: Heal on Sylvie (1001445, A7): 82 of 14,109 pre-cast checks differ, in 13 slices (kYCNMwGW6cRKngr2 fight
+  2: 27; n2vwhcAxbmtB4GNK fight 1: 13; v8rhNxVc3PwDqzBA fight 4: 11). 57 come after a Restore Life cast, 45 of them with
+  the log's flutterfly on her and not the engine's, and 24 after a Fluttercall: Heal cast, each with the engine's and not
+  the log's. In kYCNMwGW6cRKngr2 fight 2 the log has no aura event of 1001445, only ticks: all four members tick up to
+  210.946, a Restore Life on member 5 at 211.312 stops the ticks of members 2 and 5 and not hers (at full health, as member
+  5), and members 2 and 5 tick again from 219.862 with no Fluttercall: Heal cast; the engine calls hers away. Sources
+  checked: `AcquirePinkButterflies` (1088 to 1968, 303, 1405), the flutterflies a Restore Life or a Fluttercall: Heal takes
+  (Heals section); the order among equal health shares, open with game-data-authority.
+- Seized Opportunity's buff (1002110, A8): 151 of 10,200 pre-cast checks differ, in 14 slices, 95 with the log's buff and
+  not the engine's and 56 the reverse; 55 come after a Nettlebolt cast and 21 after a Prickly Vine cast. The buff comes
+  with the counter (A6), and the counter's differences move it. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating
+  and the crit event sender (Gear section).
+- Vengeful Soul (1002163, A10): 124 of 4,498 pre-cast checks differ, in 6 slices, 92 with the log's buff and not the
+  engine's and 32 the reverse; 57 come after a Nettlebolt cast. The log's gains at the checks the engine misses come with
+  her Fluttercall: Heal crit ticks (CwmX2Tb8GA6hyc1v fight 8 at 26.783, on member 81; ZLF23DY8jh4Xb6mC fight 10 at 67.846
+  and 560.369), and the replay's Fluttercall: Heal ticks pair with 59,846 of the log's 89,076. Sources checked:
+  GA_Trait_Passive_CritsToIncreasedPrimaryStatBuff and the crit event sender (Gear section).
 - Damage taken, the engine's after mitigation over the log's: Calamity Rift (1000928, A14) 1.063, Titanic Slam (1450, A16)
   1.059, Winterbane (1816, A19) 1.080 and Shadow Lord's Aura (1530, A24) 1.028. Calamity Rift (effect 928, period 3 s) has
   hits at 1.316 in pairs 3 s apart (T2qLPpmMkrAtJ9B1 fight 18 at 384.598, 402.599, 405.605, 423.579, 426.586) and at 1.087
