@@ -124,6 +124,9 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (GA_Trait_Passive_CritsToIncreasedPrimaryStatBuff, ubergraph 987 and 122): of its 799 gains, 294 share their millisecond
   with a Prickly Vine crit, 361 with a Fluttercall: Heal crit and 182 with a Life Petal crit. Pre-cast checks that differ:
   423 of 4,592 before, 126 of 4,499 after.
+- Hunter's Focus (Trait : Focused Haste, 1002141) counts a Twilight Skybolt on the enemy it struck: a bolt striking another
+  enemy than the focus logs `removebuff` and `applybuff` of 1002141 in the cast's millisecond (kYCNMwGW6cRKngr2 fight 2 at
+  108.657). Pre-cast checks that differ: 495 of 25,349 before, 363 of 25,348 after.
 
 ## Not yet explained
 

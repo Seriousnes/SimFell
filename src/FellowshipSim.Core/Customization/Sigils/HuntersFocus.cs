@@ -23,9 +23,14 @@ public partial class HuntersFocus : Sigil
         EnemyTarget? focus = null;
         hero.OnCastCompleted += (ability, target, now) =>
         {
-            if (target == null || !ability.TargetedOffensive) return;
-            if (focus != null && focus != target) hero.Auras.Remove(aura, now);
-            focus = target;
+            // A cast whose hit picks its enemy counts on the enemy it struck. Combat logs, the 26 Sylvie slices of patch 0.5.1.0:
+            // a Twilight Skybolt cast (target -1) whose hit struck another enemy than the focus logs removebuff and applybuff
+            // of 1002141 in the cast's millisecond (kYCNMwGW6cRKngr2 fight 2 @ 108.657), and 402 of the 495 pre-cast checks
+            // with the engine's stacks off the log's came within 8 s of a Skybolt cast.
+            var enemy = ability.StruckEnemy ?? target;
+            if (enemy == null || !ability.TargetedOffensive) return;
+            if (focus != null && focus != enemy) hero.Auras.Remove(aura, now);
+            focus = enemy;
             hero.Auras.Apply(aura, now);
         };
     }
