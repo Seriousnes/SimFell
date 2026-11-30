@@ -116,6 +116,23 @@ public sealed partial class Sylvie : Hero
         return cost * factor;
     }
 
+    /// <summary>
+    /// A logged part of a hit on another member that Sylvie's absorb took lowers that absorb: Unyielding Bloom adds its new
+    /// amount to what its absorb has left (<see cref="Customization.Legendaries.UnyieldingBloom"/>). Combat logs, the 26 Sylvie
+    /// slices of patch 0.5.1.0: on the other members, 8,784 spans of 1002172 from an application to its removal lose 0.359 of
+    /// the parts absorbed (66.5 M applied, 67.9 M absorbed, 42.1 M left), between 0.25 (every part a crit's 0.5 x 0.5) and
+    /// 0.50 (the effect's 0.5); on Sylvie, whose hits the replay deals, 0.353.
+    /// </summary>
+    public override void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
+    {
+        foreach (var absorb in member.Absorbs)
+        {
+            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
+            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
+            return;
+        }
+    }
+
     public void SpendMana(double amount, SimulationContext ctx) => SpendResource(Mana, amount, ctx);
 
     public void GainMana(double amount, SimulationContext ctx) => GainResource(Mana, amount, ctx);

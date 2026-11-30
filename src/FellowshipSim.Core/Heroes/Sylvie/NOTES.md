@@ -37,6 +37,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
   Over the Sylvie slices of patch 0.5.1.0, 3,067 of 3,102 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
   (`UnyieldingBloomLogTests`; 8vb2pTAhFQRcktaD fight 2 at 24.187 s: 1,734 of an overheal of 2,534 at Expertise 0.368).
+- On the other members, whose hits the replay does not deal, the log's absorbed parts of Sylvie's absorbs lower them
+  (`Sylvie.TakeLoggedMemberAbsorbed`): over the 26 slices of patch 0.5.1.0, 8,784 spans of 1002172 from an application to its
+  removal on another member lose 0.359 of the parts absorbed (66.5 M applied, 67.9 M absorbed, 42.1 M left), between 0.25
+  (each part a crit's 0.5 x 0.5) and 0.50 (the effect's 0.5); on Sylvie, 0.353. With it, Unyielding Bloom's absorb calibration
+  goes from 1.058 to 1.014 (re-applications on other members carried their whole first amount: 1.265 of the log's).
 - Natural Protector's shield (1002240, extraAbilityGameID 1059) from a Safe Haven goes on each member once a haven, at its
   first gain of the haven's buff 1002269: over the 310 Safe Haven casts of the 26 slices of patch 0.5.1.0, 1,188 member-havens
   have one each (263 with the member leaving and coming back), 1,023 at the cast and 190 later, each in the millisecond of
