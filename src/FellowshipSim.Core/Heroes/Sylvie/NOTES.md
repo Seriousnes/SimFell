@@ -120,6 +120,10 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   14 slices with the sigil (3tM2NRFDCnhkqdx6 fight 7: 344 + 492 = 836; mThk4v1f8WGbBd7Q fight 1: 780 + 1,204 = 1,984).
   Pre-cast checks that differ: the counter 3,502 of 4,933 before, 1,184 of 4,607 after; the buff 638 of 10,383 before, 152 of
   10,200.
+- Vengeful Soul (1002163) rolls its 3 procs a minute on her heal crits as on her damage crits, one roll state for both
+  (GA_Trait_Passive_CritsToIncreasedPrimaryStatBuff, ubergraph 987 and 122): of its 799 gains, 294 share their millisecond
+  with a Prickly Vine crit, 361 with a Fluttercall: Heal crit and 182 with a Life Petal crit. Pre-cast checks that differ:
+  423 of 4,592 before, 126 of 4,499 after.
 
 ## Not yet explained
 
