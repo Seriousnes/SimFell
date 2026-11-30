@@ -45,6 +45,14 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (`DragonsEmbraceHealerLogTests`). Each of the 20 others is late in a fight, with the engine's absorb 5% and then 10% above
   the log's.
 
+## Damage taken
+
+- Bluey's Gambit's x0.95 on Sylvie (effect 2291) has no log event (none of 1002291 in the 26 slices of patch 0.5.1.0), so its
+  aura has no log ID and the replay keeps it. A Fluttercall: Embrace cast gives it, and the Blue Flutterfly's pull state does
+  not: with the talent and no Embrace cast her hits read the log's with no x0.95 (J7Pxa8tqcnzAThCB fight 7, 107 hits;
+  v8rhNxVc3PwDqzBA fight 4, 157 hits), and from the Embrace cast every hit reads the log's with it (T2qLPpmMkrAtJ9B1 fight 18
+  from 68.434 s, 345 hits; za2QymCwxMcqfH16 fight 20 from 62.815 s, 266 hits; before, 1.053 of the log's).
+
 ## Damage
 
 - Prickly Vine's throws are 1001440, the first 1.6 s after the spawn, then each 3 s, each vine at an enemy of its own.

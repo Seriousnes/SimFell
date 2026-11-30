@@ -35,8 +35,11 @@ public partial class FluttercallProtect : SylvieAbility
     /// <summary>The ally the Blue Flutterfly follows; null while it is on Sylvie.</summary>
     public PartyMember? ProtectedMember { get; private set; }
 
-    /// <summary>Raised as the Blue Flutterfly goes to an ally (the member) or back to Sylvie (null) (Bluey's Gambit).</summary>
+    /// <summary>Raised as the Blue Flutterfly goes to an ally (the member) or back to Sylvie (null), the pull's included (Bluey's Gambit).</summary>
     public event Action<SimulationContext, PartyMember?>? Moved;
+
+    /// <summary>Raised as a cast calls the Blue Flutterfly back to Sylvie, after <see cref="Moved"/> (Bluey's Gambit).</summary>
+    public event Action<SimulationContext>? Recalled;
 
     public FluttercallProtect(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -75,6 +78,7 @@ public partial class FluttercallProtect : SylvieAbility
         ProtectedMember = null;
         Owner.Auras.Apply(Embrace, ctx.CurrentTime);
         Moved?.Invoke(ctx, null);
+        Recalled?.Invoke(ctx);
     }
 
     /// <summary>The Blue Flutterfly's factor of Flutterfly Healing on <paramref name="member"/>.</summary>
