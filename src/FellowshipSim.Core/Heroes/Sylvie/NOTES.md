@@ -127,6 +127,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 - Hunter's Focus (Trait : Focused Haste, 1002141) counts a Twilight Skybolt on the enemy it struck: a bolt striking another
   enemy than the focus logs `removebuff` and `applybuff` of 1002141 in the cast's millisecond (kYCNMwGW6cRKngr2 fight 2 at
   108.657). Pre-cast checks that differ: 495 of 25,349 before, 363 of 25,348 after.
+- Adrenaline Rush - II (1001940) comes with a non-crit direct hit or a non-crit direct heal of hers on a target at or below
+  0.3 of its health, an enemy or a member (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium, ubergraph 364
+  and 152-226; a crit or a tick has a child tag, which its exact wait does not take). Of her heals on a member at or below 0.3
+  before the heal, 355 of 587 non-crit direct ones come with a gain, 15 of 127 crits and 2 of 443 ticks; of her damage over
+  time ticks on such an enemy, 22 of 14,834. Pre-cast checks that differ: 203 of 13,816 before, 81 of 13,701 after.
 
 ## Not yet explained
 

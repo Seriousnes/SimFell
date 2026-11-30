@@ -100,12 +100,28 @@ public class Topaz : Gem
     private AuraDef? _rush, _essence;
     private double _rushThreshold;
 
+    /// <summary>
+    /// Adrenaline Rush comes with a non-crit direct hit or a non-crit direct heal on a target at or below the threshold, an
+    /// enemy or a member alike: GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium (ability 1325, ubergraph
+    /// 364) waits with OnlyMatchExact on Event.Damage.Ability, Event.Damage.AutoAttack, Event.Damage.CriticalHit and
+    /// Event.Healing, and needs the target's CharacterContext.LowHealth (152-226) with no faction test. The sender
+    /// (CRCharacterBase +0xB20, 0x1452E4900) tags a crit, a damage over time tick and a heal over time tick with child tags,
+    /// which an exact wait does not take. Combat logs, the 26 Sylvie slices of patch 0.5.1.0: of her heals on a member at or
+    /// below 0.3 of its health before the heal, 355 of 587 non-crit direct ones come with a gain of 1001940, 15 of 127 crits
+    /// and 2 of 443 ticks; of her damage over time ticks on such an enemy, 22 of 14,834.
+    /// </summary>
     private void BindAdrenalineRush(Hero hero, GemNode node)
     {
         SetRanks();
         hero.OnDamageDealt += (in dmg) =>
         {
-            if (_rush != null && dmg.Target is { } target && target.HealthFraction <= _rushThreshold) hero.Auras.Apply(_rush, dmg.Timestamp);
+            if (_rush == null || dmg.IsCrit || hero.DotDamageIds.Contains(dmg.AbilityId)) return;
+            if (dmg.Target is { } target && target.HealthFraction <= _rushThreshold) hero.Auras.Apply(_rush, dmg.Timestamp);
+        };
+        hero.OnHealingDone += (done, _, member, ctx) =>
+        {
+            if (_rush == null || done.IsCrit || done.IsPeriodic || member.Health.Max <= 0) return;
+            if ((member.Health.Current - done.Amount) / member.Health.Max <= _rushThreshold) hero.Auras.Apply(_rush, ctx.CurrentTime);
         };
     }
 
