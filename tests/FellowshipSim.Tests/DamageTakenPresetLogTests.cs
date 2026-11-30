@@ -57,8 +57,8 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
     /// Arcane Volley (ability 749): a hit logged under 749 is effect 909, preset EnemyMagicalArea, with the Avoidance flag. The
     /// replay read the slot's first damaging effect, 908 (the DoT, EnemyMagicalOT, no Avoidance), and was 1.339 (Vigour), 1.319
     /// (Sylvie) and 1.152 (Aeona) of the log at 6a1cad6e. With 909's flags the hits of a hero with The Lake (Avoidance + 0.2,
-    /// effect 2853) and of one without both sit at 1.000: 97 of 140 hits with The Lake within 2%, 10 at 1.15 or more, and 10
-/// of 10 without it.
+    /// effect 2853) and of one without both sit at 1.000: 114 of 140 hits with The Lake within 2%, 10 at 1.15 or more, and 31
+    /// of 32 without it (97 of 140 and 31 of 32 with the engine of 1d8b2b9f, before the Sylvie accuracy changes of its branch).
     /// </summary>
     [Fact]
     public async Task Arcane_Volleys_Direct_Hits_Take_The_Area_Presets_Avoidance()
@@ -72,15 +72,15 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         Print("749 without The Lake", noLake);
         Assert.Equal(1.0, Median(lake), 3);
         Assert.Equal(1.0, Median(noLake), 3);
-        Assert.Equal((140, 97, 10, 10),(lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((140, 114, 32, 31),(lake.Count, lake.Count(r => Math.Abs(r - 1) <= 0.02), noLake.Count, noLake.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 
     /// <summary>
     /// High Tide (ability 598, effect 716) and Shatter (ability 1529, effect 2218): preset EnemyPhysicalArea, school tags
     /// EffectType.Magic.Water and EffectType.Magic.Earth. The magic pair needs its own flags, which the preset has clear, and
     /// the effects have no physical tag: the hits take neither pair. With the magic pair the replay was 0.859 (Vigour), 0.850
-    /// (Sylvie) and 0.891 (Aeona) of the log on High Tide at 6a1cad6e. With neither pair, 185 of 250 hits are within 2% and 16
-/// at 1.15 or more.
+    /// (Sylvie) and 0.891 (Aeona) of the log on High Tide at 6a1cad6e. With neither pair, 218 of 258 hits are within 2% and 13
+    /// at 1.15 or more (190 and 16 with the engine of 1d8b2b9f, before the Sylvie accuracy changes of its branch).
     /// </summary>
     [Fact]
     public async Task A_Magic_Hit_Of_A_Physical_Area_Preset_Takes_No_School_Pair()
@@ -90,14 +90,14 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tide.Count == 0) return;
         Print("598 and 1529", tide);
         Assert.Equal(1.0, Median(tide), 3);
-        Assert.Equal((250, 185),(tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((258, 218),(tide.Count, tide.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 
     /// <summary>
     /// The school is the damage effect's tag, Physical tested first, where the export's <c>schools</c> text differs: Winter
     /// Cataclysm (ability 1834, effect 2529, text Magic, tag EffectType.Physical) and Sanguine Maelstrom (ability 2204, effect
     /// 3076, text Physical, tag EffectType.Magic.Blood). By the text the replay was 0.900 (Aeona, 1834) and 1.127 (Sylvie,
-    /// 2204) of the log at 6a1cad6e.
+    /// 2204) of the log at 6a1cad6e. By the tag, 34 of 40 hits are within 2% (33 with the engine of 1d8b2b9f).
     /// </summary>
     [Fact]
     public async Task The_School_Is_The_Effects_Tag()
@@ -107,6 +107,6 @@ public class DamageTakenPresetLogTests(ITestOutputHelper output)
         if (tagged.Count == 0) return;
         Print("1834 and 2204", tagged);
         Assert.Equal(1.0, Median(tagged), 3);
-        Assert.Equal((34, 29), (tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
+        Assert.Equal((40, 34), (tagged.Count, tagged.Count(r => Math.Abs(r - 1) <= 0.02)));
     }
 }
