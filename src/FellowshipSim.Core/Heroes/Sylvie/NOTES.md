@@ -1,7 +1,8 @@
 # Sylvie: what the combat logs and the game data show
 
-The 21 Sylvie slices of `data/fights` (18 of the current patch's level; the three at level 82 are refused). Game data is
-of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mosse/`).
+The 21 Sylvie slices of `data/fights` (18 of the current patch's level; the three at level 82 are refused), and the 26
+Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game data is of build 26320967
+(game-data-authority, game-data-binary, Blueprints of `Game/Abilities/Heroes/Mosse/` and the shipping binary).
 
 ## Resources
 
@@ -159,7 +160,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   + 3k s after the spawn (r = RandomFloatInRange(0, 0.4), 523; `AMT_Mosse_Vine_AttackRanged` CastEndMarker 0.3052; the
   looping FireProjectileTimer, 6708-6989) and the deactivation at r + 29.3052 s (DespawnTimer, 7017-7311): 10 launches, the
   10th 1 s before the end. A launch with no valid main target is lost (1527-1620). Cast, Spirit Refund and Jubilee vines
-  share the spawner and the timers. No source gives 9 throws or a lost first throw.
+  share the spawner and the timers. No source gives 9 throws or a lost first throw. In XQHxvNmwRp8TcMJG fight 3 (one
+  enemy), of 97 cast vines with a first hit 1.30 to 1.87 s after the cast, a hit within 0.12 s of first + 3k is there for
+  k = 1 to 9 at 76, 69, 72, 61, 49, 50, 52, 51 and 54: throws go missing in the middle of a vine's life (cast at 605.861:
+  throws 0, 1 and 3; at 613.674: 0 and 9). A launch with no valid main target gives such a gap. The engine throws at every
+  one.
 - Mana (A4): 757 of the 19,544 pre-cast checks differ by more than 3: out of Spirit of Heroism 55 high and 462 low, under it
   41 high and 199 low. The lows out of it are most often 10.4 and 9.7 (143), one Natural Knowledge gain (ability 1580, 0.01 x
   max Mana at each Nettlebolt damage) less a cost of 4, and 59.2 and 62.4 (58) (3tM2NRFDCnhkqdx6 fight 7 at 61.843: a gain of
