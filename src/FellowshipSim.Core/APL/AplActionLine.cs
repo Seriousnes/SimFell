@@ -6,7 +6,8 @@ namespace FellowshipSim.Core.APL;
 /// An action argument other than <c>if</c> and <c>target_if</c> (<c>name=aoe</c>, <c>use_off_gcd=1</c>, <c>line_cd=5</c>). The
 /// engine reads <see cref="AplActionLine.ListNameKey"/>, <see cref="AplActionLine.UseOffGcdKey"/>,
 /// <see cref="AplActionLine.UseWhileCastingKey"/>, <see cref="AplActionLine.InterruptIfKey"/>,
-/// <see cref="AplActionLine.InterruptImmediateKey"/> and the <c>variable</c> arguments, and ignores the others.
+/// <see cref="AplActionLine.InterruptImmediateKey"/>, <see cref="AplActionLine.TargetAllyKey"/> and the <c>variable</c>
+/// arguments, and ignores the others.
 /// </summary>
 public sealed record AplArgument(string Key, IAplExpression Value)
 {
@@ -52,6 +53,12 @@ public sealed record AplActionLine(string List, string Name, IAplExpression? Con
     /// with no wait for a tick or the global cooldown.
     /// </summary>
     public const string InterruptImmediateKey = "interrupt_immediate";
+
+    /// <summary>
+    /// Argument of the action of an ability that damages an enemy or heals an ally (<see cref="Ability.HealsAnAlly"/>), 1 when
+    /// the cast heals a party member: the <c>target_if</c> pick among the living members, or the hero without one.
+    /// </summary>
+    public const string TargetAllyKey = "target_ally";
 
     /// <summary>The argument <paramref name="key"/>'s expression; null when the line has none.</summary>
     public IAplExpression? Argument(string key) =>

@@ -166,7 +166,7 @@ public sealed class AplProgram
         }
         var targetIf = action.TargetIf == null ? null : new BoundTargetIf(action.TargetIf.Selection, BoundExpression.Bind(action.TargetIf.Expression, hero, variables));
         var interruptIf = action.InterruptIf == null ? null : BoundExpression.Bind(action.InterruptIf, hero, variables);
-        return new BoundAplAction(hero, ability, condition, targetIf, action.UseOffGcd, action.UseWhileCasting)
+        return new BoundAplAction(hero, ability, condition, targetIf, action.UseOffGcd, action.UseWhileCasting, action.TargetsMemberFor(ability))
         {
             InterruptIf = interruptIf,
             InterruptImmediate = action.InterruptImmediate,
@@ -764,14 +764,14 @@ public sealed class BoundAplAction : BoundAplStep
     private readonly BoundTargetIf? _targetIf;
 
     internal BoundAplAction(Hero hero, Ability ability, BoundExpression? condition, BoundTargetIf? targetIf, bool useOffGcd = false,
-        bool useWhileCasting = false) : base(condition)
+        bool useWhileCasting = false, bool targetsMember = false) : base(condition)
     {
         _hero = hero;
         Ability = ability;
         _targetIf = targetIf;
         UseOffGcd = useOffGcd;
         UseWhileCasting = useWhileCasting;
-        if (ability.TargetKind is AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember)
+        if (targetsMember || AplAction.TargetsMember(ability))
         {
             _candidates = [];
             _deadMembers = ability.TargetKind == AbilityTargetKind.DeadMember;

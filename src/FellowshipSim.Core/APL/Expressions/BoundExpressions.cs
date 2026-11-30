@@ -77,14 +77,7 @@ public abstract class BoundExpression
         if (PropertyExpression.NumberedOf(p.PropertyPath) is { } numbered)
         {
             var (value, n) = numbered;
-            if (value == PropertyExpression.IncomingDamage || value == PropertyExpression.IncomingDamagePercent)
-            {
-                return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingDamagePercent);
-            }
-            if (value == PropertyExpression.IncomingHits || value == PropertyExpression.IncomingHitsPercent)
-            {
-                return new BoundIncomingDamage(SimTime.FromSeconds(n), percent: value == PropertyExpression.IncomingHitsPercent, beforeAbsorbs: true);
-            }
+            if (PropertyExpression.IncomingDamageOf(value) is { } incoming) return new BoundIncomingDamage(incoming, SimTime.FromSeconds(n));
             return new BoundNamed(hero, (h, ctx) => value.Value(h, ctx, n));
         }
         if (hero.FindResource(p.ResourceName) is { } resource)

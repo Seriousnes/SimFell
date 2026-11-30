@@ -242,36 +242,90 @@ public class PropertyExpression : IAplExpression
         return count;
     }
 
-    /// <summary><c>incoming_damage_&lt;n&gt;s</c>: the health the hero lost to hits in the last n seconds.</summary>
-    public static AplNumberedValue IncomingDamage { get; } = new("incoming_damage_", "s", 5,
-        new($"Damage taken in the last {AplNumberedValue.Number} s",
-            $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, after mitigation and absorbs. {AplNumberedValue.Number} is a whole number of seconds. A hit leaves the value {AplNumberedValue.Number} seconds after it lands."),
-        (_, ctx, n) => ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n)));
-
-    /// <summary><c>incoming_damage_&lt;n&gt;s.pct</c>: <see cref="IncomingDamage"/> as a share of the hero's max health, times 100.</summary>
-    public static AplNumberedValue IncomingDamagePercent { get; } = new("incoming_damage_", "s.pct", 5,
-        new($"Damage taken in the last {AplNumberedValue.Number} s %",
-            $"The health the hero lost to enemy hits in the last {AplNumberedValue.Number} seconds, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
-        (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.DamageHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
-
-    /// <summary><c>incoming_hits_&lt;n&gt;s</c>: the damage of the enemy hits on the hero in the last n seconds before its absorbs.</summary>
-    public static AplNumberedValue IncomingHits { get; } = new("incoming_hits_", "s", 5,
-        new($"Hits taken in the last {AplNumberedValue.Number} s",
-            $"The damage of the enemy hits on the hero in the last {AplNumberedValue.Number} seconds, after mitigation and before absorbs: the health lost and the absorbed part. {AplNumberedValue.Number} is a whole number of seconds. A hit leaves the value {AplNumberedValue.Number} seconds after it lands."),
-        (_, ctx, n) => ctx.HeroMember.HitHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n)));
-
-    /// <summary><c>incoming_hits_&lt;n&gt;s.pct</c>: <see cref="IncomingHits"/> as a share of the hero's max health, times 100.</summary>
-    public static AplNumberedValue IncomingHitsPercent { get; } = new("incoming_hits_", "s.pct", 5,
-        new($"Hits taken in the last {AplNumberedValue.Number} s %",
-            $"The damage of the enemy hits on the hero in the last {AplNumberedValue.Number} seconds before absorbs, in percent of its maximum health. {AplNumberedValue.Number} is a whole number of seconds."),
-        (_, ctx, n) => IncomingDamageShare(ctx, ctx.HeroMember.HitHistory.Taken(ctx.CurrentTime, SimTime.FromSeconds(n))));
-
-    /// <summary><paramref name="taken"/> in percent of the hero's max health; 0 for a max health of 0.</summary>
-    internal static double IncomingDamageShare(SimulationContext ctx, double taken)
+    /// <summary>
+    /// <summary>
+    /// A value of <see cref="IncomingDamageValues"/>: the damage of the hits on the member <see cref="Member"/> picks in the
+    /// last n seconds, the health lost or with <see cref="BeforeAbsorbs"/> the damage before the member's absorbs, and with
+    /// <see cref="Percent"/> in percent of that member's max health.
+    /// </summary>
+    public sealed record IncomingDamageValue(AplNumberedValue Value, Func<SimulationContext, PartyMember?> Member, bool BeforeAbsorbs, bool Percent)
     {
-        double max = ctx.HeroMember.Health.Max;
-        return max > 0 ? 100.0 * taken / max : 0.0;
+        /// <summary>The value at <paramref name="time"/> over the last <paramref name="window"/>; 0 when <see cref="Member"/> picks none.</summary>
+        public double At(SimulationContext ctx, SimTime time, SimTime window) => Read(Member(ctx), BeforeAbsorbs, Percent, time, window);
+
+        /// <summary>The time the first hit in the window leaves it with no event; <see cref="SimTime.Infinite"/> when <see cref="Member"/> picks none.</summary>
+        public SimTime Leaves(SimulationContext ctx, SimTime window) =>
+            Member(ctx) is { } member ? History(member, BeforeAbsorbs).Leaves(ctx.CurrentTime, window) : SimTime.Infinite;
+
+        internal static double Read(PartyMember? member, bool beforeAbsorbs, bool percent, SimTime time, SimTime window)
+        {
+            if (member == null) return 0.0;
+            double taken = History(member, beforeAbsorbs).Taken(time, window);
+            if (!percent) return taken;
+            double max = member.Health.Max;
+            return max > 0 ? 100.0 * taken / max : 0.0;
+        }
+
+        private static DamageTakenHistory History(PartyMember member, bool beforeAbsorbs) => beforeAbsorbs ? member.HitHistory : member.DamageHistory;
     }
+
+    /// <summary>The first living party member with the tank role; null when none is alive.</summary>
+    public static PartyMember? LivingTank(SimulationContext ctx)
+    {
+        var party = ctx.Party;
+        for (int i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead && party[i].Spec.Role == Role.Tank) return party[i];
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// <c>incoming_damage_&lt;n&gt;s</c> and <c>incoming_hits_&lt;n&gt;s</c>, each with and without <c>.pct</c>: of the hero, of
+    /// the member <c>member.*</c> reads (<c>member.incoming_damage_5s</c>), and of the tank (<c>tank.incoming_damage_5s</c>).
+    /// A hit adds to a value in an event, and leaves it n seconds after it landed with no event.
+    /// </summary>
+    public static IReadOnlyList<IncomingDamageValue> IncomingDamageValues { get; } = BuildIncomingDamageValues();
+
+    private static List<IncomingDamageValue> BuildIncomingDamageValues()
+    {
+        (string Prefix, string Label, string Whose, Func<SimulationContext, PartyMember?> Member)[] members =
+        [
+            ("", "", "the hero", ctx => ctx.HeroMember),
+            (MemberScope + ".", "Member ", "the party member", MemberOf),
+            ("tank.", "Tank ", "the first living party member with the tank role", LivingTank),
+        ];
+        string n = AplNumberedValue.Number;
+        var values = new List<IncomingDamageValue>();
+        foreach (var (prefix, label, whose, member) in members)
+        {
+            string none = prefix == "tank." ? " 0 if no tank is alive." : "";
+            void Add(string name, string suffix, string title, string description, bool beforeAbsorbs, bool percent)
+            {
+                string capitalized = label.Length == 0 ? title : label + char.ToLowerInvariant(title[0]) + title[1..];
+                values.Add(new(new(prefix + name, suffix, 5, new(capitalized, description + none),
+                    (_, ctx, s) => IncomingDamageValue.Read(member(ctx), beforeAbsorbs, percent, ctx.CurrentTime, SimTime.FromSeconds(s))),
+                    member, beforeAbsorbs, percent));
+            }
+            Add("incoming_damage_", "s", $"Damage taken in the last {n} s",
+                $"The health {whose} lost to enemy hits in the last {n} seconds, after mitigation and absorbs. {n} is a whole number of seconds. A hit leaves the value {n} seconds after it lands.",
+                beforeAbsorbs: false, percent: false);
+            Add("incoming_damage_", "s.pct", $"Damage taken in the last {n} s %",
+                $"The health {whose} lost to enemy hits in the last {n} seconds, in percent of its maximum health. {n} is a whole number of seconds.",
+                beforeAbsorbs: false, percent: true);
+            Add("incoming_hits_", "s", $"Hits taken in the last {n} s",
+                $"The damage of the enemy hits on {whose} in the last {n} seconds, after mitigation and before absorbs: the health lost and the absorbed part. {n} is a whole number of seconds. A hit leaves the value {n} seconds after it lands.",
+                beforeAbsorbs: true, percent: false);
+            Add("incoming_hits_", "s.pct", $"Hits taken in the last {n} s %",
+                $"The damage of the enemy hits on {whose} in the last {n} seconds before absorbs, in percent of its maximum health. {n} is a whole number of seconds.",
+                beforeAbsorbs: true, percent: true);
+        }
+        return values;
+    }
+
+    /// <summary>The <see cref="IncomingDamageValues"/> entry of <paramref name="value"/>; null for a value of another kind.</summary>
+    public static IncomingDamageValue? IncomingDamageOf(AplNumberedValue value) =>
+        IncomingDamageValues.FirstOrDefault(v => ReferenceEquals(v.Value, value));
 
     /// <summary><c>party.below.&lt;n&gt;</c>: the living members under n% health.</summary>
     public static AplNumberedValue PartyBelow { get; } = new("party.below.", "", 50,
@@ -280,7 +334,7 @@ public class PropertyExpression : IAplExpression
         (_, ctx, n) => CountBelow(ctx, n));
 
     /// <summary>Values whose path holds a whole number (<c>incoming_damage_5s</c>).</summary>
-    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [IncomingDamage, IncomingDamagePercent, IncomingHits, IncomingHitsPercent, PartyBelow];
+    public static IReadOnlyList<AplNumberedValue> Numbered { get; } = [.. IncomingDamageValues.Select(v => v.Value), PartyBelow];
 
     /// <summary>The value of <see cref="Numbered"/> <paramref name="path"/> names, and its n; null for a path of no such value.</summary>
     public static (AplNumberedValue Value, int N)? NumberedOf(string path)

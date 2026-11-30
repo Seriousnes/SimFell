@@ -143,6 +143,8 @@ public static class ConditionBuilder
                 ? inner with { Property = AggregateProperty(aggregate) }
                 : new PathParts(NamedKind, path);
         }
+        // A numbered value of a member (member.incoming_damage_5s) is a fight value with its number, as the hero's is.
+        if (PropertyExpression.NumberedOf(path) != null) return new PathParts(NamedKind, path);
         string[] parts = path.Split('.');
         if (parts.Length == 4 && parts[0] == PropertyExpression.MemberScope && parts[1] == PropertyExpression.BuffScope)
         {

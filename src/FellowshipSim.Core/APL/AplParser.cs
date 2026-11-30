@@ -278,6 +278,7 @@ public static class AplParser
             UseWhileCasting = listAction == null && syntax.Flag(AplActionLine.UseWhileCastingKey),
             InterruptIf = listAction == null ? OfAction(syntax.Argument(AplActionLine.InterruptIfKey), syntax.Name) : null,
             InterruptImmediate = listAction == null && syntax.Flag(AplActionLine.InterruptImmediateKey),
+            TargetAlly = listAction == null && syntax.Flag(AplActionLine.TargetAllyKey),
             RawLine = line
         };
     }
