@@ -51,9 +51,9 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   magic hits read 1.000 of the log's damage after mitigation with the aura at the log's events, and 2.000 where the engine
   lacked it (`ProtectiveEnchantAuraLogTests`).
 - The Dragon's Embrace (1002854) comes at each Hidden Trail, 0.10 of max health (game data, the perk's `VigorMosse` row):
-  52 of the 72 applications in the Sylvie slices of patch 0.5.1.0 have the engine's within 0.1 s and 1%
-  (`DragonsEmbraceHealerLogTests`). Each of the 20 others is late in a fight, with the engine's absorb 5% and then 10% above
-  the log's.
+  62 of the 91 applications in the 26 Sylvie slices of patch 0.5.1.0 have the engine's within 0.1 s and 1%
+  (`DragonsEmbraceHealerLogTests`; 52 of 72 in the slices before them, each of whose 20 others is late in a fight, with the
+  engine's absorb 5% and then 10% above the log's).
 
 ## Damage taken
 

@@ -17,7 +17,7 @@ public class AbsorbedPairingTests(ITestOutputHelper output)
     [InlineData("Meiko", 34172, 34157)]
     [InlineData("Xavian", 77408, 77386)]
     [InlineData("Vigour", 17610, 17610)]
-    [InlineData("Sylvie", 10315, 10315)]
+    [InlineData("Sylvie", 12395, 12395)]
     [InlineData("Aeona", 13812, 13812)]
     public async Task Each_Absorbed_Event_Of_An_Enemy_Pairs_With_Its_Hit(string heroName, int events, int paired)
     {
