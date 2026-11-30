@@ -60,8 +60,10 @@ public class FreeDiceTargetTests
         int remnant = FellowshipSim.Core.Heroes.Vigour.Abilities.Soulbrand.RemnantLogId;
         Assert.Equal(1908, log(ticks));
         // 1901, not 1907, since upstream #66: Hunter's Focus and Ruby Storm roll on targeted offensive abilities alone, so
-        // Soulbrand rolls and Radiant Blast and Dawnbreaker Orb do not (Ability.TargetedOffensive).
-        Assert.Equal(1901, dice(ticks));
+        // Soulbrand rolls and Radiant Blast and Dawnbreaker Orb do not (Ability.TargetedOffensive). 1894 once Adrenaline Rush
+        // took non-crit direct hits and heals alone (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium's
+        // exact wait): the run's haste and rolls move.
+        Assert.Equal(1894, dice(ticks));
         Assert.Equal(157, log(remnant));
         Assert.Equal(157, dice(remnant));
     }
