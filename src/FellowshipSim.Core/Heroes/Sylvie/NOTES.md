@@ -7,6 +7,13 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 
 - Mana is resource type 1 in hundredths: 144000 at 1440. In combat it rises 7.2 a second between casts
   (xkGbdm8aNDwTcgjF fight 17: 118903 to 119623 in 1.0 s at 21.4 s; the record's ManaRegenRate 0.0005 per 0.1 s).
+- A Nettlebolt's Mana stays spent: its hit gives none back. No node of GA_Mosse_CastedSingleTargetProjectile, its damage
+  effect 1480, its cost effect 1479 (Mana -5 x GMMC_Mosse_ManaCostScale: x0.8 under Fluttercall: Embrace), its projectile or
+  the cost calculation gives Mana; the tooltip's "replenishes the Mana Cost it spends once it deals damage" has no data behind
+  it. The cost is spent at the cast's end (FellowshipCommitHeroAbility, ubergraph 3842). The one Mana at its damage is Natural
+  Knowledge's 0.01 x max Mana (ability 1580), 14.40 at 1440. Out of Spirit of Heroism and below full Mana, at 3,027 of 3,352 Nettlebolt hits her Mana changes by
+  whole regeneration ticks alone, and 117 show a gain of 4 or 5. With the cost given back at the hit, the replay's Mana is
+  above the log's by more than 3 at 4,751 of 14,371 pre-cast checks out of Spirit of Heroism; without it, at 140.
 - The Pink Flutterflies are resource type 5: 400 (4) at the pull, 0 once an overcharged Fluttercall: Heal sends four.
 - The Blue Flutterfly is on Sylvie at the pull: Fluttercall: Embrace (1001486) is in her `combatantinfo` auras. Its x1.5
   is on the heals of Fluttercall: Heal and Restore Life alone; its x0.8 is on every Mana cost (game data). In a fight with

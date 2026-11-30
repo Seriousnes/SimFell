@@ -264,7 +264,7 @@ public class SylvieTests
     }
 
     [Fact]
-    public void Nettlebolt_Gives_Back_Its_Mana_And_Cuts_Life_Petal()
+    public void Nettlebolt_Spends_Its_Mana_And_Cuts_Life_Petal()
     {
         var (ctx, hero, _) = Fight(NaturalKnowledge.TalentId);
         var crits = new List<bool>();
@@ -275,8 +275,8 @@ public class SylvieTests
         Assert.Equal(60, hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
         double mana = hero.ManaHeld;
         hero.Nettlebolt.Execute(ctx, ctx.ActiveEnemies[0]);
-        // Cost 5 x 0.8 back, and 1% of 1440 (Natural Knowledge).
-        Assert.Equal(mana + 14.4, hero.ManaHeld, 6);
+        // Cost 5 x 0.8 spent, and 1% of 1440 (Natural Knowledge) at the hit.
+        Assert.Equal(mana - 4 + 14.4, hero.ManaHeld, 6);
         // Petal Germination: 1.5 s off a hit, 3 s off a crit.
         Assert.Equal(60 - (crits[0] ? 3 : 1.5), hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime), 9);
         double remains = hero.GetCooldownRemains(hero.LifePetal.Name, ctx.CurrentTime);
