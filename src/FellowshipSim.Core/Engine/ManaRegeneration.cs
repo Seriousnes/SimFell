@@ -50,8 +50,11 @@ public sealed class ManaRegeneration
 
     /// <summary>
     /// The time from one tick to the next now: the tick time, under Spirit of Heroism times its tick time multiplier, rounded up
-    /// to whole server frames (<see cref="PeriodicEffect.ServerFrameSeconds"/>). Combat logs, the 26 Sylvie slices of patch
-    /// 0.5.1.0: out of it her Mana rises 0.72 every 0.1 s (3 frames); under it 2.16 every 2 frames (0.067 s for a tick time of
+    /// to whole server frames (<see cref="PeriodicEffect.ServerFrameSeconds"/>). The regeneration is a one-shot FTimerManager
+    /// timer set again in its own callback (hero tick 0x1453096E0, set at 0x145309838 to 0x145309905), with the tick time read
+    /// as it is set; a timer fires in the first frame past its expiry and the rest of that frame is dropped (FTimerManager::Tick
+    /// 0x144057ED0), at NetServerMaxTickRate=30 (BaseEngine.ini; game-data-binary, build 26320967). Combat logs, the 26 Sylvie
+    /// slices of patch 0.5.1.0: out of it her Mana rises 0.72 every 0.1 s (3 frames); under it 2.16 every 2 frames (0.067 s for a tick time of
     /// 0.05 s), about 32.4 a second (kYCNMwGW6cRKngr2 fight 2: 762.45 at 118.376 to 797.01 at 119.412, 16 ticks in 1.036 s;
     /// mThk4v1f8WGbBd7Q fight 1: 72.54 at 117.080 to 156.78 at 119.655, 39 ticks in 2.575 s).
     /// </summary>
