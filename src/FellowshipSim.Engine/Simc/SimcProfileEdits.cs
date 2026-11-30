@@ -48,7 +48,8 @@ public static partial class SimcProfileEdits
 
         int line = text.AsSpan(0, lineStart).Count('\n');
         int eq = trimmed.IndexOf('=');
-        if (eq < 0) return keys != null ? LineKeyList(file, text, at, trimmed, always, keys) : KeyList(file, text, at, trimmed, always, actions);
+        var block = BlockKeys(text, lineStart);
+        if (eq < 0) return keys != null ? LineKeyList(file, text, at, trimmed, always, keys, block) : KeyList(file, text, at, trimmed, always, actions, block);
         if (!file.ProfileLines.Contains(line)) return actions;
 
         string key = trimmed[..eq].TrimEnd().TrimEnd('+');
@@ -56,6 +57,7 @@ public static partial class SimcProfileEdits
         int valueStart = at - value.Length;
         if (key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal)) return PullList(file, text, at, valueStart, key, value, always);
         if (key == SimProfile.Party) return PartyList(text, at, value, always);
+        if (block != null && key is PartyMemberLine.RoleKey or PartyMemberLine.HeroKey) return MemberValueList(text, at, key, value.Trim(), always);
         if (key == SimProfile.IncomingHit) return IncomingHitList(text, at, value, always);
 
         var items = ValueItems(file, key, value, out string partial);
@@ -70,9 +72,33 @@ public static partial class SimcProfileEdits
         return new CompletionList(found.Take(CodeEdits.MaxItems).ToList(), from, to);
     }
 
+    // The keys of the member's block the line at lineStart is in: those of the lines from the party_member line above it;
+    // null for a line above every party_member line.
+    private static HashSet<string>? BlockKeys(string text, int lineStart)
+    {
+        var keys = new HashSet<string>();
+        string[] above = text[..lineStart].Split('\n');
+        for (int i = above.Length - 1; i >= 0; i--)
+        {
+            string key = SimProfile.KeyOf(above[i].Trim());
+            if (key == SimProfile.Party) return keys;
+            keys.Add(key);
+        }
+        return null;
+    }
+
+    // The keys a member's block can take: those it does not have, then party_member for the next member.
+    private static List<Completion> MemberKeys(HashSet<string> block, Func<string, AplTokenKind, Completion> key) =>
+        [.. PartyMemberLine.Keys.Where(k => !block.Contains(k)).Select(k => key(k, AplTokenKind.Keyword)), key(SimProfile.Party, AplTokenKind.Keyword)];
+
+    // A member's role or hero.
+    private static CompletionList? MemberValueList(string text, int at, string key, string partial, bool always) => key == PartyMemberLine.RoleKey
+        ? List(PartyMemberLine.RoleNames.Select(r => Item(r, AplTokenKind.Named)).ToList(), partial, text, at, always)
+        : List(GameHeroData.Heroes.Select(h => Item(h.Name, AplTokenKind.Named, null, h.Role.ToString())).ToList(), partial, text, at, always);
+
     // Every key the file can take here, without those it has. Below a hero line an action is an action line, so of the
-    // action list's items only its prefix stays.
-    private static CompletionList? KeyList(SimcFile file, string text, int at, string part, bool always, CompletionList? actions)
+    // action list's items only its prefix stays. In a member's block the hero's keys are the member's.
+    private static CompletionList? KeyList(SimcFile file, string text, int at, string part, bool always, CompletionList? actions, HashSet<string>? block)
     {
         if (part.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal))
         {
@@ -85,13 +111,14 @@ public static partial class SimcProfileEdits
         Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
 
         var items = new List<Completion>();
-        if (file.ProfileHero == null) items.AddRange(BuildHeroes.Names.Select(h => Item(AplNames.Slug(h), AplTokenKind.List, endsAtEquals ? null : $"{AplNames.Slug(h)}=\"", h)));
+        if (block != null) items.AddRange(MemberKeys(block, Key));
+        else if (file.ProfileHero == null) items.AddRange(BuildHeroes.Names.Select(h => Item(AplNames.Slug(h), AplTokenKind.List, endsAtEquals ? null : $"{AplNames.Slug(h)}=\"", h)));
         else items.AddRange(SimcProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.AddRange(SimProfile.SettingNames.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.AddRange(DungeonProfile.Keys.Where(k => !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)));
         items.Add(Item(DungeonProfile.PullPrefix[..^1], AplTokenKind.List, DungeonProfile.PullPrefix));
         // A profile has a party_member line for each member and an incoming_hit line for each kind of hit.
-        items.Add(Key(SimProfile.Party, AplTokenKind.Keyword));
+        if (block == null) items.Add(Key(SimProfile.Party, AplTokenKind.Keyword));
         items.Add(Key(SimProfile.IncomingHit, AplTokenKind.Keyword));
 
         var list = List(items, part, text, at, always);
@@ -101,14 +128,18 @@ public static partial class SimcProfileEdits
     }
 
     // The keys of a text of some setting lines: each one the text does not have, and party_member and incoming_hit, one a line
-    // each.
-    private static CompletionList? LineKeyList(SimcFile file, string text, int at, string part, bool always, IReadOnlyCollection<string> keys)
+    // each. A member's keys are those its block does not have, under its party_member line alone.
+    private static CompletionList? LineKeyList(SimcFile file, string text, int at, string part, bool always, IReadOnlyCollection<string> keys,
+        HashSet<string>? block)
     {
         var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
         bool endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=");
-        var items = keys.Where(k => k is SimProfile.Party or SimProfile.IncomingHit || !used.Contains(k))
-            .Select(k => Item(k, AplTokenKind.Keyword, endsAtEquals ? null : $"{k}="))
-            .ToList();
+        Completion Key(string key, AplTokenKind kind) => Item(key, kind, endsAtEquals ? null : $"{key}=");
+        if (keys.Contains(SimProfile.Party))
+        {
+            return List(block != null ? MemberKeys(block, Key) : [Key(SimProfile.Party, AplTokenKind.Keyword)], part, text, at, always);
+        }
+        var items = keys.Where(k => k is SimProfile.IncomingHit || !used.Contains(k)).Select(k => Key(k, AplTokenKind.Keyword)).ToList();
         return List(items, part, text, at, always);
     }
 
@@ -231,35 +262,9 @@ public static partial class SimcProfileEdits
         return name == CreatureKey ? Creatures(partial, at, valueStart + start + eq + 1, always) : null;
     }
 
-    // A party_member line: after its name, the keys the line does not have and each key's values; its name has none, and
-    // the first part also takes none, the party of the hero alone.
-    private static CompletionList? PartyList(string text, int at, string value, bool always)
-    {
-        bool quoted = false;
-        int start = 0;
-        for (int i = 0; i < value.Length; i++)
-        {
-            if (value[i] == '"') quoted = !quoted;
-            else if (value[i] == ',' && !quoted) start = i + 1;
-        }
-        string option = value[start..];
-        if (start == 0) return List([Item(PartyMemberLine.None, AplTokenKind.Named)], option.Trim(), text, at, always);
-
-        int eq = option.IndexOf('=');
-        if (eq < 0)
-        {
-            var used = value.Split(',').Skip(1).Select(o => o.Split('=')[0].Trim()).ToHashSet();
-            return List(SimProfile.PartyKeys.Where(k => k == option.Trim() || !used.Contains(k)).Select(Option).ToList(), option.Trim(), text, at, always);
-        }
-
-        string partial = option[(eq + 1)..].Trim();
-        return option[..eq].Trim() switch
-        {
-            PartyMemberLine.RoleKey => List(PartyMemberLine.RoleNames.Select(r => Item(r, AplTokenKind.Named)).ToList(), partial, text, at, always),
-            PartyMemberLine.HeroKey => List(GameHeroData.Heroes.Select(h => Item(h.Name, AplTokenKind.Named, null, h.Role.ToString())).ToList(), partial, text, at, always),
-            _ => null,
-        };
-    }
+    // A party_member line: its value is the member's name, which has no list, or none, the party of the hero alone.
+    private static CompletionList? PartyList(string text, int at, string value, bool always) =>
+        value.Contains(',') ? null : List([Item(PartyMemberLine.None, AplTokenKind.Named)], value.Trim(), text, at, always);
 
     // An incoming_hit line: after its name, the keys the line does not have and the words of target, school, preset and
     // phase; its name has none, and the first part also takes none, the pattern of no hit.

@@ -446,18 +446,19 @@ public sealed class SimPageState
     public static IReadOnlyList<string> IncomingKeys { get; } =
         [SimProfile.IncomingDamage, SimProfile.Deaths, SimProfile.ExternalHealingInterval, SimProfile.EnemyDifficulty];
 
-    /// <summary>The keys of the Party card's text.</summary>
-    public static IReadOnlyList<string> PartyKeys { get; } = [SimProfile.Party];
+    /// <summary>The keys of the Party card's text: <c>party_member</c>, and each key of a member's block under it.</summary>
+    public static IReadOnlyList<string> PartyKeys { get; } = [SimProfile.Party, .. PartyMemberLine.Keys];
 
     /// <summary>The keys of the Damage pattern card's text.</summary>
     public static IReadOnlyList<string> PatternKeys { get; } = [SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
 
     /// <summary>
-    /// The lines of <paramref name="keys"/> in the profile a sim of the page runs. A party of no line is written as the
-    /// <see cref="StandardParty"/> lines it runs.
+    /// The lines of <paramref name="keys"/> in the profile a sim of the page runs. The party's are its members' blocks, and a
+    /// party of no line is written as the <see cref="StandardParty"/> blocks it runs.
     /// </summary>
     public string LinesOf(IReadOnlyCollection<string> keys)
     {
+        if (keys.Contains(SimProfile.Party)) return SimProfile.FormatParty(PartyMembers).TrimEnd('\n');
         var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
         var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
             .Select(l => l.TrimEnd('\r'))

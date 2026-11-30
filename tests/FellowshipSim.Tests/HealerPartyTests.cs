@@ -32,18 +32,17 @@ public class HealerPartyTests
         var line = PartyMemberLine.Parse("Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3");
 
         Assert.Equal(new DamageTakenShares(0.05, 0.125, 0.3), line.DamageTaken);
-        Assert.Equal("party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3", line.Format());
-        Assert.Equal(line, PartyMemberLine.Parse(line.Format()["party_member=".Length..]));
-        Assert.Equal([PartyMemberLine.DamageTakenKey, PartyMemberLine.SustainKey], SimProfile.PartyKeys.TakeLast(2));
+        Assert.Equal("party_member=Gwen\nrole=tank\nhero=Helena\ndamage_taken=0.05/0.125/0.3\n", line.Format());
+        Assert.Equal([PartyMemberLine.DamageTakenKey, PartyMemberLine.SustainKey], PartyMemberLine.Keys.TakeLast(2));
         var sustained = PartyMemberLine.Parse("Gwen,role=tank,sustain=0.5");
-        Assert.Equal("party_member=Gwen,role=tank,sustain=0.5", sustained.Format());
-        Assert.Equal(sustained, PartyMemberLine.Parse(sustained.Format()["party_member=".Length..]));
+        Assert.Equal("party_member=Gwen\nrole=tank\nsustain=0.5\n", sustained.Format());
 
-        string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen,hero=Xavian,damage_taken=0/0.5/1\n";
+        string text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n";
         Assert.Empty(SimProfile.Problems(text));
         var profile = SimProfile.Parse(text);
         Assert.Equal(new DamageTakenShares(0, 0.5, 1), profile.Settings.Party!.Single().DamageTaken);
-        Assert.Contains("party_member=Gwen,hero=Xavian,damage_taken=0/0.5/1", profile.Format());
+        Assert.Contains("party_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n", profile.Format());
+        Assert.Equal(profile.Settings.Party, SimProfile.Parse(profile.Format()).Settings.Party);
     }
 
     [Fact]

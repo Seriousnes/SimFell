@@ -30,7 +30,7 @@ public class SimPageSettingLinesTests
         var state = Page("Vigour");
         string text = state.LinesOf(SimPageState.PartyKeys);
 
-        Assert.Equal(StandardParty.For(Role.Healer, "Vigour").Select(m => m.Format()), text.Split('\n'));
+        Assert.Equal(SimProfile.FormatParty(StandardParty.For(Role.Healer, "Vigour")).TrimEnd('\n'), text);
         state.UseLines(text, SimPageState.PartyKeys);
         Assert.Equal(StandardParty.For(Role.Healer, "Vigour"), state.Party);
     }
@@ -125,7 +125,7 @@ public class SimPageSettingLinesTests
     [Fact]
     public void A_Party_Line_Completes_Its_Keys_And_Hero_Names()
     {
-        string text = "party_member=Tank,hero=";
+        string text = "party_member=Tank\nhero=";
         var list = SimcLanguage.CompleteLines(text, text.Length, always: true, SimPageState.PartyKeys)!;
 
         Assert.Contains(list.Items, i => i.Text == "Helena");
