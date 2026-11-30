@@ -50,7 +50,7 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   dBgbn8wD1RxL7Kma fight 9). No pulse crits. A pulse heals 3.74 members on average.
 - Unyielding Bloom (1002172) is half of each pulse's overheal added to what is left, up to 10 x Intellect x (1 + Expertise)
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
-  Over the Sylvie slices of patch 0.5.1.0, 3,067 of 3,102 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
+  Over the 26 Sylvie slices of patch 0.5.1.0, 3,554 of 3,589 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
   (`UnyieldingBloomLogTests`; 8vb2pTAhFQRcktaD fight 2 at 24.187 s: 1,734 of an overheal of 2,534 at Expertise 0.368).
 - On the other members, whose hits the replay does not deal, the log's absorbed parts of Sylvie's absorbs lower them
   (`Sylvie.TakeLoggedMemberAbsorbed`): over the 26 slices of patch 0.5.1.0, 8,784 spans of 1002172 from an application to its
