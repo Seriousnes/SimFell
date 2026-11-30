@@ -37,6 +37,11 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
   Over the Sylvie slices of patch 0.5.1.0, 3,067 of 3,102 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
   (`UnyieldingBloomLogTests`; 8vb2pTAhFQRcktaD fight 2 at 24.187 s: 1,734 of an overheal of 2,534 at Expertise 0.368).
+- Natural Protector's shield (1002240, extraAbilityGameID 1059) from a Safe Haven goes on each member once a haven, at its
+  first gain of the haven's buff 1002269: over the 310 Safe Haven casts of the 26 slices of patch 0.5.1.0, 1,188 member-havens
+  have one each (263 with the member leaving and coming back), 1,023 at the cast and 190 later, each in the millisecond of
+  that member's first 1002269 (3nm4cBv9ACQw7THd fight 7: cast 28.349, member 76 at 31.623). Its absorb calibration goes from
+  0.869 (1,355 engine applications for the log's 1,506) to 0.998 (1,554).
 - The Dune's Grace (1002855, magic damage taken × 0.5) comes with Hidden Trail, between her casts. Under the log's aura her
   magic hits read 1.000 of the log's damage after mitigation with the aura at the log's events, and 2.000 where the engine
   lacked it (`ProtectiveEnchantAuraLogTests`).
