@@ -146,3 +146,42 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 - Fluttercall: Heal has 63,354 engine ticks against 61,299 logged, 42,566 of them paired.
 - Shroomsplosion's x1.2 `Talent.IncreasedDamage` needs `CAA_Talent_Mosse_PassiveTalent9`, whose talent is not known; it is
   not built, and Shroomsplosion reads 1.005 of the log without it.
+- Prickly Vine's hit counts (A2), over the 26 slices of patch 0.5.1.0: of the log's 89,796 hits 87,826 are matched (97.8%),
+  1,970 missing, and the engine has 4,137 hits more (4.6%). In 3nm4cBv9ACQw7THd fight 7, 37 of 104 cast vines lack their
+  first throw at 1.6 s in the log, and 43 of 240 vines of other sources lack throws spread over their 4th to 10th. Nine
+  throws a vine give 80,706 matched, 9,090 missing and 2,564 engine-only; ticks paired only on the vine's own enemy give
+  24,987 matched. Sources checked (game-data-authority): `BP_Mosse_ProjectileTurret`'s ubergraph has launch k at r + 1.3052
+  + 3k s after the spawn (r = RandomFloatInRange(0, 0.4), 523; `AMT_Mosse_Vine_AttackRanged` CastEndMarker 0.3052; the
+  looping FireProjectileTimer, 6708-6989) and the deactivation at r + 29.3052 s (DespawnTimer, 7017-7311): 10 launches, the
+  10th 1 s before the end. A launch with no valid main target is lost (1527-1620). Cast, Spirit Refund and Jubilee vines
+  share the spawner and the timers. No source gives 9 throws or a lost first throw.
+- Mana (A4): 757 of the 19,544 pre-cast checks differ by more than 3: out of Spirit of Heroism 55 high and 462 low, under it
+  41 high and 199 low. The lows out of it are most often 10.4 and 9.7 (143), one Natural Knowledge gain (ability 1580, 0.01 x
+  max Mana at each Nettlebolt damage) less a cost of 4, and 59.2 and 62.4 (58) (3tM2NRFDCnhkqdx6 fight 7 at 61.843: a gain of
+  15.12 in the log at 61.075). The frame rule of the regeneration tick under Spirit of Heroism is the log's pattern; its
+  native routine is with the binary read (open).
+- Seized Opportunity's counter (1002111, A6): 1,184 of 4,607 pre-cast checks differ. The replay's heals are not the log's
+  one for one (Fluttercall: Heal has 92,053 engine ticks for the log's 89,076), and an engine heal with no log heal rolls
+  its own crit. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating and the crit event sender (Gear section).
+- Damage taken, the engine's after mitigation over the log's: Calamity Rift (1000928, A14) 1.063, Titanic Slam (1450, A16)
+  1.059, Winterbane (1816, A19) 1.080 and Shadow Lord's Aura (1530, A24) 1.028. Calamity Rift (effect 928, period 3 s) has
+  hits at 1.316 in pairs 3 s apart (T2qLPpmMkrAtJ9B1 fight 18 at 384.598, 402.599, 405.605, 423.579, 426.586) and at 1.087
+  (TV8Bqb42jdLnF1JY fight 5 at 357.533, 360.537, 459.510, 477.506); its other hits read 1.000. The effect's record has no
+  falloff or stack field. Once the hits with an `absorbed` field above their `absorbed` events (Health corrections) are
+  left out, Winterbane and Shadow Lord's Aura read 0.995 to 1.008 in each fight and Titanic Slam 1.000 to 1.081
+  (LZrvqD2WJaRwYkng fight 1, 2 hits); the hits left out read 1.13 to 1.33.
+- Spirit (A5): the pre-cast checks with the engine's Spirit off the log's by more than 2 are 182 of 19,544, 105 low and 77
+  high; 85 of them are off by a whole number of points. 36 of the 156 checks going off after an agreeing one have an enemy
+  death since that check, against 1,890 of 19,180 agreeing checks (the shared `Hero.EarnSpiritPoints` gives the Spirit of an
+  enemy's health lost, and the rest at its death). Sources checked: the question to game-data-authority on Sylvie's Spirit
+  gains, open.
+- Adrenaline Rush - II (1001940, A12): with the trigger of the Gear section, 81 of 13,701 pre-cast checks differ. 6,687 of
+  the log's 31,328 gains share their millisecond with hits of hers whose `targetResources` the log leaves out, so the
+  target's health there is not known (3nm4cBv9ACQw7THd fight 7 at 46.985, Shroomsplosion). The threshold is the gem's
+  `HealthThreshold` 0.3, the tooltip's value of the native LowHealthFractionTheshold; the question of its value and its
+  comparison is open with game-data-authority.
+- Health corrections (A30): 1,229 of 7,737 hits taken (15.9%). Of the corrections, 394 come at a hit, 225 at one of her own
+  heals and 604 at other events. 342 hits in 25 slices have an `absorbed` field above the sum of their `absorbed` events by 50
+  or more with no pool left after (kYCNMwGW6cRKngr2 fight 2 at 44.516: 19,380 against 15,164). Where some parts are logged,
+  her next health reading follows the parts 40 times and the field 0 times; where none are, the field 178 times and the parts
+  43 times. The replay's health loss of a hit (`HitTakenPair`) takes the field; no game data source names the field's extra.
