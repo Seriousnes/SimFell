@@ -13,13 +13,14 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   117.080 to 156.78 at 119.655, 39 ticks in 2.575 s). With it, of the 5,173 pre-cast checks under Spirit of Heroism, those
   with the engine's Mana above the log's by more than 3 go from 3,974 to 41, and those below from 92 to 199. In these logs
   1002277 is an `applydebuff` of 38 s (XQHxvNmwRp8TcMJG fight 3: 133.513 to 171.520): Hero.Spirit.Buff.Duration 20 and
-  GemBonus.HeroismDurationBonus.Medium 18 under the tag Gems.Heroism.DurationBonus.Medium (GEC_Shared_SpiritDurationCalculation).
+  GemBonus.HeroismDurationBonus.Medium 18 under the tag Gems.Heroism.DurationBonus.Medium
+  (GEC_Shared_SpiritDurationCalculation).
 - A Nettlebolt's Mana stays spent: its hit gives none back. No node of GA_Mosse_CastedSingleTargetProjectile, its damage
   effect 1480, its cost effect 1479 (Mana -5 x GMMC_Mosse_ManaCostScale: x0.8 under Fluttercall: Embrace), its projectile or
   the cost calculation gives Mana; the tooltip's "replenishes the Mana Cost it spends once it deals damage" has no data behind
   it. The cost is spent at the cast's end (FellowshipCommitHeroAbility, ubergraph 3842). The one Mana at its damage is Natural
-  Knowledge's 0.01 x max Mana (ability 1580), 14.40 at 1440. Out of Spirit of Heroism and below full Mana, at 3,027 of 3,352 Nettlebolt hits her Mana changes by
-  whole regeneration ticks alone, and 117 show a gain of 4 or 5. With the cost given back at the hit, the replay's Mana is
+  Knowledge's 0.01 x max Mana (ability 1580), 14.40 at 1440. Out of Spirit of Heroism and below full Mana, at 3,027 of
+  3,352 Nettlebolt hits her Mana changes by whole regeneration ticks alone, and 117 show a gain of 4 or 5. With the cost given back at the hit, the replay's Mana is
   above the log's by more than 3 at 4,751 of 14,371 pre-cast checks out of Spirit of Heroism; without it, at 140.
 - The Pink Flutterflies are resource type 5: 400 (4) at the pull, 0 once an overcharged Fluttercall: Heal sends four.
 - The Blue Flutterfly is on Sylvie at the pull: Fluttercall: Embrace (1001486) is in her `combatantinfo` auras. Its x1.5
@@ -72,10 +73,13 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 ## Damage taken
 
 - Bluey's Gambit's x0.95 on Sylvie (effect 2291) has no log event (none of 1002291 in the 26 slices of patch 0.5.1.0), so its
-  aura has no log ID and the replay keeps it. A Fluttercall: Embrace cast gives it, and the Blue Flutterfly's pull state does
-  not: with the talent and no Embrace cast her hits read the log's with no x0.95 (J7Pxa8tqcnzAThCB fight 7, 107 hits;
-  v8rhNxVc3PwDqzBA fight 4, 157 hits), and from the Embrace cast every hit reads the log's with it (T2qLPpmMkrAtJ9B1 fight 18
-  from 68.434 s, 345 hits; za2QymCwxMcqfH16 fight 20 from 62.815 s, 266 hits; before, 1.053 of the log's).
+  aura has no log ID and the replay keeps it. Effect 1486 (Fluttercall: Embrace) links it to its target under talent 26's
+  tag, tested once as 1486 becomes a new active effect, and 1486's removal removes it (CRLinkedEffectComponent). The pull's
+  1486 comes from the butterfly passive before the talents grant their tags (PossessedBy before Restart), so it has no 2291;
+  a Fluttercall: Embrace cast's 1486 has it. With the talent and no Embrace cast her hits read the log's with no x0.95
+  (J7Pxa8tqcnzAThCB fight 7, 107 hits; v8rhNxVc3PwDqzBA fight 4, 157 hits), and from the Embrace cast every hit reads the
+  log's with it (T2qLPpmMkrAtJ9B1 fight 18 from 68.434 s, 345 hits; za2QymCwxMcqfH16 fight 20 from 62.815 s, 266 hits;
+  before, 1.053 of the log's).
 
 ## Damage
 
