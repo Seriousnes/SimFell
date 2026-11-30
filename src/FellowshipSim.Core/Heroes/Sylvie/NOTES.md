@@ -79,6 +79,15 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
   vine hit at 7% to 9% of pairs at any distance from 0 to 800, with no step at 700. Hits of two vines in one server frame
   are each a log group of their own (`ReplayOptions.SingleTargetHitIds`).
 - Shroomsplosion's explosions are 1001474, each hitting every enemy near its target.
+- Martial Initiative (1002174, x1.1 Main Stat and x0.85 damage taken) comes as the Twilight Skybolt cast resolves, before
+  its hit or heal: GA_Trait_Passive_WeaponDamageReductionPrimaryStatIncrease applies it in WaitForAbilityCommit(
+  AbilityType.Weapon), and Twilight Skybolt's graph commits (ubergraph 910) before it makes its spec (295); the cast, the
+  `applybuff` and the hit share a millisecond (3nm4cBv9ACQw7THd fight 7 at 237.803). Its refresh lasts the duration and the
+  time left, up to 0.3 x the duration (`EffectLogic.CarryOverDuration`, CRAbilitySystemGlobals
+  `GameplayEffectRefreshDurationCarryOverLimit` 0.3; 3nm4cBv9ACQw7THd fight 7, 6.4 s: 8.192 s with 1.76 s left at 29.516,
+  8.320 s with 2.59 s left at 119.510; kYCNMwGW6cRKngr2 fight 2: 7.321 s with 0.89 s left at 22.708). With both, Twilight
+  Skybolt's damage calibration goes from 1.028 to 1.002 (crits 1.028 to 1.004), its heal from 0.914 to 0.985, and the
+  pre-cast issues of 1002174 from 352 to 0.
 
 ## Not yet explained
 
