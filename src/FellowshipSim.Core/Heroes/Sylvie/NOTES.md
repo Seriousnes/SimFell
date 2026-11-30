@@ -7,6 +7,13 @@ of build 26320967 (game-data-authority, Blueprints of `Game/Abilities/Heroes/Mos
 
 - Mana is resource type 1 in hundredths: 144000 at 1440. In combat it rises 7.2 a second between casts
   (xkGbdm8aNDwTcgjF fight 17: 118903 to 119623 in 1.0 s at 21.4 s; the record's ManaRegenRate 0.0005 per 0.1 s).
+- Under Spirit of Heroism (1002277: ManaRegenRate x3, ManaRegenTickTime x0.5) her Mana rises 2.16 every 2 server frames of
+  1/30 s, about 32.4 a second, where the record's 0.05 s tick would give 43.2: a regeneration tick is a whole number of frames
+  (kYCNMwGW6cRKngr2 fight 2: 762.45 at 118.376 to 797.01 at 119.412, 16 ticks in 1.036 s; mThk4v1f8WGbBd7Q fight 1: 72.54 at
+  117.080 to 156.78 at 119.655, 39 ticks in 2.575 s). With it, of the 5,173 pre-cast checks under Spirit of Heroism, those
+  with the engine's Mana above the log's by more than 3 go from 3,974 to 41, and those below from 92 to 199. In these logs
+  1002277 is an `applydebuff` of 38 s (XQHxvNmwRp8TcMJG fight 3: 133.513 to 171.520): Hero.Spirit.Buff.Duration 20 and
+  GemBonus.HeroismDurationBonus.Medium 18 under the tag Gems.Heroism.DurationBonus.Medium (GEC_Shared_SpiritDurationCalculation).
 - A Nettlebolt's Mana stays spent: its hit gives none back. No node of GA_Mosse_CastedSingleTargetProjectile, its damage
   effect 1480, its cost effect 1479 (Mana -5 x GMMC_Mosse_ManaCostScale: x0.8 under Fluttercall: Embrace), its projectile or
   the cost calculation gives Mana; the tooltip's "replenishes the Mana Cost it spends once it deals damage" has no data behind
