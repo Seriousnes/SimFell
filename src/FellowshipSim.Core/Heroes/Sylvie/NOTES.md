@@ -174,7 +174,18 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   + 3k s after the spawn (r = RandomFloatInRange(0, 0.4), 523; `AMT_Mosse_Vine_AttackRanged` CastEndMarker 0.3052; the
   looping FireProjectileTimer, 6708-6989) and the deactivation at r + 29.3052 s (DespawnTimer, 7017-7311): 10 launches, the
   10th 1 s before the end. A launch with no valid main target is lost (1527-1620). Cast, Spirit Refund and Jubilee vines
-  share the spawner and the timers. No source gives 9 throws or a lost first throw. In XQHxvNmwRp8TcMJG fight 3 (one
+  share the spawner and the timers. A vine keeps one main target, the cast's enemy, and from 1 s after its spawn tests it
+  each server frame from its own position (`CrApplyTransformTargetingFilters`, 2985): alive, in combat, not friendly, in line
+  of sight, and within 6000 of the vine (`Mosse.ProjectileTurret.MaxRange`, `AddFilter_Distance`, set at
+  `AC_Mosse_ProjectileTurretHandler` 354). On a fail it takes the closest HeroThreat candidate (`AcquireTargets_HeroThreat`,
+  `ClosestActorSet`, 2108), or none. A Spirit Refund's vine starts with no target. The thorn homes, and fades with no hit when
+  its target becomes invalid in flight (`BP_Mosse_ProjectileTurret_Projectile` 704). The test's states are Alive, Targetable
+  (no Status.Untargetable or CharacterStatus.Untargetable), Hittable (no CharacterStatus.Unhittable) and the target's own
+  CharacterContext.InCombat (game-data-binary, `AddFilter_CharacterContext` 0x148CA51D0, per-target test 0x1450F49C0). The
+  new target is the enemy closest to Sylvie, not to the vine, among the enemies with her on their threat list, in range and
+  line of sight of her (`AcquireTargets_HeroThreat` 0x1450FB130, `ClosestActorSet` 0x145103070); an enemy enters that set
+  once an effect of hers lands on it or on a member it threatens (0x1452EFFC0). The log has no line of sight, threat list,
+  targetable or combat state. No source gives 9 throws or a lost first throw. In XQHxvNmwRp8TcMJG fight 3 (one
   enemy), of 97 cast vines with a first hit 1.30 to 1.87 s after the cast, a hit within 0.12 s of first + 3k is there for
   k = 1 to 9 at 76, 69, 72, 61, 49, 50, 52, 51 and 54: throws go missing in the middle of a vine's life (cast at 605.861:
   throws 0, 1 and 3; at 613.674: 0 and 9). A launch with no valid main target gives such a gap. The engine throws at every
@@ -195,18 +206,27 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   with a Nettlebolt's end and a Prickly Vine cast, and her Mana rises 14.40 beyond its regeneration by 61.075. Of the 533
   Rising Spirit gains sharing 5 ms with a Nettlebolt's end and one other cast, the Mana 0.25 s later rises by the other
   cast's cost at some (Prickly Vine's 14.4: 22) and by Nettlebolt's 4.0 at others (Prickly Vine: 11; Life Petal: 11). The
-  frame rule of the regeneration tick has its source in the binary (Resources section).
+  frame rule of the regeneration tick has its source in the binary (Resources section). Sources checked (game-data-authority):
+  the Spirit proc rolls on each Mana decrease and gives the decrease back 0.2 s later (`GA_Mosse_Passive_SpiritProcHandler`,
+  ability 1063, 149 to 452; `Hero.SpiritProcRefundResource.Delay`); Natural Knowledge is 0.01 x MaxMana with no multiplier
+  (`GA_Mosse_Passive_Talent_CastedSingleTargetProjectile_DamageToMana` 344 to 648); no Sylvie effect modifies MaxMana or a
+  Mana gain (her 117 effects' modifiers).
 - Seized Opportunity's counter (1002111, A6): 1,184 of 4,607 pre-cast checks differ. The replay's heals are not the log's
   one for one (Fluttercall: Heal has 92,053 engine ticks for the log's 89,076), and an engine heal with no log heal rolls
   its own crit. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating and the crit event sender (Gear section).
 - Fluttercall: Heal on Sylvie (1001445, A7): 82 of 14,109 pre-cast checks differ, in 13 slices (kYCNMwGW6cRKngr2 fight
   2: 27; n2vwhcAxbmtB4GNK fight 1: 13; v8rhNxVc3PwDqzBA fight 4: 11). 57 come after a Restore Life cast, 45 of them with
   the log's flutterfly on her and not the engine's, and 24 after a Fluttercall: Heal cast, each with the engine's and not
-  the log's. In kYCNMwGW6cRKngr2 fight 2 the log has no aura event of 1001445, only ticks: all four members tick up to
-  210.946, a Restore Life on member 5 at 211.312 stops the ticks of members 2 and 5 and not hers (at full health, as member
-  5), and members 2 and 5 tick again from 219.862 with no Fluttercall: Heal cast; the engine calls hers away. Sources
-  checked: `AcquirePinkButterflies` (1088 to 1968, 303, 1405), the flutterflies a Restore Life or a Fluttercall: Heal takes
-  (Heals section); the order among equal health shares, open with game-data-authority.
+  the log's. In kYCNMwGW6cRKngr2 fight 2 the log has no aura event of 1001445 before 219.061, only ticks: all four members
+  tick up to 210.946, a Restore Life on member 5 at 211.312 stops the ticks of members 2 and 5 and not hers (at full health,
+  as member 5), and the overcharged Fluttercall: Heal cast at 219.060 sends four again; the engine calls hers away. Game
+  data (game-data-authority): `AcquirePinkButterflies` scores an idle flutterfly -1, the cast's `IgnoreEffectHolder` 2 and
+  any other holder 1 - Health / MaxHealth, health alone, and takes the lowest (728 to 1968); Restore Life passes no
+  `IgnoreEffectHolder` (`GA_Mosse_PinkButterfly_Double` 188). Members at full health tie at 0, and the tie takes the
+  flutterfly she applied first (game-data-binary: `CrGetLowestValueIndex` 0x1452213B0 keeps the earlier index on an equal
+  value; `CROutgoingEffectCacheComponent`'s array is in application order, a new application at its end, 0x14527DBD0),
+  as the engine's `FluttercallHeal` takes the earliest assignment. In kYCNMwGW6cRKngr2 fight 2 the four flutterflies were
+  sent before the log begins, so their order is not in the log.
 - Seized Opportunity's buff (1002110, A8): 151 of 10,200 pre-cast checks differ, in 14 slices, 95 with the log's buff and
   not the engine's and 56 the reverse; 55 come after a Nettlebolt cast and 21 after a Prickly Vine cast. The buff comes
   with the counter (A6), and the counter's differences move it. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating
@@ -216,18 +236,31 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   her Fluttercall: Heal crit ticks (CwmX2Tb8GA6hyc1v fight 8 at 26.783, on member 81; ZLF23DY8jh4Xb6mC fight 10 at 67.846
   and 560.369), and the replay's Fluttercall: Heal ticks pair with 59,846 of the log's 89,076. Sources checked:
   GA_Trait_Passive_CritsToIncreasedPrimaryStatBuff and the crit event sender (Gear section).
-- Damage taken, the engine's after mitigation over the log's: Calamity Rift (1000928, A14) 1.063, Titanic Slam (1450, A16)
-  1.059, Winterbane (1816, A19) 1.080 and Shadow Lord's Aura (1530, A24) 1.028. Calamity Rift (effect 928, period 3 s) has
-  hits at 1.316 in pairs 3 s apart (T2qLPpmMkrAtJ9B1 fight 18 at 384.598, 402.599, 405.605, 423.579, 426.586) and at 1.087
-  (TV8Bqb42jdLnF1JY fight 5 at 357.533, 360.537, 459.510, 477.506); its other hits read 1.000. The effect's record has no
-  falloff or stack field. Once the hits with an `absorbed` field above their `absorbed` events (Health corrections) are
-  left out, Winterbane and Shadow Lord's Aura read 0.995 to 1.008 in each fight and Titanic Slam 1.000 to 1.081
-  (LZrvqD2WJaRwYkng fight 1, 2 hits); the hits left out read 1.13 to 1.33.
+- Damage taken, the engine's after mitigation over the log's: Calamity Rift (1000928, A14) 1.039 (1.063 before Tranquil
+  Resolve followed the log), Titanic Slam (1450, A16) 1.059, Winterbane (1816, A19) 1.080 and Shadow Lord's Aura (1530,
+  A24) 1.028. Calamity Rift's ticks at 1.316 and 1.087 were Tranquil Resolve's 1928 and 1927 on her in the log and not in
+  the replay (Damage taken section). Game data (game-data-authority): each 3 s tick's SetByCaller.DamageScale is the sum over
+  every rift of the map of `Curve_FK_BossFreezingWaterlord_SpawnPuddle_DistanceDamageMultiplier` at her horizontal distance
+  past the rift's 200 radius (1.0 inside, 0.6, 0.3 and 0.1 by 500 steps; `GA_FK_BossFreezingWaterlord_ExplodePuddles`
+  945 to 1230), a source term the log's `unmitigatedAmount` has in it; the preset `EnemyMagicalArea` takes Avoidance, the
+  incoming, magical and area multipliers and Magic Damage Reduction, and no Armor. Once the hits with an `absorbed` field
+  above their `absorbed` events (Health corrections) are left out, Winterbane and Shadow Lord's Aura read 0.995 to 1.008 in
+  each fight and Titanic Slam 1.000 to 1.081 (LZrvqD2WJaRwYkng fight 1, 2 hits); the hits left out read 1.13 to 1.33.
 - Spirit (A5): the pre-cast checks with the engine's Spirit off the log's by more than 2 are 182 of 19,544, 105 low and 77
   high; 85 of them are off by a whole number of points. 36 of the 156 checks going off after an agreeing one have an enemy
   death since that check, against 1,890 of 19,180 agreeing checks (the shared `Hero.EarnSpiritPoints` gives the Spirit of an
-  enemy's health lost, and the rest at its death). Sources checked: the question to game-data-authority on Sylvie's Spirit
-  gains, open.
+  enemy's health lost, and the rest at its death). Sources checked (game-data-authority): the Spirit proc on each Mana
+  decrease gives 1 point (`Mosse.SpiritProc.ResourceRefund.FlatSpiritPointGain`, `GA_Mosse_Passive_SpiritProcHandler` 629),
+  a whole point the engine gives with each Spirit Refund; every gain is x4 once the dungeon timer has expired
+  (`GEC_Shared_SpiritPointGainCalculation`, `Hero.SpiritPointGain.DungeonTimerExpiredMultiplier`); her rows
+  `Mosse.Passive.IncreasedSpiritGenerationDamage.Scale` 1 and `Mosse.Passive.IncreasedSpiritGenerationHeal.Scale` 1.5 and the
+  attributes SpiritGenerationDamage and SpiritGenerationHeal (0.04 each on hero 14) have no reader in the binary or in the
+  shared graphs read (game-data-binary). Each hit of any member gives every living member SpiritPointValue x
+  min(MaxHealth, |TotalHealthChange|) / MaxHealth x 0.25 (`GA_Shared_Passive_SpiritMechanic`, ability 1007, 15 to 1188),
+  TotalHealthChange with the absorbed part; no graph read gives Spirit for healing or at a death; the regeneration tick
+  (0x145309990) and the clamp to MaxSpiritPoints with no rounding (0x1450F0BA0) are native; the refund chance is s / (s + 1)
+  + SpiritRefundChanceFlatIncrease, s = Spirit x SpiritRefundChanceScale (0x145311670). The engine gives no Spirit for
+  healing.
 - Adrenaline Rush - II (1001940, A12): with the trigger of the Gear section, 77 of 13,694 pre-cast checks differ, 18 with
   the engine's and not the log's and 59 the reverse. 6,687 of the log's 31,328 gains share their millisecond with hits of
   hers whose `targetResources` the log leaves out, so the target's health there is not known (3nm4cBv9ACQw7THd fight 7 at
@@ -238,4 +271,17 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   heals and 604 at other events. 342 hits in 25 slices have an `absorbed` field above the sum of their `absorbed` events by 50
   or more with no pool left after (kYCNMwGW6cRKngr2 fight 2 at 44.516: 19,380 against 15,164). Where some parts are logged,
   her next health reading follows the parts 40 times and the field 0 times; where none are, the field 178 times and the parts
-  43 times. The replay's health loss of a hit (`HitTakenPair`) takes the field; no game data source names the field's extra.
+  43 times. The replay's health loss of a hit (`HitTakenPair`) takes the field. Game data (game-data-authority, the damage
+  driver 0x1450DCF40): the field is A + R, A the absorb effects' parts (each with a DAMAGE_ABSORBED line, 0x1450E4ECC) and R
+  the reductions of the damage modification hooks after them (0x1450DD48D), which write no line and do not come off her
+  health; health loses max(T - A, 0) - R. Her hooks of that kind are Against All Odds (protective enchant 52 The Beetle,
+  ability 1951: a hit over 0.4 x MaxHealth loses 0.25 to 0.4 by rank, then its cooldown 2714 of 20 or 15 s) and Ancestral
+  Intervention (The Mountain, ability 1950: a lethal hit's rest, with 2712 and 2713). Of the 339 hits with an extra of 50 or
+  more and no pool left, 45 have no `absorbed` line and a field of 0.25 of amount + field (41 with 2714 within 5 ms), 4 a
+  field of 0.30, rank 2's share (none with 2714), 61 have lines (55 with 2714), and 229 have no line and another share (223
+  with no 2714). Of the four at 0.25 with no 2714 line, none has a stasis or immunity aura on her, and one comes under
+  2714's cooldown (XQHxvNmwRp8TcMJG fight 3 at 397.476). The DAMAGE_ABSORBED writer (0x1452959F0) drops no line for an
+  effect's reasons (no NoLogging test, every reader path true; game-data-binary), so an extra with no line is a hook's: a
+  death prevention (0x14527E150), a damage modification task (0x145114290), or a Stagger component with no entry
+  (0x1452C85F0). None of her own abilities, traits or talents has one beside the two enchants; a hook another character
+  puts on her is outside this work.
