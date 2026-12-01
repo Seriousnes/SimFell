@@ -39,8 +39,9 @@ public partial class TwilightSkybolt : Ability
         var now = ctx.CurrentTime;
         double power = EclipseMultiplier(now);
         StruckEnemy = null;
+        HealedAlly = null;
         if (Owner.CastMember == null && target is { IsSleeping: false }) DealDamage(ctx, StruckEnemy = EnemyStruck(ctx, target), power);
-        else if (HealedMember(ctx) is { } member) Heal(ctx, member, Constants.HealPrimaryAttributeCoefficient * power);
+        else if (HealedMember(ctx) is { } member) Heal(ctx, HealedAlly = member, Constants.HealPrimaryAttributeCoefficient * power);
         if (Owner.Auras.GetStacks(Eclipse, now) >= CastsPerEclipseCycle - 1) Owner.Auras.Remove(Eclipse, now);
         else Owner.Auras.Apply(Eclipse, now);
     }

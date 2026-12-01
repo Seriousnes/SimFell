@@ -308,6 +308,12 @@ public abstract class Ability
     /// </summary>
     public EnemyTarget? StruckEnemy { get; protected set; }
 
+    /// <summary>
+    /// The member the latest cast of an ability with <see cref="HealsAnAlly"/> healed (Twilight Skybolt); null for a cast that
+    /// struck an enemy.
+    /// </summary>
+    public PartyMember? HealedAlly { get; protected set; }
+
     /// <summary>Damage of one hit before crit and spread.</summary>
     public virtual double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {

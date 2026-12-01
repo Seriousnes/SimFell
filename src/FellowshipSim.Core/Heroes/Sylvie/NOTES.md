@@ -130,7 +130,11 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   423 of 4,592 before, 126 of 4,499 after.
 - Hunter's Focus (Trait : Focused Haste, 1002141) counts a Twilight Skybolt on the enemy it struck: a bolt striking another
   enemy than the focus logs `removebuff` and `applybuff` of 1002141 in the cast's millisecond (kYCNMwGW6cRKngr2 fight 2 at
-  108.657). Pre-cast checks that differ: 495 of 25,349 before, 363 of 25,348 after.
+  108.657). A Skybolt that heals a member gives it nothing: no stack, no refresh, no removal (the listener, ability 1481,
+  returns at a friendly or neutral commit target, ubergraph 1227 to 1554; all 1,505 Skybolt casts that struck an enemy log
+  an event of 1002141 within 50 ms, and none of the 659 that healed does, except 35 within 5 ms of a Nettlebolt, Prickly Vine
+  or Shroomsplosion cast; gZdryvDb9th8XxqM fight 5 at 18.102, 18.769 and 552.945). Pre-cast checks that differ: 495 of
+  25,349 before the struck enemy, 363 after it, 114 (in 23 slices) with the heals.
 - Adrenaline Rush - II (1001940) comes with a non-crit direct hit or a non-crit direct heal of hers on a target at or below
   0.3 of its health before it, an enemy or a member (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium,
   ubergraph 364 and 152-226; a crit or a tick has a child tag, which its exact wait does not take; LowHealth is Health <=
@@ -175,8 +179,15 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 - Mana (A4): 757 of the 19,544 pre-cast checks differ by more than 3: out of Spirit of Heroism 55 high and 462 low, under it
   41 high and 199 low. The lows out of it are most often 10.4 and 9.7 (143), one Natural Knowledge gain (ability 1580, 0.01 x
   max Mana at each Nettlebolt damage) less a cost of 4, and 59.2 and 62.4 (58) (3tM2NRFDCnhkqdx6 fight 7 at 61.843: a gain of
-  15.12 in the log at 61.075). The frame rule of the regeneration tick under Spirit of Heroism is the log's pattern; its
-  native routine is with the binary read (open).
+  15.12 in the log at 61.075). 10.4 is also Prickly Vine's cost under the Blue Flutterfly less Nettlebolt's (14.4 - 4.0), and
+  59.2 Life Petal's less Nettlebolt's (63.2 - 4.0): a Spirit Refund gives back the cost it rolled on 0.2 s later
+  (`Hero.SpiritRefundDelaySeconds`). The replay's proof of one is a Rising Spirit (1003115) gain, and the first roll of its
+  millisecond claims it (`LogOutcomeSource.ClaimAuraEvidence`). A Nettlebolt's cost is spent at its cast's end, before an
+  instant cast of the same millisecond. In 3tM2NRFDCnhkqdx6 fight 7, Rising Spirit's gain at 60.809 shares its millisecond
+  with a Nettlebolt's end and a Prickly Vine cast, and her Mana rises 14.40 beyond its regeneration by 61.075. Of the 533
+  Rising Spirit gains sharing 5 ms with a Nettlebolt's end and one other cast, the Mana 0.25 s later rises by the other
+  cast's cost at some (Prickly Vine's 14.4: 22) and by Nettlebolt's 4.0 at others (Prickly Vine: 11; Life Petal: 11). The
+  frame rule of the regeneration tick has its source in the binary (Resources section).
 - Seized Opportunity's counter (1002111, A6): 1,184 of 4,607 pre-cast checks differ. The replay's heals are not the log's
   one for one (Fluttercall: Heal has 92,053 engine ticks for the log's 89,076), and an engine heal with no log heal rolls
   its own crit. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating and the crit event sender (Gear section).

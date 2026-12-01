@@ -1,4 +1,6 @@
 using FellowshipSim.Core.Customization.Legendaries;
+using FellowshipSim.Core.Customization.Sigils;
+using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Sylvie;
@@ -21,12 +23,15 @@ public class SylvieTests
 
     private static (SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script) Fight(params int[] talents) => Fight(talents, []);
 
-    private static (SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script) Fight(int[] talents, int[] legendaries)
+    private static (SimulationContext Ctx, Sylvie Hero, ScriptedHeals Script) Fight(int[] talents, int[] legendaries,
+        Action<CharacterBuild>? gear = null)
     {
-        var hero = (Sylvie)HeroImporter.Import(new CharacterBuild
+        var build = new CharacterBuild
         {
             Hero = "Sylvie", PrimaryStat = 200, Stamina = 500, Talents = talents.ToList(), LegendaryItemIds = legendaries.ToList(),
-        });
+        };
+        gear?.Invoke(build);
+        var hero = (Sylvie)HeroImporter.Import(build);
         var ctx = new SimulationContext(hero) { Deaths = true };
         ctx.MakeParty([
             new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
@@ -445,5 +450,28 @@ public class SylvieTests
         Assert.Equal(0.1, ctx.MemberStat(ctx.Party[1], StatType.PhysicalDamageReduction), 9);
         RunTo(ctx, 15.1);
         Assert.Equal(1, hero.LifePetal.Alive);
+    }
+
+    [Fact]
+    public void Hunters_Focus_Takes_A_Twilight_Skybolt_That_Strikes_An_Enemy_And_Not_One_That_Heals()
+    {
+        var (ctx, hero, _) = Fight([], [], build =>
+        {
+            build.WeaponAbilityId = TwilightSkybolt.AbilityId;
+            build.Augmentations = [new BuildEntry(HuntersFocus.SigilId)];
+        });
+        var skybolt = Assert.IsType<TwilightSkybolt>(hero.WeaponAbility);
+        var enemy = ctx.ActiveEnemies[0];
+
+        // Combat logs, the 26 Sylvie slices of patch 0.5.1.0: none of the 659 Skybolt casts that healed a member logs 1002141.
+        ctx.BeginCast(hero, skybolt, enemy, force: true, member: ctx.Party[1]);
+        Assert.Same(ctx.Party[1], skybolt.HealedAlly);
+        Assert.Equal(0, hero.Auras.GetStacks(HuntersFocus.Buff, ctx.CurrentTime));
+
+        // Each of the 1,505 that struck an enemy logs one.
+        ctx.BeginCast(hero, skybolt, enemy, force: true);
+        Assert.Null(skybolt.HealedAlly);
+        Assert.Same(enemy, skybolt.StruckEnemy);
+        Assert.Equal(1, hero.Auras.GetStacks(HuntersFocus.Buff, ctx.CurrentTime));
     }
 }
