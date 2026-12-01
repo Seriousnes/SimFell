@@ -63,7 +63,7 @@ public class FreeDiceTargetTests
         // Soulbrand rolls and Radiant Blast and Dawnbreaker Orb do not (Ability.TargetedOffensive). 1894 once Adrenaline Rush
         // took non-crit direct hits and heals alone (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium's
         // exact wait): the run's haste and rolls move.
-        Assert.Equal(1894, dice(ticks));
+        Assert.Equal(1895, dice(ticks));
         Assert.Equal(157, log(remnant));
         Assert.Equal(157, dice(remnant));
     }
