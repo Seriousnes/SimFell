@@ -84,6 +84,14 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   (J7Pxa8tqcnzAThCB fight 7, 107 hits; v8rhNxVc3PwDqzBA fight 4, 157 hits), and from the Embrace cast every hit reads the
   log's with it (T2qLPpmMkrAtJ9B1 fight 18 from 68.434 s, 345 hits; za2QymCwxMcqfH16 fight 20 from 62.815 s, 266 hits;
   before, 1.053 of the log's).
+- Tranquil Resolve (Diamond, 1001927 x0.92 and 1001928 x0.76 on magic damage taken) comes to her in 9 of the 26 slices of
+  patch 0.5.1.0, 86 gains; in TV8Bqb42jdLnF1JY fight 5 and T2qLPpmMkrAtJ9B1 fight 18 only under Anomalous Residue: Diamond
+  (1002708), which raises her Diamond power in the fight to a rank her build lacks. A gain comes with a magic hit of its
+  server tick and leaves it unreduced; the removal comes 6.01 s later, after the hits of its own tick, which it reduces
+  (T2qLPpmMkrAtJ9B1 fight 18: 1928 at 378.588, its tick mitigated 968 of 14,739 and the next 6,894 of 14,711;
+  TV8Bqb42jdLnF1JY fight 5: 1927 from 354.526 to 360.538, a reduced tick at 360.537). The replay holds it at the log's
+  events, each after the hits of its tick (`ReplayDriver.FollowTranquilResolve`): Calamity Rift's ticks under it had read
+  1.316 and 1.087 of the log's, 1 / 0.76 and 1 / 0.92, and Calamity Rift reads 1.039 in place of 1.063.
 
 ## Damage
 

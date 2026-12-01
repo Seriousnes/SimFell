@@ -42,7 +42,10 @@ public class Diamond : Gem
 
     /// <summary>
     /// Effects 1927 and 1928: MagicalIncomingDamageMultiplier MultiplyCompound 0.92 and 0.76 (1 − the node's DamageReduction), for
-    /// <see cref="TranquilResolveSeconds"/>. Game data: effect 1927 and 1928 modifiers, UNVERIFIED by a log.
+    /// <see cref="TranquilResolveSeconds"/>. Game data: effect 1927 and 1928 modifiers. Combat logs, the 26 Sylvie slices of
+    /// patch 0.5.1.0: with the replay's hero lacking the aura, Calamity Rift's ticks after a gain read 1.087 of the log's
+    /// damage after mitigation under 1927 (1 / 0.92; TV8Bqb42jdLnF1JY fight 5 @ 357.533, 360.537) and 1.316 under 1928
+    /// (1 / 0.76; T2qLPpmMkrAtJ9B1 fight 18 @ 402.599, 405.605).
     /// </summary>
     private static AuraDef TranquilResolveAura(string name, int effectId, double reduction) =>
         AuraDef.Effect(name, effectId, TranquilResolveSeconds, 1, StatModifier.More(StatType.MagicalIncomingDamageMultiplier, 1.0 - reduction));
@@ -71,6 +74,9 @@ public class Diamond : Gem
         new(293, 9, "Ancient's Wisdom - II", 1250, V(("PrimaryStatBonus", 1.06))),
         new(291, 10, "Blessing of the Artisan - II", 1500, V(("CooldownReduction", 0.24))),
     ];
+
+    /// <summary>The auras of Tranquil Resolve at both ranks (slot 3): effects 1927 and 1928.</summary>
+    public static readonly IReadOnlyList<AuraDef> TranquilResolveAuras = AllNodes.Where(n => n.Slot == 3).Select(n => n.Grants!).ToArray();
 
     public override GemColor Color => GemColor.Diamond;
     protected override IReadOnlyList<GemNode> NodeTable => AllNodes;

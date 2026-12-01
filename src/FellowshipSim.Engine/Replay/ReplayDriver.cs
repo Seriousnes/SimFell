@@ -148,6 +148,7 @@ public sealed class ReplayDriver
             CarryOverExternalAuras();
             StartFromLoggedMaxHealth();
             _health.Begin();
+            FollowTranquilResolve();
             FollowMemberAuras();
             FollowMemberAbsorbed();
             // The hero's own member alone: a player's slice of the log has no other member's damage on itself.
@@ -792,6 +793,38 @@ public sealed class ReplayDriver
                         bool refresh = e.Type is "refreshbuff" or "refreshdebuff";
                         c.Player.Auras.Apply(aura, c.CurrentTime, setStacks: e.Stack ?? (refresh && held > 0 ? held : 1));
                     }
+                }, $"{aura.Name} (log)");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Tranquil Resolve (Diamond, both ranks) on the hero at the log's events of it, held from a gain to the log's removal, each
+    /// event after the hits of its server tick (<see cref="ReplayOptions.SameTickSeconds"/> later; the replay deals a logged
+    /// hit after the engine's events up to its time, <see cref="DealLoggedHealth"/>). The gem's reaction to a Magic hit taken is
+    /// the log's (<see cref="Hero.FollowsLog"/>), and a gem power change in the fight gives a rank the hero was not built with
+    /// (Anomalous Residue: Diamond, 1002708). A gain comes with the hit of its tick and leaves it unreduced, and the removal
+    /// comes after the hits of its own tick, which it reduces. Combat logs, the 26 Sylvie slices of patch 0.5.1.0: 86 gains in
+    /// 9 slices. T2qLPpmMkrAtJ9B1 fight 18: 1928 at 378.588 with a Calamity Rift tick mitigated 968 of 14,739, the next at
+    /// 381.593 mitigated 6,894 of 14,711; 1928 at 399.594, removed at 405.605 with the tick of that millisecond mitigated 8,995
+    /// of 18,393. TV8Bqb42jdLnF1JY fight 5: 1927 from 354.526 to 360.538, with a tick at 360.537 under it. ZLF23DY8jh4Xb6mC
+    /// fight 10: 1927 at 988.579 with its Arcane Volley hit logged at 988.580.
+    /// </summary>
+    private void FollowTranquilResolve()
+    {
+        foreach (var aura in Core.Customization.Gems.Diamond.TranquilResolveAuras)
+        {
+            var held = aura with { Duration = SimTime.Infinite };
+            var events = _script.Observations.Auras
+                .Where(a => a.AbilityId == aura.LogId && a.Target.Id == _script.Player.Id)
+                .OrderBy(a => a.Time).ToList();
+            if (events.FirstOrDefault() is { IsLoss: true }) _hero.Auras.Apply(held, SimTime.Zero);
+            foreach (var e in events)
+            {
+                _ctx.Schedule(SimTime.FromSeconds(e.Time + _options.SameTickSeconds), c =>
+                {
+                    if (e.IsLoss) c.Player.Auras.Remove(held, c.CurrentTime);
+                    else if (e.IsGain) c.Player.Auras.Apply(held, c.CurrentTime);
                 }, $"{aura.Name} (log)");
             }
         }
