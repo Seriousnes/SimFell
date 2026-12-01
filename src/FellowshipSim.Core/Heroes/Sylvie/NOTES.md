@@ -154,16 +154,16 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 ## Not yet explained
 
 - In xkGbdm8aNDwTcgjF fight 17 Heart Bloom's pulses are 0.0924 of the Flutterfly healing since the cast, not 0.0800.
-- Heart Bloom reads 0.991 of the log over the 26 slices of patch 0.5.1.0, with 36,743 engine pulses for the log's 36,795
+- Heart Bloom reads 0.991 of the log over the 26 slices of patch 0.5.1.0, with 36,751 engine pulses for the log's 36,795
   (0.938 over the 21 slices before them).
-- Life Petal reads 0.996 of the log over its 57,273 pairs in the 26 slices of patch 0.5.1.0, with 67,550 engine heals for
+- Life Petal reads 0.996 of the log over its 57,308 pairs in the 26 slices of patch 0.5.1.0, with 67,555 engine heals for
   the log's 66,054. In xkGbdm8aNDwTcgjF fight 17 the first ticks read 0.72 (21.672 s: log 3701, engine 2679). Its pairs mix
   the ticks of two petals and Symbiosis's ticks, and the vine's engine-only throws (4,137) give Symbiosis ticks the log
   does not have.
 - Game data names a HealScale x1.25 on a target with `CharacterContext.LowHealth`
   (`GE_Mosse_Talent_IncreasedHealOnLowHealthTarget`, from `CAA_Talent_Mosse_PassiveTalent1`), whose threshold and talent
   are native and not built.
-- Fluttercall: Heal has 92,053 engine ticks for the log's 89,076 in the 26 slices of patch 0.5.1.0, 59,846 of them paired.
+- Fluttercall: Heal has 92,059 engine ticks for the log's 89,076 in the 26 slices of patch 0.5.1.0, 59,534 of them paired.
 - Shroomsplosion's x1.2 `Talent.IncreasedDamage` needs `CAA_Talent_Mosse_PassiveTalent9`, whose talent is not known; it is
   not built, and Shroomsplosion reads 1.005 of the log without it.
 - Prickly Vine's hit counts (A2), over the 26 slices of patch 0.5.1.0: of the log's 89,796 hits 87,826 are matched (97.8%),
@@ -195,7 +195,8 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   enemy, 3,091 (91.1%) have a vine hit on that enemy 1.2 to 2.0 s after the cast, falling with her distance to it at the
   cast, in the log's position units: 97.2% under 500, 95.6% at 500 to 1,000, 92.5% at 1,000 to 1,500, 81% to 84% at 1,500
   to 3,000, with no step; 75.6% at an enemy she had not hit before.
-- Mana (A4): 757 of the 19,544 pre-cast checks differ by more than 3: out of Spirit of Heroism 55 high and 462 low, under it
+- Mana (A4): 757 of the 19,544 pre-cast checks differ by more than 3 (the reviews' Mana findings: 3,028 of 78,176, four
+  readings a check): out of Spirit of Heroism 55 high and 462 low, under it
   41 high and 199 low. The lows out of it are most often 10.4 and 9.7 (143), one Natural Knowledge gain (ability 1580, 0.01 x
   max Mana at each Nettlebolt damage) less a cost of 4, and 59.2 and 62.4 (58) (3tM2NRFDCnhkqdx6 fight 7 at 61.843: a gain of
   15.12 in the log at 61.075). 10.4 is also Prickly Vine's cost under the Blue Flutterfly less Nettlebolt's (14.4 - 4.0), and
@@ -211,8 +212,8 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   ability 1063, 149 to 452; `Hero.SpiritProcRefundResource.Delay`); Natural Knowledge is 0.01 x MaxMana with no multiplier
   (`GA_Mosse_Passive_Talent_CastedSingleTargetProjectile_DamageToMana` 344 to 648); no Sylvie effect modifies MaxMana or a
   Mana gain (her 117 effects' modifiers).
-- Seized Opportunity's counter (1002111, A6): 1,184 of 4,607 pre-cast checks differ. The replay's heals are not the log's
-  one for one (Fluttercall: Heal has 92,053 engine ticks for the log's 89,076), and an engine heal with no log heal rolls
+- Seized Opportunity's counter (1002111, A6): 1,180 of 4,608 pre-cast checks differ, in 14 slices. The replay's heals are not the log's
+  one for one (Fluttercall: Heal has 92,059 engine ticks for the log's 89,076), and an engine heal with no log heal rolls
   its own crit. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating and the crit event sender (Gear section).
 - Fluttercall: Heal on Sylvie (1001445, A7): 82 of 14,109 pre-cast checks differ, in 13 slices (kYCNMwGW6cRKngr2 fight
   2: 27; n2vwhcAxbmtB4GNK fight 1: 13; v8rhNxVc3PwDqzBA fight 4: 11). 57 come after a Restore Life cast, 45 of them with
@@ -227,14 +228,17 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   value; `CROutgoingEffectCacheComponent`'s array is in application order, a new application at its end, 0x14527DBD0),
   as the engine's `FluttercallHeal` takes the earliest assignment. In kYCNMwGW6cRKngr2 fight 2 the four flutterflies were
   sent before the log begins, so their order is not in the log.
-- Seized Opportunity's buff (1002110, A8): 151 of 10,200 pre-cast checks differ, in 14 slices, 95 with the log's buff and
-  not the engine's and 56 the reverse; 55 come after a Nettlebolt cast and 21 after a Prickly Vine cast. The buff comes
+- Hunter's Focus (Trait : Focused Haste, 1002141, A9): 114 of 22,497 pre-cast checks differ, in 23 slices (gZdryvDb9th8XxqM
+  fight 5: 16; mThk4v1f8WGbBd7Q fight 1: 10); 59 come after a Nettlebolt cast and 47 after a Prickly Vine cast. Sources
+  checked: the listener, ability 1481, ubergraph 1227 to 1554 (Gear section).
+- Seized Opportunity's buff (1002110, A8): 153 of 10,201 pre-cast checks differ, in 14 slices, 96 with the log's buff and
+  not the engine's and 57 the reverse; 55 come after a Nettlebolt cast and 21 after a Prickly Vine cast. The buff comes
   with the counter (A6), and the counter's differences move it. Sources checked: GA_Trait_Passive_CritsToIncreasedCritRating
   and the crit event sender (Gear section).
-- Vengeful Soul (1002163, A10): 124 of 4,498 pre-cast checks differ, in 6 slices, 92 with the log's buff and not the
+- Vengeful Soul (1002163, A10): 123 of 4,498 pre-cast checks differ, in 6 slices, 91 with the log's buff and not the
   engine's and 32 the reverse; 57 come after a Nettlebolt cast. The log's gains at the checks the engine misses come with
   her Fluttercall: Heal crit ticks (CwmX2Tb8GA6hyc1v fight 8 at 26.783, on member 81; ZLF23DY8jh4Xb6mC fight 10 at 67.846
-  and 560.369), and the replay's Fluttercall: Heal ticks pair with 59,846 of the log's 89,076. Sources checked:
+  and 560.369), and the replay's Fluttercall: Heal ticks pair with 59,534 of the log's 89,076. Sources checked:
   GA_Trait_Passive_CritsToIncreasedPrimaryStatBuff and the crit event sender (Gear section).
 - Damage taken, the engine's after mitigation over the log's: Calamity Rift (1000928, A14) 1.039 (1.063 before Tranquil
   Resolve followed the log), Titanic Slam (1450, A16) 1.059, Winterbane (1816, A19) 1.080 and Shadow Lord's Aura (1530,
@@ -247,7 +251,8 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   above their `absorbed` events (Health corrections) are left out, Winterbane and Shadow Lord's Aura read 0.995 to 1.008 in
   each fight and Titanic Slam 1.000 to 1.081 (LZrvqD2WJaRwYkng fight 1, 2 hits); the hits left out read 1.13 to 1.33.
 - Spirit (A5): the pre-cast checks with the engine's Spirit off the log's by more than 2 are 182 of 19,544, 105 low and 77
-  high; 85 of them are off by a whole number of points. 36 of the 156 checks going off after an agreeing one have an enemy
+  high (the reviews' Spirit findings: 202 of 18,295 checks in 24 slices, 111 low and 91 high); 85 of them are off by a
+  whole number of points. 36 of the 156 checks going off after an agreeing one have an enemy
   death since that check, against 1,890 of 19,180 agreeing checks (the shared `Hero.EarnSpiritPoints` gives the Spirit of an
   enemy's health lost, and the rest at its death). Sources checked (game-data-authority): the Spirit proc on each Mana
   decrease gives 1 point (`Mosse.SpiritProc.ResourceRefund.FlatSpiritPointGain`, `GA_Mosse_Passive_SpiritProcHandler` 629),
@@ -269,7 +274,7 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   46.985, Shroomsplosion). The tag is the state of the target's last server frame, where the engine reads the health before
   the one hit. Sources checked: ability 1325's
   graph, the crit event sender and CRCharacterBase::Tick (game-data-authority, game-data-binary).
-- Health corrections (A30): 1,229 of 7,737 hits taken (15.9%). Of the corrections, 394 come at a hit, 225 at one of her own
+- Health corrections (A30): 1,234 of 7,737 hits taken (15.9%). Of the corrections, 394 come at a hit, 225 at one of her own
   heals and 604 at other events. 342 hits in 25 slices have an `absorbed` field above the sum of their `absorbed` events by 50
   or more with no pool left after (kYCNMwGW6cRKngr2 fight 2 at 44.516: 19,380 against 15,164). Where some parts are logged,
   her next health reading follows the parts 40 times and the field 0 times; where none are, the field 178 times and the parts
