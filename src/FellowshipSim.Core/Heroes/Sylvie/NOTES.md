@@ -54,7 +54,7 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   dBgbn8wD1RxL7Kma fight 9). No pulse crits. A pulse heals 3.74 members on average.
 - Unyielding Bloom (1002172) is half of each pulse's overheal added to what is left, up to 10 x Intellect x (1 + Expertise)
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
-  Over the 26 Sylvie slices of patch 0.5.1.0, 3,554 of 3,589 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
+  Over the 26 Sylvie slices of patch 0.5.1.0, 3,558 of 3,593 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
   (`UnyieldingBloomLogTests`; 8vb2pTAhFQRcktaD fight 2 at 24.187 s: 1,734 of an overheal of 2,534 at Expertise 0.368).
 - On the other members, whose hits the replay does not deal, the log's absorbed parts of Sylvie's absorbs lower them
   (`Sylvie.TakeLoggedMemberAbsorbed`): over the 26 slices of patch 0.5.1.0, 8,784 spans of 1002172 from an application to its
@@ -257,7 +257,9 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   attributes SpiritGenerationDamage and SpiritGenerationHeal (0.04 each on hero 14) have no reader in the binary or in the
   shared graphs read (game-data-binary). Each hit of any member gives every living member SpiritPointValue x
   min(MaxHealth, |TotalHealthChange|) / MaxHealth x 0.25 (`GA_Shared_Passive_SpiritMechanic`, ability 1007, 15 to 1188),
-  TotalHealthChange with the absorbed part; no graph read gives Spirit for healing or at a death; the regeneration tick
+  TotalHealthChange with the absorbed part; no graph gives Spirit for healing or at a death (a search of the build's
+  packages for the Spirit grant's imports and names, game-data-binary); the other grants are a committed weapon ability
+  under `GA_Trait_Passive_WeaponAndSpiritPoints` (1027 to 1611) and a dungeon modifier's; the regeneration tick
   (0x145309990) and the clamp to MaxSpiritPoints with no rounding (0x1450F0BA0) are native; the refund chance is s / (s + 1)
   + SpiritRefundChanceFlatIncrease, s = Spirit x SpiritRefundChanceScale (0x145311670). The engine gives no Spirit for
   healing.
