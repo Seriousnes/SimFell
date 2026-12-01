@@ -55,10 +55,10 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     [Theory]
     // Helena's, Vigour's and Sylvie's counts again once Martial Initiative came at the weapon ability's commit and the crit
     // sigils took heal crits: the pools and the hits compared change with the Main Stat and the crit rating.
-    [InlineData("Helena", 1513, 1440)]
-    [InlineData("Xavian", 3493, 3318)]
-    [InlineData("Vigour", 323, 307)]
-    [InlineData("Sylvie", 791, 774)]
+    [InlineData("Helena", 1516, 1443)]
+    [InlineData("Xavian", 3494, 3319)]
+    [InlineData("Vigour", 322, 307)]
+    [InlineData("Sylvie", 797, 781)]
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
