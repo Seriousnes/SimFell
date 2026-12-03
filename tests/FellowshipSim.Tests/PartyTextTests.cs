@@ -351,12 +351,14 @@ public class PartyTextTests(ITestOutputHelper output)
         Assert.Equal(byId, byName);
         Assert.Equal(
         [
-            // The Stamina of each combatantinfo health (the gear's Stamina is 445, 480 and 453).
-            new PartyMemberLine("uugg", Role.Healer, "Vigour", 493, 754),
-            new PartyMemberLine("CoachLuan", Role.Tank, "Xavian", 531, 1184),
-            new PartyMemberLine("-玄-", Role.Dps, "Ardeos", 502, 549),
+            // The Stamina of each combatantinfo health (the gear's Stamina is 445, 480 and 453), and its primary stat and ratings.
+            new PartyMemberLine("uugg", Role.Healer, "Vigour", 493, 754, PrimaryStat: 357, CritRating: 215, HasteRating: 260, ExpertiseRating: 118, SpiritRating: 43),
+            new PartyMemberLine("CoachLuan", Role.Tank, "Xavian", 531, 1184, PrimaryStat: 305, CritRating: 160, HasteRating: 192, ExpertiseRating: 155, SpiritRating: 154),
+            new PartyMemberLine("-玄-", Role.Dps, "Ardeos", 502, 549, PrimaryStat: 307, CritRating: 164, HasteRating: 243, ExpertiseRating: 94, SpiritRating: 151),
         ], byId);
-        Assert.Equal(["party_member=uugg,role=healer,hero=Vigour,stamina=493,armor=754"], byId.Take(1).Select(l => l.Format()));
+        Assert.Equal(
+            ["party_member=uugg\nrole=healer\nhero=Vigour\nprimary_stat=357\nstamina=493\narmor=754\ncrit_rating=215\nhaste_rating=260\nexpertise_rating=118\nspirit_rating=43\n"],
+            byId.Take(1).Select(l => l.Format()));
         Assert.Throws<ArgumentException>(() => PartyReader.FromFight(raw, 1));
         Assert.Throws<ArgumentException>(() => PartyReader.FromFight(raw, "nobody"));
     }
