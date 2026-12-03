@@ -53,13 +53,20 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     /// <summary>The problem of a character line above the hero line.</summary>
     public const string NoHeroProblem = "the first line names the hero: <hero>=\"<name>\"";
 
+    public const string PrimaryStatKey = "primary_stat", StaminaKey = "stamina", ArmorKey = "armor", CritRatingKey = "crit_rating",
+        HasteRatingKey = "haste_rating", ExpertiseRatingKey = "expertise_rating", SpiritRatingKey = "spirit_rating";
+
+    /// <summary>The keys of the character's stats, in the order <see cref="Format"/> writes them.</summary>
+    public static IReadOnlyList<string> StatKeys { get; } =
+        [PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey];
+
     /// <summary>
     /// The keys <see cref="Read"/> takes and <see cref="Format"/> writes, each gear slot's key among them. The hero line's
     /// key is the hero's (<see cref="HeroOf"/>).
     /// </summary>
     public static IReadOnlyList<string> Keys { get; } = new[]
     {
-        "source", "primary_stat", "stamina", "armor", "crit_rating", "haste_rating", "expertise_rating", "spirit_rating",
+        "source", PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey,
         "stats_from_old_profile", "talents", "aspects", "sigils", "protective_enchant", "glyphs", "gems", "gem_sockets",
         "gear_gem_bonuses", "stat_enchants", "stat_enchant_counts", "legendary",
     }.Concat(GearSlots.All.Select(GearSlots.Key)).ToList();
@@ -152,13 +159,13 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         switch (key)
         {
             case "source": build.LogSource = value; break;
-            case "primary_stat": build.PrimaryStat = Number(value); break;
-            case "stamina": build.Stamina = Number(value); break;
-            case "armor": build.Armor = Number(value); break;
-            case "crit_rating": build.CritRating = Number(value); break;
-            case "haste_rating": build.HasteRating = Number(value); break;
-            case "expertise_rating": build.ExpertiseRating = Number(value); break;
-            case "spirit_rating": build.SpiritRating = Number(value); break;
+            case PrimaryStatKey: build.PrimaryStat = Number(value); break;
+            case StaminaKey: build.Stamina = Number(value); break;
+            case ArmorKey: build.Armor = Number(value); break;
+            case CritRatingKey: build.CritRating = Number(value); break;
+            case HasteRatingKey: build.HasteRating = Number(value); break;
+            case ExpertiseRatingKey: build.ExpertiseRating = Number(value); break;
+            case SpiritRatingKey: build.SpiritRating = Number(value); break;
             case "stats_from_old_profile": build.StatsFromOldProfile = value == "true"; break;
             case "crit":
                 percents.Add("crit");

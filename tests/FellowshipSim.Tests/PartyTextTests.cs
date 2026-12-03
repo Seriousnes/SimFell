@@ -11,9 +11,23 @@ namespace FellowshipSim.Tests;
 public class PartyTextTests(ITestOutputHelper output)
 {
     private const string Lines = """
-        party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900.5
-        party_member="Sam, the Bold",role=healer
-        party_member=Ada,hero=Rime,armor=0
+        party_member=Gwen
+        role=tank
+        hero=Helena
+        primary_stat=1450
+        stamina=1200
+        armor=900.5
+        crit_rating=410
+        haste_rating=520
+        expertise_rating=300
+        spirit_rating=260
+
+        party_member="Sam, the Bold"
+        role=healer
+
+        party_member=Ada
+        hero=Rime
+        armor=0
         """;
 
     private static SimcProfile Character(string hero = "Rime") => new(BuildEditor.NewBuild(hero), "actions=frost_bolt\n");
@@ -28,7 +42,8 @@ public class PartyTextTests(ITestOutputHelper output)
 
         Assert.Equal(
         [
-            new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5),
+            new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5, PrimaryStat: 1450, CritRating: 410, HasteRating: 520, ExpertiseRating: 300,
+                SpiritRating: 260),
             new PartyMemberLine("Sam, the Bold", Role.Healer),
             new PartyMemberLine("Ada", Hero: "Rime", Armor: 0),
         ], read.Settings.Party);
@@ -40,17 +55,54 @@ public class PartyTextTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_Lines_Are_In_Any_Order_Among_The_Settings_And_The_Dungeon()
+    public void A_Members_Keys_Are_Its_Up_To_The_Next_Member_Among_The_Settings_And_The_Dungeon()
     {
-        string text = "rime=\"x\"\nparty_member=A,role=tank\ndungeon=Default\nparty_member=B\niterations=5\npull.1=/duration=10\npull.1+=/count=1,name=Imp,hit_points=10,spirit_points=1\nparty_member=C,role=healer\n";
+        string text = "rime=\"x\"\nstamina=300\nparty_member=A\nrole=tank\ndungeon=Default\nstamina=900\nparty_member=B\niterations=5\npull.1=/duration=10\npull.1+=/count=1,name=Imp,hit_points=10,spirit_points=1\nparty_member=C\nrole=healer\ncrit_rating=50\n";
         var read = SimProfile.Parse(text);
 
-        Assert.Equal(["A", "B", "C"], read.Settings.Party!.Select(m => m.Name));
+        Assert.Equal([new PartyMemberLine("A", Role.Tank, Stamina: 900), new PartyMemberLine("B"), new PartyMemberLine("C", Role.Healer, CritRating: 50)],
+            read.Settings.Party);
+        Assert.Equal(300, read.Profile.Build.Stamina);
         Assert.Equal(5, read.Settings.Iterations);
         Assert.NotNull(read.Settings.Dungeon);
         Assert.Empty(SimProfile.Problems(text));
         Assert.False(SimProfile.IsCharacterLine("party_member=A"));
         Assert.True(SimProfile.IsPartyLine("party_member+=A"));
+    }
+
+    [Fact]
+    public void The_One_Line_Form_Of_A_Saved_Profile_Reads_And_Writes_As_Blocks()
+    {
+        var read = Profile("party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900.5\nparty_member=Ada,hero=Rime");
+
+        Assert.Equal([new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5), new PartyMemberLine("Ada", Hero: "Rime")], read.Settings.Party);
+        Assert.Contains("party_member=Gwen\nrole=tank\nhero=Helena\nstamina=1200\narmor=900.5\n\nparty_member=Ada\nhero=Rime\n", read.Format().ReplaceLineEndings("\n"));
+        // A key on the line and under it is given twice.
+        Assert.Equal("'role' is given twice", Assert.Single(SimProfile.Problems("rime=\"x\"\nparty_member=A,role=tank\nrole=dps")).Problem);
+    }
+
+    [Theory]
+    [InlineData("hero=Helena\nparty_member=A", 2, SimProfile.MemberKeyProblem)]
+    [InlineData("role=tank", 2, SimProfile.MemberKeyProblem)]
+    [InlineData("party_member=A\ntalents=x", 3, SimProfile.HeroLineAfterPartyProblem)]
+    [InlineData("party_member=A\nrime=\"y\"", 3, SimProfile.HeroLineAfterPartyProblem)]
+    [InlineData("party_member=none\nrole=tank", 3, "'none' is a party of the hero alone and has no members' keys")]
+    [InlineData("party_member=A\ndamage_taken=0.1/0.2/0.3", 3, PartyMemberLine.DamageTakenRoleProblem)]
+    [InlineData("party_member=A\nhero=Rime\nstamina=1\nstamina=2", 5, "'stamina' is given twice")]
+    public void A_Members_Key_Out_Of_Its_Block_Has_Its_Problem(string party, int line, string problem)
+    {
+        var found = Assert.Single(SimProfile.Problems("rime=\"x\"\n" + party));
+
+        Assert.Equal(problem, found.Problem);
+        Assert.Equal(line, found.Line);
+    }
+
+    [Fact]
+    public void A_Tank_Role_Under_Its_Shares_Reads()
+    {
+        var member = SimProfile.Parse("rime=\"x\"\nparty_member=A\ndamage_taken=0.1/0.2/0.3\nrole=tank").Settings.Party!.Single();
+
+        Assert.Equal(new DamageTakenShares(0.1, 0.2, 0.3), member.DamageTaken);
     }
 
     [Fact]
@@ -66,7 +118,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Theory]
     [InlineData("party_member=A,role=wizard", "'wizard' is not a role (tank, healer, dps)")]
     [InlineData("party_member=A,role=", "'' is not a role (tank, healer, dps)")]
-    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, stamina, armor, damage_taken, sustain)")]
+    [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, primary_stat, stamina, armor, crit_rating, haste_rating, expertise_rating, spirit_rating, damage_taken, sustain)")]
     [InlineData("party_member=A,stamina=-1", "'-1' is below 0")]
     [InlineData("party_member=A,armor=-0.5", "'-0.5' is below 0")]
     [InlineData("party_member=A,stamina=many", "'many' is not a number")]
@@ -95,13 +147,27 @@ public class PartyTextTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_Party_Keys_Are_The_Keys_The_Line_Reads()
+    public void The_Party_Keys_Are_The_Keys_The_Block_Reads()
     {
-        Assert.Equal(["role", "hero", "stamina", "armor", "damage_taken", "sustain"], SimProfile.PartyKeys);
-        foreach (string key in SimProfile.PartyKeys)
+        Assert.Equal(["role", "hero", .. SimcProfile.StatKeys, "damage_taken", "sustain"], PartyMemberLine.Keys);
+        Assert.Equal(["role", "hero", "damage_taken", "sustain"], PartyMemberLine.MemberOnlyKeys);
+        foreach (string key in PartyMemberLine.Keys)
         {
-            Assert.DoesNotContain(SimProfile.Problems($"rime=\"x\"\nparty_member=A,{key}=1"), p => p.Problem.Contains("is not a party member key", StringComparison.Ordinal));
+            Assert.DoesNotContain(SimProfile.Problems($"rime=\"x\"\nparty_member=A\n{key}=1"), p => p.Problem.Contains("is not a party member key", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public void A_Members_Stats_Default_To_The_Heros()
+    {
+        var hero = new Core.Engine.StatBlock { PrimaryStat = 900, CritRating = 10, HasteRating = 20, ExpertiseRating = 30, SpiritRating = 40 };
+        var given = new PartyMemberLine("G", Role.Dps, "Rime", PrimaryStat: 1500, CritRating: 1, HasteRating: 2, ExpertiseRating: 3, SpiritRating: 4).Resolve(1000, 800, hero);
+        var defaulted = new PartyMemberLine("D", Role.Dps, "Rime").Resolve(1000, 800, hero);
+
+        Assert.Equal((1500.0, 1.0, 2.0, 3.0, 4.0), (given.PrimaryStat, given.CritRating, given.HasteRating, given.ExpertiseRating, given.SpiritRating));
+        Assert.Equal((900.0, 10.0, 20.0, 30.0, 40.0), (defaulted.PrimaryStat, defaulted.CritRating, defaulted.HasteRating, defaulted.ExpertiseRating, defaulted.SpiritRating));
+        var actor = new PartyActor(given, GameHeroData.ByName("Rime")!);
+        Assert.Equal((1500.0, 1.0, 2.0, 3.0, 4.0), (actor.Stats.PrimaryStat, actor.Stats.CritRating, actor.Stats.HasteRating, actor.Stats.ExpertiseRating, actor.Stats.SpiritRating));
     }
 
     [Fact]
@@ -239,7 +305,7 @@ public class PartyTextTests(ITestOutputHelper output)
         var read = Profile("party_member=\"none\",role=tank");
 
         Assert.Equal("none", read.Settings.Party!.Single().Name);
-        Assert.Equal("party_member=\"none\",role=tank", read.Settings.Party!.Single().Format());
+        Assert.Equal("party_member=\"none\"\nrole=tank\n", read.Settings.Party!.Single().Format());
     }
 
     [Fact]
@@ -391,7 +457,15 @@ public class PartyTextTests(ITestOutputHelper output)
             {
                 var lines = PartyReader.FromFight(raw, player.ActorId);
                 Assert.Equal(members.Where(m => m != player).Select(m => m.Name), lines.Select(l => l.Name));
-                Assert.All(lines, l => Assert.Equal(l, PartyMemberLine.Parse(l.Format()["party_member=".Length..])));
+                Assert.Equal(lines, SimProfile.Parse("rime=\"x\"\n" + SimProfile.FormatParty(lines)).Settings.Party);
+                // A player with combatantinfo has its primary stat and ratings, the totals of the log.
+                foreach (var (line, logged) in lines.Zip(members.Where(m => m != player)))
+                {
+                    if (!logged.HasCombatantInfo) continue;
+                    Assert.True(line.PrimaryStat > 0, $"{line.Name} has no primary stat");
+                    Assert.Equal((logged.CritRating, logged.HasteRating, logged.ExpertiseRating, logged.SpiritRating),
+                        (line.CritRating, line.HasteRating, line.ExpertiseRating, line.SpiritRating));
+                }
             }
         }
     }

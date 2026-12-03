@@ -171,7 +171,7 @@ public class SimPageIncomingDamageTests
         state.SetMember(3, state.PartyMembers[3] with { Role = Role.Tank, Hero = "Xavian" });
         string text = Text(state);
         Assert.Equal(4, Lines(text).Count(l => l.StartsWith("party_member=")));
-        Assert.Contains("party_member=Mender,role=healer,hero=Vigour,stamina=1200,armor=800", Lines(text));
+        Assert.Contains("party_member=Mender\nrole=healer\nhero=Vigour\nstamina=1200\narmor=800\n", text.ReplaceLineEndings("\n"));
         var back = Reload(text);
         Assert.Equal(state.PartyMembers, back.PartyMembers);
         Assert.Equal(text, Text(back));
@@ -190,7 +190,7 @@ public class SimPageIncomingDamageTests
         var shares = new DamageTakenShares(0.1, 0.2, 0.3);
         state.SetMember(0, tank with { DamageTaken = shares });
         string text = Text(state);
-        Assert.Contains($"party_member={tank.Name},role=tank,hero=Helena,damage_taken=0.1/0.2/0.3", Lines(text));
+        Assert.Contains($"party_member={tank.Name}\nrole=tank\nhero=Helena\ndamage_taken=0.1/0.2/0.3\n", text.ReplaceLineEndings("\n"));
         Assert.Equal(shares, Reload(text).PartyMembers[0].DamageTaken);
 
         // A member that is no tank has no shares, and its line has no problem.
@@ -230,7 +230,7 @@ public class SimPageIncomingDamageTests
         Assert.Contains("external_healing_interval=0.5", lines);
         Assert.Contains("damage_spread=0.5", lines);
         Assert.Contains("damage_interval_spread=0.1", lines);
-        Assert.Contains("party_member=Tom,role=healer", lines);
+        Assert.Contains("party_member=Tom\nrole=healer\n", Text(state).ReplaceLineEndings("\n"));
 
         // The spreads of a tank's and a healer's page too.
         foreach (string hero in new[] { "Helena", "Vigour" })

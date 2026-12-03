@@ -227,6 +227,79 @@ public class AplPartyTests
     }
 
     [Fact]
+    public void Member_And_Tank_Incoming_Damage_Have_That_Members_Hits()
+    {
+        var (ctx, heal, _) = Fight();
+        var tanky = Member(ctx, "Tanky");
+        var tank = BoundExpression.Bind(AplParser.ParseExpression("tank.incoming_damage_3s"), ctx.Player);
+        ctx.RunUntil(SimTime.FromSeconds(1));
+        Assert.Equal(400, Hit(ctx, tanky, 400).Amount, 6);
+        Hit(ctx, Member(ctx, "Frosty"), 200);
+
+        // The tank is Tanky: the first living member with the tank role is the hero, Xavian, until it dies.
+        Assert.Equal(0, Read(ctx, "tank.incoming_damage_3s"));
+        ctx.Kill(ctx.HeroMember);
+        Assert.Equal(400, Read(ctx, "tank.incoming_damage_3s"), 6);
+        Assert.Equal(100.0 * 400 / tanky.Health.Max, Read(ctx, "tank.incoming_damage_3s.pct"), 9);
+        ctx.ApplyAbsorb(tanky, ctx.Player, 999903, 300, 30, 1.0, null);
+        Assert.Equal(700, Hit(ctx, tanky, 1000).Amount, 6);
+        Assert.Equal(1100, Read(ctx, "tank.incoming_damage_3s"), 6);
+        Assert.Equal(1400, Read(ctx, "tank.incoming_hits_3s"), 6);
+        Assert.Equal(100.0 * 1400 / tanky.Health.Max, Read(ctx, "tank.incoming_hits_3s.pct"), 9);
+        Assert.Equal(0, Read(ctx, "incoming_damage_3s"));
+        Assert.Equal(SimTime.FromSeconds(4), tank.NextChange(ctx));
+
+        // member.* reads the hero outside a target_if, and each member inside one.
+        Assert.Equal(0, Read(ctx, "member.incoming_damage_3s"));
+        ctx.AplMember = Member(ctx, "Frosty");
+        Assert.Equal(200, Read(ctx, "member.incoming_damage_3s"), 6);
+        Assert.Equal(200, Read(ctx, "member.incoming_hits_3s"), 6);
+        ctx.AplMember = null;
+        Assert.Equal("Tanky", CastAt(Fight, c => { c.RunUntil(SimTime.FromSeconds(1)); Hit(c, Member(c, "Tanky"), 1000); Hit(c, Member(c, "Frosty"), 200); },
+            "actions=test_heal,target_if=max:member.incoming_damage_3s")!.Spec.Name);
+
+        ctx.RunUntil(SimTime.FromSeconds(4));
+        Assert.Equal(0, Read(ctx, "tank.incoming_damage_3s"));
+        Assert.Equal(1100, Read(ctx, "tank.incoming_damage_5s"), 6);
+        ctx.Kill(tanky);
+        Assert.Equal(0, Read(ctx, "tank.incoming_damage_5s"));
+        Assert.Equal(SimTime.Infinite, tank.NextChange(ctx));
+        Assert.Empty(heal.Targets);
+    }
+
+    [Fact]
+    public void Target_Ally_Heals_The_Member_Target_If_Picks()
+    {
+        PartyMember? Healed(string list)
+        {
+            var (ctx, _, _) = Fight();
+            var weapon = new Core.Customization.Weapons.TwilightSkybolt();
+            weapon.Equip(ctx.Player);
+            Wounded(ctx);
+            var before = ctx.Party.ToDictionary(m => m, m => m.Health.Current);
+            var enemy = ctx.Player.CurrentTarget!;
+            double enemyHealth = enemy.CurrentHealth;
+            Assert.True(AplParser.ParseScript(list).Bind(ctx.Player).TryAct(ctx));
+            var healed = ctx.Party.Where(m => m.Health.Current > before[m]).ToList();
+            if (healed.Count == 0) Assert.True(enemy.CurrentHealth < enemyHealth);
+            return healed.SingleOrDefault();
+        }
+
+        Assert.Equal("Leafy", Healed("actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct")!.Spec.Name);
+        // The hero, Xavian, is the first tank in party order; the if reads the member picked.
+        Assert.Equal("Tanky", Healed("actions=twilight_skybolt,target_ally=1,target_if=member.role.tank&!member.is_hero,if=member.health.pct<60")!.Spec.Name);
+        Assert.Equal("Leafy", Healed("actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct,use_off_gcd=1,if=party.health.pct.min<70")!.Spec.Name);
+        // Without target_ally the cast damages the enemy, and its target_if picks among the enemies.
+        Assert.Null(Healed("actions=twilight_skybolt"));
+
+        var vocabulary = AplVocabulary.For("Xavian");
+        Assert.Contains("twilight_skybolt", vocabulary.AllyTargets);
+        Assert.DoesNotContain("brilliant_flare", vocabulary.AllyTargets);
+        var check = vocabulary.CheckList("actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct\nactions+=/sun_strike,target_ally=1");
+        Assert.Equal(["Line 2: `sun_strike` heals no ally; `target_ally` has no effect."], check.Tokens.Where(t => t.Problem != null).Select(t => t.Problem));
+    }
+
+    [Fact]
     public void The_Decision_Runs_As_A_Hit_Leaves_The_Window()
     {
         var (ctx, heal, _) = Fight();

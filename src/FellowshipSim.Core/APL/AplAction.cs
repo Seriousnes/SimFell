@@ -35,12 +35,15 @@ public class AplAction
     /// <summary><c>interrupt_immediate=1</c>: <see cref="InterruptIf"/> stops the channel with no wait for a tick or the global cooldown.</summary>
     public bool InterruptImmediate { get; init; }
 
+    /// <summary><c>target_ally=1</c>: the cast of an ability of <see cref="TargetsAlly"/> heals a party member (<see cref="TargetsMemberFor"/>).</summary>
+    public bool TargetAlly { get; init; }
+
     /// <summary>True when the action has no condition or its condition is true at the current target.</summary>
     public bool ConditionHolds(Hero hero, SimulationContext ctx) => Condition == null || Condition.Evaluate(hero, ctx);
 
     public bool CanExecute(Hero hero, SimulationContext ctx)
     {
-        if (ResolveAbility(hero) is { } memberAbility && TargetsMember(memberAbility))
+        if (ResolveAbility(hero) is { } memberAbility && TargetsMemberFor(memberAbility))
         {
             if (!TrySelectMember(hero, ctx, memberAbility, out var member)) return false;
             if (Condition != null && !AtMember(ctx, member, () => Condition.Evaluate(hero, ctx))) return false;
@@ -69,7 +72,7 @@ public class AplAction
     /// </summary>
     public bool Execute(Hero hero, SimulationContext ctx)
     {
-        if (ResolveAbility(hero) is { } memberAbility && TargetsMember(memberAbility))
+        if (ResolveAbility(hero) is { } memberAbility && TargetsMemberFor(memberAbility))
         {
             return TrySelectMember(hero, ctx, memberAbility, out var member)
                 && ctx.BeginCast(hero, memberAbility, ctx.Player.CurrentTarget ?? ctx.ActiveEnemies.FirstOrDefault(), member: member).Succeeded;
@@ -104,6 +107,15 @@ public class AplAction
     /// <summary>True for an ability with a party member target: <see cref="TargetIf"/> picks a member, and <c>member.*</c> reads it.</summary>
     internal static bool TargetsMember(Ability ability) =>
         ability.TargetKind is AbilityTargetKind.LivingMember or AbilityTargetKind.DeadMember;
+
+    /// <summary>True for an ability that damages an enemy or heals an ally (<see cref="Ability.HealsAnAlly"/>): its action takes <c>target_ally=1</c>.</summary>
+    internal static bool TargetsAlly(Ability ability) => ability.HealsAnAlly && !TargetsMember(ability);
+
+    /// <summary>
+    /// True when the action's cast of <paramref name="ability"/> targets a party member: an ability with a party member
+    /// target, or <see cref="TargetAlly"/> on an ability of <see cref="TargetsAlly"/>.
+    /// </summary>
+    internal bool TargetsMemberFor(Ability ability) => TargetsMember(ability) || TargetAlly && TargetsAlly(ability);
 
     /// <summary>
     /// The party member of a cast of <paramref name="ability"/>: the <see cref="TargetIf"/> pick among the living members, or
@@ -156,7 +168,7 @@ public class AplAction
 
     public override string ToString() => Variable != null ? $"{AplVariable.ActionName},{Variable}" + (Condition != null ? $",if={Condition}" : "") :
         AbilityName + (ListName != null ? $",{AplActionLine.ListNameKey}={ListName}" : "") + (UseOffGcd ? $",{AplActionLine.UseOffGcdKey}=1" : "") + (UseWhileCasting ? $",{AplActionLine.UseWhileCastingKey}=1" : "")
-        + (InterruptIf != null ? $",{AplActionLine.InterruptIfKey}={InterruptIf}" : "") + (InterruptImmediate ? $",{AplActionLine.InterruptImmediateKey}=1" : "")
+        + (InterruptIf != null ? $",{AplActionLine.InterruptIfKey}={InterruptIf}" : "") + (InterruptImmediate ? $",{AplActionLine.InterruptImmediateKey}=1" : "") + (TargetAlly ? $",{AplActionLine.TargetAllyKey}=1" : "")
         + (TargetIf != null ? $",target_if={TargetIf}" : "") + (Condition != null ? $",if={Condition}" : "");
 }
 

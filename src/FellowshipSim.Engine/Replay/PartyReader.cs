@@ -5,11 +5,11 @@ using FellowshipSim.Core.Import;
 namespace FellowshipSim.Engine.Replay;
 
 /// <summary>
-/// The <c>party_member</c> lines of a logged run: a line for each player of a whole-fight file's <see cref="FightParty"/>
+/// The <c>party_member</c> blocks of a logged run: a block for each player of a whole-fight file's <see cref="FightParty"/>
 /// other than the simulated player, with the player's name, the role and name of the hero's record, the Stamina at which the
-/// record gives the health of the player's <c>combatantinfo</c> (<see cref="StaminaOf"/>), and its Armor. A player with no
-/// <c>combatantinfo</c> (<see cref="FightPartyMember.HasCombatantInfo"/> false) has the Stamina of its hits' health and no
-/// <c>armor</c> key, so its Armor is the simulated hero's.
+/// record gives the health of the player's <c>combatantinfo</c> (<see cref="StaminaOf"/>), and its Armor, primary stat and
+/// ratings. A player with no <c>combatantinfo</c> (<see cref="FightPartyMember.HasCombatantInfo"/> false) has the Stamina of
+/// its hits' health and no other stat key, so its other stats are the simulated hero's.
 /// <para>In the import of a healer, each line has the member's terms from the fight's own log (<see cref="PartyLevels"/>, the simulated player as the
 /// one whose heals and absorbs the sim casts, <see cref="MemberDamageTakenAuras"/> left out): a tank member's
 /// <c>damage_taken</c> class share where the class has <see cref="MinClassHits"/> landed hits outside those auras, its hero's
@@ -79,7 +79,8 @@ public static class PartyReader
         // A player with no combatantinfo has no Armor of its own, and its Stamina is that of its hits' health when they have one.
         if (!member.HasCombatantInfo)
             return new PartyMemberLine(member.Name, record.Role, record.Name, member.MaxHealth > record.BaseHealth ? StaminaOf(member, record) : null);
-        return new PartyMemberLine(member.Name, record.Role, record.Name, StaminaOf(member, record), member.Armor);
+        return new PartyMemberLine(member.Name, record.Role, record.Name, StaminaOf(member, record), member.Armor, PrimaryStat: member.PrimaryStat,
+            CritRating: member.CritRating, HasteRating: member.HasteRating, ExpertiseRating: member.ExpertiseRating, SpiritRating: member.SpiritRating);
     }
 
     /// <summary>

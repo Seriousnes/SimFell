@@ -43,7 +43,8 @@ public sealed class FightParty
             using var document = JsonDocument.Parse(wholeFight[e.Start..(e.Start + e.Length)]);
             var info = new RawFightValue(document.RootElement);
             members[id] = new FightPartyMember(id, Str(actor["name"]), Str(actor["subType"]), Num(info["health"]), Num(info["armor"]),
-                Num(info["stamina"]), Num(info["crit"]), Num(info["haste"]), Num(info["expertise"]), Num(info["spirit"]));
+                Num(info["stamina"]), Num(info["crit"]), Num(info["haste"]), Num(info["expertise"]), Num(info["spirit"]),
+                PrimaryStat: Math.Max(Num(info["strength"]), Math.Max(Num(info["agility"]), Num(info["intellect"]))));
         });
         foreach (var (id, actor) in actors)
         {

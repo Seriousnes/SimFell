@@ -132,6 +132,7 @@ public static partial class ListEdits
         else if (action == AplSwitchTarget.ActionName) keys.Add(AplActionLine.TargetIfKey);
         else keys.AddRange([AplActionLine.TargetIfKey, AplActionLine.UseOffGcdKey, AplActionLine.UseWhileCastingKey]);
         if (v.Channels.Any(c => c.Slug == action)) keys.AddRange([AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey]);
+        if (v.AllyTargets.Contains(action)) keys.Add(AplActionLine.TargetAllyKey);
         return keys.Select(k => Item(k, AplTokenKind.Keyword)).ToList();
     }
 

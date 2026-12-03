@@ -111,7 +111,9 @@ public static class AplListCheck
             bool ability = action != null && !IsControl(v, action) && v.Abilities.Any(a => a.Slug == action);
             tokens.Add(key is AplActionLine.InterruptIfKey or AplActionLine.InterruptImmediateKey && ability && v.Channels.All(c => c.Slug != action)
                 ? Span(lineTokens[i + 1], AplTokenKind.Unknown, $"`{action}` is not a channel; `{key}` has no effect.")
-                : Span(lineTokens[i + 1], AplTokenKind.Keyword));
+                : key == AplActionLine.TargetAllyKey && ability && !v.AllyTargets.Contains(action!)
+                    ? Span(lineTokens[i + 1], AplTokenKind.Unknown, $"`{action}` heals no ally; `{key}` has no effect.")
+                    : Span(lineTokens[i + 1], AplTokenKind.Keyword));
             int start = i + 3, end = start;
             for (int depth = 0; end < lineTokens.Length && (depth > 0 || lineTokens[end].Kind != AplToken.Comma); end++)
             {

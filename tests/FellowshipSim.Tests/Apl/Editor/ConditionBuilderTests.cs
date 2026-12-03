@@ -206,6 +206,7 @@ public class ConditionBuilderTests
         Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "min:buff.chill.remains"), ConditionBuilder.SplitPath(_v, "min:buff.chill.remains"));
         Assert.Equal("min:dot.chill.remains", ConditionBuilder.JoinPath(_v, new PathParts("dot", "chill", "min:remains")));
         Assert.Equal("max:debuff.chill.remains", ConditionBuilder.JoinPath(_v, new PathParts("debuff", "chill", "max:remains")));
+        Assert.Equal(new PathParts(ConditionBuilder.NamedKind, "member.incoming_damage_5s"), ConditionBuilder.SplitPath(_v, "member.incoming_damage_5s"));
 
         Assert.Equal("cooldown.ice_comet.ready", ConditionBuilder.JoinPath(_v, new PathParts("cooldown", "ice_comet", "ready")));
         Assert.Equal("worb", ConditionBuilder.JoinPath(_v, new PathParts(ConditionBuilder.ResourceKind, "worb", ConditionBuilder.CurrentProperty)));

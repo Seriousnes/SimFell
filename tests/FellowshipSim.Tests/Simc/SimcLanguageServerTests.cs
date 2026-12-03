@@ -162,14 +162,19 @@ public class SimcLanguageServerTests
     {
         Assert.Contains("party_member", Items(Hero + "party_member=A\npart|"));
         Assert.Equal(["none"], Items(Hero + "party_member=|"));
-        Assert.Equal(SimProfile.PartyKeys, Items(Hero + "party_member=A,|"));
-        Assert.Equal(["hero", "stamina", "armor", "damage_taken", "sustain"], Items(Hero + "party_member=A,role=tank,|"));
-        Assert.Equal("role", Items(Hero + "party_member=A,ro|").First());
-        Assert.Equal(["stamina"], Items(Hero + "party_member=A,stam|"));
-        Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A,role=|"));
-        Assert.Equal(GameHeroData.Heroes.Select(h => h.Name).Order(), Items(Hero + "party_member=A,hero=|").Order());
-        Assert.Equal(["Helena"], Items(Hero + "party_member=A,hero=Hel|"));
-        Assert.Empty(Items(Hero + "party_member=A,stamina=|"));
+        Assert.Empty(Items(Hero + "party_member=A,|"));
+        // Under a party_member line, the keys the member's block does not have, then the next member.
+        Assert.Equal([.. PartyMemberLine.Keys.Where(k => k != "role"), "party_member"],
+            Items(Hero + "party_member=A\nrole=tank\n|").Where(i => PartyMemberLine.Keys.Contains(i) || i == "party_member"));
+        Assert.DoesNotContain("talents", Items(Hero + "party_member=A\n|"));
+        Assert.Equal("role", Items(Hero + "party_member=A\nro|").First());
+        Assert.Equal(["stamina"], Items(Hero + "party_member=A\nstam|"));
+        // A second member has every key again.
+        Assert.Contains("role", Items(Hero + "party_member=A\nrole=tank\nparty_member=B\n|"));
+        Assert.Equal(["tank", "healer", "dps"], Items(Hero + "party_member=A\nrole=|"));
+        Assert.Equal(GameHeroData.Heroes.Select(h => h.Name).Order(), Items(Hero + "party_member=A\nhero=|").Order());
+        Assert.Equal(["Helena"], Items(Hero + "party_member=A\nhero=Hel|"));
+        Assert.Empty(Items(Hero + "party_member=A\nstamina=|"));
         Assert.Equal("party_member=", Pick("rime=\"x\"\nparty_m|", "party_member").Written);
     }
 

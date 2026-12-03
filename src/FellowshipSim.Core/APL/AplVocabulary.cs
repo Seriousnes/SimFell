@@ -77,6 +77,11 @@ public sealed class AplVocabulary
     /// or <see cref="AbilityTargetKind.DeadMember"/>): an action of one picks a member with <c>target_if</c>.
     /// </summary>
     public IReadOnlyDictionary<string, AbilityTargetKind> MemberTargets { get; }
+    /// <summary>
+    /// The slugs of the hero's abilities that damage an enemy or heal an ally (<see cref="Ability.HealsAnAlly"/>): an action of
+    /// one with <c>target_ally=1</c> heals a party member, picked with <c>target_if</c>.
+    /// </summary>
+    public IReadOnlyList<string> AllyTargets { get; }
     public IReadOnlyDictionary<string, IReadOnlyCollection<string>> Scopes => PropertyExpression.Scopes;
     /// <summary>The hero's channeled abilities: each action of one takes <c>interrupt_if</c>.</summary>
     public IReadOnlyList<AplName> Channels { get; }
@@ -122,10 +127,12 @@ public sealed class AplVocabulary
     [JsonConstructor]
     public AplVocabulary(string hero, IReadOnlyList<AplName> abilities, IReadOnlyList<AplName> resources, IReadOnlyList<AplName> auras,
         IReadOnlyList<string> repeatableAbilities, IReadOnlyDictionary<string, IReadOnlyList<AplName>> buildNames,
-        IReadOnlyList<AplName> channels, IReadOnlyList<string> tickingChannels, IReadOnlyDictionary<string, AbilityTargetKind>? memberTargets = null)
+        IReadOnlyList<AplName> channels, IReadOnlyList<string> tickingChannels, IReadOnlyDictionary<string, AbilityTargetKind>? memberTargets = null,
+        IReadOnlyList<string>? allyTargets = null)
     {
         Hero = hero;
         MemberTargets = memberTargets ?? new Dictionary<string, AbilityTargetKind>();
+        AllyTargets = allyTargets ?? [];
         Abilities = abilities;
         Channels = channels;
         TickingChannels = tickingChannels;
@@ -144,6 +151,7 @@ public sealed class AplVocabulary
         TickingChannels = hero.Abilities.Where(a => a.HasChannelTicks).Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
         MemberTargets = hero.Abilities.Where(AplAction.TargetsMember).DistinctBy(a => AplNames.Slug(a.Name))
             .ToDictionary(a => AplNames.Slug(a.Name), a => a.TargetKind);
+        AllyTargets = hero.Abilities.Where(AplAction.TargetsAlly).Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
         RepeatableAbilities = hero.Abilities
             .Where(a => a.Category != AbilityCategory.None && a.Cooldown == SimTime.Zero
                         && a.GetType().GetMethod(nameof(Ability.CanCast), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,

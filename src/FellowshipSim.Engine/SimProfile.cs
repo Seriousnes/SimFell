@@ -39,8 +39,10 @@ namespace FellowshipSim.Engine;
 /// and <c>pull.X=</c>) in place of <c>duration</c> and <c>targets</c>: its time limit is each fight's length, and its pulls
 /// set the enemies. <see cref="SettingKeys"/> are the setting keys the text has, <c>dungeon</c> for the dungeon's lines; a
 /// setting the text does not have is <see cref="SimSettings"/>'s default, and the iterations and duration are
-/// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. <c>party_member=</c> lines (<see cref="Party"/>)
-/// name the party's members besides the hero, and <see cref="Format"/> writes them after the settings. <c>incoming_hit=</c>
+/// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. A <c>party_member=</c> line (<see cref="Party"/>)
+/// starts the block of a party member besides the hero: the lines of a member's key under it are that member's, up to the
+/// next <c>party_member</c> line (<see cref="PartyMemberLine"/>). The hero's lines go above the first, and
+/// <see cref="Format"/> writes the blocks after the settings. <c>incoming_hit=</c>
 /// lines (<see cref="IncomingHit"/>) are the damage pattern's kinds, and <see cref="Format"/> writes them after the party's. A <c>target_error</c> (percent of the mean
 /// DPS, or of external healing required in a tank's sim with incoming damage) above 0 ends the sim at that margin of error; <c>iterations</c> is then the most fights, and
 /// <see cref="DefaultTargetErrorIterations"/> without the line.
@@ -93,16 +95,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string Dungeon = "dungeon";
 
     /// <summary>
-    /// The key of a party member's line (<see cref="PartyMemberLine"/>): a third family of lines beside the settings and the
-    /// dungeon's, in any order among them. Each line adds a member besides the hero, and <c>party_member=none</c> is a party of
+    /// The key of the line that starts a party member's block (<see cref="PartyMemberLine"/>): a third family of lines beside
+    /// the settings and the dungeon's. Each line adds a member besides the hero, and <c>party_member=none</c> is a party of
     /// the hero alone. A profile with none has <see cref="SimSettings.Party"/> null.
     /// </summary>
     public const string Party = "party_member";
-
-    /// <summary>The keys of a <see cref="Party"/> line after the member's name.</summary>
-    public static IReadOnlyList<string> PartyKeys { get; } =
-        [PartyMemberLine.RoleKey, PartyMemberLine.HeroKey, PartyMemberLine.StaminaKey, PartyMemberLine.ArmorKey, PartyMemberLine.DamageTakenKey,
-         PartyMemberLine.SustainKey];
 
     /// <summary>Fights of a profile with no <c>iterations</c> line.</summary>
     public const int DefaultIterations = 1000;
@@ -176,7 +173,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         Array.Fill(dungeon, "");
         var keys = new HashSet<string>();
         var values = new Dictionary<string, (int Line, string Text, string Value)>();
-        var party = new List<(int Line, string Text, string Value)>();
+        var party = new List<PartyBlock>();
         var hits = new List<(int Line, string Text, string Value)>();
         // A comment goes with the line right under it. Comments with a blank line under them, or after the last line, go
         // with the line above them.
@@ -204,12 +201,21 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             string[] part;
             if (key == Party)
             {
-                // Each line adds a member.
+                // Each line starts a member's block.
                 keys.Add(Party);
-                party.Add((i + 1, line, line[(eq + 1)..].Trim()));
+                party.Add(new PartyBlock(i + 1, line, line[(eq + 1)..].Trim(), []));
                 comments.Clear();
                 continue;
             }
+            if (party.Count > 0 && PartyMemberLine.Keys.Contains(key))
+            {
+                // A member's key under a party_member line is that member's.
+                party[^1].Lines.Add((i + 1, line, key, line[(eq + 1)..].Trim()));
+                comments.Clear();
+                continue;
+            }
+            if (party.Count == 0 && PartyMemberLine.MemberOnlyKeys.Contains(key)) throw Error(i + 1, line, MemberKeyProblem);
+            if (party.Count > 0 && IsCharacterLine(line)) throw Error(i + 1, line, HeroLineAfterPartyProblem);
             if (key == IncomingHit)
             {
                 // Each line adds a kind.
@@ -328,24 +334,61 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return kinds;
     }
 
-    // The members of the profile's party_member lines; null with no line, and none for the line party_member=none.
-    private static IReadOnlyList<PartyMemberLine>? ReadParty(List<(int Line, string Text, string Value)> lines)
+    /// <summary>A <see cref="Party"/> line, with the lines of its member's keys under it.</summary>
+    private sealed record PartyBlock(int Line, string Text, string Value, List<(int Line, string Text, string Key, string Value)> Lines);
+
+    /// <summary>The problem of a key of a party member's alone above the first <see cref="Party"/> line.</summary>
+    public const string MemberKeyProblem = "a party member's key goes under its party_member line";
+
+    /// <summary>The problem of a line of the hero's under a <see cref="Party"/> line.</summary>
+    public const string HeroLineAfterPartyProblem = "the hero's lines go above the first party_member line";
+
+    // The members of the profile's party_member blocks; null with no block, and none for the line party_member=none.
+    private static IReadOnlyList<PartyMemberLine>? ReadParty(List<PartyBlock> blocks)
     {
-        if (lines.Count == 0) return null;
+        if (blocks.Count == 0) return null;
         var members = new List<PartyMemberLine>();
         bool none = false;
-        foreach (var (line, text, value) in lines)
+        foreach (var block in blocks)
         {
             try
             {
-                if (value == PartyMemberLine.None) none = true;
-                else members.Add(PartyMemberLine.Parse(value));
-                if (none && members.Count > 0) throw new FormatException($"'{PartyMemberLine.None}' is a party of the hero alone and has no other members");
+                if (block.Value == PartyMemberLine.None)
+                {
+                    none = true;
+                    if (block.Lines.Count > 0) throw Error(block.Lines[0].Line, block.Lines[0].Text, $"'{PartyMemberLine.None}' is a party of the hero alone and has no members' keys");
+                }
+                if (none && (members.Count > 0 || block.Value != PartyMemberLine.None))
+                    throw new FormatException($"'{PartyMemberLine.None}' is a party of the hero alone and has no other members");
+                if (none) continue;
+                var seen = new HashSet<string>();
+                var member = PartyMemberLine.ParseHead(block.Value, seen);
+                foreach (var (line, text, key, value) in block.Lines)
+                {
+                    try
+                    {
+                        member = member.With(key, value, seen);
+                    }
+                    catch (FormatException e)
+                    {
+                        throw Error(line, text, e.Message);
+                    }
+                }
+                // The shares of a member whose role is not tank are the problem of their line.
+                var shares = block.Lines.LastOrDefault(l => l.Key == PartyMemberLine.DamageTakenKey);
+                try
+                {
+                    members.Add(member.Checked());
+                }
+                catch (FormatException e) when (shares.Text != null)
+                {
+                    throw Error(shares.Line, shares.Text, e.Message);
+                }
                 if (members.Count > PartyMemberLine.MaxMembers) throw new FormatException($"a party has at most {PartyMemberLine.MaxMembers} members besides the hero");
             }
-            catch (FormatException e)
+            catch (FormatException e) when (e is not SimcLineException)
             {
-                throw Error(line, text, e.Message);
+                throw Error(block.Line, block.Text, e.Message);
             }
         }
         return members;
@@ -382,8 +425,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (Settings.Party is { } members)
         {
             s.AppendLine();
-            if (members.Count == 0) s.AppendLine($"{Party}={PartyMemberLine.None}");
-            foreach (var member in members) s.AppendLine(member.Format());
+            s.Append(FormatParty(members));
         }
         if (Settings.Pattern?.Hits is { } kinds)
         {
@@ -412,21 +454,24 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         string[] textLines = text.Split('\n');
         string[] lines = [.. textLines];
-        string heroLine = lines.Any(IsCharacterLine) ? "" : $"\n{AplNames.Slug(BuildHeroes.Names[0])}=\"\"";
+        // A stand-in hero line goes first, above any party_member line, and the line numbers count from the text's first.
+        bool standIn = !HasHeroLines(lines);
+        string heroLine = standIn ? $"{AplNames.Slug(BuildHeroes.Names[0])}=\"\"\n" : "";
+        int offset = standIn ? 1 : 0;
         var problems = new List<SimProfileProblem>();
         while (true)
         {
             try
             {
-                Parse(string.Join('\n', lines) + heroLine, checkHeroRole: heroLine.Length == 0);
+                Parse(heroLine + string.Join('\n', lines), checkHeroRole: !standIn);
                 return problems;
             }
             catch (SimcLineException e)
             {
-                problems.Add(new SimProfileProblem(e.Line, e.Problem));
+                problems.Add(new SimProfileProblem(e.Line - offset, e.Problem));
                 // Without the hero, every character line has this problem.
                 if (e.Problem == SimcProfile.NoHeroProblem) return problems;
-                lines[e.Line - 1] = "";
+                lines[e.Line - offset - 1] = "";
             }
             catch (FormatException e)
             {
@@ -451,7 +496,27 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             && key != IncomingHit;
     }
 
-    /// <summary>True for a party member's line.</summary>
+    /// <summary>
+    /// The party's lines: each member's block (<see cref="PartyMemberLine.Format"/>), a blank line between two, or
+    /// <c>party_member=none</c> for a party of the hero alone.
+    /// </summary>
+    public static string FormatParty(IReadOnlyList<PartyMemberLine> members) =>
+        members.Count == 0 ? $"{Party}={PartyMemberLine.None}\n" : string.Join("\n", members.Select(m => m.Format()));
+
+    /// <summary>True when <paramref name="lines"/> have a line of the hero's character: a member's key under a party_member line is the member's.</summary>
+    private static bool HasHeroLines(IEnumerable<string> lines)
+    {
+        bool party = false;
+        foreach (string line in lines)
+        {
+            string key = KeyOf(line.Trim());
+            if (key == Party) party = true;
+            else if (IsCharacterLine(line) && !(party && PartyMemberLine.Keys.Contains(key)) && !PartyMemberLine.MemberOnlyKeys.Contains(key)) return true;
+        }
+        return false;
+    }
+
+    /// <summary>True for a line that starts a party member's block.</summary>
     public static bool IsPartyLine(string line) => KeyOf(line.Trim()) == Party;
 
     /// <summary>True for a damage pattern kind's line.</summary>

@@ -6,7 +6,7 @@ namespace FellowshipSim.Core.Customization.WeaponAbilities;
 /// Skybolt to deal 30% more damage or 30% more healing for each stack you have up to 2 stacks. Eclipse stacks reset every 3
 /// casts. Twilight Skybolt gains Cooldown Acceleration equal to your Haste. Can be cast during Global Cooldown." Instant, 2
 /// charges of 20 s, the charges recharging with Haste added to their rate (game data <c>cooldownTimeRateScalesOff</c>: Haste
-/// alone). An action list casts it on an enemy. A cast on a member (<see cref="Hero.CastMember"/>) or with no enemy heals a
+/// alone). An action list casts it on an enemy, and with <c>target_ally=1</c> on a party member. A cast on a member (<see cref="Hero.CastMember"/>) or with no enemy heals a
 /// member: in a replay the member the log's heal names, in a sim the cast's member or the member with the least health share.
 /// </summary>
 public partial class TwilightSkybolt : Ability
