@@ -43,7 +43,16 @@ someone regenerates. Two branches regenerated from one export merge without a co
 one file. After such a merge, regenerate and commit the folder.
 
 A test that checks a game data value has the value as a number. A new export with a different value fails that test,
-and the test's new number is part of the commit.
+and the test's new number is part of the commit. The value's game data source is in the test's name or in the hero's
+`NOTES.md`.
+
+Code has no comments. CI's Tests workflow checks every file's comment lines (`dotnet run tools/comments.cs -- check`):
+a file must have at most the comment lines `tools/comment-baseline.tsv` lists for it. The baseline only goes down. After
+you delete comments, lower it and commit it with the deletion:
+
+```
+dotnet run tools/comments.cs -- check --update
+```
 
 On Windows the solution builds the desktop app for Windows; on macOS it builds it for Mac Catalyst.
 

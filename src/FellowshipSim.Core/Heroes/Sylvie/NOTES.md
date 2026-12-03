@@ -8,6 +8,9 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 
 - Mana is resource type 1 in hundredths: 144000 at 1440. In combat it rises 7.2 a second between casts
   (xkGbdm8aNDwTcgjF fight 17: 118903 to 119623 in 1.0 s at 21.4 s; the record's ManaRegenRate 0.0005 per 0.1 s).
+- Her Spirit of Heroism is effect 2277, the healers' version (ability 1007, required tag `Character.Role.Healer`): Haste
+  +0.3, ManaRegenRate x3, ManaRegenTickTime x0.5, 20 s. It is 1002277 in the logs (xkGbdm8aNDwTcgjF fight 17, 10
+  applications; p8VJDcBdxa7ghqG3 fight 124).
 - Under Spirit of Heroism (1002277: ManaRegenRate x3, ManaRegenTickTime x0.5) her Mana rises 2.16 every 2 server frames of
   1/30 s, about 32.4 a second, where the record's 0.05 s tick would give 43.2: a regeneration tick is a whole number of frames
   (a one-shot timer set again at each tick, fired in the first frame past its expiry; game-data-binary, hero tick 0x1453096E0,
@@ -26,7 +29,8 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   3,352 Nettlebolt hits her Mana changes by whole regeneration ticks alone, and 117 show a gain of 4 or 5. With the cost
   given back at the hit, the replay's Mana is above the log's by more than 3 at 4,751 of 14,371 pre-cast checks out of
   Spirit of Heroism; without it, at 140.
-- The Pink Flutterflies are resource type 5: 400 (4) at the pull, 0 once an overcharged Fluttercall: Heal sends four.
+- The Pink Flutterflies are resource type 5: 400 (4) at the pull, 0 once an overcharged Fluttercall: Heal sends four
+  (xkGbdm8aNDwTcgjF fight 17 at 18.7 s). The count is the record's `HeroMaxResourcesTertiary`.
 - The Blue Flutterfly is on Sylvie at the pull: Fluttercall: Embrace (1001486) is in her `combatantinfo` auras. Its x1.5
   is on the heals of Fluttercall: Heal and Restore Life alone; its x0.8 is on every Mana cost (game data). In a fight with
   no Fluttercall: Protect cast the log has no event of it (HrNZ6wQfFKGxybDR fight 1, kYCNMwGW6cRKngr2 fight 2): those
@@ -51,7 +55,8 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   heals for 1,062 casts).
 - Heart Bloom's pulses (1075) heal each member in range the same amount: 0.0800 of the `amount + overheal` of the Flutterfly
   heals since the cast, the store kept from pulse to pulse (mThk4v1f8WGbBd7Q fight 1, v8rhNxVc3PwDqzBA fight 4,
-  dBgbn8wD1RxL7Kma fight 9). No pulse crits. A pulse heals 3.74 members on average.
+  dBgbn8wD1RxL7Kma fight 9). No pulse crits or spreads: 0 crits in 28,834 heals over the 21 slices. A pulse heals 3.74
+  members on average. The pulses are 2.00 s apart with no haste (2.004 to 2.010 s in those three fights).
 - Unyielding Bloom (1002172) is half of each pulse's overheal added to what is left, up to 10 x Intellect x (1 + Expertise)
   (game data), times (1 + Expertise); xkGbdm8aNDwTcgjF fight 17 shows its applications grow pulse by pulse to 7062 to 7990.
   Over the 26 Sylvie slices of patch 0.5.1.0, 3,558 of 3,593 first absorbs are 0.5 x the overheal x (1 + Expertise) within 1%
@@ -69,7 +74,9 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 - The Dune's Grace (1002855, magic damage taken × 0.5) comes with Hidden Trail, between her casts. Under the log's aura her
   magic hits read 1.000 of the log's damage after mitigation with the aura at the log's events, and 2.000 where the engine
   lacked it (`ProtectiveEnchantAuraLogTests`).
-- The Dragon's Embrace (1002854) comes at each Hidden Trail, 0.10 of max health (game data, the perk's `VigorMosse` row):
+- The Dragon's Embrace (1002854) comes at each Hidden Trail, 0.10 of max health (game data: the row
+  `Perk.MaxHealthBasedAbsorb.VigorMosse.MaxHealthPercentage` 0.1, named in Sylvie's entry (`CharacterID.Hero.Mosse`) of
+  `GA_Perk_Passive_MaxHealthBasedAbsorb`'s "Hero To Data Map"):
   62 of the 91 applications in the 26 Sylvie slices of patch 0.5.1.0 have the engine's within 0.1 s and 1%
   (`DragonsEmbraceHealerLogTests`; 52 of 72 in the slices before them, each of whose 20 others is late in a fight, with the
   engine's absorb 5% and then 10% above the log's).
@@ -150,6 +157,15 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   before the heal, 355 of 587 non-crit direct ones come with a gain, 15 of 127 crits and 2 of 443 ticks; of her damage over
   time ticks on such an enemy, 22 of 14,834. Pre-cast checks that differ: 203 of 13,816 before, 77 of 13,694 after (81 with
   the target's health after the hit).
+
+## Unverified
+
+- Petal Germination's Life Petal cooldown reductions are ability 1052's `CooldownReductionInSecondsDamage` 1.5 at each
+  Nettlebolt damage event and `CooldownReductionInSecondsCrit` 3 at a crit.
+- Saving Grace (talent 664) is effects 3133 (the buff) and 3134 (Saving Grace: Exhausted, 30 s) on the ally. No Sylvie in
+  the logs has the talent; the values are game data alone.
+- Sprouting Nettles (talent 659) rolls as ability 1049: 2 procs a minute times (1 + Haste). The proc is effect 1419,
+  consumed by the next Nettlebolt. That Nettlebolt's two additional bolts follow 0.03 s apart.
 
 ## Not yet explained
 

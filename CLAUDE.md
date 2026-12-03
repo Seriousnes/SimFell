@@ -15,6 +15,10 @@ game content.
 tools/download-codex-export.sh
 tools/regenerate-codex.sh
 
+# the comment lint (CI's check), then the baseline tools/comment-baseline.tsv lowered after comments are deleted
+dotnet run tools/comments.cs -- check
+dotnet run tools/comments.cs -- check --update
+
 # the solution (the desktop app needs the maui workload)
 dotnet build -c Release
 
@@ -256,8 +260,15 @@ and for the web app `visitors/` and `keys/` (the visitor cookie keys).
 ## Conventions
 
 - One class per file, named after the class.
-- Game values are public constants at the top of the class. Nothing reads game data at runtime. Each value's comment
-  names its source (tooltip text, game data record or combat logs); `UNVERIFIED` marks a value no log has confirmed.
+- Code has no comments. CI runs `dotnet run tools/comments.cs -- check` and fails when a file has more comment lines
+  than `tools/comment-baseline.tsv` lists for it. The baseline only goes down: after a deletion,
+  `dotnet run tools/comments.cs -- check --update` lowers it. The `/delete-comment` skill
+  (`.claude/skills/delete-comment/SKILL.md`) has the steps of a deletion.
+- Game values are public constants at the top of the class. Nothing reads game data at runtime. A hero mechanic's
+  source (tooltip text, game data record, or combat logs with their fights) is in the hero's `Heroes/<Hero>/NOTES.md`,
+  and a value no log has confirmed is under its `Unverified` heading. The source of an engine, replay, UI or tooling
+  decision is in an ADR, `docs/adr/NNNN-<slug>.md`, and `docs/adr/README.md` indexes the ADRs.
+- A test checks a game data value as a number. The value's game data source is in the test's name or in `NOTES.md`.
 - Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, traits + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - Each hero's `Heroes/<Hero>/NOTES.md` lists the mechanics the combat logs showed for that hero.
