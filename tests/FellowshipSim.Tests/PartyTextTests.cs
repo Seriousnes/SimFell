@@ -7,7 +7,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>The <c>party_member</c> lines of a profile, the standard party and the party of a logged fight.</summary>
 public class PartyTextTests(ITestOutputHelper output)
 {
     private const string Lines = """
@@ -77,7 +76,6 @@ public class PartyTextTests(ITestOutputHelper output)
 
         Assert.Equal([new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5), new PartyMemberLine("Ada", Hero: "Rime")], read.Settings.Party);
         Assert.Contains("party_member=Gwen\nrole=tank\nhero=Helena\nstamina=1200\narmor=900.5\n\nparty_member=Ada\nhero=Rime\n", read.Format().ReplaceLineEndings("\n"));
-        // A key on the line and under it is given twice.
         Assert.Equal("'role' is given twice", Assert.Single(SimProfile.Problems("rime=\"x\"\nparty_member=A,role=tank\nrole=dps")).Problem);
     }
 
@@ -265,7 +263,6 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void A_Party_Of_Two_Tanks_And_Two_Dps_Heroes_Has_Its_Members()
     {
-        // The hero is a tank: with Tom, two tanks, and with Ada and Bob, two DPS heroes.
         var read = Profile("party_member=Tom,hero=Meiko\nparty_member=Ada,hero=Ardeos\nparty_member=Bob,role=dps", "Helena");
 
         var party = read.Settings.FightFor(read.Profile).Party;
@@ -351,7 +348,6 @@ public class PartyTextTests(ITestOutputHelper output)
         Assert.Equal(byId, byName);
         Assert.Equal(
         [
-            // The Stamina of each combatantinfo health (the gear's Stamina is 445, 480 and 453), and its primary stat and ratings.
             new PartyMemberLine("uugg", Role.Healer, "Vigour", 493, 754, PrimaryStat: 357, CritRating: 215, HasteRating: 260, ExpertiseRating: 118, SpiritRating: 43),
             new PartyMemberLine("CoachLuan", Role.Tank, "Xavian", 531, 1184, PrimaryStat: 305, CritRating: 160, HasteRating: 192, ExpertiseRating: 155, SpiritRating: 154),
             new PartyMemberLine("-玄-", Role.Dps, "Ardeos", 502, 549, PrimaryStat: 307, CritRating: 164, HasteRating: 243, ExpertiseRating: 94, SpiritRating: 151),
@@ -384,14 +380,9 @@ public class PartyTextTests(ITestOutputHelper output)
         double max = new PartyActor(spec, record).Stats.MaxHealth;
 
         Assert.Equal(health, members.Single(m => m.Name == name).MaxHealth);
-        // Within one Stamina point of the health; the gear's Stamina alone gave 35,408, 24,888 and 48,872.
         Assert.InRange(max, health - record.StaminaToMaxHealthMultiplier, health + record.StaminaToMaxHealthMultiplier);
     }
 
-    /// <summary>
-    /// Every player of the whole-fight files has a line whose max health is within 1% of its <c>combatantinfo</c> health,
-    /// besides those with no health in it, which keep the gear's Stamina.
-    /// </summary>
     [Fact]
     public void Every_Logged_Members_Line_Has_Its_Health_Within_One_Percent()
     {
@@ -460,7 +451,6 @@ public class PartyTextTests(ITestOutputHelper output)
                 var lines = PartyReader.FromFight(raw, player.ActorId);
                 Assert.Equal(members.Where(m => m != player).Select(m => m.Name), lines.Select(l => l.Name));
                 Assert.Equal(lines, SimProfile.Parse("rime=\"x\"\n" + SimProfile.FormatParty(lines)).Settings.Party);
-                // A player with combatantinfo has its primary stat and ratings, the totals of the log.
                 foreach (var (line, logged) in lines.Zip(members.Where(m => m != player)))
                 {
                     if (!logged.HasCombatantInfo) continue;

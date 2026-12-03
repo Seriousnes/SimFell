@@ -1,12 +1,3 @@
-// Runs every static constructor of the browser app's own assemblies on a Debug build's .NET runtime in headless Chrome
-// (WorkerMeasures.StaticConstructors), and fails when one throws. A Debug build's runtime has its debugging on in a
-// browser alone, and its interpreter then refuses a method with 64 KB of locals ("locals size too big"), so a generated
-// initializer of that size fails here before it stops the dev server's app.
-//
-//   dotnet build src/FellowshipSim.Web -c Debug
-//   node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0
-//
-// CHROME_PATH names the browser; without it, the first of Chrome's and Edge's usual places on this system.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -16,7 +7,6 @@ import { extname, join, resolve, sep } from 'node:path';
 const [build] = process.argv.slice(2);
 if (!build) throw new Error('Usage: static-constructors.mjs <the build\'s folder, with wwwroot/_framework>');
 const root = join(resolve(build), 'wwwroot');
-// dotnet.js has the build's fingerprint in its name (the app's page finds it through its import map).
 const dotnetJs = readdirSync(join(root, '_framework')).find(f => /^dotnet(\.[a-z0-9]+)?\.js$/.test(f));
 
 const browser = [
@@ -31,7 +21,6 @@ const browser = [
 ].find(path => path && existsSync(path));
 if (!browser) throw new Error('No Chrome or Edge found. Set CHROME_PATH to one.');
 
-// The page: the runtime started as a sim worker starts it, then the check's JSON back to this script.
 const page = `<!DOCTYPE html><meta charset="utf-8"><script type="module">
   const report = body => fetch('/result', { method: 'POST', body: JSON.stringify(body) });
   try {
@@ -70,7 +59,6 @@ const result = await new Promise((done, fail) => {
     server.close();
   }
   server.listen(0, '127.0.0.1', () => {
-    // --no-sandbox: a CI runner's Chrome has no sandbox to start in.
     chrome = spawn(browser, ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run', `--user-data-dir=${profile}`,
       `http://127.0.0.1:${server.address().port}/`], { stdio: 'ignore' });
     chrome.once('error', fail);
@@ -80,7 +68,6 @@ const result = await new Promise((done, fail) => {
 if (result.error) throw new Error(result.error);
 const { debugLevel, assemblies, failures } = result;
 console.log(`${result.types} types of ${assemblies.join(', ')} (debugLevel ${debugLevel})`);
-// Without its debugging the runtime runs a method the dev server's refuses, so the check would pass on a failing build.
 if (!debugLevel) throw new Error('The runtime\'s debugging is off: the build is not a Debug build.');
 for (const { type, error } of failures) console.error(`${type}: ${error}`);
 if (failures.length) console.error(`Failed static constructors: ${failures.length}`);

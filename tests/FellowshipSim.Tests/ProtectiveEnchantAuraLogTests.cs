@@ -6,15 +6,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The Dune's Grace (1002855) and The Wolf's Guile (1002857) against the combat logs, over the Vigour, Sylvie and Aeona
-/// slices of data/fights. Each aura comes with the hero's defensive ability, between the hero's casts; the replay applies and
-/// removes it at the log's events. Synced at the casts alone, the engine lacked The Dune's Grace at 74 magic hits under the
-/// log's aura, each at 2.000 of the log's damage after mitigation, and had it at 40 hits outside it, each at 0.500. Each
-/// hit's engine aura is read at the hit. Two hits under The Dune's Grace are at 2.000, both Sylvie's: 6kgmhLZnRB73H2zP fight 1
-/// at 810.855 s, ability 633, where the log's aura is up from 804.845 s and the engine's is down, and TV8Bqb42jdLnF1JY fight
-/// 5 at 483.515 s, Calamity Rift (1000928). Without the fights it does nothing.
-/// </summary>
 public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
 {
     [Fact]
@@ -47,7 +38,6 @@ public class ProtectiveEnchantAuraLogTests(ITestOutputHelper output)
                         if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
                         if (logId == duneLogId && pair.School != DamageSchool.Magic) continue;
                         if (!engineUp.TryGetValue(((long)Math.Round(log.Time * 1000), log.AbilityId), out var up)) continue;
-                        // The log's state at the hit: its latest event of the aura 1 ms or more before it.
                         var last = events.LastOrDefault(a => a.Time <= log.Time - 0.001);
                         bool logUp = last != null && last.IsGain;
                         if (logUp != up.Contains(logId)) mismatched[logId]++;

@@ -2,19 +2,10 @@ using System.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// The source of a <c>partial</c> static class in <c>FellowshipSim.Core.Import</c> with game data tables. Several
-/// generators write parts of one class (<c>GameIcons</c>, <c>GameHeroData</c>); the part with the class's summary is the
-/// one the class's own generator writes.
-/// </summary>
 internal static class GameTables
 {
     public const string Namespace = "FellowshipSim.Core.Import";
 
-    /// <summary>
-    /// The class part with <paramref name="tables"/>, each with its entries in order. An entry with a key an earlier entry
-    /// of its table has is left out.
-    /// </summary>
     public static string Write(string className, string? summary, IEnumerable<GameTable> tables, string? buildDate)
     {
         var source = new StringBuilder()

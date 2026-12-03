@@ -3,12 +3,6 @@
 @using FellowshipSim.UI.Apl
 @implements IAsyncDisposable
 @inject IJSRuntime JS
-@*
-    A code editor (CodeMirror, in codeField.js) of some setting lines of a sim's profile, each line's key one of Keys: the
-    lines coloured as a .simc file's (SimcProfileTokens), the completion list of their keys and values at the caret
-    (SimcProfileEdits), and each line's problem under it. Enter starts a new line. The editor's text belongs to
-    codeField.js: the component sends it a new value and receives each edit.
-*@
 <div>
     <div @ref="_field" class="code-field lines profile-lines @(Problems.Count > 0 ? "invalid" : null)"></div>
     @foreach (var problem in Problems)
@@ -20,24 +14,20 @@
 @code {
     [Parameter] public string? Value { get; set; }
 
-    /// <summary>The keys of the lines.</summary>
     [Parameter, EditorRequired] public IReadOnlyCollection<string> Keys { get; set; } = [];
 
     [Parameter] public string Placeholder { get; set; } = "";
 
-    /// <summary>Each edit's text, with its problems: the owner takes a text with none.</summary>
     [Parameter] public EventCallback<(string Text, IReadOnlyList<SimProfileProblem> Problems)> OnChange { get; set; }
 
     private ElementReference _field;
     private IJSObjectReference? _module, _handle;
     private DotNetObjectReference<ProfileLinesField>? _self;
-    /// <summary>The editor's text, as codeField.js last reported or was sent it.</summary>
     private string _editorText = "";
     private bool _push;
     private SimcCheck? _check;
     private string? _checkedText, _shownText;
 
-    // The editor's text has "\n" line breaks alone, and the tokens' offsets count them.
     private static string Lines(string? text) => (text ?? "").ReplaceLineEndings("\n");
 
     private IReadOnlyList<SimProfileProblem> Problems => _check?.Problems ?? [];
@@ -90,7 +80,6 @@
         await OnChange.InvokeAsync((value, Problems));
     }
 
-    /// <summary>The completion list at <paramref name="at"/> in <paramref name="text"/>; <paramref name="always"/> for Ctrl+Space.</summary>
     [JSInvokable]
     public CompletionReply? Complete(string text, int at, bool always) =>
         SimcLanguage.CompleteLines(text, at, always, Keys) is { } list ? CompletionReply.Of(list) : null;
@@ -111,7 +100,6 @@
         }
         catch (JSDisconnectedException)
         {
-            // The page is gone, and the editor with it.
         }
         _self?.Dispose();
     }

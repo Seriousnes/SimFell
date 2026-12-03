@@ -7,17 +7,6 @@ using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// Meticulous Runesmith's shield against the combat logs, over the Vigour slices of data/fights. Each <c>applybuff</c> of
-/// effect 2289 by the Vigour at a Dawnbreaker Orb heal on that player: a first shield (the player's last 1002289 event of the
-/// Vigour's an earlier <c>removebuff</c>, or none) is 0.5 × the heal's <c>amount</c> + <c>overheal</c>; a shield added to
-/// one running is at most 9 × Intellect × (1 + Expertise), each of the replayed Vigour at the heal. Of 4,729 first shields,
-/// 4,725 are half the heal within 1%. Of 17,741 added shields, 16,391 are at 9 × Intellect × (1 + Expertise) within 1% and
-/// 17,582 above 9 × Intellect; 314 are above the cap, and 11 of them are half the heal. Of the 7,552 added shields whose half
-/// of the heal is above the cap, 7,313 are at the cap and 11 at the half. With the engine of 1d8b2b9f, before Martial
-/// Initiative came at the weapon ability's commit (14,624 at the cap with that alone) and the crit sigils took heal crits,
-/// 2,293 were above the cap, most by 3% or 10% (an Intellect aura of the log's). Without the fights it does nothing.
-/// </summary>
 public class MeticulousRunesmithLogTests(ITestOutputHelper output)
 {
     private const int AbsorbLogId = 1_000_000 + MeticulousRunesmith.AbsorbEffectId;

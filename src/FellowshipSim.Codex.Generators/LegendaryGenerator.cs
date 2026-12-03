@@ -12,21 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes the game data's half of each legendary class: for each <c>partial</c> class in
-/// <c>FellowshipSim.Core.Customization.Legendaries</c> named after a legendary power (the power's name in Pascal case,
-/// letters and digits only), a <c>partial</c> of the same class with the power's values. These are <c>PowerId</c>,
-/// <c>PowerIcon</c> (the full size image URL of the power's icon), an item ID constant and an item icon URL constant per
-/// item granting the power (<c>HeadItemId</c> and <c>HeadItemIcon</c>, <c>ChestItemId</c>, <c>LegsItemId</c>: the item's
-/// slot), the power's tuning values in a nested <c>Constants</c> under their <see cref="TuningNames"/> names, with the items'
-/// hero as the record's hero, and the overrides of <c>Legendary</c>'s <c>LegendaryPowerId</c>, <c>Name</c>,
-/// <c>HeroName</c>, <c>ItemIds</c> and <c>Icon</c> (the first item's icon URL, else the power's).
-/// <c>GameIcons.LegendaryPowers</c> has the icon URLs of the powers with no class, by ID, <c>GameIcons.LegendaryItems</c> the
-/// icon URL of each hero's legendary rarity items, by hero and ID, and <c>GameHeroData.Legendaries</c> the name of what each
-/// of those items grants, by hero name and ID. The class's own part derives
-/// from <c>Legendary</c> and has the power's behaviour. The game data is the AdditionalFiles <c>entities.jsonl</c> and
-/// <c>settings.json</c>, read through FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/> reports missing game data.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class LegendaryGenerator : IIncrementalGenerator
 {
@@ -42,25 +27,13 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         "CODEX005", "A legendary power's items name several heroes",
         "The items granting legendary power {0} name the heroes {1}", "Codex", DiagnosticSeverity.Error, true);
 
-    /// <summary>An item granting a power: its ID, name, slot, hero and icon URL (empty for none).</summary>
     private sealed record Item(int Id, string Name, string Slot, string Hero, string Icon);
 
-    /// <summary>
-    /// A legendary power: its ID, name, icon URL (empty for none), class name, the items granting it and its tuning keys.
-    /// </summary>
     private sealed record Power(int Id, string Name, string Icon, string ClassName, EquatableArray<Item> Items, EquatableArray<TuningEntry> Tunings);
 
-    /// <summary>
-    /// The game data's powers granted by an item, every power's icon URL by ID (in ID order), the legendary item tables,
-    /// the tuning keys' first segments naming a hero, and its build date.
-    /// </summary>
     private sealed record Export(EquatableArray<Power> Powers, EquatableArray<TableEntry> PowerIcons, EquatableArray<GameTable> ItemTables,
         EquatableArray<GameTable> HeroTables, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    /// <summary>
-    /// A partial class in the legendaries namespace: its name, the class's constants and static readonly fields, and where
-    /// it is declared.
-    /// </summary>
     private sealed record Declared(string Name, EquatableArray<string> Fields, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Name == other.Name && Fields.Equals(other.Fields);
@@ -114,7 +87,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 string text = line.ToString();
-                // Only legendary power lines, hero lines and the legendary item lines are read in full.
                 bool power = text.Contains("\"$type\":\"legendary-power\"");
                 bool hero = text.Contains("\"$type\":\"hero\"");
                 bool item = text.Contains("\"$type\":\"item\"")
@@ -142,7 +114,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             }
         }
 
-        // Each hero's legendary items: the icon of each by hero and ID, and what each grants.
         var itemIcons = legendaryItems.Where(i => i.Icon is { Length: > 0 })
             .Select(i => new TableEntry(Literal($"{i.Hero}:{i.Id}"), Literal(Textures.Url(i.Icon!))))
             .OrderBy(e => e.Key, StringComparer.Ordinal);
@@ -172,14 +143,11 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             HeroSegments.Of(entities, ct), buildDate);
     }
 
-    /// <summary>The URL of a texture's full size image; empty for no texture.</summary>
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
-    /// <summary>The power's tuning keys, in the order of the game data.</summary>
     private static List<TuningEntry> TuningsOf(LegendaryPowerDocument power) =>
         TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
 
-    /// <summary>The C# type and literal of a tuning value; null for a value of no constant type.</summary>
     private static (string Type, string Literal)? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
@@ -199,7 +167,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The tuning value's owner, and its attribute and operation where it has them.</summary>
     private static string SourceOf(TuningReference tuning)
     {
         var parts = new List<string>();
@@ -253,7 +220,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
                         .Append("    public const string ").Append(PascalCase(item.Slot)).Append("ItemIcon = ").Append(Literal(item.Icon)).Append(";\n");
                 }
             }
-            // The legendary's icon is its first item's, else its power's.
             string? icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
                 ?? (power.Icon.Length > 0 ? "PowerIcon" : null);
             var shared = new List<(string Name, string First, string Second)>();
@@ -276,7 +242,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             context.AddSource($"{power.ClassName}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
 
-        // The icons of the powers with no class.
         var matched = new HashSet<string>(export.Powers.Where(p => classes.ContainsKey(p.ClassName)).Select(p => p.Id.ToString(CultureInfo.InvariantCulture)));
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", null,
         [
@@ -287,7 +252,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData", null, export.HeroTables, export.BuildDate), Encoding.UTF8));
     }
 
-    /// <summary>The name's words, each starting upper case, with letters and digits only.</summary>
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
@@ -299,7 +263,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
                 result.Append(start ? char.ToUpperInvariant(c) : c);
                 start = false;
             }
-            // An apostrophe stays inside its word: Skandi's is Skandis.
             else if (c != '\'') start = true;
         }
         return result.ToString();

@@ -1,4 +1,3 @@
-/* The fields as the Fight settings card has them (FightCards.razor.css). */
 .field {
   display: flex;
   flex-direction: column;
@@ -7,7 +6,6 @@
   font-size: 12px;
 }
 
-/* A field its switch has turned off: the label dimmed, and the number greyed out with no box to type in. */
 .field.off {
   opacity: 0.5;
 }

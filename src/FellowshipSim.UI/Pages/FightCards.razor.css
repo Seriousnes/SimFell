@@ -1,4 +1,3 @@
-/* The fight's two kinds side by side, the picked one gold. */
 .choices {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -47,7 +46,6 @@
   font-size: 12px;
 }
 
-/* A field its switch has turned off: the label dimmed, and the number greyed out with no box to type in. */
 .field.off {
   opacity: 0.5;
 }
@@ -80,7 +78,6 @@
   font-size: 14px;
 }
 
-/* The dungeon's pull count, shown where the duration field is for training dummies. */
 .length {
   display: flex;
   align-items: center;

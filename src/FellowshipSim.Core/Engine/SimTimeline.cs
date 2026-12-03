@@ -1,11 +1,5 @@
 namespace FellowshipSim.Core.Engine;
 
-/// <summary>
-/// Damage over a sim's fights, one value per second of the fight: the mean of every fight and, from a sample of the
-/// fights, the 5th and 95th percentiles. <see cref="Damage"/> is the damage done so far; <see cref="Dps"/> is the DPS
-/// over the last <see cref="RollingSeconds"/> seconds (fewer at the start). <see cref="PartyDps"/> is a dungeon's party DPS
-/// (the health its enemies lost) over the same window, the mean of every fight; null for training dummies.
-/// </summary>
 public sealed record SimTimeline(
     IReadOnlyList<double> Damage,
     IReadOnlyList<double> DamageLow,
@@ -16,6 +10,5 @@ public sealed record SimTimeline(
     double RollingSeconds,
     IReadOnlyList<double>? PartyDps = null)
 {
-    /// <summary>The seconds of a sim's rolling window: <see cref="RollingSeconds"/> of the sims of this patch.</summary>
     public const double WindowSeconds = 10.0;
 }

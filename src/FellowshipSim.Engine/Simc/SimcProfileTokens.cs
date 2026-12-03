@@ -5,18 +5,11 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Simc;
 
-/// <summary>
-/// The tokens of a .simc file's profile lines, in the action list's kinds. A hero line's key and a pull's are
-/// <see cref="AplTokenKind.List"/>, and every other key, an option's key, <c>boss.N</c>, <c>true</c> and <c>false</c> are
-/// <see cref="AplTokenKind.Keyword"/>. A value's number is <see cref="AplTokenKind.Number"/>, its name or quoted text
-/// <see cref="AplTokenKind.Named"/>, and <c>=</c>, <c>/</c>, <c>,</c>, <c>:</c> and <c>%</c> are <see cref="AplTokenKind.Operator"/>.
-/// </summary>
 public static class SimcProfileTokens
 {
     private const string Punctuation = "=/,:%";
     private const string SourceKey = "source";
 
-    /// <summary>Every profile line's tokens, and with <paramref name="comments"/> the comment lines' tokens.</summary>
     public static List<AplTokenSpan> Of(SimcFile file, string text, bool comments)
     {
         var tokens = new List<AplTokenSpan>();

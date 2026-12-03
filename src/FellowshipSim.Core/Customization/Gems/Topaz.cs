@@ -1,14 +1,11 @@
 namespace FellowshipSim.Core.Customization.Gems;
 
-/// <summary>The Topaz gem tree. Node values are from the game data (gem-ability records).</summary>
 public class Topaz : Gem
 {
     public const double AdrenalineRushSeconds = 10.0;
 
-    /// <summary>Rogue's Resurgence's heal: game data effect 1966 (rank I).</summary>
     public const int RoguesResurgenceEffectId = 1966;
 
-    /// <summary>Rogue's Resurgence - II's heal: game data effect 1967.</summary>
     public const int RoguesResurgenceIIEffectId = 1967;
 
     public static readonly GemNode[] AllNodes =
@@ -36,21 +33,21 @@ public class Topaz : Gem
     {
         switch (node.Slot)
         {
-            case 1: // Adrenaline Rush: Haste for `AdrenalineRushSeconds` each time you deal damage to an enemy at or below a health threshold.
+            case 1:
                 BindAdrenalineRush(hero, node);
                 return true;
-            case 4: // Feline Grace: Haste.
+            case 4:
                 hero.Stats.BonusHaste += node.Value("HasteBonus");
                 return true;
-            case 2: // Thief's Alacrity: flat Stamina and Haste rating.
+            case 2:
                 hero.Stats.HasteRating += node.Value("HasteBonus");
                 hero.Stats.Stamina += node.Value("StaminaBonus");
                 return true;
-            case 5: // Blessing of the Virtuoso: "You retain X Haste from Spirit of Heroism while it is not active."
+            case 5:
                 hero.PassiveAuras.Add(node.Grants!);
                 BindVirtuoso(hero, node);
                 return true;
-            case 3: // Rogue's Resurgence: a heal when the health falls below a threshold.
+            case 3:
                 BindRogues(hero);
                 return true;
             default:
@@ -58,27 +55,16 @@ public class Topaz : Gem
         }
     }
 
-    /// <summary>
-    /// The marker of Rogue's Resurgence's lockout, on the hero from the heal. Gem ability 344 and 345: "This effect can only occur
-    /// once every 20 seconds" (node value Cooldown).
-    /// </summary>
     public static readonly AuraDef RoguesResurgenceCooldown = AuraDef.Internal("Rogue's Resurgence cooldown", 20.0);
 
     private bool _roguesBound;
 
-    /// <summary>
-    /// "When you are below 50% health you are instantly healed for 8% (24%) of your Maximum Health": effects 1966 and 1967, a heal of
-    /// the target's MaxHealth with <c>HealthPercentageHeal.Small</c> and <c>.Medium</c> 0.08 and 0.24 (node HealPercent). It
-    /// fires at a loss that leaves the health under the threshold, with the lockout off. UNVERIFIED: the trigger as a state below the
-    /// threshold at a loss (not a crossing), and the 20 s from the heal.
-    /// </summary>
     private void BindRogues(Hero hero)
     {
         if (_roguesBound) return;
         _roguesBound = true;
         hero.OnHealthChanged += (before, ctx) =>
         {
-            // A replay takes the heal from the log (Hero.FollowsLog).
             if (hero.FollowsLog || NodeInSlot(3) is not { } node) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Current / health.Max >= node.Value("HealthThreshold")) return;
@@ -96,23 +82,9 @@ public class Topaz : Gem
         if (node.Slot == 5) BindVirtuoso(hero, node);
     }
 
-    // Adrenaline Rush and Essence of the Virtuoso of the active ranks (null: none).
     private AuraDef? _rush, _essence;
     private double _rushThreshold;
 
-    /// <summary>
-    /// Adrenaline Rush comes with a non-crit direct hit or a non-crit direct heal on a target at or below the threshold, an
-    /// enemy or a member alike: GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium (ability 1325, ubergraph
-    /// 364) waits with OnlyMatchExact on Event.Damage.Ability, Event.Damage.AutoAttack, Event.Damage.CriticalHit and
-    /// Event.Healing, and needs the target's CharacterContext.LowHealth (152-226) with no faction test. The sender
-    /// (CRCharacterBase +0xB20, 0x1452E4900) tags a crit, a damage over time tick and a heal over time tick with child tags,
-    /// which an exact wait does not take. The tag is Health &lt;= MaxHealth x 0.3 (LowHealthFractionTheshold, DefaultGame.ini
-    /// [/Script/fellowship.CRCharacterBase]; the node's HealthThreshold), set once a frame in CRCharacterBase::Tick
-    /// (0x1452F3F10, setae 0x1452F44BF) and read at the event before the target's next Tick, so it is the target's health before
-    /// the hit or heal (game-data-binary). Combat logs, the 26 Sylvie slices of patch 0.5.1.0: of her heals on a member at or
-    /// below 0.3 of its health before the heal, 355 of 587 non-crit direct ones come with a gain of 1001940, 15 of 127 crits
-    /// and 2 of 443 ticks; of her damage over time ticks on such an enemy, 22 of 14,834.
-    /// </summary>
     private void BindAdrenalineRush(Hero hero, GemNode node)
     {
         SetRanks();
@@ -129,7 +101,6 @@ public class Topaz : Gem
         };
     }
 
-    // The enemy's health share before the hit: an enemy whose health follows the fight's time has the same share before it.
     private static double HealthBefore(EnemyTarget target, double amount) =>
         target.DiesAt == SimTime.Infinite ? Math.Min(1.0, (target.CurrentHealth + amount) / target.MaxHealth) : target.HealthFraction;
 
@@ -153,13 +124,6 @@ public class Topaz : Gem
         _essence = NodeInSlot(5)?.Grants;
     }
 
-    /// <summary>
-    /// Each activation of slot 5 gives the Essence unless Spirit of Heroism is running. The node's augmentation
-    /// holds effect 1937, Infinite, with
-    /// OngoingTagRequirements IgnoreTags CharacterStatus.SpiritBuffed. The game grants a node's augmentation at every rise past its RequiredGemPower and removes it at every fall
-    /// below, with no first-activation state. Every Anomalous Residue: Topaz window of T2qLPpmMkrAtJ9B1 fight 18 (383.829,
-    /// 530.946, 1400.233) and Fc8v6yWxD14GQMnV fight 19 (809.379, 958.352, 1120.143) has effect 1937 in the Residue's frame.
-    /// </summary>
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
         SetRanks();

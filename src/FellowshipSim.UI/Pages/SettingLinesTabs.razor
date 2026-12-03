@@ -1,9 +1,4 @@
 @using FellowshipSim.Engine.Simc
-@*
-    A card's two views of some setting lines of the sim's profile, as tabs: its fields (ChildContent), and the lines as text
-    (ProfileLinesField), coloured and completed as a .simc file's. Actions are the card's buttons at the tab bar's end. A text
-    with no problem goes into the page at each edit (SimPageState.UseLines); the fields show the page's values again.
-*@
 <div class="editor-bar">
     <nav class="editor-tabs" role="tablist" aria-label="@($"{FieldsTitle} views")">
         <button type="button" role="tab" class="editor-tab @(_text == null ? "selected" : "")" aria-selected="@(_text == null ? "true" : "false")"
@@ -26,16 +21,12 @@ else
 }
 
 @code {
-    /// <summary>The fight's settings: the Sim page's.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
-    /// <summary>The keys of the text's lines.</summary>
     [Parameter, EditorRequired] public IReadOnlyList<string> Keys { get; set; } = [];
 
-    /// <summary>The fields tab's name: "Members".</summary>
     [Parameter] public string FieldsTitle { get; set; } = "Fields";
 
-    /// <summary>The text of an empty field: the settings of no line.</summary>
     [Parameter] public string Placeholder { get; set; } = "";
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -44,14 +35,12 @@ else
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
-    /// <summary>The text while the Text tab shows; null on the fields tab.</summary>
     private string? _text;
 
     private void ShowFields() => _text = null;
 
     private void ShowText() => _text = State.LinesOf(Keys);
 
-    /// <summary>Shows the fields tab: a change from outside the text (an import) shows in the fields.</summary>
     public void ShowFieldsTab()
     {
         _text = null;
@@ -68,7 +57,6 @@ else
         }
         catch (FormatException)
         {
-            // The field shows the problem of its check.
             return;
         }
         await OnChanged.InvokeAsync();

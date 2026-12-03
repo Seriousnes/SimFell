@@ -2,11 +2,6 @@
 @using FellowshipSim.Core.Import
 @using FellowshipSim.Core.Domain
 @using FellowshipSim.UI.Build
-@*
-    One party member of a sim (a party_member block) as a row of the dungeon's pull list (PullItem): its head (portrait, name,
-    role, hero and values, remove button), and its fields while it is open: the name and the hero, then its stats and
-    sustain, and a tank member's damage_taken shares. An empty stat is the simulated hero's, an empty sustain its hero's.
-*@
 <li class="edit-row @(Open ? "open" : "")">
     <div class="edit-head">
         <button type="button" class="edit-toggle" aria-expanded="@(Open ? "true" : "false")" data-tooltip="@(Open ? "Collapse" : "Expand")" @onclick="OnToggle">
@@ -108,7 +103,6 @@
 @code {
     [Parameter, EditorRequired] public PartyMemberLine Member { get; set; } = null!;
 
-    /// <summary>The member's place in the party.</summary>
     [Parameter] public int Index { get; set; }
 
     [Parameter] public bool Open { get; set; }
@@ -133,7 +127,6 @@
 
     private static string RoleLabel(Role role) => role == Role.Dps ? "DPS" : role.ToString();
 
-    /// <summary>The hero, unless the member is named after it, and the values the line has: "Vigour · 3,200 Stamina · 0.4 sustain".</summary>
     private string Summary => string.Join(" · ", new[]
     {
         Hero == Member.Name ? null : Hero,
@@ -148,14 +141,11 @@
     private Task SetName(string name) =>
         string.IsNullOrWhiteSpace(name) ? Task.CompletedTask : OnChange.InvokeAsync(Member with { Name = name.Trim() });
 
-    // A member with a hero has that hero's role.
     private Task SetHero(string hero) => OnChange.InvokeAsync(Member with { Hero = hero, Role = null });
 
-    // A stat of 0 or more, or empty for the simulated hero's.
     private Task SetStat(double? value, Func<PartyMemberLine, double?, PartyMemberLine> with) =>
         OnChange.InvokeAsync(with(Member, value is { } v ? Math.Max(0, v) : null));
 
-    // A share edit writes all three shares: the member's hero's, or 0 where it has none.
     private Task SetShares(Func<DamageTakenShares, DamageTakenShares> change) =>
         OnChange.InvokeAsync(Member with { DamageTaken = change(Shares ?? new DamageTakenShares(0, 0, 0)) });
 

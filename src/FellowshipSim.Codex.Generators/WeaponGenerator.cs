@@ -12,31 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes the game data's half of each weapon class and each weapon ability class, from the weapon power records.
-/// <list type="bullet">
-/// <item>A <c>partial</c> class deriving from <c>FellowshipSim.Core.Customization.Weapons.Weapon</c> names the weapon power
-/// whose name, or the name of an item granting it, in Pascal case (letters and digits only, an apostrophe inside its word)
-/// is the class name. Its constants are <c>WeaponPowerId</c>, <c>WeaponPowerName</c>, <c>WeaponPowerIcon</c> (the full size
-/// image URL of the power's icon), <c>WeaponPowerAbilityId</c>, the ability the power grants under the power's name, and
-/// <c>WeaponPowerAbilityIcon</c>, that ability's icon URL and the <c>Icon</c> override of <c>Weapon</c>. The class's own part
-/// has its <c>Name</c>, its <c>WeaponAbilityId</c> override and <c>Equip</c>.</item>
-/// <item>A <c>partial</c> class deriving from <c>FellowshipSim.Core.Domain.Ability</c> in
-/// <c>FellowshipSim.Core.Customization.WeaponAbilities</c> names the weapon power whose name in Pascal case is the class
-/// name, and the ability that power grants under its name. Its constants are <c>WeaponPowerId</c>,
-/// <c>WeaponPowerName</c>, <c>WeaponPowerIcon</c>, <c>AbilityId</c>, <c>AbilityName</c>, <c>AbilityIcon</c> (the full size
-/// image URL of the ability's icon), one per scalar field of the ability record under
-/// <c>Ability</c> and the field's name (<c>AbilityCategory</c>, <c>AbilityCooldown</c>, <c>AbilityCastTime</c>...), and the
-/// weapon power's tuning values in a nested <c>Constants</c> under their <see cref="TuningNames"/> names, with no hero as the
-/// record's hero. A tuning key of the power with the row of one of the ability's fields (<see cref="FieldTuning"/>) has no
-/// constant in <c>Constants</c>, and the field's summary names it. The class's own part has the ability's behaviour.</item>
-/// </list>
-/// <c>GameIcons.WeaponAbilities</c> has the icon URLs of the weapon category abilities with no weapon class, by ID, and
-/// <c>GameHeroData.WeaponAbilityNames</c> the name of every weapon category ability. A member of the class or a base class
-/// with a constant's name, or the name <c>Constants</c>, is CODEX025. The game data is the AdditionalFiles
-/// <c>entities.jsonl</c> and <c>settings.json</c>, read through FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/>
-/// reports missing game data.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class WeaponGenerator : IIncrementalGenerator
 {
@@ -60,32 +35,17 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         "CODEX025", "A weapon constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a constant of weapon power {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    /// <summary>A constant of a weapon power record: its name, C# type and literal, and its summary.</summary>
     private sealed record Constant(string Name, string Type, string Literal, string Summary, string? Field = null);
 
-    /// <summary>An item granting a weapon power: its ID, name, hero and class name.</summary>
     private sealed record Item(int Id, string Name, string Hero, string ClassName);
 
-    /// <summary>
-    /// A weapon power record: its ID, name, icon URL (empty for none), class name, the items granting it, the ability it
-    /// grants under its name (ID 0 for none), that ability's icon URL and field constants, and the power's tuning values.
-    /// </summary>
     private sealed record Power(int Id, string Name, string Icon, string ClassName, EquatableArray<Item> Items, int AbilityId, string AbilityName,
         string AbilityIcon, EquatableArray<Constant> AbilityFields, EquatableArray<TuningEntry> Tunings);
 
-    /// <summary>A weapon category ability record: its ID, name and icon URL (empty for none).</summary>
     private sealed record WeaponAbility(int Id, string Name, string Icon);
 
-    /// <summary>
-    /// The game data's weapon power records, its weapon category ability records, the tuning keys' first segments naming a hero,
-    /// and its build date.
-    /// </summary>
     private sealed record Export(EquatableArray<Power> Powers, EquatableArray<WeaponAbility> WeaponAbilities, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    /// <summary>
-    /// A partial weapon or weapon ability class: its namespace, name, whether it is a weapon ability, the member names of
-    /// the class and its base classes, the class's constants and static readonly fields, and where it is declared.
-    /// </summary>
     private sealed record Declared(string Namespace, string Name, bool IsAbility, EquatableArray<string> Members, EquatableArray<string> Fields, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && IsAbility == other.IsAbility
@@ -118,10 +78,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         return null;
     }
 
-    /// <summary>
-    /// The partial class as a <see cref="Declared"/>, or null for a class deriving neither from <c>Weapon</c> nor, in the
-    /// weapon abilities namespace, from <c>Ability</c>.
-    /// </summary>
     private static Declared? DeclaredOf(GeneratorSyntaxContext ctx, CancellationToken ct)
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
@@ -166,7 +122,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 string text = line.ToString();
-                // Only weapon power, ability and weapon power item lines are read in full.
                 bool power = text.Contains("\"$type\":\"weapon-power\"");
                 bool ability = text.Contains("\"$type\":\"ability\"");
                 bool item = text.Contains("\"$type\":\"item\"") && text.Contains("\"grants\":{\"type\":\"weapon-power\"");
@@ -201,11 +156,9 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         foreach (var p in powers)
         {
             string name = p.Name!.Trim();
-            // The ability the power grants under its name.
             var granted = (p.Grants ?? []).FirstOrDefault(g => g.Type.ToString() == "Ability" && (g.Name ?? "").Trim() == name);
             AbilityDocument? ability = granted != null ? abilities.GetValueOrDefault(granted.Id) : null;
             var powerItems = items.Where(i => i.PowerId == p.Id).Select(i => i.Item).OrderBy(i => i.Id).ThenBy(i => i.Hero, StringComparer.Ordinal).ToList();
-            // The ability's fields with the value of a tuning key of the power: the field and the key have one row.
             var fields = ability != null ? FieldsOf(ability) : [];
             var keys = ability != null ? FieldTuning.KeysOf(ability, fields.Select(f => f.Field).OfType<string>(), p) : [];
             var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
@@ -214,15 +167,12 @@ public sealed class WeaponGenerator : IIncrementalGenerator
                 new([.. fields.Select(f => f.Field != null && keys.TryGetValue(f.Field, out var k) ? f with { Summary = FieldTuning.Summary(f.Summary, k, $"weapon power {p.Id}") } : f)]),
                 new([.. TuningsOf(p).Where(t => !merged.Contains(t.Key))])));
         }
-        // Every weapon category ability record, in ID order.
         var weapons = weaponAbilities.OrderBy(a => a.Id).Select(a => new WeaponAbility(a.Id, a.Name ?? "", UrlOf(a.Icon))).ToList();
         return new Export(new([.. records.OrderBy(r => r.Id)]), new([.. weapons]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    /// <summary>The URL of a texture's full size image; empty for no texture.</summary>
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
-    /// <summary>The ability record's scalar fields, each under <c>Ability</c> and the field's name.</summary>
     private static List<Constant> FieldsOf(AbilityDocument a)
     {
         var fields = new List<Constant>();
@@ -270,11 +220,9 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         fields.Add(new Constant("Ability" + name, "bool", v ? "true" : "false", Field(field, id), field));
     }
 
-    /// <summary>The weapon power's tuning keys, in the order of the game data.</summary>
     private static List<TuningEntry> TuningsOf(WeaponPowerDocument power) =>
         TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
 
-    /// <summary>The C# type and literal of a tuning value; null for a value of no constant type.</summary>
     private static (string Type, string Literal)? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
@@ -294,7 +242,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The tuning value's owner, and its attribute and operation where it has them.</summary>
     private static string SourceOf(TuningReference tuning)
     {
         var parts = new List<string>();
@@ -307,7 +254,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         return string.Join(", ", parts);
     }
 
-    /// <summary>A Pascal case type name as lower case words: <c>WeaponPower</c> is <c>weapon power</c>.</summary>
     private static string Words(string pascal)
     {
         var result = new StringBuilder();
@@ -321,7 +267,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
-        // The weapon abilities of the weapon classes with an Icon override.
         var withIcon = new HashSet<int>();
         foreach (var d in declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First())
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
@@ -438,7 +383,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
         ], export.BuildDate), Encoding.UTF8));
     }
 
-    /// <summary>The name's words, each starting upper case, with letters and digits only.</summary>
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
@@ -450,7 +394,6 @@ public sealed class WeaponGenerator : IIncrementalGenerator
                 result.Append(start ? char.ToUpperInvariant(c) : c);
                 start = false;
             }
-            // An apostrophe stays inside its word: Sahril's is Sahrils.
             else if (c != '\'') start = true;
         }
         return result.ToString();

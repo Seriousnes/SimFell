@@ -1,10 +1,5 @@
 @using FellowshipSim.Core.Import
 @inject FightLinkImport Imports
-@*
-    The dialog of a fight's import from its FellowshipLogs link, as the Dungeon card's import: the link, then Import, which reads
-    the whole party's events of the link's fight with the page's character and settings and gives the imported profile to
-    OnImported. The dialog stays open on a problem. Clicking outside it closes it.
-*@
 <div class="modal-layer" @onclick="Close" @onkeydown="OnKeyDown">
     <div class="modal small-dialog import-dialog" role="dialog" aria-modal="true" aria-labelledby="@_titleId" @onclick:stopPropagation="true">
         <div class="modal-head">
@@ -34,18 +29,14 @@
 </div>
 
 @code {
-    /// <summary>The fight's settings: the Sim page's.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter, EditorRequired] public string Title { get; set; } = "";
 
-    /// <summary>What the import puts in the page, before the download's size.</summary>
     [Parameter, EditorRequired] public string Hint { get; set; } = "";
 
-    /// <summary>The sign-in prompt's reason: "to import a fight from a log".</summary>
     [Parameter] public string Purpose { get; set; } = "to import a fight from a log";
 
-    /// <summary>Puts the imported profile in the page: the message is its problem, and an error keeps the dialog open.</summary>
     [Parameter, EditorRequired] public Func<ImportedProfile, Task<MessageState>> OnImported { get; set; } = null!;
 
     [Parameter] public EventCallback OnClose { get; set; }
@@ -67,7 +58,6 @@
 
     private Task OnKeyDown(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
 
-    // The link's fight with the page's character and settings.
     private async Task ImportAsync()
     {
         if (_busy || _link.Trim().Length == 0) return;

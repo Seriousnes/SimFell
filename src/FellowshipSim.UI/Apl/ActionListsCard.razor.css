@@ -47,7 +47,6 @@
   margin: 8px 0;
 }
 
-/* The Sim page's Selected APL: its label, the picker filling the row, then the edit button. */
 .selected-apl {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -67,7 +66,6 @@
   min-height: 40px;
 }
 
-/* Compare is on: each run picks its own list, so the picker is grey. */
 .selected-apl.off {
   opacity: 0.45;
 }
@@ -89,8 +87,6 @@
   border-color: var(--accent);
 }
 
-/* The editor's tabs, then its actions on the right. */
-/* Between the editor bar's groups of icons, as the Hero tab's toolbar has them. */
 .divider {
   width: 1px;
   height: 24px;

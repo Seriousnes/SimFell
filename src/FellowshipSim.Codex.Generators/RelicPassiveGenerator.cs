@@ -12,25 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes the game data's half of each relic passive class: for each <c>partial</c> class deriving from
-/// <c>FellowshipSim.Core.Customization.RelicPassives.RelicPassive</c>, a <c>partial</c> of the same class with the values of
-/// its relic passive record. The record is the relic passive whose name in Pascal case (letters and digits only, an
-/// apostrophe inside its word) is the class name. The constants are <c>RelicPassiveId</c>, <c>RelicPassiveName</c>,
-/// <c>RelicPassiveIcon</c> (the full size image URL of the record's icon), one per scalar field of the record under
-/// <c>RelicPassive</c> and the field's name (<c>RelicPassiveCooldown</c>, and <c>RelicPassiveProcsPerMinute</c> from its one
-/// proc roll), and <c>&lt;Slot&gt;ItemId</c>, <c>&lt;Slot&gt;ItemName</c> and <c>&lt;Slot&gt;ItemIcon</c> for each item
-/// granting the passive (one item line per hero, one constant set per item ID). <c>RelicPassiveItems</c> is a
-/// <c>public static readonly RelicItem[]</c> of those items, each with its ID, name and icon URL. The record's tuning values are in a nested <c>Constants</c>
-/// under their <see cref="TuningNames"/> names, with no hero as the record's hero. A tuning key with a field's value
-/// (<see cref="FieldTuning"/>) has no constant in <c>Constants</c>, and the field's summary names it. The class's own part has the passive's
-/// behaviour and its <c>Id</c>, <c>Name</c> and <c>Items</c> overrides. <c>GameIcons.RelicItems</c> has the icon URLs of
-/// the items in the slots of the items granting a relic passive, other than those granting a passive with a class, by ID.
-/// A member of the class or a base class with a
-/// constant's name, or the name <c>Constants</c>, is CODEX029. The game data is the AdditionalFiles
-/// <c>entities.jsonl</c> and <c>settings.json</c>, read through FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/>
-/// reports missing game data.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class RelicPassiveGenerator : IIncrementalGenerator
 {
@@ -56,32 +37,17 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         "CODEX029", "A relic passive constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a constant of relic passive {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    /// <summary>
-    /// A constant of a relic passive record: its name, C# type and literal, and its summary. An item constant with no type
-    /// has several items under its name, and its summary names them.
-    /// </summary>
     private sealed record Constant(string Name, string Type, string Literal, string Summary, string? Field = null);
 
-    /// <summary>An item granting a relic passive: its ID, name, slot and icon URL (empty for none).</summary>
     private sealed record Item(int Id, string Name, string Slot, string Icon);
 
-    /// <summary>A relic passive record: its ID, name, class name, the items granting it, its field constants and its tuning values.</summary>
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Item> Items, EquatableArray<Constant> Fields,
         EquatableArray<TuningEntry> Tunings);
 
-    /// <summary>An item of a relic slot: its ID, icon URL and the relic passive it grants (0 for none).</summary>
     private sealed record RelicSlotItem(int Id, string Icon, int PassiveId);
 
-    /// <summary>
-    /// The game data's relic passive records, the item records with an icon in a slot of an item granting a relic passive
-    /// (in ID order), the tuning keys' first segments naming a hero, and its build date.
-    /// </summary>
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<RelicSlotItem> RelicSlotItems, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
-    /// <summary>
-    /// A partial relic passive class: its namespace, name, the member names of the class and its base classes, the class's
-    /// constants and static readonly fields, and where it is declared.
-    /// </summary>
     private sealed record Declared(string Namespace, string Name, EquatableArray<string> Members, EquatableArray<string> Fields, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members)
@@ -114,7 +80,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         return null;
     }
 
-    /// <summary>The partial class as a <see cref="Declared"/>, or null for a class not deriving from <c>RelicPassive</c>.</summary>
     private static Declared? DeclaredOf(GeneratorSyntaxContext ctx, CancellationToken ct)
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
@@ -152,7 +117,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 string text = line.ToString();
-                // Only relic passive lines and item lines are read in full.
                 bool passive = text.Contains("\"$type\":\"relic-passive\"");
                 bool item = text.Contains("\"$type\":\"item\"");
                 if (!passive && !item) continue;
@@ -185,7 +149,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         foreach (var p in passives.OrderBy(p => p.Id))
         {
             string name = p.Name!.Trim();
-            // Each item has a line per hero: one item per ID.
             var granting = items.Where(i => i.PassiveId == p.Id).Select(i => i.Item).Distinct().OrderBy(i => i.Id).ToList();
             var fields = FieldsOf(p);
             var keys = FieldTuning.KeysOf(p, fields.Select(f => f.Field).OfType<string>(), p);
@@ -194,7 +157,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 new([.. fields.Select(f => f.Field != null && keys.TryGetValue(f.Field, out var k) ? f with { Summary = FieldTuning.Summary(f.Summary, k) } : f)]),
                 new([.. TuningsOf(p).Where(t => !merged.Contains(t.Key))])));
         }
-        // The slots of the items granting a relic passive, and every item of those slots with an icon.
         var relicSlots = new HashSet<string>(items.Select(i => i.Item.Slot), StringComparer.Ordinal);
         var relicSlotItems = allItems.Where(i => i.Slot is { } slot && relicSlots.Contains(slot) && i.Icon is { Length: > 0 }).OrderBy(i => i.Id)
             .Select(i => new RelicSlotItem(i.Id, Textures.Url(i.Icon!), i.Grants is { Type: EntityType.RelicPassive } g ? g.Id : 0))
@@ -202,10 +164,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         return new Export(new([.. records]), new([.. relicSlotItems]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    /// <summary>
-    /// The record's scalar fields, each under <c>RelicPassive</c> and the field's name. A record with one proc roll has its
-    /// procs per minute as <c>RelicPassiveProcsPerMinute</c>.
-    /// </summary>
     private static List<Constant> FieldsOf(RelicPassiveDocument p)
     {
         var fields = new List<Constant>();
@@ -223,7 +181,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         return fields;
     }
 
-    /// <summary>The URL of a texture's full size image; empty for no texture.</summary>
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
     private static void AddNumber(List<Constant> fields, string name, double? value, string summary, string? field = null)
@@ -233,11 +190,9 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), summary, field));
     }
 
-    /// <summary>The record's tuning keys, in the order of the game data.</summary>
     private static List<TuningEntry> TuningsOf(RelicPassiveDocument p) =>
         TuningNames.Entries(p.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
 
-    /// <summary>The C# type and literal of a tuning value; null for a value of no constant type.</summary>
     private static (string Type, string Literal)? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
@@ -257,7 +212,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The tuning value's owner, and its attribute and operation where it has them.</summary>
     private static string SourceOf(TuningReference tuning)
     {
         var parts = new List<string>();
@@ -270,10 +224,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         return string.Join(", ", parts);
     }
 
-    /// <summary>
-    /// The item constants: <c>&lt;Slot&gt;ItemId</c> and <c>&lt;Slot&gt;ItemName</c> per item ID. An item ID with several
-    /// names, or a slot with several items, is a constant with no type, and its summary names them.
-    /// </summary>
     private static List<Constant> ItemsOf(Record record)
     {
         var constants = new List<Constant>();
@@ -306,7 +256,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
-        // The IDs of the relic passive records with a class.
         var matched = new HashSet<int>();
         foreach (var d in declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First())
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
@@ -406,7 +355,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         ], export.BuildDate), Encoding.UTF8));
     }
 
-    /// <summary>The name's words, each starting upper case, with letters and digits only.</summary>
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
@@ -418,7 +366,6 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 result.Append(start ? char.ToUpperInvariant(c) : c);
                 start = false;
             }
-            // An apostrophe stays inside its word: Drakheim's is Drakheims.
             else if (c != '\'') start = true;
         }
         return result.ToString();

@@ -11,15 +11,8 @@ using FellowshipSim.Logs;
 
 namespace FellowshipSim.Web;
 
-/// <summary>
-/// A sim worker's measures for benchmarks/wasm/worker-memory.mjs, which runs a worker's runtime in Node: its managed heap,
-/// its collections, a sim's chunk count, the default dungeon, a replay script built alone, and a first replay of a fight with FellowshipLogs' answers
-/// from the script. <see cref="StaticConstructors"/> is tests/wasm/static-constructors.mjs's, which runs a Debug build's
-/// runtime in headless Chrome.
-/// </summary>
 public static partial class WorkerMeasures
 {
-    /// <summary>The managed heap's bytes after a full collection, and the collections so far, as JSON.</summary>
     [JSExport]
     public static string Memory()
     {
@@ -27,36 +20,23 @@ public static partial class WorkerMeasures
         return JsonSerializer.Serialize(new { heap, collections = GC.CollectionCount(0) });
     }
 
-    /// <summary>The chunks of a sim with these settings (<see cref="SimChunks.Count"/>).</summary>
     [JSExport]
     public static int ChunkCount(string settingsJson) => SimChunks.Count(JsonSerializer.Deserialize<SimSettings>(settingsJson, SimChunks.Json)!);
 
-    /// <summary>The default dungeon as JSON.</summary>
     [JSExport]
     public static string DefaultDungeon() => JsonSerializer.Serialize(DefaultDungeons.Default, SimChunks.Json);
 
-    /// <summary>
-    /// <see cref="SimWorker.ReviewFight(string, int, int, string, string, string, int)"/> with each FellowshipLogs answer
-    /// from the script's <c>answer</c> (<see cref="Answer"/>).
-    /// </summary>
     [JSExport]
     public static Task<JSObject> ReviewFight(string reportCode, int fightId, int playerId) =>
         SimWorker.ReviewFight(FellowshipLogsClient.ForUser(new HttpClient(new FromScript()), "token"), reportCode, fightId, playerId,
             new Progress<string>());
 
-    /// <summary>The replay script of player <paramref name="playerId"/> in a raw fight's UTF-8 JSON, built alone: its length.</summary>
     [JSExport]
     public static int BuildScript(byte[] rawFight, int playerId) => ReplayScriptBuilder.Build(new RawFightHolder(rawFight), playerId).Length;
 
-    /// <summary>
-    /// Runs the static constructor of every type in the app's own assemblies and gives each failure as JSON: the type and
-    /// the error's text. A Debug build's interpreter in a browser refuses a method with 64 KB of locals ("locals size too
-    /// big"), so a generated initializer of that size stops the dev server's app.
-    /// </summary>
     [JSExport]
     public static string StaticConstructors()
     {
-        // The app's own assemblies: this one, and each one it reaches with the same first name (FellowshipSim).
         var own = typeof(WorkerMeasures).Assembly;
         string prefix = own.GetName().Name!.Split('.')[0] + ".";
         var assemblies = new Dictionary<string, Assembly>();
@@ -87,7 +67,6 @@ public static partial class WorkerMeasures
         return JsonSerializer.Serialize(new { assemblies = assemblies.Keys.Order(), types, failures });
     }
 
-    /// <summary>The script's answer to a FellowshipLogs query (the request's JSON body).</summary>
     [JSImport("answer", "workerMeasures")]
     private static partial string Answer(string query);
 

@@ -12,22 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes the game data's half of each dungeon affix class: for each <c>partial</c> class deriving from
-/// <c>FellowshipSim.Core.Dungeons.Affixes.DungeonAffix</c>, a <c>partial</c> of the same class with the values of its
-/// dungeon affix record. The record is the affix whose name in Pascal case is the class name. The affix's creatures are
-/// the creatures with a passive effect the affix applies (the Anomalous Orb of Anomalous Orbs). The constants are
-/// <c>AffixId</c>, <c>AffixName</c>, <c>AffixIcon</c> (the full size image URL of its icon), <c>AffixDescription</c> (its
-/// description without markup) and <c>AffixAbilityId</c> (the ability the affix grants); for each creature ability
-/// <c>&lt;Ability&gt;AbilityId</c>, <c>&lt;Ability&gt;CastTime</c> and the creature record's fixed
-/// <c>&lt;Ability&gt;InitialCooldown</c>, <c>&lt;Ability&gt;Cooldown</c>, <c>&lt;Ability&gt;InterruptCooldown</c> and
-/// <c>&lt;Ability&gt;CcCooldown</c>; and for each effect of the affix, its ability and its creatures' abilities with a name no
-/// other of them has, <c>&lt;Effect&gt;EffectId</c>, <c>&lt;Effect&gt;Duration</c>, <c>&lt;Effect&gt;MaxStacks</c> and one
-/// <c>&lt;Effect&gt;&lt;Attribute&gt;</c> per modifier value. An ability with no name takes the name its effects share before
-/// their ':' ("Anomalous Residue"). The nested <c>Constants</c> has the tuning values of the affix's ability under their
-/// <see cref="TuningNames"/> names, and those of each creature ability with the ability's name first. Effects sharing one
-/// name are CODEX050, and a member of the class with a constant's name, or the name <c>Constants</c>, is CODEX051.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class DungeonAffixGenerator : IIncrementalGenerator
 {
@@ -52,17 +36,13 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         "CODEX051", "A dungeon affix constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a constant of dungeon affix {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    /// <summary>A constant of a dungeon affix: its name, C# type and literal, and its summary.</summary>
     private sealed record Constant(string Name, string Type, string Literal, string Summary);
 
-    /// <summary>A dungeon affix record: its ID, name, class name, constants, tuning values, and the effect names of several effects.</summary>
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings,
         EquatableArray<string> SharedNames);
 
-    /// <summary>The game data's dungeon affix records and its build date.</summary>
     private sealed record Export(EquatableArray<Record> Records, string? BuildDate);
 
-    /// <summary>A partial dungeon affix class: its namespace, name, the member names of the class and its base classes, its fields and where it is declared.</summary>
     private sealed record Declared(string Namespace, string Name, EquatableArray<string> Members, EquatableArray<string> Fields, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members)
@@ -95,7 +75,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         return null;
     }
 
-    /// <summary>The partial class as a <see cref="Declared"/>, or null for a class not deriving from <c>DungeonAffix</c>.</summary>
     private static Declared? DeclaredOf(GeneratorSyntaxContext ctx, CancellationToken ct)
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
@@ -134,7 +113,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 string text = line.ToString();
-                // Only affix, ability, effect and creature lines are read in full.
                 if (!text.StartsWith("{\"$type\":\"dungeon-affix\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"ability\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)
@@ -196,7 +174,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 tunings.AddRange(TuningsOf(ability, "", $"ability {ability.Id}"));
             }
 
-            // The affix's creatures: a passive effect of theirs is an effect the affix applies.
             var applied = new HashSet<int>((affix.Applies ?? []).Where(r => r.Type == EntityType.Effect).Select(r => r.Id));
             foreach (var creature in creatures.Where(c => (c.Passives ?? []).Any(p => p.Ability is { Type: EntityType.Effect } e && applied.Contains(e.Id))).OrderBy(c => c.Id))
             {
@@ -212,7 +189,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     AddEffects(creatureAbility.Applies);
                     string abilityName = AbilityName(creatureAbility, effects);
                     tunings.AddRange(TuningsOf(creatureAbility, abilityName + ".", $"ability {creatureAbility.Id} of creature {creature.Id}"));
-                    // Only an ability the creature casts has cast and cooldown constants.
                     if (!(creature.Abilities ?? []).Contains(entry)) continue;
                     string prefix = PascalCase(abilityName);
                     fields.Add(new(prefix + "AbilityId", "int", Int(creatureAbility.Id),
@@ -252,7 +228,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         return new Export(new([.. records]), buildDate);
     }
 
-    /// <summary>The ability's name, or the name its applied effects share before their ':'; <c>Ability&lt;Id&gt;</c> when neither is.</summary>
     private static string AbilityName(AbilityDocument ability, Dictionary<int, EffectDocument> effects)
     {
         if ((ability.Name ?? "").Trim() is { Length: > 0 } own) return own;
@@ -261,13 +236,11 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         return heads is [{ } head] ? head : $"Ability{ability.Id}";
     }
 
-    /// <summary>The ability's tuning keys, each after <paramref name="prefix"/>, in the order of the game data.</summary>
     private static List<TuningEntry> TuningsOf(AbilityDocument ability, string prefix, string owner) =>
         TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, t => SourceOf(t, owner))
             .Select(e => e with { NameKey = prefix + e.NameKey, Source = e.Source })
             .ToList();
 
-    /// <summary>The C# type and literal of a tuning value; null for a value of no constant type.</summary>
     private static (string Type, string Literal)? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
@@ -287,7 +260,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The ability holding the tuning value, its owner, and its attribute and operation where it has them.</summary>
     private static string SourceOf(TuningReference tuning, string ability)
     {
         var parts = new List<string> { ability };
@@ -307,7 +279,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         fields.Add(new Constant(name, whole ? "int" : "double", whole ? Int((int)v) : Number(v), summary));
     }
 
-    /// <summary>A creature ability's cooldown of a fixed value.</summary>
     private static void AddCooldown(List<Constant> fields, string name, PhaseCooldown? cooldown, string summary)
     {
         if (cooldown is { Type: "FixedValue", Seconds: { } seconds }) AddNumber(fields, name, seconds, summary);
@@ -361,7 +332,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
                     .Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
-            // The DungeonAffix overrides of the icon and the description.
             bool hasIcon = record.Fields.Any(f => f.Name == "AffixIcon"), hasDescription = record.Fields.Any(f => f.Name == "AffixDescription");
             source.Append(first ? "" : "\n")
                 .Append("    public override string? Icon => ").Append(hasIcon ? "AffixIcon" : "null").Append(";\n\n")
@@ -385,7 +355,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         }
     }
 
-    /// <summary>The name's words, each starting upper case, with letters and digits only.</summary>
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
@@ -397,7 +366,6 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 result.Append(start ? char.ToUpperInvariant(c) : c);
                 start = false;
             }
-            // An apostrophe stays inside its word: Storm's is Storms.
             else if (c != '\'') start = true;
         }
         return result.ToString();

@@ -1,11 +1,5 @@
 @using FellowshipSim.Core.Domain
 @using FellowshipSim.Core.Dungeons
-@*
-    The Modes tab's cards for a tank or healer hero (a DPS hero has none): the incoming damage switch with its Deaths switch,
-    a tank's external healing interval and a training fight's difficulty of the damage pattern; the party's members; and the
-    damage pattern. Each card has its fields and the text of its lines (SettingLinesTabs), and each field writes its line into
-    the sim's profile (SimPageState). Import reads the party of a logged fight from its link.
-*@
 @if (State.HasIncomingDamageFields)
 {
     <Card Title="Incoming damage">
@@ -100,7 +94,6 @@
 @code {
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
-    /// <summary>The fight's settings: the Sim page's.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -116,7 +109,6 @@
 
     private const string StandardTip = "Replaces the members with the standard party of the hero's role.";
 
-    // The open members, by place.
     private readonly HashSet<int> _open = [];
     private bool _importOpen;
     private MessageState _status = MessageState.None;
@@ -127,7 +119,6 @@
         if (!_open.Remove(index)) _open.Add(index);
     }
 
-    // The members after a removed one move up a place, and so do their open rows.
     private void Remove(int index)
     {
         State.RemoveMember(index);

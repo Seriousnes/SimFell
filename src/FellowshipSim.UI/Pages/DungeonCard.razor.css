@@ -36,7 +36,6 @@
   align-items: center;
 }
 
-/* Between the groups of icons, as the Hero tab's toolbar has them. */
 .divider {
   width: 1px;
   height: 24px;
@@ -44,13 +43,11 @@
   background: var(--border);
 }
 
-/* Delete: red, as the Hero tab's is. */
 .icons .delete:not(:disabled) {
   color: var(--bad);
   border-color: color-mix(in srgb, var(--bad) 55%, var(--border));
 }
 
-/* The dungeon's comment: muted italic, as tall as its lines. */
 .comment {
   display: block;
   width: 100%;
@@ -61,11 +58,9 @@
   font-style: italic;
   font-size: 13px;
   line-height: 1.4;
-  /* As tall as its wrapped lines; a WebView without field-sizing has a row per line. */
   field-sizing: content;
 }
 
-/* The time limit and the affixes, as the fields of the Fight card. */
 .fields {
   display: flex;
   flex-wrap: wrap;
@@ -82,7 +77,6 @@
   font-size: 12px;
 }
 
-/* 36px fields, as the Fight settings card's. */
 .field input,
 .field select {
   width: 140px;
@@ -90,8 +84,6 @@
   font-size: 14px;
 }
 
-/* The affixes as the Hero tab's augmentation tiles (Build/RankedChoices.razor.css): as many columns as fit, the taken ones
-   gold. */
 .affixes {
   display: flex;
   flex-direction: column;
@@ -140,7 +132,6 @@
   color: var(--heading);
 }
 
-/* The checkbox is the tile: hidden, and still reached by the keyboard. */
 .affix input {
   position: absolute;
   width: 1px;
@@ -153,7 +144,6 @@
   font-size: 14px;
 }
 
-/* The pulls in number order, as the actions of an action list. */
 .pulls {
   list-style: none;
   margin: 14px 0 0;
@@ -189,7 +179,6 @@
   border-color: var(--accent);
 }
 
-/* The dungeon's profile text from Export, with Copy, Download and Close under it, as the Hero tab's. */
 .export {
   display: grid;
   gap: 8px;
@@ -203,7 +192,6 @@
   resize: vertical;
 }
 
-/* The Import dialog: the log link, then the profile with its upload icon. */
 .import-dialog {
   max-width: 560px;
 }

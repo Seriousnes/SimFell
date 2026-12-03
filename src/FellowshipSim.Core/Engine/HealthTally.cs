@@ -2,43 +2,23 @@ using FellowshipSim.Core.Domain;
 
 namespace FellowshipSim.Core.Engine;
 
-/// <summary>
-/// A thread's fights' damage taken, healing, absorbs and deaths (<see cref="HealthRecorder"/>), added up; merged when the
-/// run ends, and in a chunk's form <see cref="MonteCarloChunk.HealthTotals"/>. Rows keep the order the fights first met
-/// them, so the chunks of a run merge to the run's totals in the same order.
-/// </summary>
 internal sealed class HealthTally
 {
-    /// <summary>The hero's damage taken by enemy ability (<see cref="TakenKey"/>).</summary>
     public readonly Dictionary<string, TakenTally> Taken = new(StringComparer.Ordinal);
-    /// <summary>The hero's healing and absorbs by source name.</summary>
     public readonly Dictionary<string, HealTally> Healing = new(StringComparer.Ordinal);
     public long HeroDeaths, DeathFights;
     public double FirstDeathSeconds, DeadSeconds;
-    /// <summary>The hero's deaths by the name of the enemy ability whose hit killed it.</summary>
     public readonly Dictionary<string, CauseTally> DeathCauses = new(StringComparer.Ordinal);
-    /// <summary>Every member's damage taken by enemy ability (<see cref="TakenKey"/>), and by member name.</summary>
     public readonly Dictionary<string, TakenTally> PartyByAbility = new(StringComparer.Ordinal);
     public readonly Dictionary<string, TakenTally> PartyByMember = new(StringComparer.Ordinal);
-    /// <summary>The deaths of each member other than the hero that took a hit or died, by name.</summary>
     public readonly Dictionary<string, long> MemberDeaths = new(StringComparer.Ordinal);
     public long EveryMemberDeadFights, OtherMemberHits, HealthChangedFights;
 
-    /// <summary>
-    /// The fights of a tank's sim (<see cref="ExternalHealing"/>): each fight's external healing required a second, and as a
-    /// share of the hero's max health a second.
-    /// </summary>
     public DpsMoments External, ExternalShare;
-    /// <summary>Those fights' interval (<see cref="ExternalHealing.IntervalSeconds"/>).</summary>
     public double ExternalInterval;
-    /// <summary>Those fights' external healing at each second, added up, and the fights going at each second.</summary>
     public double[] ExternalSum = [];
     public int[] ExternalFights = [];
 
-    /// <summary>
-    /// Adds a fight of a tank's sim: its external healing at each second up to <paramref name="seconds"/>, and over the
-    /// fight's <paramref name="lengthSeconds"/>, of the hero's <paramref name="maxHealth"/>.
-    /// </summary>
     public void AddExternal(double[] perSecond, int seconds, double lengthSeconds, double maxHealth, double interval)
     {
         double amount = 0;
@@ -55,20 +35,10 @@ internal sealed class HealthTally
         }
     }
 
-    /// <summary>
-    /// The hero series of the fights with a hit taken, heal or absorb (<see cref="HealthRecorder"/>) at each second, added
-    /// up: the hero's healing and absorbed damage, its damage taken, the damage armor, avoidance and blocks took from it, and
-    /// its heals and absorbs on itself; with the fights going at each second.
-    /// </summary>
     public double[] HealingSum = [], TakenSum = [], MitigatedSum = [], SelfSum = [];
     public int[] SeriesFights = [];
-    /// <summary>Each of those fights' healing and absorbed damage a second, in the order the fights ran.</summary>
     public readonly List<double> FightHps = [];
 
-    /// <summary>
-    /// Adds a fight's hero series at each second up to <paramref name="seconds"/>, and its healing a second over its
-    /// <paramref name="lengthSeconds"/>.
-    /// </summary>
     public void AddSeries(double[] healing, double[] taken, double[] mitigated, double[] self, int seconds, double lengthSeconds)
     {
         GrowSeries(seconds);
@@ -102,7 +72,6 @@ internal sealed class HealthTally
         Array.Resize(ref fights, seconds);
     }
 
-    /// <summary>The key of an enemy ability's row: its ID, name and creature.</summary>
     public static string TakenKey(int id, string name, string? creature) => $"{id}\u001f{name}\u001f{creature}";
 
     public TakenTally TakenRow(Dictionary<string, TakenTally> rows, string key, string name, int id, string? creature)
@@ -178,7 +147,6 @@ internal sealed class HealthTally
         FightHps.AddRange(fightHps);
     }
 
-    /// <summary>These totals in a chunk's form; null when the fights had no hit, heal, absorb or death.</summary>
     public MonteCarloChunk.HealthTotals? ToTotals() => IsEmpty ? null : new()
     {
         Taken = Taken.Values.Select(t => t.ToTotals()).ToList(),
@@ -203,7 +171,6 @@ internal sealed class HealthTally
             : null,
     };
 
-    /// <summary>The totals of a chunk's form (none for null).</summary>
     public static HealthTally From(MonteCarloChunk.HealthTotals? totals)
     {
         var tally = new HealthTally();
@@ -241,28 +208,21 @@ internal sealed class HealthTally
         return tally;
     }
 
-    // ------------------------------------------------------------------ the result's members
-
-    /// <summary>The hero's damage taken amount over the fights' <paramref name="seconds"/>; null for fights with no hit on the hero.</summary>
     public double? MeanDtps(double seconds) => Taken.Count == 0 ? null : Taken.Values.Sum(t => t.Amount) / seconds;
 
     public double? MeanUnmitigatedDtps(double seconds) => Taken.Count == 0 ? null : Taken.Values.Sum(t => t.Unmitigated) / seconds;
 
-    /// <summary>The hero's healing amount and absorbed amount over <paramref name="seconds"/>; null for fights with no heal or absorb.</summary>
     public double? MeanHps(double seconds) => Healing.Count == 0 ? null : Healing.Values.Sum(h => h.Amount + h.Absorbed) / seconds;
 
-    /// <summary>The hero's healing with overhealing, and absorbs applied, over <paramref name="seconds"/>.</summary>
     public double? MeanRawHps(double seconds) =>
         Healing.Count == 0 ? null : Healing.Values.Sum(h => h.Amount + h.Overheal + h.AbsorbApplied) / seconds;
 
-    /// <summary>Overhealing over healing with overhealing; null for fights with no heal.</summary>
     public double? OverhealShare()
     {
         double overheal = Healing.Values.Sum(h => h.Overheal), raw = Healing.Values.Sum(h => h.Amount + h.Overheal);
         return raw > 0 ? overheal / raw : null;
     }
 
-    /// <summary>The hero's damage taken rows a fight, most amount first; null for fights with no hit on the hero.</summary>
     public List<DamageTakenReport>? DamageTaken(int fights)
     {
         if (Taken.Count == 0) return null;
@@ -275,10 +235,6 @@ internal sealed class HealthTally
             .ToList();
     }
 
-    /// <summary>
-    /// The hero's healing rows a fight, most amount and absorbed first, with the casts of each source's ability
-    /// (<paramref name="casts"/> by name); null for fights with no heal or absorb.
-    /// </summary>
     public List<HealingReport>? HealingRows(int fights, Func<string, long> casts)
     {
         if (Healing.Count == 0) return null;
@@ -291,7 +247,6 @@ internal sealed class HealthTally
             .ToList();
     }
 
-    /// <summary>The hero's deaths a fight; null for fights with no hit on the hero and no death of it.</summary>
     public DeathsReport? Deaths(int fights)
     {
         if (Taken.Count == 0 && HeroDeaths == 0) return null;
@@ -300,7 +255,6 @@ internal sealed class HealthTally
             DeathCauses.Values.OrderByDescending(c => c.Deaths).Select(c => new DeathCauseReport(c.Name, c.Id, c.Deaths / n)).ToList());
     }
 
-    /// <summary>The other members' deaths a fight; null for fights with no hit on another member and no death of one.</summary>
     public PartyDeathsReport? PartyDeaths(int fights)
     {
         if (MemberDeaths.Count == 0) return null;
@@ -308,7 +262,6 @@ internal sealed class HealthTally
         return new PartyDeathsReport(MemberDeaths.Select(m => new MemberDeathsReport(m.Key, m.Value / n)).ToList(), EveryMemberDeadFights / n);
     }
 
-    /// <summary>The party's damage taken rows; null for fights with no hit on a member other than the hero.</summary>
     public PartyDamageTakenReport? PartyDamageTaken(int fights, double seconds)
     {
         if (OtherMemberHits == 0) return null;
@@ -319,10 +272,8 @@ internal sealed class HealthTally
             PartyByMember.Values.Select(Row).ToList());
     }
 
-    /// <summary>The amount every member takes over <paramref name="seconds"/>; null where <see cref="PartyDamageTaken"/> is.</summary>
     public double? MeanPartyDtps(double seconds) => OtherMemberHits == 0 ? null : PartyByMember.Values.Sum(t => t.Amount) / seconds;
 
-    /// <summary>The mean external healing at each second over the fights going then; null for fights of no tank's sim.</summary>
     public double[]? ExternalHealingTimeline()
     {
         if (External.Count == 0) return null;
@@ -331,10 +282,6 @@ internal sealed class HealthTally
         return mean;
     }
 
-    /// <summary>
-    /// The hero series' mean at each second over the fights going then: healing, damage taken, mitigated damage and self
-    /// healing; null for fights with no hit taken, heal or absorb.
-    /// </summary>
     public HeroSeries? Series()
     {
         if (FightHps.Count == 0) return null;
@@ -347,14 +294,9 @@ internal sealed class HealthTally
         return new HeroSeries(Mean(HealingSum), Mean(TakenSum), Mean(MitigatedSum), Mean(SelfSum));
     }
 
-    /// <summary>
-    /// The fights' values <c>target_error</c> reads in a tank's sim: external healing required a second, with the hero's
-    /// unmitigated damage taken over <paramref name="seconds"/> for the margin's floor; null for fights of no tank's sim.
-    /// </summary>
     public TargetErrorMoments? ExternalErrorMoments(double seconds) =>
         External.Count == 0 ? null : new TargetErrorMoments(External, Taken.Values.Sum(t => t.Unmitigated), seconds);
 
-    /// <summary>One row of hits: an enemy ability's, or a member's.</summary>
     internal sealed class TakenTally(string name, int id, string? creature)
     {
         public string Name { get; } = name;
@@ -406,7 +348,6 @@ internal sealed class HealthTally
         };
     }
 
-    /// <summary>One source's heals and absorbs.</summary>
     internal sealed class HealTally(string name, int id)
     {
         public string Name { get; } = name;
@@ -430,7 +371,6 @@ internal sealed class HealthTally
         }
     }
 
-    /// <summary>The hero's deaths from one enemy ability.</summary>
     internal sealed class CauseTally(string name, int id)
     {
         public string Name { get; } = name;

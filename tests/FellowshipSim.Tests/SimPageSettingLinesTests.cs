@@ -8,10 +8,6 @@ using FellowshipSim.UI.Shared;
 
 namespace FellowshipSim.Tests;
 
-/// <summary>
-/// The text of the Sim page's incoming damage cards (SettingLinesTabs): each card's lines of the sim's profile, read back into
-/// the page, and the check and completion list of a text of those lines.
-/// </summary>
 public class SimPageSettingLinesTests
 {
     private const string Swing = "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=200,interval=1.5";
@@ -44,7 +40,6 @@ public class SimPageSettingLinesTests
         Assert.Equal(PatternList.Custom, state.PatternList);
         Assert.Equal("swing", state.Pattern.Kinds.Single().Name);
         Assert.Equal(1.5, state.Pattern.Scale);
-        // The profile writes the pattern's settings before its lines.
         Assert.Equal(["damage_scale=1.5", Swing], state.LinesOf(SimPageState.PatternKeys).Split('\n'));
 
         state.UseLines("", SimPageState.PatternKeys);

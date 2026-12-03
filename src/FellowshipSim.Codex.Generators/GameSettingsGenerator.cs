@@ -12,21 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes the settings tables of the game data's <c>settings.json</c>, each a <c>public static partial class</c> with the
-/// values as constants, and the row name or setting each value is from in its comment:
-/// <c>FellowshipSim.Core.Domain.EffectCalculationPresets</c> (a <c>EffectCalculationPreset</c> for each row of
-/// <c>effectCalculationPresets</c> by row name with the underscores left out, <c>All</c> and <c>ByName</c>),
-/// <c>ThreatSettings</c> (<c>threat</c>), <c>AiGlobals</c> (<c>aiGlobals</c>), <c>PartyScaling</c> (<c>partyScaling</c>: the health
-/// scales of 4 and 5 members and each <c>HolyTrinityNerf</c> row under its name without the <c>HolyTrinityNerf.</c> prefix and
-/// the dots) and <c>DungeonModifierScales</c> (<c>dungeonModifiers</c> under their names without the dots), and
-/// <c>FellowshipSim.Core.Dungeons.DifficultyScaling.Levels</c> (<c>difficultyScaling</c>: a <c>DifficultyLevel</c> for each
-/// difficulty, with the Eternal level of its label). The tables' members are the SDK's settings documents' properties, so a
-/// new setting needs no change here. A member of a hand-written <c>partial</c> of a table with a generated member's name is
-/// CODEX058, and two rows with one member name or a label with no Eternal level is CODEX057. The game data is the
-/// AdditionalFile <c>settings.json</c>, read through FellowshipAnalyzer.Codex.SDK; <see cref="CreatureGenerator"/> reports
-/// missing game data.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class GameSettingsGenerator : IIncrementalGenerator
 {
@@ -42,10 +27,6 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         "CODEX058", "A settings table member's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a generated member of the table; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    /// <summary>
-    /// The calculation preset flags of the game data that <c>EffectCalculationFlags</c> has a member for. A flag of the game
-    /// data not in this table is not read by the damage-taken formula.
-    /// </summary>
     private static readonly (string Flag, string Member)[] PresetFlags =
     [
         ("CanMiss", "Miss"),
@@ -64,7 +45,6 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         ("ApplyTargetMagicalIncomingDamageMultiplier", "MagicalIncomingDamageMultiplier"),
     ];
 
-    /// <summary>Where a threat or AI setting is read from in the game's assets, by the SDK's property name; a name not here is of <c>[/Script/fellowship.CRThreatSettings]</c>.</summary>
     private static readonly Dictionary<string, string> Sources = new(StringComparer.Ordinal)
     {
         ["HealThreatRange"] = "CRAbilitySystemGlobals.HealThreatRange",
@@ -78,13 +58,10 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         ["HealthScale5p"] = "CRAbilitySystemGlobals.HealthScale5p",
     };
 
-    /// <summary>A generated member: its name and its source text.</summary>
     private sealed record Member(string Name, string Text);
 
-    /// <summary>A generated table class: namespace, name, summary and members.</summary>
     private sealed record Table(string Namespace, string Name, string Summary, EquatableArray<Member> Members);
 
-    /// <summary>A partial class: its namespace and name, the member names of the class and its base classes, and where it is declared.</summary>
     private sealed record Declared(string Namespace, string Name, EquatableArray<string> Members, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members);
@@ -180,7 +157,6 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
             new([.. members]));
     }
 
-    /// <summary>A table with a constant for each public property of <paramref name="settings"/> (the SDK's document of the setting).</summary>
     private static Table Scalars(string ns, string className, string key, object settings, string summary)
     {
         var members = new List<Member>();

@@ -8,45 +8,6 @@ using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Engine;
 
-/// <summary>
-/// A sim's whole <c>.simc</c> profile: the character's lines and action list (<see cref="SimcProfile"/>), the sim's
-/// settings, and the dungeon of a dungeon fight (<see cref="DungeonProfile"/>'s lines). The lines are in any order. The
-/// last line of a setting is the setting, so a line added at the end replaces the profile's. A <c>dungeon=</c> line starts
-/// a dungeon, and the profile's dungeon is the last one. <see cref="Format"/> writes the character's lines, the settings,
-/// the dungeon, then the action list.
-/// <code>
-/// rime="sww"
-/// primary_stat=161
-/// ...
-/// iterations=1000
-/// target_error=0.1
-/// threads=8
-/// seed=1
-/// duration=300
-/// targets=1
-/// length_variance=0.2
-/// health_follows_time=true
-/// boss=true
-/// starting_spirit=0
-/// reaction_delays=true
-/// proc_reaction=0.3
-/// deaths=false
-/// incoming_damage=true
-///
-/// actions+=/frost_bolt
-/// </code>
-/// A dungeon fight has the dungeon's lines (<c>dungeon=</c>, <c>difficulty=</c>, <c>time_limit=</c>
-/// and <c>pull.X=</c>) in place of <c>duration</c> and <c>targets</c>: its time limit is each fight's length, and its pulls
-/// set the enemies. <see cref="SettingKeys"/> are the setting keys the text has, <c>dungeon</c> for the dungeon's lines; a
-/// setting the text does not have is <see cref="SimSettings"/>'s default, and the iterations and duration are
-/// <see cref="DefaultIterations"/> and <see cref="DefaultDurationSeconds"/>. A <c>party_member=</c> line (<see cref="Party"/>)
-/// starts the block of a party member besides the hero: the lines of a member's key under it are that member's, up to the
-/// next <c>party_member</c> line (<see cref="PartyMemberLine"/>). The hero's lines go above the first, and
-/// <see cref="Format"/> writes the blocks after the settings. <c>incoming_hit=</c>
-/// lines (<see cref="IncomingHit"/>) are the damage pattern's kinds, and <see cref="Format"/> writes them after the party's. A <c>target_error</c> (percent of the mean
-/// DPS, or of external healing required in a tank's sim with incoming damage) above 0 ends the sim at that margin of error; <c>iterations</c> is then the most fights, and
-/// <see cref="DefaultTargetErrorIterations"/> without the line.
-/// </summary>
 public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IReadOnlySet<string> SettingKeys)
 {
     public const string Iterations = "iterations";
@@ -63,55 +24,28 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string TargetError = "target_error";
     public const string Deaths = "deaths";
 
-    /// <summary>
-    /// The setting of <see cref="SimSettings.IncomingDamage"/>, for a hero with role <see cref="Core.Domain.Role.Tank"/> or
-    /// <see cref="Core.Domain.Role.Healer"/>: <c>true</c> with a hero of role <see cref="Core.Domain.Role.Dps"/> is a problem.
-    /// </summary>
     public const string IncomingDamage = "incoming_damage";
 
-    /// <summary>The setting of <see cref="SimSettings.EnemyDifficulty"/>: the game's difficulty number of a training fight's damage pattern.</summary>
     public const string EnemyDifficulty = "enemy_difficulty";
 
-    /// <summary>
-    /// The setting of <see cref="SimSettings.ExternalHealingInterval"/>: the seconds from a hit to its restore in a tank's sim
-    /// with <see cref="IncomingDamage"/>, <see cref="ExternalHealing.DefaultInterval"/> without the line.
-    /// </summary>
     public const string ExternalHealingInterval = "external_healing_interval";
 
-    /// <summary>The settings of the damage pattern (<see cref="DamagePattern"/>): each hit's spread, each interval's spread, and the amounts' multiplier.</summary>
     public const string DamageSpread = "damage_spread", DamageIntervalSpread = "damage_interval_spread", DamageScale = "damage_scale";
 
-    /// <summary>
-    /// The key of a damage pattern kind's line (<see cref="IncomingHitLine"/>): a family of lines beside the settings, in any
-    /// order among them, as <see cref="Party"/> is. Each line adds a kind, and <c>incoming_hit=none</c> is a pattern of no
-    /// hit. A profile with none has the built-in default list (<see cref="DamagePattern.DefaultHits"/>).
-    /// </summary>
     public const string IncomingHit = "incoming_hit";
 
-    /// <summary>The problem of an <c>incoming_hit</c> line in a sim of a hero with role DPS.</summary>
     public const string IncomingHitDpsProblem = "incoming_hit is for a hero with role tank or healer";
 
-    /// <summary>The key in <see cref="SettingKeys"/> of the dungeon's lines.</summary>
     public const string Dungeon = "dungeon";
 
-    /// <summary>
-    /// The key of the line that starts a party member's block (<see cref="PartyMemberLine"/>): a third family of lines beside
-    /// the settings and the dungeon's. Each line adds a member besides the hero, and <c>party_member=none</c> is a party of
-    /// the hero alone. A profile with none has <see cref="SimSettings.Party"/> null.
-    /// </summary>
     public const string Party = "party_member";
 
-    /// <summary>Fights of a profile with no <c>iterations</c> line.</summary>
     public const int DefaultIterations = 1000;
 
-    /// <summary>Most fights of a profile with a <c>target_error</c> line and no <c>iterations</c> line, as SimulationCraft's.</summary>
     public const int DefaultTargetErrorIterations = 1_000_000;
 
-    /// <summary>Length of each training dummy fight of a profile with no <c>duration</c> line, in seconds.</summary>
     public const double DefaultDurationSeconds = 300;
 
-    /// <summary>The damage pattern's settings: each key, its value and its reader.</summary>
-    // Before SettingNames, whose initializer reads it.
     private static readonly (string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)[] PatternSettings =
     [
         (DamageSpread, p => p.Spread, (p, v) => p with { Spread = v }, Spread),
@@ -119,54 +53,38 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         (DamageScale, p => p.Scale, (p, v) => p with { Scale = v }, NonNegative),
     ];
 
-    /// <summary>The keys of the damage pattern's settings (<see cref="SimSettings.Pattern"/>).</summary>
     public static IReadOnlyList<string> PatternSettingNames { get; } = [.. PatternSettings.Select(s => s.Key)];
 
-    /// <summary>Every setting's key.</summary>
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
          ExternalHealingInterval, .. PatternSettingNames];
 
-    /// <summary>The settings that are <c>true</c> or <c>false</c>.</summary>
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
-    /// <summary>The problem of <c>incoming_damage=true</c> with a hero of role <see cref="Core.Domain.Role.Dps"/>.</summary>
     public const string IncomingDamageDpsProblem = "incoming_damage is for a hero with role tank or healer";
 
-    /// <summary>A profile with every setting of <paramref name="settings"/>.</summary>
     public SimProfile(SimcProfile profile, SimSettings settings) : this(profile, settings, AllKeys(settings))
     {
     }
 
     public static SimProfile Load(string path) => Parse(File.ReadAllText(path));
 
-    /// <summary>
-    /// The profile of the character <paramref name="profile"/> in the fight of a whole-fight file's UTF-8 JSON, played by the
-    /// player with actor ID <paramref name="playerId"/>: <paramref name="settings"/> with the dungeon of
-    /// <see cref="DungeonReader.FromFight"/>, the <see cref="PartyReader"/> lines of the other players, and the
-    /// <see cref="PatternReader"/> lines of the party's hits taken for a hero of role tank or healer, with the spreads and scale
-    /// of <paramref name="settings"/>.
-    /// </summary>
     public static SimProfile FromFight(SimcProfile profile, SimSettings settings, ReadOnlyMemory<byte> wholeFight, int playerId)
     {
         using var document = WholeFight.ToDungeonFight(wholeFight);
         var dungeon = DungeonReader.FromFight(document.RootElement);
         var party = PartyReader.FromFight(wholeFight, playerId);
-        // The pattern's lines are a tank's or a healer's: a DPS hero's sim has no incoming damage.
         var pattern = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer
             ? (settings.Pattern ?? DamagePattern.Default) with { Hits = PatternReader.FromFight(wholeFight, playerId) }
             : settings.Pattern;
         return new SimProfile(profile, settings with { Dungeon = dungeon, DurationSeconds = dungeon.TimeLimitSeconds, TargetCount = 1, Party = party, Pattern = pattern });
     }
 
-    /// <summary>The profile <paramref name="text"/> writes; a <see cref="FormatException"/> names the line at fault.</summary>
     public static SimProfile Parse(string text) => Parse(text, checkHeroRole: true);
 
-    // A text of settings alone has a stand-in hero in Problems, so the role of its hero gives no problem.
     private static SimProfile Parse(string text, bool checkHeroRole)
     {
         string[] lines = text.Split('\n');
-        // Each part keeps every line number: a line of another part is blank in it.
         var character = new string[lines.Length];
         var dungeon = new string[lines.Length];
         Array.Fill(character, "");
@@ -175,8 +93,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var values = new Dictionary<string, (int Line, string Text, string Value)>();
         var party = new List<PartyBlock>();
         var hits = new List<(int Line, string Text, string Value)>();
-        // A comment goes with the line right under it. Comments with a blank line under them, or after the last line, go
-        // with the line above them.
         var comments = new List<int>();
         string[]? last = null;
         for (int i = 0; i < lines.Length; i++)
@@ -201,7 +117,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             string[] part;
             if (key == Party)
             {
-                // Each line starts a member's block.
                 keys.Add(Party);
                 party.Add(new PartyBlock(i + 1, line, line[(eq + 1)..].Trim(), []));
                 comments.Clear();
@@ -209,7 +124,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
             if (party.Count > 0 && PartyMemberLine.Keys.Contains(key))
             {
-                // A member's key under a party_member line is that member's.
                 party[^1].Lines.Add((i + 1, line, key, line[(eq + 1)..].Trim()));
                 comments.Clear();
                 continue;
@@ -218,7 +132,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             if (party.Count > 0 && IsCharacterLine(line)) throw Error(i + 1, line, HeroLineAfterPartyProblem);
             if (key == IncomingHit)
             {
-                // Each line adds a kind.
                 keys.Add(IncomingHit);
                 hits.Add((i + 1, line, line[(eq + 1)..].Trim()));
                 comments.Clear();
@@ -226,14 +139,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
             if (IsDungeonKey(key))
             {
-                // A dungeon= line starts a dungeon, which replaces the one before.
                 if (key == Dungeon) Array.Fill(dungeon, "");
                 keys.Add(Dungeon);
                 part = dungeon;
             }
             else if (IsSettingKey(key))
             {
-                // The last line of a setting is the setting.
                 keys.Add(key);
                 values[key] = (i + 1, line, line[(eq + 1)..].Trim());
                 comments.Clear();
@@ -295,7 +206,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return new SimProfile(profile, settings, keys);
     }
 
-    // The damage pattern of the profile's pattern settings and incoming_hit lines; null with neither.
     private static DamagePattern? ReadPattern(Func<string, double, Func<string, double>, double> read, IReadOnlyList<IncomingHitKind>? hits)
     {
         DamagePattern? pattern = hits == null ? null : DamagePattern.Default with { Hits = hits };
@@ -307,12 +217,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return pattern;
     }
 
-    // The pattern settings whose value differs from the default's.
     private static IEnumerable<(string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)>
         GivenPatternSettings(SimSettings settings) =>
         settings.Pattern is { } pattern ? PatternSettings.Where(s => s.Get(pattern) != s.Get(DamagePattern.Default)) : [];
 
-    // The kinds of the profile's incoming_hit lines; null with no line, and none for the line incoming_hit=none.
     private static IReadOnlyList<IncomingHitKind>? ReadHits(List<(int Line, string Text, string Value)> lines)
     {
         if (lines.Count == 0) return null;
@@ -334,16 +242,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return kinds;
     }
 
-    /// <summary>A <see cref="Party"/> line, with the lines of its member's keys under it.</summary>
     private sealed record PartyBlock(int Line, string Text, string Value, List<(int Line, string Text, string Key, string Value)> Lines);
 
-    /// <summary>The problem of a key of a party member's alone above the first <see cref="Party"/> line.</summary>
     public const string MemberKeyProblem = "a party member's key goes under its party_member line";
 
-    /// <summary>The problem of a line of the hero's under a <see cref="Party"/> line.</summary>
     public const string HeroLineAfterPartyProblem = "the hero's lines go above the first party_member line";
 
-    // The members of the profile's party_member blocks; null with no block, and none for the line party_member=none.
     private static IReadOnlyList<PartyMemberLine>? ReadParty(List<PartyBlock> blocks)
     {
         if (blocks.Count == 0) return null;
@@ -374,7 +278,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                         throw Error(line, text, e.Message);
                     }
                 }
-                // The shares of a member whose role is not tank are the problem of their line.
                 var shares = block.Lines.LastOrDefault(l => l.Key == PartyMemberLine.DamageTakenKey);
                 try
                 {
@@ -394,10 +297,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return members;
     }
 
-    /// <summary>
-    /// The profile's text: the character's lines, the settings, the dungeon's lines, then the action list.
-    /// <see cref="Parse"/> reads it back to the same profile.
-    /// </summary>
     public string Format()
     {
         var s = new StringBuilder(new SimcProfile(Profile.Build, "").Format());
@@ -446,15 +345,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return s.ToString();
     }
 
-    /// <summary>
-    /// Every problem of <paramref name="text"/>, from <see cref="Parse"/>: a line at fault is blanked and the text read again,
-    /// so each bad line has its problem. A text of settings or a dungeon alone has no character, and needs no hero line.
-    /// </summary>
     public static IReadOnlyList<SimProfileProblem> Problems(string text)
     {
         string[] textLines = text.Split('\n');
         string[] lines = [.. textLines];
-        // A stand-in hero line goes first, above any party_member line, and the line numbers count from the text's first.
         bool standIn = !HasHeroLines(lines);
         string heroLine = standIn ? $"{AplNames.Slug(BuildHeroes.Names[0])}=\"\"\n" : "";
         int offset = standIn ? 1 : 0;
@@ -469,14 +363,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             catch (SimcLineException e)
             {
                 problems.Add(new SimProfileProblem(e.Line - offset, e.Problem));
-                // Without the hero, every character line has this problem.
                 if (e.Problem == SimcProfile.NoHeroProblem) return problems;
                 lines[e.Line - offset - 1] = "";
             }
             catch (FormatException e)
             {
-                // A problem of the whole dungeon: the settings are still to read. A dungeon with a bad line blanked can
-                // lack what that line had, so this problem counts only with every dungeon line read.
                 if (!problems.Any(p => p.Line is { } line && IsDungeonLine(textLines[line - 1]))) problems.Add(new SimProfileProblem(null, e.Message));
                 if (!lines.Any(IsDungeonLine)) return problems;
                 lines = lines.Select(l => IsDungeonLine(l) ? "" : l).ToArray();
@@ -484,10 +375,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         }
     }
 
-    /// <summary>The trimmed <paramref name="line"/>'s key, without a <c>+</c> before its <c>=</c>; empty for a line with no <c>=</c>.</summary>
     public static string KeyOf(string line) => line.IndexOf('=') is > 0 and var eq ? line[..eq].Trim().TrimEnd('+') : "";
 
-    /// <summary>True for a line of the character: no blank line, comment, action line, setting or dungeon line.</summary>
     public static bool IsCharacterLine(string line)
     {
         string trimmed = line.Trim();
@@ -496,14 +385,9 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             && key != IncomingHit;
     }
 
-    /// <summary>
-    /// The party's lines: each member's block (<see cref="PartyMemberLine.Format"/>), a blank line between two, or
-    /// <c>party_member=none</c> for a party of the hero alone.
-    /// </summary>
     public static string FormatParty(IReadOnlyList<PartyMemberLine> members) =>
         members.Count == 0 ? $"{Party}={PartyMemberLine.None}\n" : string.Join("\n", members.Select(m => m.Format()));
 
-    /// <summary>True when <paramref name="lines"/> have a line of the hero's character: a member's key under a party_member line is the member's.</summary>
     private static bool HasHeroLines(IEnumerable<string> lines)
     {
         bool party = false;
@@ -516,13 +400,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return false;
     }
 
-    /// <summary>True for a line that starts a party member's block.</summary>
     public static bool IsPartyLine(string line) => KeyOf(line.Trim()) == Party;
 
-    /// <summary>True for a damage pattern kind's line.</summary>
     public static bool IsIncomingHitLine(string line) => KeyOf(line.Trim()) == IncomingHit;
 
-    /// <summary>True for a line of the dungeon.</summary>
     public static bool IsDungeonLine(string line) => IsDungeonKey(KeyOf(line.Trim()));
 
     private static bool IsDungeonKey(string key) => DungeonProfile.Keys.Contains(key) || key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal);
@@ -563,10 +444,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static double NonNegative(string value) => Number(value) is >= 0 and var n ? n : throw new FormatException($"'{value}' is below 0");
 
-    // A spread of 2 or less: a roll of 1 ± spread / 2 is never below 0.
     private static double Spread(string value) => Number(value) is >= 0 and <= 2 and var n ? n : throw new FormatException($"'{value}' is not a spread from 0 to 2");
 
-    // The game's difficulty number of a difficulty the game data has.
     private static int Difficulty(string value) =>
         Integer(value, min: 1) is var n && DifficultyScaling.WithDifficulty(n) != null
             ? n

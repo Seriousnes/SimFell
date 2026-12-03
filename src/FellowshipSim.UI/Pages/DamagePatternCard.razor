@@ -1,11 +1,5 @@
 @using System.Globalization
 @using FellowshipSim.Core.Engine
-@*
-    The damage pattern of a tank's or a healer's sim: its list (the built-in default list, the profile's own incoming_hit
-    lines, or none) as the Fight card shows the kinds of fight, each line as a row of the dungeon's pull list (IncomingHitRow),
-    and the fields of the scale and the spreads; and the text of its lines (SettingLinesTabs). Import reads a logged fight's
-    dungeon, party and damage pattern from its link.
-*@
 <Card Title="Damage pattern">
     <SettingLinesTabs @ref="_tabs" State="State" Keys="SimPageState.PatternKeys" FieldsTitle="Hits" OnChanged="OnChanged"
                       Placeholder="No incoming_hit line: the default list">
@@ -92,7 +86,6 @@
 @code {
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
-    /// <summary>The fight's settings: the Sim page's.</summary>
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -103,14 +96,12 @@
 
     private const string IntervalSpreadTip = "The spread of each interval of a kind with no interval spread or interval sigma of its own (damage_interval_spread): an interval is from 1 − spread / 2 to 1 + spread / 2 of its seconds. Every line of the default list has its own interval sigma, and so does each imported line of two gaps or more.";
 
-    // The radio group's name, its own in each place the card shows.
     private readonly string _group = $"pattern-{Guid.NewGuid():N}";
 
     private MessageState _status = MessageState.None;
     private bool _importOpen;
     private SettingLinesTabs? _tabs;
 
-    // The open rows, by place.
     private readonly HashSet<int> _open = [];
 
     private static string ListTitle(PatternList list) => list switch
@@ -135,7 +126,6 @@
         if (!_open.Remove(index)) _open.Add(index);
     }
 
-    // An open row moves with its line.
     private void Move(int from, int to)
     {
         State.MoveHit(from, to);
@@ -144,7 +134,6 @@
         if (toOpen) _open.Add(from);
     }
 
-    // The lines after a removed one move up a place, and so do their open rows.
     private void Remove(int index)
     {
         State.RemoveHit(index);

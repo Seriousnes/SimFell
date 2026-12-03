@@ -12,21 +12,6 @@ using Microsoft.CodeAnalysis.Text;
 
 namespace FellowshipSim.Codex.Generators;
 
-/// <summary>
-/// Writes a <c>public partial class &lt;Name&gt;GameCreature</c> in <c>FellowshipSim.Core.Domain</c> for each creature of
-/// the game data, deriving from <c>GameCreature</c>, with the game data's values as constants: <c>ID</c> (a
-/// FellowshipLogs NPC actor's gameID), <c>NAME</c>, <c>RANK</c> (a <c>CreatureRank</c>, the SDK's ranks), <c>BASE_HEALTH</c>
-/// (before the difficulty's scale), <c>SPIRIT_POINTS</c>, <c>KILL_SCORE</c> and the attributes <c>STRENGTH</c>, <c>AGILITY</c>,
-/// <c>INTELLECT</c>, <c>ARMOR</c> and <c>RESIST</c>. <c>Abilities</c> has a <c>CreatureAbilitySlot</c> for each entry of the record's
-/// <c>abilities[]</c> that names an ability (<see cref="CreatureAbilityText"/>), <c>Passives</c> the IDs of the effects of its
-/// <c>passives</c>, <c>PassiveAbilities</c> the IDs of the abilities of its <c>passives</c> and <c>FoundIn</c> the IDs of the dungeons of its <c>foundIn</c>. The game data is the
-/// AdditionalFiles <c>entities.jsonl</c> and <c>settings.json</c>, read through FellowshipAnalyzer.Codex.SDK. A class name is
-/// from <see cref="CreatureClassNames"/>. <c>GameCreatures</c> has every class's values as a <c>CodexCreature</c>, by ID and by
-/// name. A member of a hand-written <c>partial</c> of a creature class or of a base class with a generated member's name is
-/// CODEX052; a value of the export that no member of the enums of <c>FellowshipSim.Core.Domain</c> names is a compile error in
-/// the generated class, CODEX053 when the generator finds it first; a hit with no coefficient is CODEX054, a slot's phase with
-/// no tag CODEX055 and an effect with several coefficients CODEX056.
-/// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class CreatureGenerator : IIncrementalGenerator
 {
@@ -62,14 +47,11 @@ public sealed class CreatureGenerator : IIncrementalGenerator
         CreatureAbilityText.SeveralCoefficients, "An effect of a creature ability has several coefficients",
         "{0}", "Codex", DiagnosticSeverity.Warning, true);
 
-    /// <summary>One creature's values, as the generated class has them; the passives and slots are their source text.</summary>
     private sealed record Creature(int Id, string Name, string? Rank, double BaseHealth, int SpiritPoints, int KillScore,
         double Strength, double Agility, double Intellect, double Armor, double Resist, string Passives, string PassiveAbilities, string FoundIn, string Slots);
 
-    /// <summary>The game data's creatures, the build date its settings name, and the problems reading it.</summary>
     private sealed record Export(EquatableArray<Creature> Creatures, string? BuildDate, EquatableArray<string> Problems);
 
-    /// <summary>A partial class deriving from <c>GameCreature</c>: its name, the member names of the class and its base classes, and where it is declared.</summary>
     private sealed record Declared(string Name, EquatableArray<string> Members, Location? Location)
     {
         public bool Equals(Declared? other) => other != null && Name == other.Name && Members.Equals(other.Members);
@@ -97,7 +79,6 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        // The class's generated half is not in the compilation the generator reads, so the class names no base class here: a creature class is one named <Name>GameCreature.
         if (!type.Name.EndsWith("GameCreature", StringComparison.Ordinal)) return null;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
@@ -131,7 +112,6 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             {
                 ct.ThrowIfCancellationRequested();
                 string text = line.ToString();
-                // Only creature, ability and effect lines are read in full.
                 if (!text.StartsWith("{\"$type\":\"creature\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"ability\"", StringComparison.Ordinal)
                     && !text.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)) continue;
@@ -171,7 +151,6 @@ public sealed class CreatureGenerator : IIncrementalGenerator
         return new Export(new([.. creatures]), buildDate, new([.. problems]));
     }
 
-    // The SDK's creature ranks, as an enum of the generated code's own: the generated code has no reference to the SDK.
     private static void WriteRanks(IncrementalGeneratorPostInitializationContext context)
     {
         var source = new StringBuilder()
@@ -201,7 +180,6 @@ public sealed class CreatureGenerator : IIncrementalGenerator
                     context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, EntitiesName, parts[1], parts[2]));
                     break;
                 default:
-                    // "problem|<code>|<message>"
                     var descriptor = parts[1] switch
                     {
                         CreatureAbilityText.UnknownValue => UnknownValue,
@@ -287,7 +265,6 @@ public sealed class CreatureGenerator : IIncrementalGenerator
         WriteLookup(context, classNames);
     }
 
-    // GameCreatures: every creature class's values as a CodexCreature, by ID and by name.
     private static void WriteLookup(SourceProductionContext context, List<string> classNames)
     {
         var source = new StringBuilder()

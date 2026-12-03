@@ -1,12 +1,6 @@
 @using System.Globalization
 @using FellowshipSim.Core.Domain
 @using FellowshipSim.Core.Engine
-@*
-    One kind of hit of a damage pattern (an incoming_hit line) as a row of the dungeon's pull list (PullItem): its head (name,
-    phase, target, amount and interval, move and delete buttons), and its fields by group while it is open: Hit, Damage and
-    Timing, then Burst, Damage over time and Spread under a fold, open when one of them has a value. An empty optional field is the
-    line's default. A read-only row (the built-in default list) has its values and no buttons.
-*@
 <li class="edit-row @(Open ? "open" : "")">
     <div class="edit-head">
         <button type="button" class="edit-toggle" aria-expanded="@(Open ? "true" : "false")" data-tooltip="@(Open ? "Collapse" : "Expand")" @onclick="OnToggle">
@@ -160,27 +154,22 @@
 @code {
     [Parameter, EditorRequired] public IncomingHitKind Kind { get; set; } = null!;
 
-    /// <summary>The kind's place in the list.</summary>
     [Parameter] public int Index { get; set; }
 
-    /// <summary>The kinds in the list.</summary>
     [Parameter] public int Count { get; set; }
 
     [Parameter] public bool Open { get; set; }
 
-    /// <summary>The pattern's spreads: a kind with none of its own has them.</summary>
     [Parameter] public double PatternSpread { get; set; } = DamagePattern.DefaultSpread;
 
     [Parameter] public double PatternIntervalSpread { get; set; } = DamagePattern.DefaultSpread;
 
-    /// <summary>True for a line of the built-in default list: its values, with no field to change.</summary>
     [Parameter] public bool ReadOnly { get; set; }
 
     [Parameter] public EventCallback OnToggle { get; set; }
 
     [Parameter] public EventCallback<IncomingHitKind> OnChange { get; set; }
 
-    /// <summary>Moves the kind from a place to another.</summary>
     [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
 
     [Parameter] public EventCallback OnDelete { get; set; }
@@ -195,7 +184,6 @@
     private bool MoreOpen => Kind.Burst != 1 || Kind.BurstGap != 0 || Kind.Period != 0 || Kind.Duration != 0
         || Kind.Spread != null || Kind.IntervalSpread != null || Kind.IntervalSigma != null;
 
-    /// <summary>The target, school, amount and interval on one line: "random ×2 · magic · 12,000 every 8 s".</summary>
     private string Summary
     {
         get
@@ -224,7 +212,6 @@
 
     private Task Set(IncomingHitKind kind) => OnChange.InvokeAsync(kind);
 
-    // A target of one member set (tank) or every member (all) has a count of 1: the line has no count key.
     private Task SetTarget(string word)
     {
         var target = Enum.GetValues<IncomingHitTarget>()[At(IncomingHitLine.TargetNames, word)];
@@ -235,7 +222,6 @@
 
     private static int At(IReadOnlyList<string> words, string word) => Math.Max(0, words.ToList().IndexOf(word));
 
-    // An empty field for the line's default of 0.
     private static double? Zero(double value) => value == 0 ? null : value;
 
     private static string N(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);

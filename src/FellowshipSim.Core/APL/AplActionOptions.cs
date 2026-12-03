@@ -2,7 +2,6 @@ using FellowshipSim.Core.APL.Expressions;
 
 namespace FellowshipSim.Core.APL;
 
-/// <summary>The parts of an action line, each as written and with its <see cref="AplDoc"/>, for the condition reference.</summary>
 public static class AplActionOptions
 {
     public static IReadOnlyList<(string Syntax, AplDoc Doc)> All { get; } =

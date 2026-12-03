@@ -1,16 +1,6 @@
-// The runtime's bundle on the site: one gzipped tar of every file the .NET runtime takes as bytes (the assemblies, the
-// native runtime, the ICU data), written by tools/bundle-browser-app.cs and named simfell.<SHA-256 of the file>.tar.gz.
-// The page (splash.js) and each sim worker (sim/worker.js) download it, unpack it and hand its files to their runtime.
-
-/** GitHub Pages' response headers a report of a failed download needs: the server, its cache and the request's IDs. */
 const ReportedHeaders = ['retry-after', 'age', 'x-cache', 'x-served-by', 'x-github-request-id', 'x-fastly-request-id',
   'etag', 'last-modified', 'content-length'];
 
-/**
- * A bundle that did not load. `kind` is 'unreachable' (no answer, or a download that stopped), 'status' (an answer other
- * than the file: `answer.code`) or 'damaged' (bytes that are not the named bundle). `answer` has the server's status and
- * headers, and `detail` the lines for a report.
- */
 export class BundleError extends Error {
   constructor(kind, message, address, answer, detail = []) {
     super(message);
@@ -22,11 +12,6 @@ export class BundleError extends Error {
   }
 }
 
-/**
- * Downloads and unpacks the bundle at `address`: a Map of each file's path under _framework to its bytes. `cache` is
- * the request's cache mode. With `verify`, the download's SHA-256 is checked against the one in the bundle's name, and
- * `progress` hears the bytes so far and the bytes in all (null when the server does not say).
- */
 export async function loadBundle(address, { cache = 'default', verify = false, progress } = {}) {
   let response;
   try {
@@ -50,7 +35,6 @@ export async function loadBundle(address, { cache = 'default', verify = false, p
       throw new BundleError('unreachable', String(e?.message ?? e), address, answer);
     }
     const named = /simfell\.([0-9a-f]{64})\.tar\.gz$/.exec(new URL(address, location.href).pathname)?.[1];
-    // No hash to check outside a secure context.
     if (named && crypto.subtle) {
       const hash = hex(await crypto.subtle.digest('SHA-256', bytes));
       if (hash !== named) {
@@ -70,23 +54,17 @@ export async function loadBundle(address, { cache = 'default', verify = false, p
   return files;
 }
 
-/**
- * The runtime's resource loader (`loadBootResource`, `withResourceLoader`) over an unpacked bundle: each file the bundle
- * has comes from it with no request. The runtime imports its scripts by address, and loads any other file itself.
- */
 export function resourceLoader(files) {
   return (type, name, defaultUri) => {
     if (type === 'dotnetjs') return null;
     const path = /(?:^|\/)_framework\/([^?#]+)/.exec(String(defaultUri))?.[1] ?? name;
     const bytes = files.get(decodeURIComponent(path));
     if (bytes == null) return undefined;
-    // The native runtime compiles as it streams, which takes a response of this type.
     const contentType = path.endsWith('.wasm') ? 'application/wasm' : 'application/octet-stream';
     return Promise.resolve(new Response(bytes, { headers: { 'Content-Type': contentType } }));
   };
 }
 
-// The response's bytes in one array, telling `progress` as they arrive.
 async function read(response, progress) {
   const total = Number(response.headers.get('content-length')) || null;
   const reader = response.body.getReader();
@@ -112,8 +90,6 @@ function hex(buffer) {
   return [...new Uint8Array(buffer)].map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// The regular files of a ustar stream, each in an array of its own size as its bytes arrive, so the tar is never held
-// whole. A tar is 512-byte blocks: a header with the file's name and size, then the file padded to a block.
 async function untar(stream) {
   const files = new Map();
   const reader = stream.getReader();
@@ -149,7 +125,6 @@ async function untar(stream) {
         if (headerFill < 512) continue;
         headerFill = 0;
         const name = field(header, 0, 100);
-        // The tar ends with blocks of zeros.
         if (name === '') continue;
         const size = parseInt(field(header, 124, 12), 8) || 0;
         const kind = header[156];
@@ -169,7 +144,6 @@ async function untar(stream) {
   return files;
 }
 
-// A header field's text, up to its first NUL.
 function field(header, start, length) {
   let end = start;
   while (end < start + length && header[end] !== 0) end++;

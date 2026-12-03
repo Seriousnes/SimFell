@@ -1,5 +1,3 @@
-/* The loading page (index.html, splash.js): the name, a bar of the files loaded so far and a status line, then the app in
-   its place. Colours and fonts are app.css's; the error dialog's frame is design-system.css's. */
 .splash {
   position: fixed;
   inset: 0;
@@ -49,8 +47,6 @@
   overflow: hidden;
 }
 
-/* splash.js sets --splash-progress as the bundle's bytes arrive. With no bundle, blazor.webassembly.js sets
-   --blazor-load-percentage as each file arrives. */
 .splash-bar-fill {
   width: var(--splash-progress, var(--blazor-load-percentage, 0%));
   height: 100%;
@@ -66,7 +62,6 @@
   font-size: 13px;
 }
 
-/* The dialog's layer is a flex box, which the hidden attribute alone does not hide. */
 .splash-error[hidden] {
   display: none;
 }
@@ -82,7 +77,6 @@
   margin: 0;
 }
 
-/* Closed until asked for: the file, the server's answer and the error's text mean nothing to most visitors. */
 .splash-error-details summary {
   width: fit-content;
   color: var(--muted);
@@ -90,7 +84,6 @@
   cursor: pointer;
 }
 
-/* The error's own text, for a report of the problem: every character selectable, long file names wrapped. */
 .splash-error-detail {
   margin: 8px 0 0;
   padding: 8px 10px;

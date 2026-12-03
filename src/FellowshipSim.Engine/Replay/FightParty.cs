@@ -5,24 +5,12 @@ using static FellowshipSim.Engine.Replay.RawFightValue;
 
 namespace FellowshipSim.Engine.Replay;
 
-/// <summary>
-/// The players of a whole-fight file (<c>FellowshipLogsReports.DownloadFightAsync</c> of a fight, or a file of
-/// data/fights named <c>&lt;report&gt;_fight&lt;N&gt;.raw.json</c>). A member is a player of the fight's
-/// <c>friendlyPlayers</c> with a <c>combatantinfo</c> event, or with a hero of a hero record
-/// (<see cref="GameHeroData.ByName"/>) and no <c>combatantinfo</c>. Four files (b649dhNptyW132Tm fight 5, GXFz3pZ94aQr2chV
-/// fight 3, P1yMmDGAWhnHNXTQ fight 16 and qrdKLXWa4yR81gHk fight 2) have a fifth player in <c>friendlyPlayers</c> with the
-/// hero <c>Unknown</c> and no <c>combatantinfo</c>, who is no member. 2FWA9pVC1MjLKTzv fight 3 has Faeyurae the Mara in
-/// <c>friendlyPlayers</c> with no <c>combatantinfo</c> and 228 hits taken: a member with its health from those hits
-/// (<see cref="FightPartyMember.HasCombatantInfo"/> false).
-/// </summary>
 public sealed class FightParty
 {
     private FightParty(IReadOnlyList<FightPartyMember> members) => Members = members;
 
-    /// <summary>The members in the order of their actor IDs.</summary>
     public IReadOnlyList<FightPartyMember> Members { get; }
 
-    /// <summary>The party of a whole-fight file's UTF-8 JSON; an <see cref="ArgumentException"/> for a file with no fight, actors or events.</summary>
     public static FightParty Read(ReadOnlyMemory<byte> wholeFight)
     {
         var head = RawFightHead.Read(wholeFight.Span);
