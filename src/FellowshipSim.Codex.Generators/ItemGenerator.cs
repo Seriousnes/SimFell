@@ -247,28 +247,39 @@ public sealed class ItemGenerator : IIncrementalGenerator
         {
             source.Append("        [GearKind.").Append(kindOf[slot.Name]).Append("] = ").Append(Literal(slot.Icon)).Append(",\n");
         }
+        // Each hero's items are in a method of their own: the browser's Debug interpreter refuses one initializer with
+        // every hero's items ("locals size too big").
+        var heroes = export.Items.Where(i => kindOf.ContainsKey(i.Slot)).GroupBy(i => i.Hero).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
         source.Append("    };\n\n")
             .Append("    /// <summary>Each hero's gear, by hero name, in slot order and then by name.</summary>\n")
             .Append("    public static IReadOnlyDictionary<string, GearItem[]> Items { get; } = new Dictionary<string, GearItem[]>(StringComparer.OrdinalIgnoreCase)\n    {\n");
-        foreach (var hero in export.Items.Where(i => kindOf.ContainsKey(i.Slot)).GroupBy(i => i.Hero).OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (var hero in heroes)
+        {
+            source.Append("        [").Append(Literal(hero.Key)).Append("] = ").Append(ItemsMethod(hero.Key)).Append("(),\n");
+        }
+        source.Append("    };\n");
+        foreach (var hero in heroes)
         {
             foreach (var shared in hero.GroupBy(i => i.Id).Where(g => g.Count() > 1))
             {
                 context.ReportDiagnostic(Diagnostic.Create(SharedId, Location.None, hero.Key, shared.Key, string.Join(", ", shared.Select(i => i.Name))));
             }
-            source.Append("        [").Append(Literal(hero.Key)).Append("] =\n        [\n");
+            source.Append("\n    private static GearItem[] ").Append(ItemsMethod(hero.Key)).Append("() =>\n    [\n");
             foreach (var item in hero.OrderBy(i => kindList.IndexOf(kindOf[i.Slot])).ThenBy(i => i.Name, StringComparer.Ordinal))
             {
-                source.Append("            new(").Append(item.Id).Append(", ").Append(Literal(item.Name)).Append(", GearKind.").Append(kindOf[item.Slot])
+                source.Append("        new(").Append(item.Id).Append(", ").Append(Literal(item.Name)).Append(", GearKind.").Append(kindOf[item.Slot])
                     .Append(", ").Append(item.ItemLevel).Append(", ").Append(item.MaxTempers).Append(", ").Append(item.StaminaPerTemper).Append(", ").Append(item.Legendary ? "true" : "false")
                     .Append(", ").Append(item.WeaponAbilityId).Append(", new(").Append(string.Join(", ", item.Stats)).Append("), [")
                     .Append(string.Join(", ", item.Dungeons.Select(Literal))).Append("], ").Append(Literal(item.Icon)).Append("),\n");
             }
-            source.Append("        ],\n");
+            source.Append("    ];\n");
         }
-        source.Append("    };\n}\n");
+        source.Append("}\n");
         context.AddSource("GameGearData.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
     }
+
+    /// <summary>The name of the method with <paramref name="hero"/>'s items.</summary>
+    private static string ItemsMethod(string hero) => CreatureClassNames.PascalCase(hero) + "Items";
 
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 }

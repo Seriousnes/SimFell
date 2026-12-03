@@ -170,6 +170,18 @@ dotnet test -c Release
 
 Runs the engine tests and replays every downloaded fight, rewriting its review page.
 
+The browser app's Debug build has a check of its own, in headless Chrome or Edge (`CHROME_PATH` names another browser):
+
+```
+dotnet build src/FellowshipSim.Web -c Debug
+node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0
+```
+
+It runs every static constructor of the app's own assemblies on the Debug build's runtime with its debugging on, as the
+dev server's page has it. That interpreter refuses a method with 64 KB of locals ("locals size too big"), so a generated
+initializer of that size fails the check. The Release build and a Debug build in Node run such a method. CI's Tests
+workflow runs the check on each pull request.
+
 ## Where things are
 
 | Folder | What's there |

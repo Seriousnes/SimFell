@@ -1,6 +1,7 @@
 # Builds the solution's test project and runs every test, on each pull request to main. The replay and free-dice tests
 # have no fights here (data/ is not committed), so they pass without a fight to run. A second job checks the committed
-# Codex generated files against the Codex export (tools/check-codex-generated.sh).
+# Codex generated files against the Codex export (tools/check-codex-generated.sh). A third runs every static constructor on
+# the browser app's Debug runtime in headless Chrome (tests/wasm/static-constructors.mjs).
 name: Tests
 
 on:
@@ -69,3 +70,21 @@ jobs:
       # warning.
       - name: Check the committed generated files
         run: tools/check-codex-generated.sh
+
+  browser-debug:
+    name: Browser app, Debug build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - name: Build
+        run: dotnet build src/FellowshipSim.Web -c Debug
+      # Fails when the Debug runtime's interpreter refuses a static constructor, as it does a generated initializer with
+      # 64 KB of locals ("locals size too big"). The runner's Chrome runs it.
+      - name: Run every static constructor
+        run: node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0

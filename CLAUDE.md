@@ -56,6 +56,10 @@ ACCURACY_HERO=Rime ACCURACY_LABEL=baseline dotnet test tests/FellowshipSim.Tests
 # one browser worker's memory and time in Node, from an AOT publish (benchmarks/README.md)
 node benchmarks/wasm/worker-memory.mjs publish sim:1000 review:data/fights/<fight>_p<player>.raw.json:<player>
 
+# every static constructor on the browser app's Debug runtime in headless Chrome (docs/DEVELOPMENT.md, Tests)
+dotnet build src/FellowshipSim.Web -c Debug
+node tests/wasm/static-constructors.mjs src/FellowshipSim.Web/bin/Debug/net10.0
+
 # free dice over downloaded fights (FREEDICE_REVIEW=all or one review ID; FREEDICE_SEED, default 1)
 FREEDICE_REVIEW=all FREEDICE_ITERATIONS=1000 dotnet test tests/FellowshipSim.Tests -c Release --filter FreeDice
 ```
