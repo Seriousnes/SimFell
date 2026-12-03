@@ -14,4 +14,8 @@ public sealed record SimTimeline(
     IReadOnlyList<double> DpsLow,
     IReadOnlyList<double> DpsHigh,
     double RollingSeconds,
-    IReadOnlyList<double>? PartyDps = null);
+    IReadOnlyList<double>? PartyDps = null)
+{
+    /// <summary>The seconds of a sim's rolling window: <see cref="RollingSeconds"/> of the sims of this patch.</summary>
+    public const double WindowSeconds = 10.0;
+}

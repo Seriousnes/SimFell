@@ -1,9 +1,132 @@
-/* A sim's report: tiles, the charts over the fight, then the damage and buff tables. */
+/* A sim's report: its sections (tiles, the charts over the fight, then the tables) in the first column, and its outline
+   pinned in the second while the report scrolls. */
 .report {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  align-items: start;
+  gap: 16px;
+  margin-top: 12px;
+}
+
+.report-body {
   display: flex;
   flex-direction: column;
   gap: 16px;
+  min-width: 0;
+}
+
+/* Under the web app's pinned top bar (--header-height, Layout/MainLayout). */
+.outline {
+  position: sticky;
+  top: calc(var(--header-height, 0px) + 12px);
+  max-height: calc(100vh - var(--header-height, 0px) - 24px);
+  overflow: auto;
+  padding: 14px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.outline-title {
+  display: block;
+  padding: 0 8px;
+  color: var(--heading);
+  font-family: var(--heading-font);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.outline ol {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outline a {
+  display: block;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: var(--muted);
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.outline a:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+/* A window too narrow for two columns: the outline is a row of links over the sections. */
+@media (max-width: 1100px) {
+  .report {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .outline {
+    position: static;
+    order: -1;
+    max-height: none;
+  }
+
+  .outline ol {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* A section folds to its summary line: the chevron and title, and the legend. A details element is a block, so its parts
+   are 12px apart by margin. */
+/* A section an outline link scrolls to stops under the pinned top bar. */
+details.section,
+.tiles,
+.advanced {
+  scroll-margin-top: calc(var(--header-height, 0px) + 12px);
+}
+
+details.section {
+  display: block;
+}
+
+details.section > * + * {
   margin-top: 12px;
+}
+
+details.section > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+details.section > summary::-webkit-details-marker {
+  display: none;
+}
+
+.section-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.section-title ::deep .chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+
+details.section[open] > summary .section-title ::deep .chevron {
+  transform: rotate(90deg);
+  color: var(--accent);
+}
+
+/* The controls of a section under its summary line: Expand all, the cast sequence's switches. */
+.card-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px 16px;
 }
 
 .save-bar {

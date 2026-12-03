@@ -1,0 +1,4 @@
+/* The import dialog, as wide as the Dungeon card's. */
+.import-dialog {
+  max-width: 560px;
+}

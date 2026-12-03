@@ -113,6 +113,12 @@ public class MonteCarloResult
     public IReadOnlyList<double>? ExternalHealingTimeline { get; init; }
     /// <summary>The seconds from a hit to its restore (<see cref="FightOptions.ExternalHealingInterval"/>).</summary>
     public double? ExternalHealingInterval { get; init; }
+
+    /// <summary>The hero's healing, damage taken, mitigated damage and self healing at each second; null for fights with no hit taken, heal or absorb.</summary>
+    public HeroSeries? HeroSeries { get; init; }
+
+    /// <summary>Those fights by their healing a second (<see cref="MeanHps"/>'s amount); null for fights with no heal or absorb.</summary>
+    public DpsDistribution? HpsDistribution { get; init; }
 }
 
 /// <summary>
@@ -417,6 +423,8 @@ public class MonteCarloSimulator
             ExternalHealingRequiredShareStandardDeviation = external ? health.ExternalShare.StandardDeviation : null,
             ExternalHealingTimeline = health.ExternalHealingTimeline(),
             ExternalHealingInterval = external ? health.ExternalInterval : null,
+            HeroSeries = health.Series(),
+            HpsDistribution = health.Healing.Count > 0 ? DpsDistribution.Of(health.FightHps) : null,
         };
     }
 

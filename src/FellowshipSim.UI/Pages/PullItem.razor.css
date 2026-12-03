@@ -161,9 +161,16 @@ textarea.comment {
   margin: 6px 0 0;
 }
 
-.detail > .check {
+.detail > .switch {
   justify-self: start;
-  margin-top: 10px;
+  height: 36px;
+}
+
+/* 36px fields, as the Fight settings card's. */
+.detail input:not([type="checkbox"]),
+.detail select {
+  height: 36px;
+  font-size: 14px;
 }
 
 /* A choice and its value side by side, wrapping under each other when narrow. */

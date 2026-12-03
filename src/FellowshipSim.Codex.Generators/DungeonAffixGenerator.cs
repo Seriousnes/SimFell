@@ -17,7 +17,8 @@ namespace FellowshipSim.Codex.Generators;
 /// <c>FellowshipSim.Core.Dungeons.Affixes.DungeonAffix</c>, a <c>partial</c> of the same class with the values of its
 /// dungeon affix record. The record is the affix whose name in Pascal case is the class name. The affix's creatures are
 /// the creatures with a passive effect the affix applies (the Anomalous Orb of Anomalous Orbs). The constants are
-/// <c>AffixId</c>, <c>AffixName</c> and <c>AffixAbilityId</c> (the ability the affix grants); for each creature ability
+/// <c>AffixId</c>, <c>AffixName</c>, <c>AffixIcon</c> (the full size image URL of its icon), <c>AffixDescription</c> (its
+/// description without markup) and <c>AffixAbilityId</c> (the ability the affix grants); for each creature ability
 /// <c>&lt;Ability&gt;AbilityId</c>, <c>&lt;Ability&gt;CastTime</c> and the creature record's fixed
 /// <c>&lt;Ability&gt;InitialCooldown</c>, <c>&lt;Ability&gt;Cooldown</c>, <c>&lt;Ability&gt;InterruptCooldown</c> and
 /// <c>&lt;Ability&gt;CcCooldown</c>; and for each effect of the affix, its ability and its creatures' abilities with a name no
@@ -166,6 +167,15 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 new("AffixId", "int", Int(affix.Id), $"{Escape(name)}, dungeon affix {affix.Id} of the game data."),
                 new("AffixName", "string", Literal(name), $"Game data: <c>name</c> of dungeon affix {affix.Id}."),
             };
+            if (affix.Icon is { Length: > 0 } icon)
+            {
+                fields.Add(new("AffixIcon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of dungeon affix {affix.Id}."));
+            }
+            if (affix.Description is { Length: > 0 } description)
+            {
+                string untagged = System.Text.RegularExpressions.Regex.Replace(description, "<[^>]*>", "").Replace("\r\n", "\n").Trim();
+                fields.Add(new("AffixDescription", "string", Literal(untagged).Replace("\n", "\\n"), $"Game data: <c>description</c> of dungeon affix {affix.Id}, without its markup."));
+            }
             var tunings = new List<TuningEntry>();
             var effectIds = new List<int>();
             void AddEffects(IEnumerable<EntityReference>? references)
@@ -351,6 +361,12 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
                     .Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
+            // The DungeonAffix overrides of the icon and the description.
+            bool hasIcon = record.Fields.Any(f => f.Name == "AffixIcon"), hasDescription = record.Fields.Any(f => f.Name == "AffixDescription");
+            source.Append(first ? "" : "\n")
+                .Append("    public override string? Icon => ").Append(hasIcon ? "AffixIcon" : "null").Append(";\n\n")
+                .Append("    public override string Description => ").Append(hasDescription ? "AffixDescription" : "\"\"").Append(";\n");
+            first = false;
             if (tunings.Count > 0)
             {
                 if (members.Contains("Constants"))

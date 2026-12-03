@@ -82,13 +82,16 @@
   grid-column: span 2;
 }
 
+/* 36px fields, as the Fight settings card's and the pull's. */
 .value input:not([type="checkbox"]) {
   width: 100%;
   min-width: 0;
+  height: 36px;
+  font-size: 14px;
 }
 
-.value input[type="number"] {
-  text-align: right;
+.value .switch {
+  height: 36px;
 }
 
 .value input:disabled {
@@ -96,11 +99,6 @@
   background: transparent;
   border-style: dashed;
   cursor: not-allowed;
-}
-
-.value.check input {
-  align-self: flex-start;
-  margin-top: 8px;
 }
 
 @media (max-width: 600px) {

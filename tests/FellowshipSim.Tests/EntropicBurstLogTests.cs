@@ -12,7 +12,7 @@ namespace FellowshipSim.Tests;
 /// <c>stack</c> of the latest <c>applydebuffstack</c> of 1002819 by the Aeona, 1 after an <c>applydebuff</c>, the same after a
 /// <c>refreshdebuff</c>. The ticks compared are those where the engine's stack is the log's. Each is the engine's tick at the
 /// log's falloff over the log's: the engine's falloff out, and sqrt(5/N) in, N the application lines of 1002819 within 5 ms
-/// of the latest one on the enemy (its eruption). Over all of them the median is 0.9959. The enemies of one eruption share
+/// of the latest one on the enemy (its eruption). Over all of them the median is 0.9963. The enemies of one eruption share
 /// its source values and falloff, so at each stack the tick over the median of its eruption's ticks, in the eruptions that
 /// reach enemies at two stacks or more, has its median within 2% of 1 (0.9963 to 1.0019). Without the fights
 /// it does nothing.
@@ -99,11 +99,13 @@ public class EntropicBurstLogTests(ITestOutputHelper output)
         // Stack, paired ticks, ticks at the engine's stack, those in eruptions of two stacks or more.
         // With the eruption's enemies from the replay's nearest group of 1002819 hits, the engine's stack was the log's on
         // 44,127 ticks (24,450 of 24,990 at stack 1, 271 of 385 at stack 9); with them from the log's application lines
-        // (LoggedApplications), on 49,761.
-        Assert.Equal(49761, compared.Count);
+        // (LoggedApplications), on 49,761; on 49,634 once Adrenaline Rush took non-crit direct hits and heals alone
+        // (GA_GemBonus_HastePercentageBonusWhenTargettingUnhealthyTargetMedium's exact wait, the sender 0x1452E4900's child
+        // tags), which moves the haste.
+        Assert.Equal(49634, compared.Count);
         Assert.Equal(
         [
-            (1, 25666, 25302, 2159), (2, 12265, 11835, 3915), (3, 5428, 5252, 2757), (4, 2482, 2230, 1268), (5, 1900, 1717, 1134),
+            (1, 25605, 25245, 2159), (2, 12265, 11764, 3915), (3, 5428, 5252, 2757), (4, 2483, 2231, 1268), (5, 1900, 1717, 1134),
             (6, 1214, 1063, 642), (7, 814, 655, 488), (8, 604, 472, 392), (9, 386, 386, 274), (10, 849, 849, 669),
         ], rows.Select(row => (row.Stack, row.Paired, row.AtEngineStack, row.Mixed)).ToArray());
     }

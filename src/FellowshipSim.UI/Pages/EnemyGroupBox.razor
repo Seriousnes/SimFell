@@ -47,10 +47,12 @@
             Dies (s)
             <input type="number" min="0" step="any" placeholder="@PullSeconds.ToString("0.##", CultureInfo.InvariantCulture)" @bind:get="Group.DiesSeconds" @bind:set="SetDies" />
         </label>
-        <label class="value check">
-            Priority
-            <input type="checkbox" @bind:get="Group.Priority" @bind:set="SetPriority" />
-        </label>
+        <div class="value">
+            <span>Priority</span>
+            <label class="switch">
+                <input type="checkbox" aria-label="Priority of @Group.Name" @bind:get="Group.Priority" @bind:set="SetPriority" />
+            </label>
+        </div>
         <label class="value name">
             Interrupt ability
             <input spellcheck="false" autocomplete="off" placeholder="None" @bind:get="Group.Cast?.Ability ?? string.Empty" @bind:set="SetAbility" />

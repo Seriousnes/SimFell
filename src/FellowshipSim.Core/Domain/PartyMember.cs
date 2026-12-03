@@ -272,6 +272,23 @@ public sealed class PartyMember
         return absorbed;
     }
 
+    /// <summary>
+    /// A replay's logged part of a hit on the member that <paramref name="absorb"/> took, where the replay deals the member no
+    /// hit: the absorb's amount drops by the part times its consumption scaler and its crit roll, as in
+    /// <see cref="TakeByAbsorbs"/>, down to 0, and its hero caster's <see cref="Hero.OnAbsorbed"/> is raised with the part.
+    /// </summary>
+    public void TakeLoggedAbsorbedPart(Absorb absorb, double part, SimulationContext ctx)
+    {
+        var now = ctx.CurrentTime;
+        if (part <= 0 || !absorb.IsActive(now) || !_absorbs.Contains(absorb)) return;
+        double chance = absorb.Caster is Hero caster ? DamageTakenFormula.AbsorbCritChance(caster.CritChance(now)) : 0.0;
+        double scaler = absorb.ConsumptionScaler
+            * (chance > 0 && ctx.Outcomes.RollAbsorbCrit(absorb, chance, ctx) ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0);
+        absorb.Amount = Math.Max(0.0, absorb.Amount - part * scaler);
+        if (absorb.Amount <= 0) _absorbs.Remove(absorb);
+        if (absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, part, ctx);
+    }
+
     /// <summary>The member has no absorb: a fight's start and its death.</summary>
     internal void ClearAbsorbs() => _absorbs.Clear();
 

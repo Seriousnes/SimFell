@@ -1,9 +1,8 @@
 using System.Text.RegularExpressions;
 using FellowshipSim.Core;
 using FellowshipSim.Core.Import;
-using FellowshipSim.Engine;
 
-namespace FellowshipSim.LanguageServer;
+namespace FellowshipSim.Engine.Simc;
 
 /// <summary>
 /// A .simc file's two parts at the file's own offsets: <see cref="ActionList"/> is its text with each profile line in spaces,

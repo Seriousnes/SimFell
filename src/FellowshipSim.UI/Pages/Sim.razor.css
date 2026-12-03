@@ -142,15 +142,6 @@
   width: 90px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.field input::-webkit-outer-spin-button,
-.field input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
 }
 
 /* The Import dialog: the cards on the page's black, as the Import tab had them. */

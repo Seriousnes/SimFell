@@ -19,20 +19,10 @@
   width: 120px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  /* Typed in, no spin arrows. */
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.field input::-webkit-outer-spin-button,
-.field input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
 }
 
 /* A picker of names: as wide as its longest name needs, up to the card. */
-.field.wide select {
+.field select {
   min-width: 240px;
   max-width: 100%;
   height: 36px;

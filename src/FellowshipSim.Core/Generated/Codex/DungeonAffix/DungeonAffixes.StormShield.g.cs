@@ -10,6 +10,12 @@ partial class StormShield
     /// <summary>Game data: <c>name</c> of dungeon affix 25.</summary>
     public const string AffixName = "Storm Shield";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 25.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Shadow_43_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 25, without its markup.</summary>
+    public const string AffixDescription = "Periodically, players will charge up with red lightning for 8 seconds, after which a massive bolt strikes all players, dealing lethal damage.\n\nFor the 8 seconds that players are charged up, players are granted Storm Shield, reducing all damage taken by 50%. In addition, damage is split among other players near you.\n\nBONUS\nPlayers who survive the massive bolt are granted Storm's Fury for 20 seconds, granting +20% critical strike chance.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 25, ability 1946.</summary>
     public const int AffixAbilityId = 1946;
 
@@ -30,6 +36,10 @@ partial class StormShield
 
     /// <summary>Game data: <c>duration</c> of effect 2700.</summary>
     public const int StormShieldDuration = 8;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 25's abilities.</summary>
     public static class Constants

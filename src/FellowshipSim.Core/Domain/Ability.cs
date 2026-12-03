@@ -301,6 +301,19 @@ public abstract class Ability
     /// </summary>
     public bool TargetedOffensive { get; protected set; }
 
+    /// <summary>
+    /// The enemy the latest cast of a <see cref="TargetedOffensive"/> ability whose hit picks its enemy struck (Twilight
+    /// Skybolt: in a replay every cast of it names target -1, and its hit strikes the log's enemy); null for an ability whose
+    /// hit takes the cast's target, and for a cast that struck no enemy.
+    /// </summary>
+    public EnemyTarget? StruckEnemy { get; protected set; }
+
+    /// <summary>
+    /// The member the latest cast of an ability with <see cref="HealsAnAlly"/> healed (Twilight Skybolt); null for a cast that
+    /// struck an enemy.
+    /// </summary>
+    public PartyMember? HealedAlly { get; protected set; }
+
     /// <summary>Damage of one hit before crit and spread.</summary>
     public virtual double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {

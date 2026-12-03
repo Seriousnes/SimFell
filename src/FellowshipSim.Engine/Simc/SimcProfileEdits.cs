@@ -12,9 +12,8 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
-using FellowshipSim.Engine;
 
-namespace FellowshipSim.LanguageServer;
+namespace FellowshipSim.Engine.Simc;
 
 /// <summary>
 /// The completion list of a .simc file's profile lines. The line's part at the caret picks the items: a line's key, a pull's
@@ -37,9 +36,9 @@ public static partial class SimcProfileEdits
 
     /// <summary>
     /// The completion list at <paramref name="at"/>, or <paramref name="actions"/> on an action line, the list of the action
-    /// list at the caret.
+    /// list at the caret. With <paramref name="keys"/>, a line's key is one of them.
     /// </summary>
-    public static CompletionList? Open(SimcFile file, string text, int at, bool always, CompletionList? actions)
+    public static CompletionList? Open(SimcFile file, string text, int at, bool always, CompletionList? actions, IReadOnlyCollection<string>? keys = null)
     {
         at = Math.Min(at, text.Length);
         int lineStart = at == 0 ? 0 : text.LastIndexOf('\n', at - 1) + 1;
@@ -49,7 +48,7 @@ public static partial class SimcProfileEdits
 
         int line = text.AsSpan(0, lineStart).Count('\n');
         int eq = trimmed.IndexOf('=');
-        if (eq < 0) return KeyList(file, text, at, trimmed, always, actions);
+        if (eq < 0) return keys != null ? LineKeyList(file, text, at, trimmed, always, keys) : KeyList(file, text, at, trimmed, always, actions);
         if (!file.ProfileLines.Contains(line)) return actions;
 
         string key = trimmed[..eq].TrimEnd().TrimEnd('+');
@@ -99,6 +98,18 @@ public static partial class SimcProfileEdits
         var actionItems = actions?.Items.Where(i => file.ProfileHero == null || i.Text == AplActionLine.ListPrefix).ToList() ?? [];
         if (list == null) return actionItems.Count > 0 ? actions! with { Items = actionItems } : null;
         return list with { Items = [.. actionItems, .. list.Items.Where(i => actionItems.All(a => a.Text != i.Text))] };
+    }
+
+    // The keys of a text of some setting lines: each one the text does not have, and party_member and incoming_hit, one a line
+    // each.
+    private static CompletionList? LineKeyList(SimcFile file, string text, int at, string part, bool always, IReadOnlyCollection<string> keys)
+    {
+        var used = file.Profile.Split('\n').Select(l => SimProfile.KeyOf(l.Trim())).ToHashSet();
+        bool endsAtEquals = text.AsSpan(at).TrimStart(" \t").StartsWith("=");
+        var items = keys.Where(k => k is SimProfile.Party or SimProfile.IncomingHit || !used.Contains(k))
+            .Select(k => Item(k, AplTokenKind.Keyword, endsAtEquals ? null : $"{k}="))
+            .ToList();
+        return List(items, part, text, at, always);
     }
 
     // The items of a key's value, and the part of it the items complete; null for a value with no list.

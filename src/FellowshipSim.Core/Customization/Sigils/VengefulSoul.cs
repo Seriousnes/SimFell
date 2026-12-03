@@ -24,5 +24,14 @@ public partial class VengefulSoul : Sigil
         {
             if (dmg.IsCrit && dmg.SimContext is { } ctx && rppm.Roll(hero, ctx)) hero.Auras.Apply(buff, ctx.CurrentTime);
         };
+        // A heal's crit rolls as a hit's does, on the one roll state: GA_Trait_Passive_CritsToIncreasedPrimaryStatBuff waits on
+        // Event.Damage.CriticalHit and Event.Healing.CriticalHit with their child tags (ubergraph 987) and rolls
+        // RollProcPerMinute with the one tag RandomStream.Traits.CritsToIncreasedPrimaryStatBuff for both (122). Combat logs,
+        // the 26 Sylvie slices of patch 0.5.1.0: of the 799 gains of 1002163, 294 share their millisecond with a Prickly Vine
+        // crit, 361 with a Fluttercall: Heal crit and 182 with a Life Petal crit.
+        hero.OnHealingDone += (done, _, _, ctx) =>
+        {
+            if (done.IsCrit && rppm.Roll(hero, ctx)) hero.Auras.Apply(buff, ctx.CurrentTime);
+        };
     }
 }

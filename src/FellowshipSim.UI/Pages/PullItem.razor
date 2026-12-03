@@ -92,7 +92,9 @@
             @if (Pull.IsBoss)
             {
                 <label for="@($"{Id}-final")">Final boss</label>
-                <input id="@($"{Id}-final")" type="checkbox" class="check" @bind:get="Pull.Final" @bind:set="v => Set(Pull with { Final = v })" />
+                <span class="switch">
+                    <input id="@($"{Id}-final")" type="checkbox" @bind:get="Pull.Final" @bind:set="v => Set(Pull with { Final = v })" />
+                </span>
             }
 
             <label for="@($"{Id}-with")">Pull with</label>

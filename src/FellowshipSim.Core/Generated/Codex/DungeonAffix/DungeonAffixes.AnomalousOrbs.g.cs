@@ -10,6 +10,12 @@ partial class AnomalousOrbs
     /// <summary>Game data: <c>name</c> of dungeon affix 24.</summary>
     public const string AffixName = "Anomalous Orbs";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 24.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Tech_17_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 24, without its markup.</summary>
+    public const string AffixDescription = "Three Anomalous Orbs spawn near enemies periodically. The orbs are targetable and can be damaged.\n\nOnce spawned, the orbs cast Detonate, an interruptable cast that deals heavy damage to all players if left unchecked. The Anomalous Orbs are susceptible to all forms of Crowd Control, which will also interrupt the cast of Detonate.\n\nAnomalous Orbs take 400% increased damage while not actively casting Detonate.\n\nBONUS\nEach Anomalous Orb players destroy grants +480 Gem Power to the corresponding color of the Orb that was destroyed for 45 seconds.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 24, ability 1949.</summary>
     public const int AffixAbilityId = 1949;
 
@@ -120,6 +126,10 @@ partial class AnomalousOrbs
 
     /// <summary>Game data: modifier <c>AmethystPower</c> (Additive) of effect 2710.</summary>
     public const int AnomalousResidueAmethystAmethystPower = 480;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 24's abilities.</summary>
     public static class Constants

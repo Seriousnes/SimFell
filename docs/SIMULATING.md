@@ -24,6 +24,13 @@ standard deviation, the margin of error, the fights by DPS, and DPS for each abi
 end, has the sim's profile. **Load** puts its build, action list and settings in the Sim page, as a compare run's
 **Load** does.
 
+Each section of the result folds to its title line, and the outline beside the sections (above them in a narrow window)
+links to each section the result has. A healer's result has the healing sections in the layout of the damage
+sections: **HPS** over the fight, **HPS distribution** (the fights by HPS) and **Healing by ability** (amount, casts,
+average cast, heals, average heal, crit share, HPS and overheal share). A tank's result has **Damage taken** over the
+fight beside **Damage taken by ability**, and its self-sustain: **Self-sustain** over the fight (the damage its mitigation
+took and its heals and absorbs on itself), **Mitigation by ability** and **Self healing by ability**.
+
 ## The party
 
 A `party_member=<name>` line adds a member of the hero's party, with the keys of a dungeon's enemy group line after the
@@ -52,6 +59,15 @@ With `incoming_damage=true` and no `party_member` line, the party is the game's 
 (Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
 
 `damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
+
+The **Party** card on the Sim page's **Modes** tab has a row for each member, with incoming damage on. A row's head has
+the member's portrait, name, role, hero and the values its line has, and the row opens to the name, the hero, Stamina,
+Armor and sustain, and a tank member's damage taken shares. **Import** takes a FellowshipLogs link with its fight and
+player and puts the fight's other players in the party, with the rest of the page as it was. The **Text** tab has the
+card's `party_member` lines, coloured and completed as a `.simc` file's: a text with no problem is the party at each
+edit. The **Incoming damage** card and the **Damage pattern** card have a **Text** tab of their own lines too:
+`incoming_damage`, `deaths`, `external_healing_interval` and `enemy_difficulty`; and `incoming_hit`, `damage_scale`,
+`damage_spread` and `damage_interval_spread`.
 
 ### The party in a healer's sim
 
@@ -238,9 +254,12 @@ The **Damage pattern** card on the Sim page's **Modes** tab has a tank's or a he
 - **Lists.** **Default list** is the built-in default list: the profile has no `incoming_hit` line, and its rows are
   read-only. **Edit the list** copies them into the profile as `incoming_hit` lines. **Custom list** is the profile's
   own lines, and **None** is `incoming_hit=none`.
-- **Rows.** Each line is a row with a field for each key: name, target, count (for `random` and `not_tank`), school,
-  preset, amount, interval, first, burst, burst gap, period, duration, phase, spread, interval spread and interval sigma. An empty
-  optional field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
+- **Rows.** Each line is a row, as a dungeon's pull: its head has the name, the phase and the target, school, amount and
+  interval, and the row opens to a field for each key, by group: **Hit** (name, phase, target and count, for `random`
+  and `not_tank`), **Damage** (school, preset and amount) and **Timing** (interval and first), then under **Bursts,
+  damage over time and spreads** **Burst** (casts and gap), **Damage over time** (period and duration) and **Spread**
+  (hit, interval and interval sigma), open when one of them has a value. An empty optional
+  field is the key's default. Each row moves up and down and has a delete button. **+ tank hit**, **+ all hit**,
   **+ random hit** and **+ not_tank hit** add a row with the values of the default list's first line of the target; a
   `random` row has those of its first `not_tank` line. A row's problem is its line's, under its fields.
 - **Settings.** **Scale**, **Hit spread** and **Interval spread** are `damage_scale`, `damage_spread` and
@@ -276,7 +295,8 @@ default, as SimulationCraft's player `reaction_mean`. Until it passes, `buff.<pr
 down for a new proc, the stacks before a new stack, and the time left before a refresh. 0 shows each gain at once. The
 command line's `--proc-reaction <ms>` is the same setting.
 
-The **Dungeon** card has a comment, the time limit, the difficulty and the pulls. Each pull has a
+The **Dungeon** card has a comment, the time limit, the difficulty, the affixes and the pulls. Each affix is a tile with its
+game icon and name, gold while the run has it, and its game description as its tooltip. Each pull has a
 comment and a name in its head, and opens to its name, its start (after downtime, or chained to another pull's end), its
 duration, the final boss, another pull it takes in with that pull's trigger, and its enemy groups. A group has a
 comment, a count (trash), a name, Spirit Points, hit points, priority, and an interrupt ability with its cooldown and cast
@@ -418,7 +438,11 @@ with none of them has each of them null.
 - **Healing.** HPS (`MeanHps`) is the hero's healing amount and the amount its absorbs took, a second. `MeanRawHps` adds
   the overhealing and counts each absorb's whole amount. `OverhealShare` is overhealing over healing with overhealing.
   `Healing` has a row for each ability: casts, heals, crits, amount and overhealing, on the hero and on the other
-  members, and the ability's absorbs, their amount applied and the amount they took.
+  members, and the ability's absorbs, their amount applied and the amount they took, and of it the amount on the hero
+  (`HeroAbsorbed`). `HpsDistribution` is the fights by HPS.
+- **Over the fight.** `HeroSeries` has the hero's values at each second, the mean over the fights going then: its
+  healing and the damage its absorbs took, its damage taken, the damage armor, avoidance and blocks took from it, and its
+  heals and absorbs on itself.
 - **Deaths.** `Deaths` has the hero's deaths a fight, the share of fights with one, the mean time of the first, the
   seconds dead a fight (to a revive or the fight's end), and the deaths by the enemy ability whose hit killed the hero.
   `PartyDeaths` has each other member's deaths a fight, and the share of fights with every member dead at one time.

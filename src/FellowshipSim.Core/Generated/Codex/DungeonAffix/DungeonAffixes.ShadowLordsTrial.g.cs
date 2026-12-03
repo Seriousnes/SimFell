@@ -10,11 +10,21 @@ partial class ShadowLordsTrial
     /// <summary>Game data: <c>name</c> of dungeon affix 19.</summary>
     public const string AffixName = "Shadow Lord's Trial";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 19.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Madness_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 19, without its markup.</summary>
+    public const string AffixDescription = "The Shadow Lord has intervened, accumulating all kill score. As enemies are killed, Shadow Orbs are spawned nearby that can be collected by heroes.\n\nUpon collecting 30x Shadow Orbs, an Emissary of the Shadow Lord will arrive to challenge you. Defeating it will reward Kill Score.\n\nBONUS\nEach time an Emissary of the Shadow Lord is defeated, heroes gain Shadow's Defeat for 60 seconds, increased all damage dealt by 20% and increasing Haste and Movement Speed by 20%.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 19, ability 1527.</summary>
     public const int AffixAbilityId = 1527;
 
     /// <summary>Shadow Lord's Orbs, effect 2213 of the game data.</summary>
     public const int ShadowLordsOrbsEffectId = 2213;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 19's abilities.</summary>
     public static class Constants

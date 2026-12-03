@@ -53,10 +53,10 @@ public class ManaRegenerationTests
         var (ctx, hero, regen) = Fight();
         ctx.AddEnemy(1, 1, "Enemy");
         hero.Auras.Apply(hero.SpiritOfHeroismAura, SimTime.Zero);
-        // x 6 (ManaRegenRate x 3, ManaRegenTickTime x 0.5): 43.2.
-        Assert.Equal(43.2, regen.PerSecond(ctx), 9);
+        // ManaRegenRate x 3: 2.16 a tick; ManaRegenTickTime x 0.5: 0.05 s, 2 server frames of 1/30 s: 32.4 a second.
+        Assert.Equal(32.4, regen.PerSecond(ctx), 9);
         regen.Multipliers.Add(_ => 1.5);
-        Assert.Equal(64.8, regen.PerSecond(ctx), 9);
+        Assert.Equal(48.6, regen.PerSecond(ctx), 9);
     }
 
     [Fact]

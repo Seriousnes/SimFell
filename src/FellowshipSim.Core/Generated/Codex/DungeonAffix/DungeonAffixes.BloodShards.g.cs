@@ -10,6 +10,12 @@ partial class BloodShards
     /// <summary>Game data: <c>name</c> of dungeon affix 8.</summary>
     public const string AffixName = "Blood Shards";
 
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 8.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_BloodEye_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 8, without its markup.</summary>
+    public const string AffixDescription = "Blood Shards erupt from dying enemies, dealing 0.7% of their maximum health in damage to all heroes.\n\nBONUS\nHeroes hit by Blood Shards gain 1% Expertise for 30 seconds, stacking up to 15 times.";
+
     /// <summary>Game data: <c>grants</c> of dungeon affix 8, ability 148.</summary>
     public const int AffixAbilityId = 148;
 
@@ -27,6 +33,10 @@ partial class BloodShards
 
     /// <summary>Blood Shards, effect 57 of the game data.</summary>
     public const int BloodShardsEffectId = 57;
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 
     /// <summary>Game data: the tuning values of dungeon affix 8's abilities.</summary>
     public static class Constants

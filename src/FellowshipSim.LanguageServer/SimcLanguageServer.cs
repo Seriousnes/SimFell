@@ -1,3 +1,4 @@
+using FellowshipSim.Engine.Simc;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using FellowshipSim.Core.APL;
@@ -95,7 +96,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
             {
                 ["legend"] = new JsonObject
                 {
-                    ["tokenTypes"] = new JsonArray([.. SimcLanguage.TokenTypes.Select(t => JsonValue.Create(t))]),
+                    ["tokenTypes"] = new JsonArray([.. SemanticTokenTypes.All.Select(t => JsonValue.Create(t))]),
                     ["tokenModifiers"] = new JsonArray(),
                 },
                 ["full"] = true,
@@ -199,7 +200,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         foreach (var token in check.Tokens.Where(t => t.Length > 0).OrderBy(t => t.Start))
         {
             var (line, start) = lines.PositionOf(token.Start);
-            data.AddRange([line - lastLine, line == lastLine ? start - lastStart : start, token.Length, SimcLanguage.TokenIndex(token.Kind), 0]);
+            data.AddRange([line - lastLine, line == lastLine ? start - lastStart : start, token.Length, SemanticTokenTypes.IndexOf(token.Kind), 0]);
             (lastLine, lastStart) = (line, start);
         }
         return data;

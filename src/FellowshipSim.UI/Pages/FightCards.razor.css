@@ -63,16 +63,6 @@
   width: 120px;
   height: 36px;
   font-size: 14px;
-  text-align: right;
-  /* Typed in, no spin arrows. */
-  appearance: textfield;
-  -moz-appearance: textfield;
-}
-
-.field input::-webkit-outer-spin-button,
-.field input::-webkit-inner-spin-button {
-  margin: 0;
-  -webkit-appearance: none;
 }
 
 .field input.short {

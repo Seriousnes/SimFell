@@ -9,4 +9,14 @@ partial class AshasRegret
 
     /// <summary>Game data: <c>name</c> of dungeon affix 6.</summary>
     public const string AffixName = "Asha's Regret";
+
+    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 6.</summary>
+    public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_ArcaneMask_full.webp";
+
+    /// <summary>Game data: <c>description</c> of dungeon affix 6, without its markup.</summary>
+    public const string AffixDescription = "Dungeons have a Time Limit.\n\nWhen the Time Limit expires:\n• Loot is reduced 1 Upgrade level.\n• Dungeon Score is reduced.";
+
+    public override string? Icon => AffixIcon;
+
+    public override string Description => AffixDescription;
 }

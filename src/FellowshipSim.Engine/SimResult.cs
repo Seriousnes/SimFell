@@ -10,6 +10,8 @@ namespace FellowshipSim.Engine;
 /// taken and deaths, and the typical fight's hits taken, heals and deaths (<see cref="MonteCarloResult"/>'s members of the
 /// same names), each null for a sim with none of what it counts. A tank's sim with incoming damage has external healing
 /// required, its share of max health, their standard deviations, its timeline and interval, each null in every other sim.
+/// <see cref="HeroSeries"/> is the hero's healing, damage taken, mitigated damage and self healing at each second, and
+/// <see cref="HpsDistribution"/> the fights by healing a second, each null for a sim with no hit taken, heal or absorb.
 /// A result saved before those were recorded has them null.
 /// <see cref="TypicalFight"/> is the typical fight's index in the sim: its seed is the sim's first seed plus the index.
 /// </summary>
@@ -57,7 +59,9 @@ public sealed record SimResult(
     double? ExternalHealingRequiredStandardDeviation = null,
     double? ExternalHealingRequiredShareStandardDeviation = null,
     IReadOnlyList<double>? ExternalHealingTimeline = null,
-    double? ExternalHealingInterval = null)
+    double? ExternalHealingInterval = null,
+    HeroSeries? HeroSeries = null,
+    DpsDistribution? HpsDistribution = null)
 {
     /// <summary>The margin of error of <see cref="MeanDps"/> at 95% confidence, in DPS.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
@@ -83,5 +87,6 @@ public sealed record SimResult(
         result.MeanRawHps, result.OverhealShare, result.DamageTaken, result.Healing, result.Deaths, result.PartyDeaths,
         result.PartyDamageTaken, result.MeanPartyDtps, result.HealthTimeline, result.HitsTaken, result.Heals, result.DeathEvents,
         result.MeanExternalHealingRequired, result.MeanExternalHealingRequiredShare, result.ExternalHealingRequiredStandardDeviation,
-        result.ExternalHealingRequiredShareStandardDeviation, result.ExternalHealingTimeline, result.ExternalHealingInterval);
+        result.ExternalHealingRequiredShareStandardDeviation, result.ExternalHealingTimeline, result.ExternalHealingInterval,
+        result.HeroSeries, result.HpsDistribution);
 }

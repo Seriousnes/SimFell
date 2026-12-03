@@ -53,16 +53,18 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
     [InlineData(VanguardOfVengeance.TalentId, "dps")]
     [InlineData(Invictus.TalentId, "damage:Invictus")]
     [InlineData(GoldenHour.TalentId, "aura:Golden Hour")]
-    [InlineData(ZenithTechnique.TalentId, "more:damage:Shining Halo")]
+    // Zenith Technique adds about 0.3 DPS of Shining Halo on 1 target: at 200 iterations the two sims are within their spread
+    // (seeds 1 and 1001: -0.02 and +0.12), at 2,000 the gap is 0.30 and 0.29 against a spread of 0.10 between the seeds.
+    [InlineData(ZenithTechnique.TalentId, "more:damage:Shining Halo", 2000)]
     [InlineData(HealingHalo.TalentId, "dps")]
     [InlineData(ShiftingSpectrum.TalentId, "dps")]
-    public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
+    public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence, int iterations = 200)
     {
         foreach (int targets in new[] { 1, 8 })
         {
             // The base leaves the talent out, so only the talent can show the evidence.
             int[] without = BaseTalents.Where(t => t != talentId).ToArray();
-            var (result, hero, gained) = Run([.. without, talentId], targets);
+            var (result, hero, gained) = Run([.. without, talentId], targets, iterations);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.Contains(hero.Talents, t => t.Id == talentId);
             Assert.True(result.MeanDps > 0);
@@ -74,7 +76,7 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
             double baseline = 0.0;
             if (more)
             {
-                var (baseResult, _, baseGained) = Run(without, targets);
+                var (baseResult, _, baseGained) = Run(without, targets, iterations);
                 baseline = Amount(baseResult, baseGained, shown);
             }
             output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {shown} -> {amount:N0} (without: {baseline:N0})");

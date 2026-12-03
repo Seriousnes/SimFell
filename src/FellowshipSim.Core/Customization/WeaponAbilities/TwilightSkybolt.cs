@@ -38,11 +38,22 @@ public partial class TwilightSkybolt : Ability
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
         double power = EclipseMultiplier(now);
-        if (Owner.CastMember == null && target is { IsSleeping: false }) DealDamage(ctx, target, power);
-        else if (HealedMember(ctx) is { } member) Heal(ctx, member, Constants.HealPrimaryAttributeCoefficient * power);
+        StruckEnemy = null;
+        HealedAlly = null;
+        if (Owner.CastMember == null && target is { IsSleeping: false }) DealDamage(ctx, StruckEnemy = EnemyStruck(ctx, target), power);
+        else if (HealedMember(ctx) is { } member) Heal(ctx, HealedAlly = member, Constants.HealPrimaryAttributeCoefficient * power);
         if (Owner.Auras.GetStacks(Eclipse, now) >= CastsPerEclipseCycle - 1) Owner.Auras.Remove(Eclipse, now);
         else Owner.Auras.Apply(Eclipse, now);
     }
+
+    /// <summary>
+    /// The enemy the bolt strikes: the cast's target in a sim; in a replay the enemy of the log's hit (every cast of it names
+    /// target -1). Combat logs, the 26 Sylvie slices of patch 0.5.1.0: 81 of 1,505 hits struck another enemy than the
+    /// player's target, each logged in the millisecond of the cast (3nm4cBv9ACQw7THd fight 7 @ 29.515, Cv2g1xmVtpGnjzL3 fight
+    /// 13 @ 499.113, CwmX2Tb8GA6hyc1v fight 8 @ 91.500).
+    /// </summary>
+    private EnemyTarget EnemyStruck(SimulationContext ctx, EnemyTarget target) =>
+        ctx.Outcomes.ChooseTarget(Id, ctx.ActiveEnemies, ctx, preferred: target) is { IsSleeping: false } struck ? struck : target;
 
     private PartyMember? HealedMember(SimulationContext ctx)
     {

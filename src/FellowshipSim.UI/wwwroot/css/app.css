@@ -116,6 +116,20 @@ select {
   background-size: 14px;
 }
 
+/* A number is typed in: right-aligned, in figures of one width, with no spin arrows. */
+input[type="number"] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  appearance: textfield;
+  -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
 /* Each page load focuses its first heading (FocusOnNavigate) for screen readers; it needs no ring. */
 h1:focus,
 h2:focus {

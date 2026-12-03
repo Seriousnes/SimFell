@@ -82,20 +82,75 @@
   font-size: 12px;
 }
 
-.field input {
-  width: 140px;
-  text-align: right;
-}
-
-/* An affix: its name above its checkbox, as an enemy group's Priority. */
-.field.check input {
-  width: auto;
-  align-self: flex-start;
-  margin-top: 8px;
-}
-
+/* 36px fields, as the Fight settings card's. */
+.field input,
 .field select {
   width: 140px;
+  height: 36px;
+  font-size: 14px;
+}
+
+/* The affixes as the Hero tab's augmentation tiles (Build/RankedChoices.razor.css): as many columns as fit, the taken ones
+   gold. */
+.affixes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 16px;
+}
+
+.affixes-label {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.affix-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+}
+
+.affix {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--input);
+  cursor: pointer;
+}
+
+.affix:hover {
+  border-color: var(--accent);
+}
+
+.affix:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.affix.taken {
+  background: var(--selected);
+  border-color: var(--accent);
+}
+
+.affix.taken .name {
+  color: var(--heading);
+}
+
+/* The checkbox is the tile: hidden, and still reached by the keyboard. */
+.affix input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.affix .name {
+  min-width: 0;
+  font-size: 14px;
 }
 
 /* The pulls in number order, as the actions of an action list. */
