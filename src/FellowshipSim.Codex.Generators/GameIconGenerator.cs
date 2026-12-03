@@ -53,10 +53,7 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(export, (spc, e) =>
         {
             if (e == null) return;
-            spc.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
-                "Game icons from the game data, each its full size image URL on the Codex CDN, for display alone: the engine never\n" +
-                "reads them. An entity with an engine class has its icon in its generated half; these tables have the rest.",
-                e.Tables, e.BuildDate), Encoding.UTF8));
+            spc.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", e.Tables, e.BuildDate), Encoding.UTF8));
         });
     }
 
@@ -94,8 +91,8 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         var byId = records.OrderBy(r => r.Id).ToList();
         IEnumerable<Record> Of(EntityType type) => byId.Where(r => r.Type == type);
         IEnumerable<Record> WithIcon(EntityType type) => Of(type).Where(r => r.Icon.Length > 0);
-        GameTable ById(string name, string summary, IEnumerable<Record> rows) =>
-            new(name, summary, "int", "string", false, new([.. rows.Select(r => new TableEntry(Int(r.Id), Url(r.Icon)))]));
+        GameTable ById(string name, IEnumerable<Record> rows) =>
+            new(name, "int", "string", false, new([.. rows.Select(r => new TableEntry(Int(r.Id), Url(r.Icon)))]));
 
         var colours = new List<TableEntry>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
@@ -107,27 +104,27 @@ public sealed class GameIconGenerator : IIncrementalGenerator
 
         var tables = new List<GameTable>
         {
-            ById("Abilities", "Icon URLs of the game data's ability records, by ID: a sim report's damage sources.", WithIcon(EntityType.Ability)),
-            ById("Effects", "Icon URLs of the game data's effect records, by ID: a sim report's auras.", WithIcon(EntityType.Effect)),
-            new("Names", "Icon URLs by name, from the first ability, effect, talent or gear record of that name with an icon.", "string", "string", true,
+            ById("Abilities", WithIcon(EntityType.Ability)),
+            ById("Effects", WithIcon(EntityType.Effect)),
+            new("Names", "string", "string", true,
                 new([.. NameTypes.SelectMany(WithIcon)
                     .Where(r => r.Name.Trim().Length > 0)
                     .GroupBy(r => r.Name.ToLowerInvariant()).Select(g => g.First())
                     .OrderBy(r => r.Name, StringComparer.Ordinal)
                     .Select(r => new TableEntry(GameTables.Literal(r.Name), Url(r.Icon)))])),
-            ById("StatEnchants", "Icon URLs of the game data's enchant records, by ID.", WithIcon(EntityType.Enchant)),
-            ById("GemItems", "Icon URLs of the game data's gem records, by ID: each gem of each size (\"Splendid Amethyst\").", WithIcon(EntityType.Gem)),
-            new("Gems", "Icon URLs of the gem colours, by name (\"Sapphire\"): the first gem record of each colour.", "string", "string", false,
+            ById("StatEnchants", WithIcon(EntityType.Enchant)),
+            ById("GemItems", WithIcon(EntityType.Gem)),
+            new("Gems", "string", "string", false,
                 new([.. colours.OrderBy(c => c.Key, StringComparer.Ordinal)])),
-            new("Heroes", "Hero portrait URLs, by hero name.", "string", "string", true,
+            new("Heroes", "string", "string", true,
                 new([.. WithIcon(EntityType.Hero).OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new TableEntry(GameTables.Literal(r.Name), Url(r.Icon)))])),
-            new("WeaponHeroes", "The heroes of each weapon ability's weapon, by ability ID.", "int", "string[]", false,
+            new("WeaponHeroes", "int", "string[]", false,
                 new([.. Of(EntityType.Ability).Where(r => r.Weapon)
                     .Select(r => new TableEntry(Int(r.Id), "[" + string.Join(", ", r.Heroes.Select(GameTables.Literal)) + "]"))])),
-            new("AugmentationMaxRanks", "The highest rank of each aspect, sigil and protective enchant, by ID.", "int", "int", false,
+            new("AugmentationMaxRanks", "int", "int", false,
                 new([.. new[] { EntityType.Aspect, EntityType.Sigil, EntityType.ProtectiveEnchant }.SelectMany(Of).OrderBy(r => r.Id)
                     .Where(r => r.MaxRank != 0).Select(r => new TableEntry(Int(r.Id), Int(r.MaxRank)))])),
-            new("GlyphMaxRanks", "The highest rank of each glyph, by ID.", "int", "int", false,
+            new("GlyphMaxRanks", "int", "int", false,
                 new([.. Of(EntityType.Glyph).Where(r => r.MaxRank != 0).Select(r => new TableEntry(Int(r.Id), Int(r.MaxRank)))])),
         };
         return new Export(new([.. tables]), buildDate);

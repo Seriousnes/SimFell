@@ -4,16 +4,12 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class Ultimatum
 {
-    /// <summary>Ultimatum, dungeon affix 16 of the game data.</summary>
     public const int AffixId = 16;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 16.</summary>
     public const string AffixName = "Ultimatum";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 16.</summary>
     public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_ShadowRoar_full.webp";
 
-    /// <summary>Game data: <c>description</c> of dungeon affix 16, without its markup.</summary>
     public const string AffixDescription = "Bosses deal 5% more damage and have 10% more health.\n\nBONUS\nHeroes' ability cooldowns are reduced by 10%.";
 
     public override string? Icon => AffixIcon;

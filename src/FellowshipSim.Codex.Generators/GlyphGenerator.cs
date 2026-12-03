@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Fellowship.SDK;
 using Fellowship.SDK.Documents;
-using Fellowship.SDK.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -32,7 +31,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         "CODEX021", "A glyph constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a member of glyph {2}; rename the class's member", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Member(string Name, string Type, string Literal, string Summary);
+    private sealed record Member(string Name, string Type, string Literal);
 
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Member> Fields, EquatableArray<TuningEntry> Tunings);
 
@@ -128,20 +127,20 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         var fields = new List<Member>();
         if (g.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Member("GlyphIcon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of glyph {g.Id}."));
+            fields.Add(new Member("GlyphIcon", "string", Literal(Textures.Url(icon))));
         }
         if (g.MaxRank is { } maxRank)
         {
-            fields.Add(new Member("GlyphMaxRank", "int", maxRank.ToString(CultureInfo.InvariantCulture), $"Game data: <c>maxRank</c> of glyph {g.Id}."));
+            fields.Add(new Member("GlyphMaxRank", "int", maxRank.ToString(CultureInfo.InvariantCulture)));
         }
         if (g.AbilityRank is { } abilityRank)
         {
-            fields.Add(new Member("GlyphAbilityRank", "int", abilityRank.ToString(CultureInfo.InvariantCulture), $"Game data: <c>abilityRank</c> of glyph {g.Id}."));
+            fields.Add(new Member("GlyphAbilityRank", "int", abilityRank.ToString(CultureInfo.InvariantCulture)));
         }
         return fields;
     }
 
-    private static List<TuningEntry> TuningsOf(GlyphDocument g) => TuningNames.Entries(g.Tuning, ValueOf, SourceOf);
+    private static List<TuningEntry> TuningsOf(GlyphDocument g) => TuningNames.Entries(g.Tuning, ValueOf);
 
     private static (string Type, string Literal, bool ByRank)? ValueOf(object? value)
     {
@@ -173,18 +172,6 @@ public sealed class GlyphGenerator : IIncrementalGenerator
         }
     }
 
-    private static string SourceOf(TuningReference tuning)
-    {
-        var parts = new List<string>();
-        if (tuning.Owner is { } owner)
-        {
-            string type = owner.Type.ToString().ToLowerInvariant();
-            parts.Add(owner.Name is { Length: > 0 } ownerName ? $"{ownerName} ({type} {owner.Id})" : $"{type} {owner.Id}");
-        }
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
-    }
-
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
@@ -209,8 +196,8 @@ public sealed class GlyphGenerator : IIncrementalGenerator
             var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
             var all = new List<Member>
             {
-                new("GlyphId", "int", record.Id.ToString(CultureInfo.InvariantCulture), $"{Escape(record.Name)}, glyph {record.Id} of the game data."),
-                new("GlyphName", "string", Literal(record.Name), $"Game data: <c>name</c> of glyph {record.Id}."),
+                new("GlyphId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("GlyphName", "string", Literal(record.Name)),
             };
             all.AddRange(record.Fields);
             var shared = new List<(string Name, string First, string Second)>();
@@ -235,8 +222,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
                 if (!first) source.Append('\n');
                 first = false;
                 written.Add(member.Name);
-                source.Append("    /// <summary>").Append(member.Summary).Append("</summary>\n")
-                    .Append("    public const ").Append(member.Type).Append(' ').Append(member.Name).Append(" = ").Append(member.Literal).Append(";\n");
+                source.Append("    public const ").Append(member.Type).Append(' ').Append(member.Name).Append(" = ").Append(member.Literal).Append(";\n");
             }
             if (tunings.Count > 0)
             {
@@ -246,9 +232,7 @@ public sealed class GlyphGenerator : IIncrementalGenerator
                 }
                 else
                 {
-                    TuningNames.Write(source, $"Game data: the tuning values of glyph {record.Id}.",
-                        tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of glyph {record.Id}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}{(t.ByRank ? ", by rank" : "")}.")),
-                        false, !first);
+                    TuningNames.Write(source, tunings, false, !first);
                 }
             }
             if (written.Contains("GlyphIcon"))
@@ -263,9 +247,9 @@ public sealed class GlyphGenerator : IIncrementalGenerator
             .Select(r => (r.Id, Icon: r.Fields.FirstOrDefault(f => f.Name == "GlyphIcon")?.Literal))
             .Where(r => r.Icon != null)
             .Select(r => new TableEntry(r.Id.ToString(CultureInfo.InvariantCulture), r.Icon!));
-        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", null,
+        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("Glyphs", "Icon URLs of the game data's glyph records with no glyph class, by ID.", "int", "string", false, new([.. unmatched])),
+            new GameTable("Glyphs", "int", "string", false, new([.. unmatched])),
         ], export.BuildDate), Encoding.UTF8));
     }
 
@@ -288,6 +272,4 @@ public sealed class GlyphGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

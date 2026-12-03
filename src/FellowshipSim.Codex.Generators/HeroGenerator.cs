@@ -35,7 +35,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
         "CODEX033", "A hero constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a constant of hero {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Constant(string Name, string Type, string Literal, string Summary);
+    private sealed record Constant(string Name, string Type, string Literal);
 
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings,
         string MainStat, EquatableArray<string> TalentTree, EquatableArray<TableEntry> Weapons, string HeroRecord);
@@ -159,25 +159,25 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private static List<Constant> FieldsOf(HeroDocument h)
     {
         var fields = new List<Constant>();
-        AddString(fields, "Title", "title", h.Title, h.Id);
+        AddString(fields, "Title", h.Title);
         if (h.MainStat is { } mainStat)
         {
-            fields.Add(new Constant("HeroMainStat", MainStatType, MainStatType + "." + mainStat, Field("mainStat", h.Id)));
+            fields.Add(new Constant("HeroMainStat", MainStatType, MainStatType + "." + mainStat));
         }
-        AddString(fields, "Color", "color", h.Color, h.Id);
-        AddTexture(fields, "Portrait", "portrait", h.Portrait, h.Id);
-        AddString(fields, "Role", "role", h.Role, h.Id);
-        AddTexture(fields, "RoleIcon", "roleIcon", h.RoleIcon, h.Id);
-        AddNumber(fields, "OverallDifficulty", "overallDifficulty", h.OverallDifficulty, h.Id);
-        AddNumber(fields, "Offense", "offense", h.Offense, h.Id);
-        AddNumber(fields, "Defense", "defense", h.Defense, h.Id);
-        AddNumber(fields, "Control", "control", h.Control, h.Id);
-        if (h.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", "bool", enabled ? "true" : "false", Field("enabledInGame", h.Id)));
+        AddString(fields, "Color", h.Color);
+        AddTexture(fields, "Portrait", h.Portrait);
+        AddString(fields, "Role", h.Role);
+        AddTexture(fields, "RoleIcon", h.RoleIcon);
+        AddNumber(fields, "OverallDifficulty", h.OverallDifficulty);
+        AddNumber(fields, "Offense", h.Offense);
+        AddNumber(fields, "Defense", h.Defense);
+        AddNumber(fields, "Control", h.Control);
+        if (h.EnabledInGame is { } enabled) fields.Add(new Constant("HeroEnabledInGame", "bool", enabled ? "true" : "false"));
         foreach (var attribute in h.BaseAttributes ?? new Dictionary<string, double>())
         {
             string name = PascalCase(attribute.Key);
             if (name.Length == 0) continue;
-            AddNumber(fields, name, "baseAttributes." + attribute.Key, attribute.Value, h.Id);
+            AddNumber(fields, name, attribute.Value);
         }
         return fields;
     }
@@ -193,33 +193,31 @@ public sealed class HeroGenerator : IIncrementalGenerator
             + $"IncomingDamageMultiplier: {Attribute("IncomingDamageMultiplier")})";
     }
 
-    private static string Field(string field, int id) => $"Game data: <c>{Escape(field)}</c> of hero {id}.";
-
-    private static void AddString(List<Constant> fields, string name, string field, string? value, int id)
+    private static void AddString(List<Constant> fields, string name, string? value)
     {
         if (value is not { Length: > 0 } v) return;
-        fields.Add(new Constant("Hero" + name, "string", Literal(v), Field(field, id)));
+        fields.Add(new Constant("Hero" + name, "string", Literal(v)));
     }
 
-    private static void AddTexture(List<Constant> fields, string name, string field, string? texture, int id)
+    private static void AddTexture(List<Constant> fields, string name, string? texture)
     {
         if (texture is not { Length: > 0 } t) return;
-        fields.Add(new Constant("Hero" + name, "string", Literal(Textures.Url(t)), $"Game data: the full size image URL of <c>{Escape(field)}</c> of hero {id}."));
+        fields.Add(new Constant("Hero" + name, "string", Literal(Textures.Url(t))));
     }
 
-    private static void AddNumber(List<Constant> fields, string name, string field, double? value, int id)
+    private static void AddNumber(List<Constant> fields, string name, double? value)
     {
         if (value is not { } v) return;
         bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant("Hero" + name, whole ? "int" : "double",
-            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), Field(field, id)));
+            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v)));
     }
 
     private static List<TuningEntry> TuningsOf(HeroDocument hero)
     {
         var own = (hero.Tuning ?? new Dictionary<string, TuningReference>())
             .Where(t => t.Value.Owner is null || (t.Value.Owner.Type == EntityType.Hero && t.Value.Owner.Id == hero.Id));
-        return TuningNames.Entries(own, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
+        return TuningNames.Entries(own, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
     }
 
     private static (string Type, string Literal)? ValueOf(object? value)
@@ -240,9 +238,6 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 return null;
         }
     }
-
-    private static string SourceOf(TuningReference tuning) =>
-        tuning.Attribute is { Length: > 0 } attribute ? (tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute) : "";
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
@@ -268,8 +263,8 @@ public sealed class HeroGenerator : IIncrementalGenerator
             var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
             var constants = new List<Constant>
             {
-                new("HeroId", "int", record.Id.ToString(CultureInfo.InvariantCulture), $"{Escape(record.Name)}, hero {record.Id} of the game data."),
-                new("HeroName", "string", Literal(record.Name), $"Game data: <c>name</c> of hero {record.Id}."),
+                new("HeroId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("HeroName", "string", Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
             var shared = new List<(string Name, string First, string Second)>();
@@ -292,8 +287,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 }
                 if (!first) source.Append('\n');
                 first = false;
-                source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
-                    .Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
+                source.Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
             if (members.Contains("HeroTalentTree"))
             {
@@ -303,8 +297,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
             {
                 if (!first) source.Append('\n');
                 first = false;
-                source.Append("    /// <summary>Game data: the talent slot records of hero ").Append(record.Id).Append(", row by row and column by column.</summary>\n")
-                    .Append("    public static readonly global::FellowshipSim.Core.Domain.TalentSlot[] HeroTalentTree =\n    [\n")
+                source.Append("    public static readonly global::FellowshipSim.Core.Domain.TalentSlot[] HeroTalentTree =\n    [\n")
                     .Append(string.Concat(record.TalentTree.Select(s => "        " + s + ",\n"))).Append("    ];\n");
             }
             bool weapons = !members.Contains("HeroWeapons");
@@ -316,9 +309,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
             {
                 if (!first) source.Append('\n');
                 first = false;
-                source.Append("    /// <summary>Game data: the weapons of hero ").Append(record.Id)
-                    .Append(", each weapon item's name by the ability its weapon power grants.</summary>\n")
-                    .Append("    public static readonly global::System.Collections.Generic.IReadOnlyDictionary<int, string> HeroWeapons = ")
+                source.Append("    public static readonly global::System.Collections.Generic.IReadOnlyDictionary<int, string> HeroWeapons = ")
                     .Append(WeaponsLiteral(record, "    ")).Append(";\n");
             }
             bool heroRecord = !members.Contains("HeroRecord");
@@ -330,8 +321,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
             {
                 if (!first) source.Append('\n');
                 first = false;
-                source.Append("    /// <summary>Game data: hero ").Append(record.Id).Append("'s role, main stat and base attributes of health, avoidance and threat.</summary>\n")
-                    .Append("    public static readonly ").Append(HeroRecordType).Append(" HeroRecord = ").Append(record.HeroRecord).Append(";\n");
+                source.Append("    public static readonly ").Append(HeroRecordType).Append(" HeroRecord = ").Append(record.HeroRecord).Append(";\n");
             }
             if (tunings.Count > 0)
             {
@@ -341,9 +331,7 @@ public sealed class HeroGenerator : IIncrementalGenerator
                 }
                 else
                 {
-                    TuningNames.Write(source, $"Game data: the tuning values of hero {record.Id}.",
-                        tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of hero {record.Id}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}.")),
-                        false, !first);
+                    TuningNames.Write(source, tunings, false, !first);
                 }
             }
             if (weapons) source.Append("\n    public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;\n");
@@ -354,17 +342,14 @@ public sealed class HeroGenerator : IIncrementalGenerator
 
         var unmatched = export.Records.Where(r => !matched.Contains(r.Id)).OrderBy(r => r.Name, StringComparer.Ordinal).ToList();
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData",
-            "The heroes of the game data: <see cref=\"Heroes\"/> has every hero record, and <see cref=\"MainStats\"/>, <see cref=\"TalentTrees\"/>\n" +
-            "and <see cref=\"Weapons\"/> each hero with no hero class. <see cref=\"BuildHeroes\"/> takes those for a hero the engine does\n" +
-            "not have yet; a hero class has its own in its generated half.",
         [
-            new GameTable("MainStats", "Each hero's main stat, by hero name.", "string", MainStatType, true,
+            new GameTable("MainStats", "string", MainStatType, true,
                 new([.. unmatched.Where(r => r.MainStat.Length > 0).Select(r => new TableEntry(Literal(r.Name), r.MainStat))])),
-            new GameTable("TalentTrees", "Each hero's talent tree, row by row and column by column, by hero name.", "string",
+            new GameTable("TalentTrees", "string",
                 "global::FellowshipSim.Core.Domain.TalentSlot[]", true,
                 new([.. unmatched.Select(r => new TableEntry(Literal(r.Name),
                     "\n        [\n" + string.Concat(r.TalentTree.Select(s => "            " + s + ",\n")) + "        ]"))])),
-            new GameTable("Weapons", "Each hero's weapons: each weapon item's name by the ability its weapon power grants, by hero name.", "string",
+            new GameTable("Weapons", "string",
                 "global::System.Collections.Generic.IReadOnlyDictionary<int, string>", true,
                 new([.. unmatched.Select(r => new TableEntry(Literal(r.Name), WeaponsLiteral(r, "        ")))])),
         ], export.BuildDate), Encoding.UTF8));
@@ -375,7 +360,6 @@ public sealed class HeroGenerator : IIncrementalGenerator
             .Append("#nullable enable\n")
             .Append("namespace ").Append(GameTables.Namespace).Append(";\n\n")
             .Append("public static partial class GameHeroData\n{\n")
-            .Append("    /// <summary>Every hero record of the game data, by ID.</summary>\n")
             .Append("    public static global::System.Collections.Generic.IReadOnlyList<").Append(HeroRecordType).Append("> Heroes { get; } =\n    [\n")
             .Append(string.Concat(export.Records.Select(r => "        " + r.HeroRecord + ",\n")))
             .Append("    ];\n}\n");
@@ -405,6 +389,4 @@ public sealed class HeroGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

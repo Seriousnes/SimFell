@@ -43,7 +43,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
 
     private const string AbilityAttributeType = "FellowshipSim.Core.Domain.AbilityAttribute";
 
-    private sealed record Constant(string Name, string Type, string Literal, string Summary, string? Field = null);
+    private sealed record Constant(string Name, string Type, string Literal, string? Field = null);
 
     private sealed record TuningKey(string Key, string Name, int? OwnerAbility, string Literal);
 
@@ -162,7 +162,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                     : ability.TriggeredBy is { } trigger ? (trigger, "triggeredBy")
                     : ((EntityReference?)null, (string?)null);
                 records.Add(new Record(ability.Id, name, PascalCase(name), new([.. heroes]), ability.Category != null,
-                    new([.. fields.Select(f => f.Field != null && keys.TryGetValue(f.Field, out var k) ? f with { Summary = FieldTuning.Summary(f.Summary, k) } : f)]),
+                    new([.. fields]),
                     new([.. tunings]), new([.. tuningKeys]), baseAbility?.Id, baseField,
                     new([.. (ability.AdditionalAbilities ?? []).Select(a => a.Id)])));
             }
@@ -175,50 +175,48 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var fields = new List<Constant>();
         if (a.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("AbilityIcon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of ability {a.Id}."));
+            fields.Add(new Constant("AbilityIcon", "string", Literal(Textures.Url(icon))));
         }
         if (a.Category is { } category)
         {
             fields.Add(new Constant("AbilityCategory", "global::FellowshipSim.Core.Domain.AbilityCategory",
-                "global::FellowshipSim.Core.Domain.AbilityCategory." + category, Field("category", a.Id)));
+                "global::FellowshipSim.Core.Domain.AbilityCategory." + category));
         }
-        AddNumber(fields, "Cooldown", "cooldown", a.Cooldown, a.Id);
-        AddNumber(fields, "Charges", "charges", a.Charges, a.Id);
-        AddNumber(fields, "GlobalCooldown", "globalCooldown", a.GlobalCooldown, a.Id);
-        AddBool(fields, "GlobalCooldownScalesWithHaste", "globalCooldownScalesWithHaste", a.GlobalCooldownScalesWithHaste, a.Id);
-        AddNumber(fields, "CastTime", "castTime", a.CastTime, a.Id);
-        AddBool(fields, "CastTimeScalesWithHaste", "castTimeScalesWithHaste", a.CastTimeScalesWithHaste, a.Id);
-        AddNumber(fields, "ChannelTime", "channelTime", a.ChannelTime, a.Id);
-        AddNumber(fields, "ChannelTick", "channelTick", a.ChannelTick, a.Id);
-        AddNumber(fields, "Cost", "cost", a.Cost, a.Id);
-        if (a.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", "string", Literal(resource), Field("resource", a.Id)));
-        AddNumber(fields, "Duration", "duration", a.Duration, a.Id);
-        AddNumber(fields, "Period", "period", a.Period, a.Id);
-        AddNumber(fields, "Range", "range", a.Range, a.Id);
-        AddNumber(fields, "MinRange", "minRange", a.MinRange, a.Id);
-        AddNumber(fields, "Radius", "radius", a.Radius, a.Id);
-        AddNumber(fields, "MaxTargets", "maxTargets", a.MaxTargets, a.Id);
+        AddNumber(fields, "Cooldown", "cooldown", a.Cooldown);
+        AddNumber(fields, "Charges", "charges", a.Charges);
+        AddNumber(fields, "GlobalCooldown", "globalCooldown", a.GlobalCooldown);
+        AddBool(fields, "GlobalCooldownScalesWithHaste", "globalCooldownScalesWithHaste", a.GlobalCooldownScalesWithHaste);
+        AddNumber(fields, "CastTime", "castTime", a.CastTime);
+        AddBool(fields, "CastTimeScalesWithHaste", "castTimeScalesWithHaste", a.CastTimeScalesWithHaste);
+        AddNumber(fields, "ChannelTime", "channelTime", a.ChannelTime);
+        AddNumber(fields, "ChannelTick", "channelTick", a.ChannelTick);
+        AddNumber(fields, "Cost", "cost", a.Cost);
+        if (a.Resource is { Length: > 0 } resource) fields.Add(new Constant("AbilityResource", "string", Literal(resource)));
+        AddNumber(fields, "Duration", "duration", a.Duration);
+        AddNumber(fields, "Period", "period", a.Period);
+        AddNumber(fields, "Range", "range", a.Range);
+        AddNumber(fields, "MinRange", "minRange", a.MinRange);
+        AddNumber(fields, "Radius", "radius", a.Radius);
+        AddNumber(fields, "MaxTargets", "maxTargets", a.MaxTargets);
         return fields;
     }
 
-    private static string Field(string field, int id) => $"Game data: <c>{field}</c> of ability {id}.";
-
-    private static void AddNumber(List<Constant> fields, string name, string field, double? value, int id)
+    private static void AddNumber(List<Constant> fields, string name, string field, double? value)
     {
         if (value is not { } v) return;
         bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
         fields.Add(new Constant("Ability" + name, whole ? "int" : "double",
-            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), Field(field, id), field));
+            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
 
-    private static void AddBool(List<Constant> fields, string name, string field, bool? value, int id)
+    private static void AddBool(List<Constant> fields, string name, string field, bool? value)
     {
         if (value is not { } v) return;
-        fields.Add(new Constant("Ability" + name, "bool", v ? "true" : "false", Field(field, id), field));
+        fields.Add(new Constant("Ability" + name, "bool", v ? "true" : "false", field));
     }
 
     private static List<TuningEntry> TuningsOf(AbilityDocument ability) =>
-        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
+        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -237,32 +235,6 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             default:
                 return null;
         }
-    }
-
-    private static string SourceOf(TuningReference tuning)
-    {
-        var parts = new List<string>();
-        if (tuning.Owner is { } owner) parts.Add(ReferenceOf(owner));
-        if (tuning.Talent is { } talent) parts.Add("talent " + ReferenceOf(talent));
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
-    }
-
-    private static string ReferenceOf(EntityReference reference)
-    {
-        string type = Words(reference.Type.ToString());
-        return reference.Name is { Length: > 0 } name ? $"{name} ({type} {reference.Id})" : $"{type} {reference.Id}";
-    }
-
-    private static string Words(string pascal)
-    {
-        var result = new StringBuilder();
-        foreach (char c in pascal)
-        {
-            if (char.IsUpper(c) && result.Length > 0) result.Append(' ');
-            result.Append(char.ToLowerInvariant(c));
-        }
-        return result.ToString();
     }
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
@@ -323,12 +295,10 @@ public sealed class AbilityGenerator : IIncrementalGenerator
 
     private static List<Constant> ConstantsOf(Record record)
     {
-        string summary = $"{Escape(record.Name)}, ability {record.Id} of the game data"
-            + (record.BaseAbility is { } b ? $"; <c>{record.BaseField}</c> ability {b}." : ".");
         var constants = new List<Constant>
         {
-            new("AbilityId", "int", record.Id.ToString(CultureInfo.InvariantCulture), summary),
-            new("AbilityName", "string", Literal(record.Name), $"Game data: <c>name</c> of ability {record.Id}."),
+            new("AbilityId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
+            new("AbilityName", "string", Literal(record.Name)),
         };
         constants.AddRange(record.Fields);
         return constants;
@@ -375,8 +345,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             }
             if (names.Count > 0) source.Append('\n');
             names.Add(constant.Name);
-            source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
-                .Append("    public ").Append(inherited.Contains(constant.Name) ? "new " : "").Append("const ").Append(constant.Type).Append(' ')
+            source.Append("    public ").Append(inherited.Contains(constant.Name) ? "new " : "").Append("const ").Append(constant.Type).Append(' ')
                 .Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
         }
         if (tunings.Count > 0)
@@ -387,9 +356,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
             }
             else
             {
-                TuningNames.Write(source, $"Game data: the tuning values of ability {record.Id}.",
-                    tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of ability {record.Id}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}.")),
-                    inherited.Contains("Constants"), names.Count > 0);
+                TuningNames.Write(source, tunings, inherited.Contains("Constants"), names.Count > 0);
                 names.Add("Constants");
             }
         }
@@ -418,6 +385,4 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

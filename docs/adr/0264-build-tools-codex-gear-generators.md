@@ -57,8 +57,7 @@ tooltip shows the value less 1, and a ticks run's tooltip shows the value times 
   - `GameIcons.WeaponAbilities` has the icon URLs of weapon category abilities with no weapon class, by ID.
     `GameHeroData.WeaponAbilityNames` has the name of every weapon category ability. A member of the class or a base class
     with a constant's name, or `Constants`, is CODEX025.
-- In every generator above, a tuning key with a field's value (`FieldTuning`) has no `Constants` entry, and the field's
-  summary names it. The game data is `entities.jsonl` and `settings.json`, read through FellowshipAnalyzer.Codex.SDK, and
+- In every generator above, a tuning key with a field's value (`FieldTuning`) has no `Constants` entry. The game data is `entities.jsonl` and `settings.json`, read through FellowshipAnalyzer.Codex.SDK, and
   `CreatureGenerator` reports missing game data.
 - `ItemGenerator` writes `GameGearData` from `entities.jsonl` and `settings.json`.
   - An item is included when it is enabled in game, its slot is a wearable slot (a name in `items.slotNames` with a weight

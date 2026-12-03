@@ -36,7 +36,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         "CODEX051", "A dungeon affix constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a constant of dungeon affix {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Constant(string Name, string Type, string Literal, string Summary);
+    private sealed record Constant(string Name, string Type, string Literal);
 
     private sealed record Record(int Id, string Name, string ClassName, EquatableArray<Constant> Fields, EquatableArray<TuningEntry> Tunings,
         EquatableArray<string> SharedNames);
@@ -142,17 +142,17 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             string name = affix.Name!.Trim();
             var fields = new List<Constant>
             {
-                new("AffixId", "int", Int(affix.Id), $"{Escape(name)}, dungeon affix {affix.Id} of the game data."),
-                new("AffixName", "string", Literal(name), $"Game data: <c>name</c> of dungeon affix {affix.Id}."),
+                new("AffixId", "int", Int(affix.Id)),
+                new("AffixName", "string", Literal(name)),
             };
             if (affix.Icon is { Length: > 0 } icon)
             {
-                fields.Add(new("AffixIcon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of dungeon affix {affix.Id}."));
+                fields.Add(new("AffixIcon", "string", Literal(Textures.Url(icon))));
             }
             if (affix.Description is { Length: > 0 } description)
             {
                 string untagged = System.Text.RegularExpressions.Regex.Replace(description, "<[^>]*>", "").Replace("\r\n", "\n").Trim();
-                fields.Add(new("AffixDescription", "string", Literal(untagged).Replace("\n", "\\n"), $"Game data: <c>description</c> of dungeon affix {affix.Id}, without its markup."));
+                fields.Add(new("AffixDescription", "string", Literal(untagged).Replace("\n", "\\n")));
             }
             var tunings = new List<TuningEntry>();
             var effectIds = new List<int>();
@@ -168,10 +168,10 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             var granted = (affix.Grants ?? []).Where(g => g.Type == EntityType.Ability).ToList();
             if (granted is [{ } grant] && abilities.TryGetValue(grant.Id, out var ability))
             {
-                fields.Add(new("AffixAbilityId", "int", Int(ability.Id), $"Game data: <c>grants</c> of dungeon affix {affix.Id}, ability {ability.Id}."));
+                fields.Add(new("AffixAbilityId", "int", Int(ability.Id)));
                 AddEffects(ability.Applies);
                 AddEffects(ability.Parts);
-                tunings.AddRange(TuningsOf(ability, "", $"ability {ability.Id}"));
+                tunings.AddRange(TuningsOf(ability, ""));
             }
 
             var applied = new HashSet<int>((affix.Applies ?? []).Where(r => r.Type == EntityType.Effect).Select(r => r.Id));
@@ -188,17 +188,15 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     if (reference.Type != EntityType.Ability || !abilities.TryGetValue(reference.Id, out var creatureAbility)) continue;
                     AddEffects(creatureAbility.Applies);
                     string abilityName = AbilityName(creatureAbility, effects);
-                    tunings.AddRange(TuningsOf(creatureAbility, abilityName + ".", $"ability {creatureAbility.Id} of creature {creature.Id}"));
+                    tunings.AddRange(TuningsOf(creatureAbility, abilityName + "."));
                     if (!(creature.Abilities ?? []).Contains(entry)) continue;
                     string prefix = PascalCase(abilityName);
-                    fields.Add(new(prefix + "AbilityId", "int", Int(creatureAbility.Id),
-                        $"{Escape(abilityName)}, ability {creatureAbility.Id} of creature {creature.Id} ({Escape(creature.Name ?? "")}) of the game data."));
-                    AddNumber(fields, prefix + "CastTime", creatureAbility.CastTime, $"Game data: <c>castTime</c> of ability {creatureAbility.Id}.");
-                    string phase = entry.Phase is { Length: > 0 } p ? $", phase {Escape(p)}" : "";
-                    AddCooldown(fields, prefix + "InitialCooldown", entry.InitialCooldown, $"Game data: <c>initialCooldown</c> of ability {creatureAbility.Id} of creature {creature.Id}{phase}.");
-                    AddCooldown(fields, prefix + "Cooldown", entry.Cooldown, $"Game data: <c>cooldown</c> of ability {creatureAbility.Id} of creature {creature.Id}{phase}.");
-                    AddCooldown(fields, prefix + "InterruptCooldown", entry.InterruptCooldown, $"Game data: <c>interruptCooldown</c> of ability {creatureAbility.Id} of creature {creature.Id}{phase}.");
-                    AddCooldown(fields, prefix + "CcCooldown", entry.CCCooldown, $"Game data: <c>ccCooldown</c> of ability {creatureAbility.Id} of creature {creature.Id}{phase}.");
+                    fields.Add(new(prefix + "AbilityId", "int", Int(creatureAbility.Id)));
+                    AddNumber(fields, prefix + "CastTime", creatureAbility.CastTime);
+                    AddCooldown(fields, prefix + "InitialCooldown", entry.InitialCooldown);
+                    AddCooldown(fields, prefix + "Cooldown", entry.Cooldown);
+                    AddCooldown(fields, prefix + "InterruptCooldown", entry.InterruptCooldown);
+                    AddCooldown(fields, prefix + "CcCooldown", entry.CCCooldown);
                 }
             }
 
@@ -213,14 +211,13 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 }
                 var effect = group.First();
                 string prefix = group.Key;
-                fields.Add(new(prefix + "EffectId", "int", Int(effect.Id), $"{Escape(effect.Name!.Trim())}, effect {effect.Id} of the game data."));
-                if (effect.Infinite != true) AddNumber(fields, prefix + "Duration", effect.Duration, $"Game data: <c>duration</c> of effect {effect.Id}.");
-                if (effect.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", "int", Int(stacks), $"Game data: <c>maxStacks</c> of effect {effect.Id}."));
+                fields.Add(new(prefix + "EffectId", "int", Int(effect.Id)));
+                if (effect.Infinite != true) AddNumber(fields, prefix + "Duration", effect.Duration);
+                if (effect.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", "int", Int(stacks)));
                 var modifiers = (effect.Modifiers ?? []).Where(m => m.Value != null && (m.Attribute ?? "").Length > 0).ToList();
                 foreach (var modifier in modifiers.GroupBy(m => m.Attribute!).Where(g => g.Count() == 1).Select(g => g.First()))
                 {
-                    AddNumber(fields, prefix + PascalCase(modifier.Attribute!), modifier.Value,
-                        $"Game data: modifier <c>{Escape(modifier.Attribute!)}</c> ({Escape(modifier.Op ?? "")}) of effect {effect.Id}.");
+                    AddNumber(fields, prefix + PascalCase(modifier.Attribute!), modifier.Value);
                 }
             }
             records.Add(new Record(affix.Id, name, PascalCase(name), new([.. fields]), new([.. tunings]), new([.. shared])));
@@ -236,9 +233,9 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         return heads is [{ } head] ? head : $"Ability{ability.Id}";
     }
 
-    private static List<TuningEntry> TuningsOf(AbilityDocument ability, string prefix, string owner) =>
-        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, t => SourceOf(t, owner))
-            .Select(e => e with { NameKey = prefix + e.NameKey, Source = e.Source })
+    private static List<TuningEntry> TuningsOf(AbilityDocument ability, string prefix) =>
+        TuningNames.Entries(ability.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null)
+            .Select(e => e with { NameKey = prefix + e.NameKey })
             .ToList();
 
     private static (string Type, string Literal)? ValueOf(object? value)
@@ -260,28 +257,16 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         }
     }
 
-    private static string SourceOf(TuningReference tuning, string ability)
-    {
-        var parts = new List<string> { ability };
-        if (tuning.Owner is { } owner)
-        {
-            string type = owner.Type.ToString().ToLowerInvariant();
-            parts.Add(owner.Name is { Length: > 0 } ownerName ? $"{ownerName} ({type} {owner.Id})" : $"{type} {owner.Id}");
-        }
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
-    }
-
-    private static void AddNumber(List<Constant> fields, string name, double? value, string summary)
+    private static void AddNumber(List<Constant> fields, string name, double? value)
     {
         if (value is not { } v) return;
         bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
-        fields.Add(new Constant(name, whole ? "int" : "double", whole ? Int((int)v) : Number(v), summary));
+        fields.Add(new Constant(name, whole ? "int" : "double", whole ? Int((int)v) : Number(v)));
     }
 
-    private static void AddCooldown(List<Constant> fields, string name, PhaseCooldown? cooldown, string summary)
+    private static void AddCooldown(List<Constant> fields, string name, PhaseCooldown? cooldown)
     {
-        if (cooldown is { Type: "FixedValue", Seconds: { } seconds }) AddNumber(fields, name, seconds, summary);
+        if (cooldown is { Type: "FixedValue", Seconds: { } seconds }) AddNumber(fields, name, seconds);
     }
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
@@ -329,8 +314,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 }
                 if (!first) source.Append('\n');
                 first = false;
-                source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
-                    .Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
+                source.Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
             bool hasIcon = record.Fields.Any(f => f.Name == "AffixIcon"), hasDescription = record.Fields.Any(f => f.Name == "AffixDescription");
             source.Append(first ? "" : "\n")
@@ -345,9 +329,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 }
                 else
                 {
-                    TuningNames.Write(source, $"Game data: the tuning values of dungeon affix {record.Id}'s abilities.",
-                        tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of {Escape(t.Source)}.")),
-                        false, !first);
+                    TuningNames.Write(source, tunings, false, !first);
                 }
             }
             source.Append("}\n");
@@ -376,6 +358,4 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

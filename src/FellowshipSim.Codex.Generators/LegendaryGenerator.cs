@@ -27,7 +27,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         "CODEX005", "A legendary power's items name several heroes",
         "The items granting legendary power {0} name the heroes {1}", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Item(int Id, string Name, string Slot, string Hero, string Icon);
+    private sealed record Item(int Id, string Slot, string Hero, string Icon);
 
     private sealed record Power(int Id, string Name, string Icon, string ClassName, EquatableArray<Item> Items, EquatableArray<TuningEntry> Tunings);
 
@@ -131,14 +131,14 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         {
             string name = (p.Name ?? "").Trim();
             var granting = items.Where(i => i.Grants!.Id == p.Id).OrderBy(i => i.Id)
-                .Select(i => new Item(i.Id, (i.Name ?? "").Trim(), i.Slot ?? "", i.Hero?.ToString() ?? "", UrlOf(i.Icon)))
+                .Select(i => new Item(i.Id, i.Slot ?? "", i.Hero?.ToString() ?? "", UrlOf(i.Icon)))
                 .ToList();
             if (name.Length == 0 || granting.Count == 0) continue;
             result.Add(new Power(p.Id, name, UrlOf(p.Icon), PascalCase(name), new([.. granting]), new([.. TuningsOf(p)])));
         }
         return new Export(new([.. result]), new([.. powerIcons]),
-            new([new GameTable("LegendaryItems", "Icon URLs of the legendary items, by hero and item ID (\"Rime:5899\").", "string", "string", true, new([.. itemIcons]))]),
-            new([new GameTable("Legendaries", "Each hero's legendaries: the name of what each legendary item grants, by item ID, by hero name.", "string",
+            new([new GameTable("LegendaryItems", "string", "string", true, new([.. itemIcons]))]),
+            new([new GameTable("Legendaries", "string",
                 "global::System.Collections.Generic.IReadOnlyDictionary<int, string>", true, new([.. legendaries]))]),
             HeroSegments.Of(entities, ct), buildDate);
     }
@@ -146,7 +146,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
     private static List<TuningEntry> TuningsOf(LegendaryPowerDocument power) =>
-        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
+        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -165,22 +165,6 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             default:
                 return null;
         }
-    }
-
-    private static string SourceOf(TuningReference tuning)
-    {
-        var parts = new List<string>();
-        if (tuning.Owner is { } owner)
-        {
-            string type = owner.Type switch
-            {
-                EntityType.LegendaryPower => "legendary power",
-                _ => owner.Type.ToString().ToLowerInvariant(),
-            };
-            parts.Add(owner.Name is { Length: > 0 } ownerName ? $"{ownerName} ({type} {owner.Id})" : $"{type} {owner.Id}");
-        }
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
     }
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
@@ -203,21 +187,17 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(Namespace).Append(";\n\n")
                 .Append("partial class ").Append(power.ClassName).Append("\n{\n")
-                .Append("    /// <summary>").Append(Escape(power.Name)).Append(", legendary power ").Append(power.Id).Append(" of the game data.</summary>\n")
                 .Append("    public const int PowerId = ").Append(power.Id).Append(";\n");
             if (power.Icon.Length > 0)
             {
-                source.Append("\n    /// <summary>Game data: the full size image URL of <c>icon</c> of legendary power ").Append(power.Id).Append(".</summary>\n")
-                    .Append("    public const string PowerIcon = ").Append(Literal(power.Icon)).Append(";\n");
+                source.Append("\n    public const string PowerIcon = ").Append(Literal(power.Icon)).Append(";\n");
             }
             foreach (var item in power.Items)
             {
-                source.Append("\n    /// <summary>").Append(Escape(item.Name)).Append(", item ").Append(item.Id).Append(" of the game data.</summary>\n")
-                    .Append("    public const int ").Append(PascalCase(item.Slot)).Append("ItemId = ").Append(item.Id).Append(";\n");
+                source.Append("\n    public const int ").Append(PascalCase(item.Slot)).Append("ItemId = ").Append(item.Id).Append(";\n");
                 if (item.Icon.Length > 0)
                 {
-                    source.Append("\n    /// <summary>Game data: the full size image URL of <c>icon</c> of item ").Append(item.Id).Append(".</summary>\n")
-                        .Append("    public const string ").Append(PascalCase(item.Slot)).Append("ItemIcon = ").Append(Literal(item.Icon)).Append(";\n");
+                    source.Append("\n    public const string ").Append(PascalCase(item.Slot)).Append("ItemIcon = ").Append(Literal(item.Icon)).Append(";\n");
                 }
             }
             string? icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
@@ -228,9 +208,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             TuningNames.Report(context, part.Location, power.ClassName, $"legendary power {power.Id}", shared, part.Fields, tunings);
             if (tunings.Count > 0)
             {
-                TuningNames.Write(source, $"Game data: the tuning values of legendary power {power.Id}.",
-                    tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of legendary power {power.Id}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}.")),
-                    false, true);
+                TuningNames.Write(source, tunings, false, true);
             }
             source.Append("\n    public override int LegendaryPowerId => PowerId;\n")
                 .Append("    public override string Name => ").Append(Literal(power.Name)).Append(";\n")
@@ -243,13 +221,13 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         }
 
         var matched = new HashSet<string>(export.Powers.Where(p => classes.ContainsKey(p.ClassName)).Select(p => p.Id.ToString(CultureInfo.InvariantCulture)));
-        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", null,
+        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("LegendaryPowers", "Icon URLs of the game data's legendary power records with no legendary class, by ID.", "int", "string", false,
+            new GameTable("LegendaryPowers", "int", "string", false,
                 new([.. export.PowerIcons.Where(p => !matched.Contains(p.Key))])),
             .. export.ItemTables,
         ], export.BuildDate), Encoding.UTF8));
-        context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData", null, export.HeroTables, export.BuildDate), Encoding.UTF8));
+        context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData", export.HeroTables, export.BuildDate), Encoding.UTF8));
     }
 
     private static string PascalCase(string name)
@@ -271,6 +249,4 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

@@ -4,16 +4,12 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class VayrsLegacy
 {
-    /// <summary>Vayr's Legacy, dungeon affix 4 of the game data.</summary>
     public const int AffixId = 4;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 4.</summary>
     public const string AffixName = "Vayr's Legacy";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 4.</summary>
     public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icon_Unholy_202_full.webp";
 
-    /// <summary>Game data: <c>description</c> of dungeon affix 4, without its markup.</summary>
     public const string AffixDescription = "Enemies have learned New Abilities.";
 
     public override string? Icon => AffixIcon;

@@ -21,7 +21,7 @@ record's `additionalAbilities` belongs to that record. Several ability records o
 - `AbilityGenerator.WriteClass` with a base ability's class and record writes a half deriving from the base class. The
   half has `AbilityId`, the constants whose value differs from the base ability's, and the tuning values the base
   ability has no key of with that value. A constant of the class's own half stays its own.
-- Tuning keys with a field's value (`FieldTuning`) get no constant in `Constants`, and the field's summary names them.
+- Tuning keys with a field's value (`FieldTuning`) get no constant in `Constants`.
 
 ## Code
 

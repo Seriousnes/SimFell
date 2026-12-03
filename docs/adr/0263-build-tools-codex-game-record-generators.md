@@ -77,8 +77,7 @@ reads only the calculation preset flags `EffectCalculationFlags` has a member fo
   - `Heroes` is each hero's portrait by hero name. `WeaponHeroes` is the heroes of each weapon category ability by ID.
   - `AugmentationMaxRanks` and `GlyphMaxRanks` are each aspect, sigil, protective enchant and glyph's `maxRank` other
     than 0, by ID.
-- In every generator above, a tuning key with a field's value (`FieldTuning`) has no `Constants` entry, and the field's
-  summary names it. The game data is `entities.jsonl` and `settings.json`, read through FellowshipAnalyzer.Codex.SDK, and
+- In every generator above, a tuning key with a field's value (`FieldTuning`) has no `Constants` entry. The game data is `entities.jsonl` and `settings.json`, read through FellowshipAnalyzer.Codex.SDK, and
   `CreatureGenerator` reports missing game data.
 
 ## Code

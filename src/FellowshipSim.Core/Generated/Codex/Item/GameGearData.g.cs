@@ -2,13 +2,8 @@
 #nullable enable
 namespace FellowshipSim.Core.Import;
 
-/// <summary>
-/// Every hero's gear from the game data: each enabled item of a wearable slot with a dungeon source or a relic passive, with
-/// its stats untempered at its drop item level, by hero name. <see cref="GearItem.StatsAt"/> adds the tempers.
-/// </summary>
 public static class GameGearData
 {
-    /// <summary>Game data: <c>slotIcons</c>, each gear kind's empty slot icon URL.</summary>
     public static IReadOnlyDictionary<GearKind, string> EmptySlotIcons { get; } = new Dictionary<GearKind, string>
     {
         [GearKind.Head] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_Gear_Head_full.webp",
@@ -25,7 +20,6 @@ public static class GameGearData
         [GearKind.Weapon] = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icons_Gear_Weapon_full.webp",
     };
 
-    /// <summary>Each hero's gear, by hero name, in slot order and then by name.</summary>
     public static IReadOnlyDictionary<string, GearItem[]> Items { get; } = new Dictionary<string, GearItem[]>(StringComparer.OrdinalIgnoreCase)
     {
         ["Aeona"] = AeonaItems(),

@@ -16,13 +16,13 @@ internal static class TuningNames
         "Codex", DiagnosticSeverity.Error, true);
 
     public static List<TuningEntry> Entries(IEnumerable<KeyValuePair<string, TuningReference>>? tuning,
-        Func<object?, (string Type, string Literal, bool ByRank)?> valueOf, Func<TuningReference, string> sourceOf)
+        Func<object?, (string Type, string Literal, bool ByRank)?> valueOf)
     {
         var entries = new List<TuningEntry>();
         foreach (var t in tuning ?? [])
         {
             if (t.Key is not { Length: > 0 } key || valueOf(t.Value.Value) is not { } value) continue;
-            entries.Add(new TuningEntry(key, key, value.Type, value.Literal, value.ByRank, sourceOf(t.Value)));
+            entries.Add(new TuningEntry(key, key, value.Type, value.Literal, value.ByRank));
         }
         return entries;
     }
@@ -93,7 +93,7 @@ internal static class TuningNames
                 continue;
             }
             named[name] = constants.Count;
-            constants.Add(new TuningConstant(name, first.Type, first.Literal, first.ByRank, keys, first.Source));
+            constants.Add(new TuningConstant(name, first.Type, first.Literal, first.ByRank, keys));
         }
         return constants;
     }
@@ -112,17 +112,15 @@ internal static class TuningNames
         }
     }
 
-    public static void Write(StringBuilder source, string summary, IEnumerable<(TuningConstant Constant, string Summary)> constants, bool hides, bool separate)
+    public static void Write(StringBuilder source, IEnumerable<TuningConstant> constants, bool hides, bool separate)
     {
         if (separate) source.Append('\n');
-        source.Append("    /// <summary>").Append(summary).Append("</summary>\n")
-            .Append("    public ").Append(hides ? "new " : "").Append("static class Constants\n    {\n");
+        source.Append("    public ").Append(hides ? "new " : "").Append("static class Constants\n    {\n");
         bool first = true;
-        foreach (var (constant, constantSummary) in constants)
+        foreach (var constant in constants)
         {
             if (!first) source.Append('\n');
             first = false;
-            source.Append("        /// <summary>").Append(constantSummary).Append("</summary>\n");
             if (constant.ByRank)
             {
                 source.Append("        public static readonly double[] ").Append(constant.Name).Append(" = [").Append(constant.Literal).Append("];\n");

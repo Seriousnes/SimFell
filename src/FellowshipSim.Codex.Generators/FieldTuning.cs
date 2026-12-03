@@ -31,9 +31,4 @@ internal static class FieldTuning
         }
         return result;
     }
-
-    public static string Summary(string summary, IReadOnlyList<string>? keys, string? tuned = null) =>
-        keys is { Count: > 0 }
-            ? summary.Substring(0, summary.Length - 1) + "; tuning " + string.Join(", ", keys.Select(k => $"<c>{k}</c>")) + (tuned != null ? " of " + tuned : "") + "."
-            : summary;
 }

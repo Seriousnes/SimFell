@@ -2,10 +2,8 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Fellowship.SDK;
 using Fellowship.SDK.Documents;
-using Fellowship.SDK.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -40,7 +38,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         "CODEX017", "An augmentation constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a member of {2}; rename the class's member", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Member(string Name, string Type, string Literal, string Summary, string? Field = null);
+    private sealed record Member(string Name, string Type, string Literal, string? Field = null);
 
     private sealed record Record(string Type, int Id, string Name, string ClassName,
         EquatableArray<Member> Fields, EquatableArray<TuningEntry> Tunings);
@@ -143,7 +141,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 var keys = FieldTuning.KeysOf(document, fields.Select(f => f.Field).OfType<string>(), document);
                 var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
                 records.Add(new Record(type, document.Id, name, PascalCase(name),
-                    new([.. fields.Select(f => f.Field != null && keys.TryGetValue(f.Field, out var k) ? f with { Summary = FieldTuning.Summary(f.Summary, k) } : f)]),
+                    new([.. fields]),
                     new([.. TuningsOf(document).Where(t => !merged.Contains(t.Key)), .. RanksOf(document)])));
             }
         }
@@ -163,33 +161,31 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
 
     private static List<Member> FieldsOf(AugmentationDocument a, string type)
     {
-        string owner = $"{Words(type)} {a.Id}";
         var fields = new List<Member>();
         if (a.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Member(type + "Icon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of {owner}."));
+            fields.Add(new Member(type + "Icon", "string", Literal(Textures.Url(icon))));
         }
-        AddNumber(fields, type + "MaxRank", a.MaxRank, $"Game data: <c>maxRank</c> of {owner}.", "maxRank");
-        AddNumber(fields, type + "RandomChance", a.RandomChance, $"Game data: <c>randomChance</c> of {owner}.", "randomChance");
-        AddNumber(fields, type + "Cooldown", a.Cooldown, $"Game data: <c>cooldown</c> of {owner}.", "cooldown");
-        AddNumber(fields, type + "Duration", a.Duration, $"Game data: <c>duration</c> of {owner}.", "duration");
+        AddNumber(fields, type + "MaxRank", a.MaxRank, "maxRank");
+        AddNumber(fields, type + "RandomChance", a.RandomChance, "randomChance");
+        AddNumber(fields, type + "Cooldown", a.Cooldown, "cooldown");
+        AddNumber(fields, type + "Duration", a.Duration, "duration");
         if (a.ProcRolls is [{ ProcsPerMinute: { } ppm } roll] && !(a.RankRuns ?? []).Any(r => r.Key == roll.Row))
         {
-            string formula = roll.Formula is { Length: > 0 } f ? $" ({Escape(f)})" : "";
-            AddNumber(fields, type + "ProcsPerMinute", ppm, $"Game data: <c>procsPerMinute</c> of proc roll <c>{Escape(roll.Row ?? "")}</c> of {owner}{formula}.");
+            AddNumber(fields, type + "ProcsPerMinute", ppm);
         }
         return fields;
     }
 
-    private static void AddNumber(List<Member> fields, string name, double? value, string summary, string? field = null)
+    private static void AddNumber(List<Member> fields, string name, double? value, string? field = null)
     {
         if (value is not { } v) return;
         bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
-        fields.Add(new Member(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), summary, field));
+        fields.Add(new Member(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
 
     private static List<TuningEntry> TuningsOf(AugmentationDocument a) =>
-        TuningNames.Entries(a.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
+        TuningNames.Entries(a.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
 
     private static List<TuningEntry> RanksOf(AugmentationDocument a)
     {
@@ -197,18 +193,12 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         foreach (var run in (a.RankRuns ?? []).Where(r => r.Key is { Length: > 0 }))
         {
             if (run.Values is not { Count: > 0 } values || values.Any(x => x == null)) continue;
-            string transform = run.Transform is { Length: > 0 } t
-                ? $", transform <c>{Escape(t)}</c>{(run.Ticks is { } ticks ? $" over {ticks} ticks" : "")}"
-                : "";
-            string printed = run.Printed is { Count: > 0 } p ? $"; the tooltip has {Escape(string.Join(" / ", p.Select(Untagged)))}" : "";
             var segments = run.Key!.Split('.');
             string nameKey = string.Join(".", segments.Skip(segments.Length > 2 && segments[0] == "Trait" ? 2 : 0));
-            ranks.Add(new TuningEntry(run.Key!, nameKey, "double[]", string.Join(", ", values.Select(x => Number(x!.Value))), true, transform + printed));
+            ranks.Add(new TuningEntry(run.Key!, nameKey, "double[]", string.Join(", ", values.Select(x => Number(x!.Value))), true));
         }
         return ranks;
     }
-
-    private static string Untagged(string printed) => Regex.Replace(printed, "<[^>]*>", "").Trim();
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -227,18 +217,6 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             default:
                 return null;
         }
-    }
-
-    private static string SourceOf(TuningReference tuning)
-    {
-        var parts = new List<string>();
-        if (tuning.Owner is { } owner)
-        {
-            string type = Words(owner.Type.ToString());
-            parts.Add(owner.Name is { Length: > 0 } ownerName ? $"{ownerName} ({type} {owner.Id})" : $"{type} {owner.Id}");
-        }
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
     }
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
@@ -268,8 +246,8 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
             var all = new List<Member>
             {
-                new(record.Type + "Id", "int", record.Id.ToString(CultureInfo.InvariantCulture), $"{Escape(record.Name)}, {owner} of the game data."),
-                new(record.Type + "Name", "string", Literal(record.Name), $"Game data: <c>name</c> of {owner}."),
+                new(record.Type + "Id", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
+                new(record.Type + "Name", "string", Literal(record.Name)),
             };
             all.AddRange(record.Fields);
             var shared = new List<(string Name, string First, string Second)>();
@@ -294,8 +272,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 if (!first) source.Append('\n');
                 first = false;
                 written.Add(member.Name);
-                source.Append("    /// <summary>").Append(member.Summary).Append("</summary>\n")
-                    .Append("    public const ").Append(member.Type).Append(' ').Append(member.Name).Append(" = ").Append(member.Literal).Append(";\n");
+                source.Append("    public const ").Append(member.Type).Append(' ').Append(member.Name).Append(" = ").Append(member.Literal).Append(";\n");
             }
             if (tunings.Count > 0)
             {
@@ -305,11 +282,7 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 }
                 else
                 {
-                    TuningNames.Write(source, $"Game data: the tuning values and rank runs of {owner}.",
-                        tunings.Select(t => (t, t.ByRank
-                            ? $"Game data: rank run <c>{Escape(t.Keys)}</c> of {owner}{t.Source}."
-                            : $"Game data: tuning <c>{Escape(t.Keys)}</c> of {owner}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}.")),
-                        false, !first);
+                    TuningNames.Write(source, tunings, false, !first);
                 }
             }
             if (written.Contains(record.Type + "Icon"))
@@ -324,10 +297,9 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             .Select(r => (r.Id, Icon: r.Fields.FirstOrDefault(f => f.Name == r.Type + "Icon")?.Literal))
             .Where(r => r.Icon != null)
             .Select(r => new TableEntry(r.Id.ToString(CultureInfo.InvariantCulture), r.Icon!));
-        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", null,
+        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("Augmentations", "Icon URLs of the game data's aspect, sigil and protective enchant records with no augmentation class, by ID.",
-                "int", "string", false, new([.. unmatched])),
+            new GameTable("Augmentations", "int", "string", false, new([.. unmatched])),
         ], export.BuildDate), Encoding.UTF8));
     }
 
@@ -350,6 +322,4 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

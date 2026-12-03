@@ -5,15 +5,13 @@ Status: Accepted
 ## Context
 
 Internal hero names in tuning keys differ from hero names: `Firemage` is Ardeos, and `Gunde` is both segment and name.
-Each hero's portrait name has the internal name as an underscore-separated part (`hero_portrait_Firemage_default`). Some
-records' tuning values name another talent than the record. A field of kind `ConstantsRow` in a record's
-`fieldSources` has the value of its one row.
+Each hero's portrait name has the internal name as an underscore-separated part (`hero_portrait_Firemage_default`). A
+field of kind `ConstantsRow` in a record's `fieldSources` has the value of its one row.
 
 ## Decision
 
 - `TuningEntry` has `Key` (the tuning key) and `NameKey` (the key the constant name is built from): the key itself, or
-  for a rank run the key without `Trait.<Row>.`. `ByRank` marks an array of rank values, and `Source` is the text the
-  constant's summary names.
+  for a rank run the key without `Trait.<Row>.`. `ByRank` marks an array of rank values.
 - `TuningNames` builds a constant name in a record's nested `Constants` by joining the tuning key's segments in Pascal
   case (`EnergyGainProc.AgilityCoefficient` is `EnergyGainProcAgilityCoefficient`) after the hero rule: a first segment
   naming the record's own hero is dropped, and one naming another hero becomes that hero's name. A value by rank has
@@ -31,12 +29,11 @@ records' tuning values name another talent than the record. A field of kind `Con
 - `TuningNames.Of` returns the constants in the order of the game data. It reports two keys with one name and different
   values as `SharedName` (CODEX038), and the constant keeps the first key's value. A hand-written constant or static
   readonly field with the name of a `Constants` member is CODEX039.
-- `TalentGenerator.SourceOf` uses a tuning value's owner, attribute and operation, and leaves out the talent it names.
 - `FieldTuning`: the keys in a `ConstantsRow` field's tuning member are that row in the record's tuning. The field's
   constant is that value, so those keys get no constant in `Constants`. A key with a value by rank keeps its constant,
   since the field has the first rank alone.
 - `WeaponGenerator` merges a tuning key of the power into the granted ability's field when the field and the key have one
-  row. The key then gets no `Constants` entry (`FieldTuning.KeysOf`, `FieldTuning.Summary`).
+  row. The key then gets no `Constants` entry (`FieldTuning.KeysOf`).
 
 ## Code
 
@@ -44,6 +41,5 @@ records' tuning values name another talent than the record. A field of kind `Con
 - `src/FellowshipSim.Codex.Generators/TuningNames.cs`: `TuningNames.Of`, `TuningNames.Groups`
 - `src/FellowshipSim.Codex.Generators/HeroSegment.cs`: `HeroSegment`
 - `src/FellowshipSim.Codex.Generators/HeroSegments.cs`: `HeroSegments`
-- `src/FellowshipSim.Codex.Generators/FieldTuning.cs`: `FieldTuning.KeysOf`, `FieldTuning.Summary`
-- `src/FellowshipSim.Codex.Generators/TalentGenerator.cs`: `TalentGenerator.SourceOf`
+- `src/FellowshipSim.Codex.Generators/FieldTuning.cs`: `FieldTuning.KeysOf`
 - `src/FellowshipSim.Codex.Generators/WeaponGenerator.cs`

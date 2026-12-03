@@ -24,8 +24,7 @@ dotnet run tools/comments.cs -- extract --out <s>/extract
 
 `extract` writes `index.tsv` (one row per comment block: id, file, lines, kind, span, hash), `shards.tsv` and one
 shard file per area with each block's text and the code it is attached to. Files under `Generated/` are generator
-output and stay out of `extract` and `strip`; their comments go when `FellowshipSim.Codex.Generators` stops writing
-them. With path arguments, classify only the shards with blocks under those paths.
+output and stay out of `extract` and `strip`. With path arguments, classify only the shards with blocks under those paths.
 
 ## 2. Classify
 

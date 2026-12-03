@@ -23,7 +23,7 @@ the one `codex-export.sha256` names gives other generated files.
   augmentation `<Type>Id`, `GlyphId`, `GlyphName`, a legendary's `HeroName` and `ItemIds`, the weapon ability IDs, and
   `RelicPassiveId` and `RelicPassiveItems` from an instance.
 - `GameTables` writes parts of a partial static class in `FellowshipSim.Core.Import`. Several generators write parts of
-  one class (`GameIcons`, `GameHeroData`). The part with the class summary is the one the class's own generator writes.
+  one class (`GameIcons`, `GameHeroData`).
 - `DungeonGenerator` reads only dungeon and creature lines in full and skips lines that fail to deserialize.
   `CreatureGenerator` reports a line that does not read.
 - `tools/regenerate-codex.sh` builds with `--no-incremental`.

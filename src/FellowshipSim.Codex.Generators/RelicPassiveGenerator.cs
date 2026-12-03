@@ -37,7 +37,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         "CODEX029", "A relic passive constant's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a constant of relic passive {2}; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    private sealed record Constant(string Name, string Type, string Literal, string Summary, string? Field = null);
+    private sealed record Constant(string Name, string Type, string Literal, string? Field = null);
 
     private sealed record Item(int Id, string Name, string Slot, string Icon);
 
@@ -154,7 +154,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             var keys = FieldTuning.KeysOf(p, fields.Select(f => f.Field).OfType<string>(), p);
             var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
             records.Add(new Record(p.Id, name, PascalCase(name), new([.. granting]),
-                new([.. fields.Select(f => f.Field != null && keys.TryGetValue(f.Field, out var k) ? f with { Summary = FieldTuning.Summary(f.Summary, k) } : f)]),
+                new([.. fields]),
                 new([.. TuningsOf(p).Where(t => !merged.Contains(t.Key))])));
         }
         var relicSlots = new HashSet<string>(items.Select(i => i.Item.Slot), StringComparer.Ordinal);
@@ -169,29 +169,27 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         var fields = new List<Constant>();
         if (p.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("RelicPassiveIcon", "string", Literal(Textures.Url(icon)), $"Game data: the full size image URL of <c>icon</c> of relic passive {p.Id}."));
+            fields.Add(new Constant("RelicPassiveIcon", "string", Literal(Textures.Url(icon))));
         }
-        AddNumber(fields, "RelicPassiveCooldown", p.Cooldown, $"Game data: <c>cooldown</c> of relic passive {p.Id}.", "cooldown");
-        if (p.ProcRolls is [{ ProcsPerMinute: { } ppm } roll])
+        AddNumber(fields, "RelicPassiveCooldown", p.Cooldown, "cooldown");
+        if (p.ProcRolls is [{ ProcsPerMinute: { } ppm }])
         {
-            string formula = roll.Formula is { Length: > 0 } f ? $" ({Escape(f)})" : "";
-            AddNumber(fields, "RelicPassiveProcsPerMinute", ppm,
-                $"Game data: <c>procsPerMinute</c> of proc roll <c>{Escape(roll.Row ?? "")}</c> of relic passive {p.Id}{formula}.");
+            AddNumber(fields, "RelicPassiveProcsPerMinute", ppm);
         }
         return fields;
     }
 
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
-    private static void AddNumber(List<Constant> fields, string name, double? value, string summary, string? field = null)
+    private static void AddNumber(List<Constant> fields, string name, double? value, string? field = null)
     {
         if (value is not { } v) return;
         bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
-        fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), summary, field));
+        fields.Add(new Constant(name, whole ? "int" : "double", whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
     }
 
     private static List<TuningEntry> TuningsOf(RelicPassiveDocument p) =>
-        TuningNames.Entries(p.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null, SourceOf);
+        TuningNames.Entries(p.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
 
     private static (string Type, string Literal)? ValueOf(object? value)
     {
@@ -212,19 +210,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
         }
     }
 
-    private static string SourceOf(TuningReference tuning)
-    {
-        var parts = new List<string>();
-        if (tuning.Owner is { } owner)
-        {
-            string type = owner.Type.ToString().ToLowerInvariant();
-            parts.Add(owner.Name is { Length: > 0 } ownerName ? $"{ownerName} ({type} {owner.Id})" : $"{type} {owner.Id}");
-        }
-        if (tuning.Attribute is { Length: > 0 } attribute) parts.Add(tuning.Op is { Length: > 0 } op ? $"{attribute} {op}" : attribute);
-        return string.Join(", ", parts);
-    }
-
-    private static List<Constant> ItemsOf(Record record)
+    private static List<Constant> ItemsOf(Record record, List<(string Name, string Items)> shared)
     {
         var constants = new List<Constant>();
         foreach (var bySlot in record.Items.GroupBy(i => i.Slot))
@@ -236,18 +222,17 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             if (ids.Count != 1 || names.Count != 1 || icons.Count != 1)
             {
                 string all = string.Join(", ", bySlot.Select(i => $"item {i.Id} ({i.Name})"));
-                constants.Add(new Constant(prefix + "Id", "", "", all));
-                constants.Add(new Constant(prefix + "Name", "", "", all));
-                constants.Add(new Constant(prefix + "Icon", "", "", all));
+                shared.Add((prefix + "Id", all));
+                shared.Add((prefix + "Name", all));
+                shared.Add((prefix + "Icon", all));
                 continue;
             }
             var item = bySlot.First();
-            constants.Add(new Constant(prefix + "Id", "int", item.Id.ToString(CultureInfo.InvariantCulture),
-                $"{Escape(item.Name)}, item {item.Id} of the game data, granting relic passive {record.Id}."));
-            constants.Add(new Constant(prefix + "Name", "string", Literal(item.Name), $"Game data: <c>name</c> of item {item.Id}."));
+            constants.Add(new Constant(prefix + "Id", "int", item.Id.ToString(CultureInfo.InvariantCulture)));
+            constants.Add(new Constant(prefix + "Name", "string", Literal(item.Name)));
             if (item.Icon.Length > 0)
             {
-                constants.Add(new Constant(prefix + "Icon", "string", Literal(item.Icon), $"Game data: the full size image URL of <c>icon</c> of item {item.Id}."));
+                constants.Add(new Constant(prefix + "Icon", "string", Literal(item.Icon)));
             }
         }
         return constants;
@@ -277,18 +262,15 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
             var all = new List<Constant>
             {
-                new("RelicPassiveId", "int", record.Id.ToString(CultureInfo.InvariantCulture), $"{Escape(record.Name)}, relic passive {record.Id} of the game data."),
-                new("RelicPassiveName", "string", Literal(record.Name), $"Game data: <c>name</c> of relic passive {record.Id}."),
+                new("RelicPassiveId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("RelicPassiveName", "string", Literal(record.Name)),
             };
             all.AddRange(record.Fields);
-            foreach (var constant in ItemsOf(record))
+            var sharedSlots = new List<(string Name, string Items)>();
+            all.AddRange(ItemsOf(record, sharedSlots));
+            foreach (var (name, items) in sharedSlots)
             {
-                if (constant.Type.Length == 0)
-                {
-                    context.ReportDiagnostic(Diagnostic.Create(SharedName, d.Location, record.Id, constant.Summary, constant.Name));
-                    continue;
-                }
-                all.Add(constant);
+                context.ReportDiagnostic(Diagnostic.Create(SharedName, d.Location, record.Id, items, name));
             }
             var shared = new List<(string Name, string First, string Second)>();
             var tunings = TuningNames.Of(record.Tunings, export.Segments, [], shared);
@@ -310,8 +292,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 }
                 if (!first) source.Append('\n');
                 first = false;
-                source.Append("    /// <summary>").Append(constant.Summary).Append("</summary>\n")
-                    .Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
+                source.Append("    public const ").Append(constant.Type).Append(' ').Append(constant.Name).Append(" = ").Append(constant.Literal).Append(";\n");
             }
             if (members.Contains("RelicPassiveItems"))
             {
@@ -320,8 +301,7 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
             else
             {
                 if (!first) source.Append('\n');
-                source.Append("    /// <summary>Game data: the items granting relic passive ").Append(record.Id).Append(".</summary>\n")
-                    .Append("    public static readonly ").Append(RelicItemType).Append("[] RelicPassiveItems =\n    [\n");
+                source.Append("    public static readonly ").Append(RelicItemType).Append("[] RelicPassiveItems =\n    [\n");
                 foreach (var item in record.Items)
                 {
                     source.Append("        new(").Append(item.Id).Append(", ").Append(Literal(item.Name)).Append(", ")
@@ -338,18 +318,16 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
                 }
                 else
                 {
-                    TuningNames.Write(source, $"Game data: the tuning values of relic passive {record.Id}.",
-                        tunings.Select(t => (t, $"Game data: tuning <c>{Escape(t.Keys)}</c> of relic passive {record.Id}{(t.Source.Length > 0 ? "; " + Escape(t.Source) : "")}.")),
-                        false, !first);
+                    TuningNames.Write(source, tunings, false, !first);
                 }
             }
             source.Append("}\n");
             context.AddSource($"RelicPassives.{d.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
 
-        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons", null,
+        context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("RelicItems", "Icon URLs of the relic items granting no relic passive with a relic passive class, by ID.", "int", "string", false,
+            new GameTable("RelicItems", "int", "string", false,
                 new([.. export.RelicSlotItems.Where(i => !matched.Contains(i.PassiveId))
                     .Select(i => new TableEntry(i.Id.ToString(CultureInfo.InvariantCulture), Literal(i.Icon)))])),
         ], export.BuildDate), Encoding.UTF8));
@@ -374,6 +352,4 @@ public sealed class RelicPassiveGenerator : IIncrementalGenerator
     private static string Literal(string value) => "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
     private static string Number(double value) => value.ToString("R", CultureInfo.InvariantCulture);
-
-    private static string Escape(string value) => value.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 }

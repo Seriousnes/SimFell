@@ -4,16 +4,12 @@ namespace FellowshipSim.Core.Dungeons.Affixes;
 
 partial class Challenge
 {
-    /// <summary>Challenge, dungeon affix 10 of the game data.</summary>
     public const int AffixId = 10;
 
-    /// <summary>Game data: <c>name</c> of dungeon affix 10.</summary>
     public const string AffixName = "Challenge";
 
-    /// <summary>Game data: the full size image URL of <c>icon</c> of dungeon affix 10.</summary>
     public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_SpellBook06_83_full.webp";
 
-    /// <summary>Game data: <c>description</c> of dungeon affix 10, without its markup.</summary>
     public const string AffixDescription = "Non-boss enemies deal 10% more damage and have 10% more health.\n\nBONUS\n+10% Spirit";
 
     public override string? Icon => AffixIcon;

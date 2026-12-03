@@ -203,12 +203,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             .Append(export.BuildDate != null ? $" of {export.BuildDate}" : "").Append(". </auto-generated>\n")
             .Append("#nullable enable\n")
             .Append("namespace ").Append(Namespace).Append(";\n\n")
-            .Append("/// <summary>\n")
-            .Append("/// Every hero's gear from the game data: each enabled item of a wearable slot with a dungeon source or a relic passive, with\n")
-            .Append("/// its stats untempered at its drop item level, by hero name. <see cref=\"GearItem.StatsAt\"/> adds the tempers.\n")
-            .Append("/// </summary>\n")
             .Append("public static class GameGearData\n{\n")
-            .Append("    /// <summary>Game data: <c>slotIcons</c>, each gear kind's empty slot icon URL.</summary>\n")
             .Append("    public static IReadOnlyDictionary<GearKind, string> EmptySlotIcons { get; } = new Dictionary<GearKind, string>\n    {\n");
         foreach (var slot in export.Slots.Where(s => kindOf.ContainsKey(s.Name) && s.Icon.Length > 0).OrderBy(s => kindList.IndexOf(kindOf[s.Name])))
         {
@@ -216,7 +211,6 @@ public sealed class ItemGenerator : IIncrementalGenerator
         }
         var heroes = export.Items.Where(i => kindOf.ContainsKey(i.Slot)).GroupBy(i => i.Hero).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
         source.Append("    };\n\n")
-            .Append("    /// <summary>Each hero's gear, by hero name, in slot order and then by name.</summary>\n")
             .Append("    public static IReadOnlyDictionary<string, GearItem[]> Items { get; } = new Dictionary<string, GearItem[]>(StringComparer.OrdinalIgnoreCase)\n    {\n");
         foreach (var hero in heroes)
         {
