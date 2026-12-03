@@ -24,6 +24,10 @@ aspire run
 # the browser app (a static site; sims and replays on the visitor's web workers)
 dotnet run --project src/FellowshipSim.Web
 
+# the browser app as the site has it: a publish, then the runtime's files as one bundle (the Release workflow's steps)
+dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
+dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
+
 # the desktop app on Windows
 dotnet run --project src/FellowshipSim.Desktop -c Release -f net10.0-windows10.0.19041.0
 
@@ -139,7 +143,15 @@ or the desktop app).
   fight stops once its calls are done (`simPool.js`), and the review comes back as bytes (`ReviewReply.ToBytes`). A kept
   fight comes in a call of its own (`SimWorker.HoldFight`), and the script's build empties its `RawFightHolder`, so the
   replay runs without the raw fight. The data folder is in the runtime's in-memory file system,
-  copied to IndexedDB (`BrowserDataFolder`).
+  copied to IndexedDB (`BrowserDataFolder`). `index.html` has the loading page and `wwwroot/splash.js` starts Blazor from
+  it (plain HTML and script, with no file of the build): a start that fails shows a dialog with Reload and Reset cache,
+  the error's text closed under them. Reset cache downloads every file of the app again and leaves the data folder. A
+  file the page names missing from the site is a new version: the dialog's one button, Install update, is Reset cache. The site has the
+  runtime's files (the assemblies, the native runtime, the ICU data) as one bundle, `_framework/simfell.<SHA-256>.tar.gz`,
+  from `tools/bundle-browser-app.cs` in the Release workflow, named in `index.html`'s `simfell-bundle` meta.
+  `wwwroot/bundle.js` downloads it, checks its hash and unpacks it for the page's runtime and each worker's
+  (`loadBootResource`); a worker takes the browser's copy. With the meta empty (the dev server, a plain publish) the
+  runtime downloads each file itself.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
   progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
   profile first, and `--print-profile` writes the profile in place of the sim.

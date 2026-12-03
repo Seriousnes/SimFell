@@ -21,9 +21,12 @@ export function size() {
 
 function spawn() {
   // With this script's build stamp (?v=), so the worker is of the same build; and this build's dotnet.js, from the page's
-  // import map, which a worker does not have.
+  // import map, which a worker does not have (nor the page's document).
   const url = new URL('./worker.js' + new URL(import.meta.url).search, import.meta.url);
   url.searchParams.set('dotnet', import.meta.resolve?.('../_framework/dotnet.js') ?? new URL('../_framework/dotnet.js', import.meta.url).href);
+  // The runtime's bundle the page started from (its simfell-bundle meta), when the site has one.
+  const bundle = document.querySelector('meta[name="simfell-bundle"]')?.content;
+  if (bundle) url.searchParams.set('bundle', new URL(bundle, document.baseURI).href);
   const worker = new Worker(url, { type: 'module' });
   const w = { worker, calls: new Map(), busy: 0, dead: false };
   w.ready = new Promise((resolve, reject) => { w.resolve = resolve; w.reject = reject; });

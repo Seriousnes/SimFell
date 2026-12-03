@@ -1,17 +1,22 @@
 // One sim worker (simPool.js starts them): a .NET runtime of its own from the app's assemblies, without the page, running
 // the SimWorker methods it is asked for. It says 'ready' (with its start time) once it can take calls; each call's reply
 // carries the call's id, with its JSON or its error.
-// The build's dotnet.js (?dotnet=, from the page's import map) and fights.js (with the build stamp, ?v=), so they are of
-// this worker's build.
+// The build's dotnet.js (?dotnet=, from the page's import map), and fights.js and bundle.js (with the build stamp, ?v=),
+// so they are of this worker's build.
 const params = new URL(import.meta.url).searchParams;
 const { dotnet } = await import(params.get('dotnet') ?? '../_framework/dotnet.js');
 const fights = await import(`./fights.js?v=${params.get('v') ?? ''}`);
+const { loadBundle, resourceLoader } = await import(`../bundle.js?v=${params.get('v') ?? ''}`);
 
 const began = performance.now();
 let worker;
 
 try {
-  const runtime = await dotnet.create();
+  // The runtime's files from the page's bundle (?bundle=), which the browser kept when the page started: one request in
+  // place of one per file, and no request while the browser has it. Its bytes go once the runtime has started.
+  const files = params.get('bundle') ? await loadBundle(params.get('bundle'), { cache: 'force-cache' }) : null;
+  const runtime = await (files ? dotnet.withResourceLoader(resourceLoader(files)) : dotnet).create();
+  files?.clear();
   runtime.setModuleImports('simWorker', {
     progress: (id, text) => postMessage({ id, type: 'progress', text }),
     bytes: bytes => bytes,

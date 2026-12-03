@@ -203,6 +203,10 @@ jobs:
       - name: Publish
         run: dotnet publish src/FellowshipSim.Web -c Release -p:RunAOTCompilation=true -o publish
 
+      # One request for the runtime's files in place of one per file, and one hash for the loading page to check.
+      - name: Bundle the runtime's files
+        run: dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
+
       - name: Ready the site for GitHub Pages
         working-directory: publish/wwwroot
         run: |
