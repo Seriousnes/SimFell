@@ -151,6 +151,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0130. Storm Shield's aura has the damage taken of effect 2698](0130-core-dungeons-storm-shield.md)
 - [0131. Ultimatum's cooldown reduction adds to the hero's](0131-core-dungeons-ultimatum-cooldown-reduction.md)
 - [0132. The White Witch's Boon: Shield has Winter Rune Shield's damage taken](0132-core-dungeons-winter-rune-shield.md)
+- [0389. Greater Warpstones slows cooldowns and Spirit](0389-core-dungeons-greater-warpstones.md)
 
 ## Core: Import
 
@@ -225,6 +226,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0195. A review groups its findings by entity and ranks them in the order of work](0195-engine-replay-review-findings.md)
 - [0196. The replay verifier widens its ranges for server frames and reads the hero's own state](0196-engine-replay-verifier-tolerances.md)
 - [0197. A whole-fight file gives the document of a dungeon fight](0197-engine-replay-whole-fight-dungeon-document.md)
+- [0388. A logged level 1 is Eternal 1 in game modes 5 and 6 alone](0388-engine-replay-logged-difficulty.md)
 
 ## UI
 
@@ -290,6 +292,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0254. Each browser is a visitor with a persistent cookie](0254-hosts-visitor-identity.md)
 - [0255. WorkerSimEngine runs sims and replays on sim workers off the page's thread](0255-hosts-worker-sim-engine.md)
 - [0386. simfell sims two or more --profile options in turn into one report, and each patch's folder of profiles/ has a profile of every hero](0386-hosts-simfell-profiles.md)
+- [0391. A report's page has each profile's sim report, a Vue app](0391-hosts-report-page-sim-reports.md)
 - [0387. simfell's command line is a System.CommandLine root command](0387-hosts-simfell-command-line.md)
 
 ## Build and tools
@@ -310,6 +313,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0269. The Release workflow tags one version per commit and builds each package on its own OS](0269-build-tools-release-workflow.md)
 - [0270. TraceSummary attributes samples by full method name](0270-build-tools-trace-summary.md)
 - [0271. worker-memory.mjs runs a sim worker as the browser app does](0271-build-tools-worker-memory-harness.md)
+- [0390. NuGet package versions are central, in Directory.Packages.props](0390-build-tools-central-package-management.md)
 
 ## Tests
 

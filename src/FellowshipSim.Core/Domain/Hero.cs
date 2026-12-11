@@ -160,6 +160,8 @@ public abstract class Hero : Actor
 
     public List<Func<Ability, SimTime, double>> AbilityDamageMultipliers { get; } = new();
 
+    public List<Func<Ability, SimTime, double>> AbilityHealMultipliers { get; } = new();
+
     public List<Func<Ability, SimTime, double>> CooldownAccelerations { get; } = new();
 
     public List<Func<SimTime, double>> CooldownRecoveryBonuses { get; } = new();
@@ -339,7 +341,8 @@ public abstract class Hero : Actor
         if (enemy.SpiritPointValue <= 0 || healthFraction >= enemy.SpiritHealthFraction) return;
         double lost = enemy.SpiritHealthFraction - healthFraction;
         enemy.SpiritHealthFraction = healthFraction;
-        GainResource(SpiritPoints, lost * enemy.SpiritPointValue * SpiritFromDamageScaler, ctx);
+        double gained = lost * enemy.SpiritPointValue * SpiritFromDamageScaler;
+        GainResource(SpiritPoints, gained * Auras.Fold(StatType.SpiritGenerationDamage, 1.0), ctx);
     }
 
     public double SpiritPointsPerSpiritRefund { get; protected set; } = 1.0;
@@ -352,16 +355,31 @@ public abstract class Hero : Actor
 
     public void BeginFight(SimulationContext ctx)
     {
-        Action<SimulationContext>? regen = null;
-        void Regen(SimulationContext c)
-        {
-            GainResource(SpiritPoints, SpiritPointRegenAmount, c);
-            c.Schedule(SimTime.FromSeconds(SpiritPointRegenSeconds), regen, "Spirit Point regeneration");
-        }
-        regen = Regen;
-        ctx.Schedule(SimTime.FromSeconds(SpiritPointRegenSeconds), regen, "Spirit Point regeneration");
+        _regenerateSpirit ??= RegenerateSpirit;
+        ScheduleSpiritRegeneration(ctx);
         OnFightBegins(ctx);
         FightBegun?.Invoke(ctx);
+    }
+
+    private Action<SimulationContext>? _regenerateSpirit;
+    private ScheduledEvent? _spiritRegeneration;
+
+    private void RegenerateSpirit(SimulationContext ctx)
+    {
+        GainResource(SpiritPoints, SpiritPointRegenAmount, ctx);
+        ScheduleSpiritRegeneration(ctx);
+    }
+
+    private void ScheduleSpiritRegeneration(SimulationContext ctx)
+    {
+        double seconds = SpiritPointRegenSeconds * Auras.Fold(StatType.SpiritRegenPeriod, 1.0, ctx.CurrentTime);
+        _spiritRegeneration = ctx.Schedule(SimTime.FromSeconds(seconds), _regenerateSpirit!, "Spirit Point regeneration");
+    }
+
+    internal void RestartSpiritRegeneration(SimulationContext ctx)
+    {
+        _spiritRegeneration?.Cancel();
+        ScheduleSpiritRegeneration(ctx);
     }
 
     public event Action<SimulationContext>? FightBegun;
@@ -481,6 +499,13 @@ public abstract class Hero : Actor
     {
         double mult = 1.0;
         foreach (var m in AbilityDamageMultipliers) mult *= m(ability, now);
+        return mult;
+    }
+
+    public double AbilityHealMultiplier(Ability ability, SimTime now)
+    {
+        double mult = 1.0;
+        foreach (var m in AbilityHealMultipliers) mult *= m(ability, now);
         return mult;
     }
 
@@ -795,12 +820,13 @@ public sealed class CooldownState
             {
                 double span = (now - t).TotalSeconds;
                 double rate = Math.Max(1e-9, _rate);
-                if (_remaining > span * rate)
+                var charged = t + SimTime.FromSeconds(_remaining / rate);
+                if (charged > now)
                 {
                     _remaining -= span * rate;
                     break;
                 }
-                t += SimTime.FromSeconds(_remaining / rate);
+                t = charged;
                 _charges++;
                 _remaining = Recharging ? _rechargeBase : 0;
             }

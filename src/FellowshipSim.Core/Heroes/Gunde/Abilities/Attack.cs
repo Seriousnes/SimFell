@@ -2,12 +2,15 @@ namespace FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 public partial class Attack : GundeAbility
 {
-    public const double SwingSeconds = 1.5;
+    public const double SwingSeconds = 1.0;
 
     public Attack(Gunde owner) : base(owner, AbilityId, AbilityName)
     {
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(SwingSeconds, scalesWithHaste: true);
+        IgnoresCooldownRecovery = true;
+        IgnoresCooldownReduction = true;
+        IsAutoAttack = true;
         IgnoresGcd = true;
     }
 

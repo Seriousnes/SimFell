@@ -1,4 +1,5 @@
-#:package Microsoft.Diagnostics.Tracing.TraceEvent@3.1.19
+#:package Microsoft.Diagnostics.Tracing.TraceEvent
+#:property PublishAot=false
 
 using Microsoft.Diagnostics.Tracing;
 using Microsoft.Diagnostics.Tracing.Etlx;

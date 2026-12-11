@@ -1,0 +1,66 @@
+sylvie="winter-reset_sylvie"
+primary_stat=161
+stamina=306
+armor=610
+crit_rating=62
+haste_rating=205
+expertise_rating=75
+spirit_rating=144
+talents=nurtured_haven/natural_protector/flutterswift/flower_power/symbiosis/synchronized_fluttering
+aspects=martial_initiative:4/emerald_judgement:1/visions_of_grandeur:1
+sigils=willful_momentum:1/seized_opportunity:1/inspired_allegiance:2/patient_soul:1
+protective_enchant=the_dune:1/the_lake:1/the_gryphon:1
+glyphs=the_monarch:1/the_sinister:4/the_mystic:4
+gems=sapphire:1200/emerald:1200/ruby:500/amethyst:100/topaz:500
+gem_sockets=flawless_sapphire/flawless_sapphire/flawless_emerald/flawless_emerald
+gear_gem_bonuses=ruby:5/emerald:2/sapphire:2/amethyst:1/topaz:5
+stat_enchants=crit_haste:6/haste_spirit:36/expertise_spirit:6/crit_spirit:6
+stat_enchant_counts=crit_haste:1/haste_spirit:6/expertise_spirit:1/crit_spirit:1
+relic1=orb_of_hidden_riches,id=5921,tempers=8
+relic2=orb_of_gathering_storms,id=5924,tempers=8
+legendary=unyielding_bloom,id=5898
+weapon=twilight_skybolt,id=5980,tempers=8
+head=prowlers_headdress,id=5897,tempers=8
+shoulders=mercenary_mantle,id=5959,tempers=8
+back=starlit_drape,id=5813,tempers=8
+chest=daughter_of_the_forest_tunic,id=5898,tempers=0
+hands=coralwoven_grips,id=5872,tempers=8
+legs=poisoners_waistwrap,id=5977,tempers=8
+feet=treads_of_silent_night,id=5858,tempers=8
+neck=skittering_collar,id=5913,tempers=8
+wrist=warrior_armbands,id=6004,tempers=8
+ring1=salted_patina_loop,id=5939,tempers=8
+ring2=ring_of_elemental_corruption,id=5938,tempers=8
+
+incoming_damage=true
+
+dungeon=Default
+pull.1=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
+pull.1+=/count=1,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
+pull.1+=/duration=45
+pull.2=/count=6,name="Ice Shardling",spirit_points=1,hit_points=3373.875
+pull.2+=/count=1,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
+pull.2+=/duration=40,chain_with=1
+pull.3=/boss.1,name="Ancient Koros",spirit_points=45,hit_points=64028.65
+pull.3+=/duration=120,downtime=30
+pull.4=/count=4,name="Coldbrine Fiend",spirit_points=3,hit_points=7857.38
+pull.4+=/count=2,name="Eldrin Chronomancer",spirit_points=4,priority=1,hit_points=11546.15,interrupt_ability="Temporal Manipulation",cooldown=30,cast_time=2
+pull.4+=/duration=50,downtime=20,pull_with=5,after_deaths=50%
+pull.5=/count=2,name="Glacial Colossus",spirit_points=6,hit_points=15144.95
+pull.5+=/duration=35
+pull.6=/boss.1,name=Cithrel,spirit_points=45,hit_points=60729.75
+pull.6+=/duration=120,downtime=30,final=1
+
+actions.precombat=snapshot_stats
+actions=fluttercall_jubilee,if=party.health.pct.avg<80
+actions+=/ironleaf_ward,target_if=min:member.health.pct,if=member.health.pct<75
+actions+=/safe_haven,if=party.below.85>=2
+actions+=/fluttercall_heal,if=!buff.flutterswift.up
+actions+=/heart_bloom,if=buff.flutterswift.up
+actions+=/life_petal,if=party.health.pct.min<95
+actions+=/fluttercall_restore_life,target_if=min:member.health.pct,if=member.health.pct<60
+actions+=/prickly_vine
+actions+=/enfeebling_rootsap,if=party.health.pct.min>50
+actions+=/twilight_skybolt,if=party.health.pct.min>50
+actions+=/shroomsplosion,if=buff.boomshrooms.stack>=10&party.health.pct.min>50
+actions+=/nettlebolt

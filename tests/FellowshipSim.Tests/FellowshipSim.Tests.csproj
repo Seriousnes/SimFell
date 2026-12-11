@@ -11,11 +11,11 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="coverlet.collector" Version="6.0.4" />
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
-    <PackageReference Include="Microsoft.AspNetCore.TestHost" Version="10.0.13" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.4" />
+    <PackageReference Include="coverlet.collector" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="Microsoft.AspNetCore.TestHost" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
 
   <ItemGroup>
@@ -28,6 +28,7 @@
     <ProjectReference Include="..\..\src\FellowshipSim.Engine\FellowshipSim.Engine.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.LanguageServer\FellowshipSim.LanguageServer.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.EngineServer\FellowshipSim.EngineServer.csproj" />
+    <ProjectReference Include="..\..\src\FellowshipSim.Reports\FellowshipSim.Reports.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.Service\FellowshipSim.Service.csproj" />
     <ProjectReference Include="..\..\src\FellowshipSim.UI\FellowshipSim.UI.csproj" />
   </ItemGroup>

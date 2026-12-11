@@ -127,8 +127,8 @@ public class SimulationContext
             slot = _damageByName.Count;
             _damageByName.Add((name, 0.0));
             _damageSlotByName[name] = slot;
+            _damageSlotByInstance[name] = slot;
         }
-        _damageSlotByInstance[name] = slot;
         return slot;
     }
 
@@ -676,9 +676,14 @@ public class SimulationContext
             amount = DamageTakenFormula.Blocked(amount, MemberStat(member, StatType.BlockDamageReductionMultiplier), armor);
             blocked = Math.Max(0.0, before - amount);
         }
-        double external = member.TakeByExternalAbsorbs(amount, this);
-        double absorbed = external + member.TakeByAbsorbs(amount - external, this);
-        amount = Math.Max(amount * MemberStat(member, StatType.DamageMitigationScale) - absorbed, 0.0);
+        amount *= Math.Max(MemberStat(member, StatType.DamageMitigationScale), 0.0);
+        double absorbed = 0.0;
+        if (amount > 0)
+        {
+            double external = member.TakeByExternalAbsorbs(amount, this);
+            absorbed = external + member.TakeByAbsorbs(amount - external, this);
+            amount = Math.Max(amount - absorbed, 0.0);
+        }
         double reduced = member.ReduceHit(amount, this);
         amount -= reduced;
         absorbed += reduced;
@@ -700,7 +705,7 @@ public class SimulationContext
     }
 
     public HealingDone ApplyHeal(Hero source, Ability? ability, PartyMember member, double amount, bool canCrit, double critChance,
-        double critMultiplier, double spread, bool periodic = false, int? logId = null)
+        double critMultiplier, double spread, bool periodic = false, int? logId = null, bool notReflectable = false)
     {
         if (member.Health.IsDead) return default;
         var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, logId ?? ability?.Id ?? 0, canCrit, critChance, spread), this);
@@ -708,7 +713,7 @@ public class SimulationContext
         if (outcome.IsCrit) multiplier = critChance > 1.0 ? critMultiplier + (critChance - 1.0) * GrievousCritScalar : critMultiplier;
         double heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
         double restored = member.Health.Restore(heal, this);
-        var done = new HealingDone(restored, Math.Max(0.0, heal - restored), outcome.IsCrit, periodic);
+        var done = new HealingDone(restored, Math.Max(0.0, heal - restored), outcome.IsCrit, periodic, notReflectable);
         source.RaiseHealingDone(done, ability, member, this);
         member.RaiseHealingTaken(done, source, ability, this);
         return done;

@@ -27,6 +27,12 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   radius 1000 around him, 0.5 s after the heal. Damage falls off as sqrt(5/N) beyond the target falloff threshold 5. The
   preset is EnemyMagicalArea: the target's incoming multipliers apply, and the hit cannot crit. No log hit of the 74,327 is
   a crit.
+- **Solaris and NotReflectable heals:** the overhealing of a heal with the tag `EffectLogic.NotReflectable` deals no Solaris. The
+  self-heals with the tag are The Viper's Strike (effect 2860) and Unyielding Vitality (effects 1932 and 1933), of the records
+  of game data build 27271866. The share of overheals with a Solaris hit 0.44 to 0.56 s later, over the overheals with no other
+  heal's overheal within 0.25 s: The Viper's Strike 0% (JwTgytkjcd3YmxWH fights 19 and 25), and over 35 Xavian player slices
+  Unyielding Vitality 0% of 2,155, Brilliant Flash 98.4% of 11,637, Decree of the Sun 98.9% of 2,518 and Reaper's Reprieve
+  84.8% of 1,776.
 - **Target count falloff thresholds** (game data `targetCountFalloff`): Aura of Solace's effect 2669 8 (maxTargets 20),
   Brilliant Flash's effect 2565 3, Decree of the Sun's effect 2561 8 (maxTargets 20), Invictus's effect 2721 1.
 - **Solar Blades:** the main target takes its 200% whatever the count. Every other enemy loses damage as sqrt(5/N) over
@@ -56,7 +62,9 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
 ## Timing
 
 - **Global cooldown:** 1.5s shortened by Haste (Brilliant Flash and Omnistrike 1.17s apart at the most common spacing).
-- **Attack:** swings 2.20s apart at about 18% Haste with no Haste buff, 1.80s during Spirit of Heroism.
+- **Attack:** a 3.0s swing shortened by Haste (row `Sune.MeleeAutoAttack.SwingTimer`). The median swings are 2.204s apart
+  at 35.4% Haste and 1.804s at 65.4% (b7XFCPDZRxTGW9NQ fight 1, player 3), 2.204s at 36.7% and 1.803s at 65.3%
+  (XyGpcHjNaAzgk7mW fight 20). Times the Haste multiplier, each is 2.98-3.01s.
 - **Shining Halo:** a pulse as it is cast, then one every 1.50s whatever the Haste (XyGpcHjNaAzgk7mW fight 20, 24
   halos). A new halo replaces the one up: the log has no pulse of the old halo after the cast. Each Brilliant Flash while
   it is up adds 2s.
@@ -120,7 +128,8 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   Xavian (effect 2564), × the self-heal scaler (1.2) while Omega Reprieval is up (6753 to 6912).
 - **Decree of the Sun:** effect 2557 makes Xavian immune to all damage for 3 seconds (DamageMitigationScale Override 0),
   and the explosion is at its end. The outcome roll comes before the scale (driver 0x1450DD10A to 0x1450DD1D3), so Xavian
-  still parries, and absorbs take their part of the whole hit before the scale (0x1450DD3DE to 0x1450DD3F6). The
+  still parries. Absorbs take from the scaled hit (driver 0x14508F6A2 to 0x14508F73F, build 27271866), so they keep their
+  amounts: the pool stays at 4,996 over the immune hits of JwTgytkjcd3YmxWH fight 19 from 32,352,839 to 32,353,041. The
   immunity's normal end (`OnCompleteNormal`) applies effect 2558 for 5 seconds: IncomingDamageMultiplier × 0.5,
   MultiplyCompound. The heal pulses every 1.0 s (`AoeHeal.PulsePeriod`; granted ability 1851, `..._PeriodicHeal`,
   TickAsync at offset 360, no tick at its start) through the immunity and the reduction: SelfBuff 2559's duration is
