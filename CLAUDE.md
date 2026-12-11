@@ -41,6 +41,15 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 # a tank's or a healer's sim on a whole-fight file's dungeon, party and damage pattern; --print-profile writes the profile
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/<report>_fight<N>.raw.json --player <name> --iterations 100
 
+# two or more --profile options sim in turn into one result, as text, JSON or an HTML page (profiles/hr has a profile of each hero)
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4 --format html --output hr.html
+
+# a patch's reports, reports/<patch>.html and reports/<patch>.json, from profiles/<patch>/ at 5,000 iterations and 4 threads. Then commit them
+tools/write-reports.sh hr
+
+# the reports site's folder as the Reports workflow deploys it: each report's page, the landing page and the root page
+dotnet run tools/reports-index.cs -- site
+
 # all tests (also replays every fight in data/fights and rewrites its review page)
 dotnet test -c Release
 
@@ -105,7 +114,11 @@ or the desktop app).
   file as one of its players, with an unreadable fight's problem in its `ImportedProfile`. `Replay/` has replay-script building from a logged fight, exact
   replay, free dice, their HTML review pages, and everything a replay needs to read a log (`LogResources`,
   `ProcEvidence`, `ClassTuningHistory`, `PartyBuffs`); none of it is in Core. `Jobs/SimJobQueue` runs sims and reviews
-  as jobs with progress, a few at once, the rest queued.
+  as jobs with progress, a few at once, the rest queued. A `SimProfileReport` has the sims of several profiles: a
+  `SimProfileReportRow` for each (hero, role, profile name, DPS, HPS and DTPS, and the profile text, so a sim of a
+  row's `Profile` has the row's numbers), built by `SimProfileReportRow.Of` from a profile's text, its `SimProfile`
+  and its `SimResult`. `SimProfileReportWriter` writes it as one HTML page. Its head has the fight, iterations, target
+  error and seed every row shares, read from the rows' profile texts (`SimProfileReportHead.Of`).
 - **FellowshipSim.EngineServer** is `LocalSimEngine` over HTTP. A sim streams NDJSON (`SimStreamLine`). Every request
   needs the bearer `EngineKey`; AppHost generates it per run and gives it to FellowshipSim.Service alone.
 - **FellowshipSim.UI** (Razor class library) has every page, component and style, and the app services: `ReplayLibrary`
@@ -161,8 +174,20 @@ or the desktop app).
   (`loadBootResource`); a worker takes the browser's copy. With the meta empty (the dev server, a plain publish) the
   runtime downloads each file itself.
 - **FellowshipSim.Cli** is `simfell`: one `LocalSimEngine.SimulateAsync` of a `.simc` profile, result on stdout,
-  progress on stderr. `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
-  profile first, and `--print-profile` writes the profile in place of the sim.
+  progress on stderr. Its command line is a System.CommandLine root command, `SimfellCommand`: a typed `Option<T>`
+  property for each option with its description, its value's parser or allowed values, the rules between options in
+  the command's validator (`Check`), and the library's help and parse errors. `SimfellCommand.Lines` has a
+  profile line for each sim setting option given, and `CliOptions.Of` reads a `ParseResult` into the `CliOptions`
+  record. Every parse has `SimfellCommand.ParserConfiguration`, so a value starting with `@` is the value as written.
+  `Program.cs` sets the command's action and invokes the parse: stderr has the error of each `[name]` token before the
+  first option (`SimfellCommand.DirectiveErrors`), then the library's `ParseErrorAction` writes the parse's errors,
+  and `simfell` exits with 2 for either. The action has the library's `CancellationToken`, so Ctrl+C
+  cancels the run (exit code 130). `--import-fight` and `--player` import a whole-fight file's dungeon, party and pattern into the
+  profile first, and `--print-profile` writes the profile in place of the sim. With two or more `--profile` options
+  `Program.cs` sims each profile in turn, each as its own `simfell --profile` would, and `ProgressLine` names the
+  profile and its place in the run. Their result is a `SimProfileReport` with a row for each profile, its `Profile` the
+  file's text with the options' lines (`CliOptions.Text`), written as a text table (`TextSummary`), JSON or HTML.
+  `--format html` with one profile is the page with its one row. `--output` writes any result to a file.
 - **FellowshipSim.LanguageServer** is the language server of `.simc` files over stdio, for the VS Code extension in
   `src/FellowshipSim.VsCode` (`vscode-languageclient`, packaged per platform with the server self-contained in it). It
   has the APL Editor's check (`AplListCheck`) as semantic tokens and diagnostics, and its completion list
@@ -256,6 +281,25 @@ about 2.5 times as long.
 
 `data/` is local and not committed: `fights/`, `scripts/`, `reviews/`, `results/`, `apls/`, `dungeons/`, `profiles/`, `settings.json`,
 and for the web app `visitors/` and `keys/` (the visitor cookie keys).
+
+`profiles/<patch>/<patch>_<hero>.simc` is committed: a profile of every `Catalog` hero for a patch, named after its file
+(`profiles/hr/hr_rime.simc` is `rime="hr_rime"`; `hr` is the Halloween reset, 0.5.1.0). Each file is a whole sim input:
+the character's lines, the `Default` dungeon's lines, the action list, and `incoming_damage=true` for a tank or a
+healer (`ProfilesFolderTests`).
+
+`reports/<patch>.html` and `reports/<patch>.json` are committed: the report of `profiles/<patch>/` at 5,000 iterations
+and 4 threads, the page and the `SimProfileReport` record, each from a `simfell` run of `tools/write-reports.sh <patch>`.
+A report has the numbers of the engine at its commit, so `ReportsFolderTests` checks its rows' profile names against the
+folder's file names and its page's rows against its record's rows. The Reports workflow (`.github/workflows/reports.yml`) deploys the repository's GitHub Pages site,
+https://simfelldev.github.io/SimFell/reports/, with GitHub's Pages actions on a push to `main` with a change to
+`reports/`, to `tools/reports-index.cs` or to the workflow's file. `tools/reports-index.cs` references
+FellowshipSim.Engine and writes the site's folder: a copy of each committed report's page (`git ls-files`), the landing
+page `reports/index.html`, and a root `index.html` leading to `reports/`. The landing page has the features page's
+header, type, colours and widths in its own `<style>` (`src/FellowshipSim.Web/wwwroot/features/index.html`): links to
+the app, the features page, `docs/SIMULATING.md`, the issues and the repository, a welcome text, and the reports by
+patch, newest first. Each report has its name as a heading and one link, and the link's text, iterations and day come
+from the report's record: its `Patch`, its rows' heroes, `SimProfileReportHead.Of` (the fight and the iterations every
+row has) and `CreatedAt`. Every link to a report is relative, since the site is under `/SimFell/`.
 
 ## Conventions
 

@@ -289,6 +289,8 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0253. simfell keeps stdout for its result and reports progress on stderr](0253-hosts-simfell-cli.md)
 - [0254. Each browser is a visitor with a persistent cookie](0254-hosts-visitor-identity.md)
 - [0255. WorkerSimEngine runs sims and replays on sim workers off the page's thread](0255-hosts-worker-sim-engine.md)
+- [0386. simfell sims two or more --profile options in turn into one report, and each patch's folder of profiles/ has a profile of every hero](0386-hosts-simfell-profiles.md)
+- [0387. simfell's command line is a System.CommandLine root command](0387-hosts-simfell-command-line.md)
 
 ## Build and tools
 

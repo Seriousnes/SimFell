@@ -522,22 +522,44 @@ Replace `PROFILE` with the name of your profile file.
 
 `simfell` writes the result to stdout and its progress to stderr. Ctrl+C cancels the sim. You can run several at once.
 Each sim setting option is a line added at the end of the profile, so it replaces the profile's own line for that
-setting. The options are the following:
+setting. `simfell --help` writes the options with their descriptions. The options are the following:
 
-- `--profile <file>`: the profile to sim (required)
-- `--iterations <n>`: fights (default 100 for a profile with no sim settings)
-- `--dungeon <name|file>`: fights of a dungeon, built in (`Default`) or a dungeon `.simc` file; its pulls set the enemies and its time limit the longest fight. Without it, the fights are training dummies
+- `--profile <file>`: the profile to sim (required). Give it once for each profile to sim
+  [two or more profiles](#two-or-more-profiles)
+- `--iterations <n>`: fights (default 100 for a profile with no sim settings). With `--target-error`, the most fights
+  (default 1,000,000)
+- `--target-error <pct>`: ends the sim once the margin of error of the mean DPS at 95% confidence is below this percent
+  of the mean, checked from 100 fights on (default 0: every iteration)
 - `--duration <seconds>`: length of each fight of training dummies (default 300)
+- `--dungeon <name|file>`: fights of a dungeon, built in (`Default`) or a dungeon `.simc` file; its pulls set the enemies and its time limit the longest fight. Without it, the fights are training dummies
 - `--targets <n>`: training dummies in each fight (default 1)
 - `--seed <n>`: seed of the first fight; fight i has seed + i (default 1)
 - `--threads <n>`: most threads the fights use (default 80% of the logical processors)
+- `--reactions <on|off>`: a player's reaction time before the cast after a channel, as in the combat logs (default
+  `on`). With `off`, the hero casts the moment a channel ends
+- `--proc-reaction <ms>`: milliseconds a proc's gain takes to reach the action list (default 300)
 - `--import-fight <file>`: the dungeon, party and damage pattern of a whole-fight file, as the profile's character
   playing as `--player` ([Import a logged fight](#import-a-logged-fight)). They replace the profile's dungeon,
   `party_member` and `incoming_hit` lines, and the other options are lines after them. `--dungeon` with it is a usage
   error
 - `--player <id|name>`: the player of `--import-fight`'s fight, by actor ID or name (required with `--import-fight`)
 - `--print-profile`: writes the profile the sim runs to stdout, options and imported lines included, and runs no sim
-- `--format <text|json>`: a text summary, or the `SimResult` record as JSON (default `text`)
+- `--format <text|json|html>`: a text summary, the `SimResult` record as JSON, or a static page (default `text`)
+- `--output <file>`: the file the result is written to, in a folder created when it does not exist (default: stdout)
+- `-h`, `--help`, `-?`: writes the options with their descriptions and runs no sim
+
+`simfell`'s command line is a [System.CommandLine](https://learn.microsoft.com/dotnet/standard/commandline/syntax) root
+command. An option's value follows its name after a space, `=` or `:` (`--iterations 1000`, `--iterations=1000`). The
+options are in any order. An option given twice has its last value, and each `--profile` is one more profile. A number
+has a `.` for its decimal point on every machine (`--duration 90.5`). A value starting with `@` is the value as written
+(`--profile @x.simc` is the file `@x.simc`).
+
+A usage error writes each of its problems to stderr, then `Run simfell --help for the options.`, and runs no sim: an
+unknown option or argument, an option with no value, a value outside its option's rule (`--iterations 0`,
+`--format xml`), a command line with no `--profile`, and a rule between options (`--import-fight` with no `--player`).
+
+The exit code is 0 for a finished run, 1 for a profile, a fight or a sim the engine refuses and for a missing file, 2
+for a usage error, and 130 for a run cancelled with Ctrl+C.
 
 A tank's sim of a logged fight, its profile saved to edit its pattern:
 
@@ -547,3 +569,98 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc
 ```
 
 Replace `PROFILE`, `REPORT_fightN` and `NAME` with your profile, the fight's file and the logged player's name.
+
+## Two or more profiles
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/hr/hr_rime.simc --profile profiles/hr/hr_xavian.simc --iterations 1000 --threads 4
+```
+
+With two or more `--profile` options, `simfell` sims the profiles in turn, each as its own sim with the same options, so
+a profile's row has the numbers of `simfell --profile <file>` with those options. The result is one row for each
+profile. Progress on stderr names the profile and its place in the run, and Ctrl+C cancels the run (exit code 130).
+`--import-fight`, `--player` and `--print-profile` are options of one profile, and a usage error with two or more.
+
+`--format` is the result's format:
+
+- `text` (the default): a table with a row for each profile, highest DPS first: hero, role, DPS, HPS and DTPS, with `-`
+  in place of a missing HPS or DTPS.
+- `json`: the `SimProfileReport` record. Each row has its hero, role, colour, portrait, profile name, DPS and its margin
+  of error, HPS, DTPS, iterations and the whole profile text of its sim.
+- `html`: a static page with a bar chart for each stat, then a table with each row's role, profile name, DPS and its
+  margin of error, HPS, DTPS, iterations and profile text. One profile with `--format html` is the page with its one
+  row.
+
+`--output <file>` writes the result to a file.
+
+**Rows.** The rows are the profiles given, and two profiles of one hero are two rows. A row's profile text is the
+file's text, then the options' lines, then a line for each command-line default in use (`iterations=100`). A sim of that
+text has the row's numbers. A row's name is its hero. Two rows of one hero also have their profile's name, the name on
+the profile's hero line (`rime="hr_rime"`).
+
+**Bars.** One sim of a profile gives every bar of its row, so a tank's DPS, HPS and DTPS come from the same fights.
+
+- **Damage per second** (`SimResult.MeanDps`): a bar for each row, highest first.
+- **Healing per second** (`MeanHps`): a bar for each healer and for each tank, highest first in each group. A healer's
+  or a tank's profile has HPS with the line `incoming_damage=true`.
+- **Damage taken per second** (`MeanDtps`): a bar for each tank, lowest first.
+
+The page's head has the fight, the iterations, the target error and the seed where every row has the same one.
+
+### The profiles folder
+
+`profiles/<patch>/<patch>_<hero>.simc` is a profile of a hero for a patch, as SimulationCraft's `profiles/` folder.
+`profiles/hr/` has the Halloween reset's profiles (patch 0.5.1.0), one for each hero: `hr_rime.simc`, `hr_xavian.simc`
+and the rest. Each file is a whole sim input: the character's lines, the `Default` dungeon's lines, the action list, and
+`incoming_damage=true` for a tank or a healer. That line gives the standard party (`StandardParty`) and the default
+damage pattern (`DamagePatternDefaults`). The profile's name is the file's name without its extension.
+
+Every file of a folder has the same dungeon lines, so the rows of a folder's profiles compare. Every file of the folder
+in one run, in bash:
+
+```
+profiles=()
+for file in profiles/hr/*.simc; do profiles+=(--profile "$file"); done
+dotnet run --project src/FellowshipSim.Cli -c Release -- "${profiles[@]}" --iterations 1000 --threads 4 --format html --output hr.html
+```
+
+### The reports folder
+
+`reports/<patch>.html` and `reports/<patch>.json` are the committed report of `profiles/<patch>/`: the page and the
+`SimProfileReport` record of every file of the folder, at 5,000 iterations and 4 threads. `reports/hr.html` and
+`reports/hr.json` are the Halloween reset's. A report has the numbers of the engine at its commit.
+
+`tools/write-reports.sh <patch>` writes both files of a patch, in Git Bash or on Linux. It sims the folder once for each
+file:
+
+```
+tools/write-reports.sh hr
+```
+
+Commit the two files. A new patch's report is the same command with the name of its `profiles/` folder.
+
+The reports are published at https://simfelldev.github.io/SimFell/reports/, the repository's GitHub Pages site. That
+landing page has three parts:
+
+- **Header**: links to SimFell, its features page, this page, the issues and the repository.
+- **Welcome**: SimFell in two sentences, the content of a report, the `profiles/` folder of each report, and a request
+  to open an issue about a profile or a number that looks wrong.
+- **Sim results**: the reports by patch, newest patch first. Each report has its name (`hr`) as a heading and one link
+  to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 10`), and
+  the line under it has the iterations and the day of the sim.
+
+Every fact of a link comes from the report's record, `reports/<patch>.json`: the patch, the rows' heroes, the fight
+and the iterations every row has (`SimProfileReportHead`), and the day of `createdAt`. A new report is on the landing
+page once its two files are committed.
+
+The Reports workflow (`.github/workflows/reports.yml`) deploys the site on a push to `main` with a change to `reports/`,
+to `tools/reports-index.cs` or to the workflow's file, and from Actions > Reports > Run workflow.
+
+`tools/reports-index.cs` writes the site's folder: a copy of each report's page `reports/<patch>.html`, the landing
+page `reports/index.html`, and a root `index.html` leading to `reports/`. The same folder on your machine:
+
+```
+dotnet run tools/reports-index.cs -- site
+```
+
+The tool stops with an error when the folder named has a `reports/` folder already.
