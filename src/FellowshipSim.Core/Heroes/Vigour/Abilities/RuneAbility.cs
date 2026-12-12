@@ -16,7 +16,7 @@ public abstract class RuneAbility : VigourAbility
 
     public List<Func<SimulationContext, double>> PowerMultipliers { get; } = new();
 
-    private bool HasGrandDesignRunes => Vigour.RunesHeld + 1e-9 >= GrandDesignRunes;
+    private bool HasGrandDesignRunes => Vigour.RunesHeld + Tolerance.Comparison >= GrandDesignRunes;
 
     private bool GrandProliferationNow(SimTime now) => GrandProliferation && Vigour.Auras.HasAura(RunicProliferation.Buff, now);
 
@@ -32,9 +32,9 @@ public abstract class RuneAbility : VigourAbility
 
     protected double Power(SimulationContext ctx, bool grandDesign)
     {
-        bool proliferation = Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime);
+        var proliferation = Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime);
         LastCastPower = Vigour.TakeCastPower(ctx, this);
-        double power = (proliferation ? RunicProliferation.RuneAbilityEnhancement : grandDesign ? GrandDesignPower : 1.0) * LastCastPower;
+        var power = (proliferation ? RunicProliferation.RuneAbilityEnhancement : grandDesign ? GrandDesignPower : 1.0) * LastCastPower;
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         return power;
     }

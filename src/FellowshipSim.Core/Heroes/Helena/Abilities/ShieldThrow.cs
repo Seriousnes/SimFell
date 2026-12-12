@@ -5,9 +5,9 @@ public partial class ShieldThrow : HelenaAbility
     public const double FirstHitSeconds = 0.3;
     public const double ShockwaveReductionSeconds = 3.0;
 
-    public const string BounceProcKey = "shield_throw_bounce";
+    public static readonly ProcKey BounceProcKey = ProcKey.Of("shield_throw_bounce");
 
-    public const string FirstHitProcKey = "shield_throw_first_hit";
+    public static readonly ProcKey FirstHitProcKey = ProcKey.Of("shield_throw_first_hit");
 
     public List<Func<SimulationContext, double>> FirstHitMultipliers { get; } = new();
 
@@ -20,7 +20,7 @@ public partial class ShieldThrow : HelenaAbility
         TargetedOffensive = true;
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        VeteranOfWarReductions.Add((typeof(Shockwave), ShockwaveReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ShockwaveReductionSeconds));
         owner.OnDamageDealtBy(DamageLogId, (in DamageContext hit) =>
         {
             if (hit.SimContext is { } ctx && hit.Amount > 0)
@@ -31,9 +31,9 @@ public partial class ShieldThrow : HelenaAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        double castMultiplier = CastDamageMultiplier;
-        double castCrit = CurrentCast?.CritChance ?? 0.0;
-        double firstMultiplier = 1.0;
+        var castMultiplier = CastDamageMultiplier;
+        var castCrit = CurrentCast?.CritChance ?? 0.0;
+        var firstMultiplier = 1.0;
         foreach (var multiplier in FirstHitMultipliers) firstMultiplier *= multiplier(ctx);
         ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds), c =>
         {
@@ -53,7 +53,7 @@ public partial class ShieldThrow : HelenaAbility
     {
         if (target is { IsSleeping: false } && ctx.Outcomes.RollProc(FirstHitProcKey, 1.0, ctx, target)) return target;
         var enemies = Enemies(ctx, target);
-        for (int i = 0; i < enemies.Count; i++)
+        for (var i = 0; i < enemies.Count; i++)
         {
             if (enemies[i] != target && ctx.Outcomes.RollProc(FirstHitProcKey, 1.0, ctx, enemies[i])) return enemies[i];
         }

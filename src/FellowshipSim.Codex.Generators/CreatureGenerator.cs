@@ -9,15 +9,26 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
 [Generator(LanguageNames.CSharp)]
 public sealed class CreatureGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Domain";
+    private const string TargetTagsFileName = "CreatureTag.g.cs";
+    private const string GameCreatureSuffix = "GameCreature";
+    private const string MissingProblem = "missing";
+    private const string LineProblem = "line";
+    private const string ProblemKind = "problem";
+    private const char ProblemSeparator = '|';
+    private const int ProblemPartCount = 3;
+    private const int MissingFilePart = 1;
+    private const int LineNumberPart = 1;
+    private const int LineMessagePart = 2;
+    private const int ProblemCodePart = 1;
+    private const int ProblemMessagePart = 2;
 
     private static readonly DiagnosticDescriptor MissingExport = new(
         "CODEX001", "The Codex export is missing",
@@ -50,7 +61,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     private sealed record Creature(int Id, string Name, string? Rank, double BaseHealth, int SpiritPoints, int KillScore,
         double Strength, double Agility, double Intellect, double Armor, double Resist, string Passives, string PassiveAbilities, string FoundIn, string Slots);
 
-    private sealed record Export(EquatableArray<Creature> Creatures, string? BuildDate, EquatableArray<string> Problems);
+    private sealed record Export(EquatableArray<Creature> Creatures, string? BuildDate, EquatableArray<string> Problems, EquatableArray<string> TargetTags);
 
     private sealed record Declared(string Name, EquatableArray<string> Members, Location? Location)
     {
@@ -63,12 +74,12 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     {
         context.RegisterPostInitializationOutput(WriteRanks);
         var files = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect();
         var export = files.Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && c.Parent is FileScopedNamespaceDeclarationSyntax
-                    { Name: { } ns } && ns.ToString() == Namespace,
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is FileScopedNamespaceDeclarationSyntax
+                    { Name: { } namespaceName } && namespaceName.ToString() == Namespace,
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -79,7 +90,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        if (!type.Name.EndsWith("GameCreature", StringComparison.Ordinal)) return null;
+        if (!type.Name.EndsWith(GameCreatureSuffix, StringComparison.Ordinal)) return null;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -91,10 +102,10 @@ public sealed class CreatureGenerator : IIncrementalGenerator
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
         var problems = new List<string>();
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
-        if (entities == null) problems.Add($"missing|{EntitiesName}");
-        if (settings == null) problems.Add($"missing|{SettingsName}");
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
+        if (entities == null) problems.Add($"{MissingProblem}{ProblemSeparator}{ExportFiles.Entities}");
+        if (settings == null) problems.Add($"{MissingProblem}{ProblemSeparator}{ExportFiles.Settings}");
 
         string? buildDate = null;
         if (settings != null)
@@ -111,44 +122,42 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
-                if (!text.StartsWith("{\"$type\":\"creature\"", StringComparison.Ordinal)
-                    && !text.StartsWith("{\"$type\":\"ability\"", StringComparison.Ordinal)
-                    && !text.StartsWith("{\"$type\":\"effect\"", StringComparison.Ordinal)) continue;
+                var text = line.ToString();
+                if (!text.StartsWith(CreatureLineStart, StringComparison.Ordinal)
+                    && !text.StartsWith(AbilityLineStart, StringComparison.Ordinal)
+                    && !text.StartsWith(EffectLineStart, StringComparison.Ordinal)) continue;
                 try
                 {
                     switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
                     {
-                        case CreatureDocument c: documents.Add(c); break;
-                        case AbilityDocument a: abilities[a.Id] = a; break;
-                        case EffectDocument e: effects[e.Id] = e; break;
+                        case CreatureDocument creature: documents.Add(creature); break;
+                        case AbilityDocument ability: abilities[ability.Id] = ability; break;
+                        case EffectDocument effect: effects[effect.Id] = effect; break;
                     }
                 }
-                catch (JsonException e)
+                catch (JsonException exception)
                 {
-                    problems.Add($"line|{line.LineNumber + 1}|{e.Message}");
+                    problems.Add($"{LineProblem}{ProblemSeparator}{line.LineNumber + 1}{ProblemSeparator}{exception.Message}");
                 }
             }
         }
 
         var writer = new CreatureAbilityText(abilities, effects);
+        writer.NameTargetTags(documents);
         var creatures = new List<Creature>();
-        foreach (var c in documents.OrderBy(c => c.Id))
+        foreach (var creature in documents.OrderBy(c => c.Id))
         {
             var slots = new StringBuilder();
-            foreach (var entry in c.Abilities ?? [])
-            {
-                if (entry.Ability is { Type: EntityType.Ability }) slots.Append(writer.Slot(c, entry));
-            }
-            var passives = (c.Passives ?? []).Where(p => p.Ability is { Type: EntityType.Effect }).Select(p => p.Ability.Id).Distinct().ToList();
-            var passiveAbilities = (c.Passives ?? []).Where(p => p.Ability is { Type: EntityType.Ability }).Select(p => p.Ability.Id).Distinct().ToList();
-            creatures.Add(new Creature(c.Id, (c.Name ?? "").Trim(), c.Rank?.ToString(), c.Health ?? 0, c.SpiritPoints ?? 0, c.KillScore ?? 0,
-                c.Strength ?? 0, c.Agility ?? 0, c.Intellect ?? 0, c.Armor ?? 0, c.Resist ?? 0,
+            foreach (var entry in CreatureAbilityText.SlotEntries(creature)) slots.Append(writer.Slot(creature, entry));
+            var passives = (creature.Passives ?? []).Where(p => p.Ability is { Type: EntityType.Effect }).Select(p => p.Ability.Id).Distinct().ToList();
+            var passiveAbilities = (creature.Passives ?? []).Where(p => p.Ability is { Type: EntityType.Ability }).Select(p => p.Ability.Id).Distinct().ToList();
+            creatures.Add(new Creature(creature.Id, (creature.Name ?? "").Trim(), creature.Rank?.ToString(), creature.Health ?? 0, creature.SpiritPoints ?? 0, creature.KillScore ?? 0,
+                creature.Strength ?? 0, creature.Agility ?? 0, creature.Intellect ?? 0, creature.Armor ?? 0, creature.Resist ?? 0,
                 string.Join(", ", passives), string.Join(", ", passiveAbilities),
-                string.Join(", ", (c.FoundIn ?? []).Where(d => d.Type == EntityType.Dungeon).Select(d => d.Id).Distinct()), slots.ToString()));
+                string.Join(", ", (creature.FoundIn ?? []).Where(d => d.Type == EntityType.Dungeon).Select(d => d.Id).Distinct()), slots.ToString()));
         }
-        problems.AddRange(writer.Problems.Select(p => "problem|" + p));
-        return new Export(new([.. creatures]), buildDate, new([.. problems]));
+        problems.AddRange(writer.Problems.Select(p => ProblemKind + ProblemSeparator + p));
+        return new Export(new([.. creatures]), buildDate, new([.. problems]), new([.. writer.TargetTagMembers]));
     }
 
     private static void WriteRanks(IncrementalGeneratorPostInitializationContext context)
@@ -167,36 +176,36 @@ public sealed class CreatureGenerator : IIncrementalGenerator
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
-        foreach (string problem in export.Problems)
+        foreach (var problem in export.Problems)
         {
-            var parts = problem.Split(['|'], 3);
+            var parts = problem.Split([ProblemSeparator], ProblemPartCount);
             switch (parts[0])
             {
-                case "missing":
-                    context.ReportDiagnostic(Diagnostic.Create(MissingExport, Location.None, parts[1]));
+                case MissingProblem:
+                    context.ReportDiagnostic(Diagnostic.Create(MissingExport, Location.None, parts[MissingFilePart]));
                     break;
-                case "line":
-                    context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, EntitiesName, parts[1], parts[2]));
+                case LineProblem:
+                    context.ReportDiagnostic(Diagnostic.Create(UnreadableLine, Location.None, ExportFiles.Entities, parts[LineNumberPart], parts[LineMessagePart]));
                     break;
                 default:
-                    var descriptor = parts[1] switch
+                    var descriptor = parts[ProblemCodePart] switch
                     {
                         CreatureAbilityText.UnknownValue => UnknownValue,
                         CreatureAbilityText.NoCoefficient => NoCoefficient,
                         CreatureAbilityText.NoPhaseTag => NoPhaseTag,
                         _ => SeveralCoefficients,
                     };
-                    context.ReportDiagnostic(Diagnostic.Create(descriptor, Location.None, parts[2]));
+                    context.ReportDiagnostic(Diagnostic.Create(descriptor, Location.None, parts[ProblemMessagePart]));
                     break;
             }
         }
 
         var membersOf = declared.GroupBy(d => d.Name).ToDictionary(g => g.Key, g => g.First());
-        var classNameOf = CreatureClassNames.Of(export.Creatures.Select(c => (c.Id, c.Name)));
+        var classNameOf = CreatureClassNames.Of(export.Creatures.Select(c => new NamedCreature(c.Id, c.Name)));
         var classNames = new List<string>();
         foreach (var creature in export.Creatures)
         {
-            string className = classNameOf[creature.Id];
+            var className = classNameOf[creature.Id];
             classNames.Add(className);
             var hand = membersOf.GetValueOrDefault(className);
             var taken = new HashSet<string>(hand?.Members ?? [], StringComparer.Ordinal);
@@ -212,7 +221,7 @@ public sealed class CreatureGenerator : IIncrementalGenerator
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(Namespace).Append(";\n\n")
                 .Append("public partial class ").Append(className).Append(" : GameCreature\n{\n");
-            bool first = true;
+            var first = true;
             void Member(string name, string text)
             {
                 if (!Free(name)) return;
@@ -247,6 +256,18 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             context.AddSource($"{className}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
         WriteLookup(context, classNames);
+        WriteTargetTags(context, export.TargetTags);
+    }
+
+    private static void WriteTargetTags(SourceProductionContext context, EquatableArray<string> members)
+    {
+        var source = new StringBuilder()
+            .Append("// <auto-generated> by FellowshipSim.Codex.Generators from the game data's creature target tags. </auto-generated>\n")
+            .Append("namespace ").Append(Namespace).Append(";\n\n")
+            .Append("public enum CreatureTag\n{\n");
+        foreach (var member in members) source.Append("    ").Append(member).Append(",\n");
+        source.Append("}\n");
+        context.AddSource(TargetTagsFileName, SourceText.From(source.ToString(), Encoding.UTF8));
     }
 
     private static void WriteLookup(SourceProductionContext context, List<string> classNames)
@@ -261,13 +282,13 @@ public sealed class CreatureGenerator : IIncrementalGenerator
             .Append("    public IReadOnlyList<CreatureAbilitySlot> Abilities => AbilitySource();\n}\n\n")
             .Append("public static partial class GameCreatures\n{\n")
             .Append("    public static IReadOnlyList<CodexCreature> All { get; } =\n    [\n");
-        foreach (string c in classNames)
+        foreach (var className in classNames)
         {
-            source.Append("        new(").Append(c).Append(".ID, ").Append(c).Append(".NAME, ").Append(c).Append(".RANK, ")
-                .Append(c).Append(".BASE_HEALTH, ").Append(c).Append(".SPIRIT_POINTS, ").Append(c).Append(".KILL_SCORE, ")
-                .Append(c).Append(".STRENGTH, ").Append(c).Append(".AGILITY, ").Append(c).Append(".INTELLECT, ")
-                .Append(c).Append(".ARMOR, ").Append(c).Append(".RESIST, ").Append(c).Append(".Passives, ")
-                .Append(c).Append(".PassiveAbilities, ").Append(c).Append(".FoundIn, () => ").Append(c).Append(".Abilities),\n");
+            source.Append("        new(").Append(className).Append(".ID, ").Append(className).Append(".NAME, ").Append(className).Append(".RANK, ")
+                .Append(className).Append(".BASE_HEALTH, ").Append(className).Append(".SPIRIT_POINTS, ").Append(className).Append(".KILL_SCORE, ")
+                .Append(className).Append(".STRENGTH, ").Append(className).Append(".AGILITY, ").Append(className).Append(".INTELLECT, ")
+                .Append(className).Append(".ARMOR, ").Append(className).Append(".RESIST, ").Append(className).Append(".Passives, ")
+                .Append(className).Append(".PassiveAbilities, ").Append(className).Append(".FoundIn, () => ").Append(className).Append(".Abilities),\n");
         }
         source.Append("    ];\n\n")
             .Append("    private static readonly Dictionary<int, CodexCreature> _byId = All.ToDictionary(c => c.Id);\n\n")

@@ -12,6 +12,8 @@ namespace FellowshipSim.Tests;
 
 public class DefensiveProcTests
 {
+    private readonly record struct DefensiveProcFire(double Time, int? Enemy);
+
     private static readonly UnitRef Dummy = new(100, 1);
     private static readonly UnitRef Other = new(101, 1);
     private static readonly int ProofId = LogIds.Effect(RubyStorm.DamageEffectId);
@@ -23,7 +25,7 @@ public class DefensiveProcTests
     public void A_Sim_Never_Fires_A_Defensive_Proc()
     {
         var hero = HeroImporter.Import(Character());
-        int fired = 0;
+        var fired = 0;
         hero.AddDefensiveProc(RubyStorm.ProcKey, (_, _) => fired++);
         new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=frost_bolt"))
             .Run(SimTime.FromSeconds(60), 1, 3, degreeOfParallelism: 1);
@@ -49,11 +51,11 @@ public class DefensiveProcTests
 
     private static readonly UnitRef Player = new(1, 1);
 
-    private static List<(double Time, int? Enemy)> Fired(ReplayScript script, string procKey)
+    private static List<DefensiveProcFire> Fired(ReplayScript script, ProcKey procKey)
     {
         var hero = ReplayDriver.CreateHero(script);
-        var fired = new List<(double Time, int? Enemy)>();
-        hero.AddDefensiveProc(procKey, (ctx, enemy) => fired.Add((Math.Round(ctx.CurrentTime.TotalSeconds, 3), enemy?.Id)));
+        var fired = new List<DefensiveProcFire>();
+        hero.AddDefensiveProc(procKey, (ctx, enemy) => fired.Add(new DefensiveProcFire(Math.Round(ctx.CurrentTime.TotalSeconds, 3), enemy?.Id)));
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         return fired;
     }
@@ -64,34 +66,34 @@ public class DefensiveProcTests
         var script = Script(new ReplayObservations { Damage = [Hit(5.0, Dummy), Hit(5.01, Other), Hit(8.0, Other)] });
         Assert.Equal(0.0, ProcEvidence.For(RubyStorm.ProcKey)!.MinDelaySeconds);
         Assert.DoesNotContain(script.Character!.Augmentations, a => a.Id == RubyStorm.AspectId);
-        Assert.Equal([(5.0, Dummy.Id), (8.0, Other.Id)], Fired(script, RubyStorm.ProcKey));
+        Assert.Equal([new DefensiveProcFire(5.0, Dummy.Id), new DefensiveProcFire(8.0, Other.Id)], Fired(script, RubyStorm.ProcKey));
     }
 
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Aura_Proof()
     {
-        var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applybuff", HiddenPower.Stack.LogId, Player), Aura(7.0, "applybuffstack", HiddenPower.Stack.LogId, Player, 2)] });
+        var script = Script(new ReplayObservations { Auras = [Aura(5.0, LogAuraType.ApplyBuff, HiddenPower.Stack.LogId, Player), Aura(7.0, LogAuraType.ApplyBuffStack, HiddenPower.Stack.LogId, Player, 2)] });
         Assert.Equal([5.0, 7.0], Fired(script, HiddenPower.ProcKey).Select(f => f.Time));
     }
 
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Enemy_Debuff_Proof()
     {
-        int burn = LogIds.Effect(Kindling.DamageEffectId);
-        var script = Script(new ReplayObservations { Auras = [Aura(5.0, "applydebuff", burn, Dummy), Aura(8.0, "refreshdebuff", burn, Other)] });
-        double frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
-        Assert.Equal([(5.0 + frame, Dummy.Id), (8.0 + frame, Other.Id)], Fired(script, Kindling.ProcKey));
+        var burn = LogIds.Effect(Kindling.DamageEffectId);
+        var script = Script(new ReplayObservations { Auras = [Aura(5.0, LogAuraType.ApplyDebuff, burn, Dummy), Aura(8.0, LogAuraType.RefreshDebuff, burn, Other)] });
+        var frame = Math.Round(PeriodicEffect.ServerFrameSeconds, 3);
+        Assert.Equal([new DefensiveProcFire(5.0 + frame, Dummy.Id), new DefensiveProcFire(8.0 + frame, Other.Id)], Fired(script, Kindling.ProcKey));
     }
 
     [Fact]
     public void A_Replay_Fires_A_Defensive_Proc_At_Each_Stack_Jump_Proof()
     {
-        int poison = LogIds.Effect(Hemotoxin.PoisonEffectId);
+        var poison = LogIds.Effect(Hemotoxin.PoisonEffectId);
         var script = Script(new ReplayObservations
         {
-            Auras = [Aura(5.0, "applydebuff", poison, Dummy), Aura(6.0, "applydebuffstack", poison, Dummy, 2), Aura(6.5, "removedebuffstack", poison, Dummy, 1)],
+            Auras = [Aura(5.0, LogAuraType.ApplyDebuff, poison, Dummy), Aura(6.0, LogAuraType.ApplyDebuffStack, poison, Dummy, 2), Aura(6.5, LogAuraType.RemoveDebuffStack, poison, Dummy, 1)],
         });
-        Assert.Equal([(5.0, Dummy.Id), (6.0, Dummy.Id)], Fired(script, Hemotoxin.ProcKey));
+        Assert.Equal([new DefensiveProcFire(5.0, Dummy.Id), new DefensiveProcFire(6.0, Dummy.Id)], Fired(script, Hemotoxin.ProcKey));
     }
 
     [Fact]
@@ -99,7 +101,7 @@ public class DefensiveProcTests
     {
         LogResourceSnapshot Energy(double time, double energy) => new()
         {
-            Time = time, Event = "damage",
+            Time = time, Event = LogEventType.Damage,
             Resources = new() { ["2"] = new LogResourceValue { Amount = energy * 100, Max = 200 * 100 } },
         };
         var script = Script(new ReplayObservations { Resources = [Energy(4.96, 50), Energy(5.0, 61), Energy(7.0, 110)] },
@@ -114,7 +116,7 @@ public class DefensiveProcTests
         var hero = ReplayDriver.CreateHero(script);
         var dealt = new List<double>();
         hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == ProofId) dealt.Add(dmg.Amount); };
-        hero.AddDefensiveProc(RubyStorm.ProcKey, (ctx, enemy) => hero.DealDefensiveProcHit(ctx, enemy!, ProofId, RubyStorm.AspectName));
+        hero.AddDefensiveProc(RubyStorm.ProcKey, (ctx, enemy) => hero.DealDefensiveProcHit(ctx, enemy!, ProofId, TallyName.Of(RubyStorm.AspectName)));
         var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
 
         Assert.Equal([1234.0, 5678.0], dealt);
@@ -135,7 +137,7 @@ public class DefensiveProcTests
         Assert.Equal([2.0, 3.5], pulses);
 
         var simmed = HeroImporter.Import(Character());
-        int fired = 0;
+        var fired = 0;
         simmed.AddLoggedPulse(RubyStorm.ProcKey, (_, _) => fired++);
         new MonteCarloSimulator(() => simmed, AplParser.ParseScript("actions=frost_bolt")).Run(SimTime.FromSeconds(30), 1, 1, degreeOfParallelism: 1);
         Assert.False(simmed.PulsesFollowLog);
@@ -146,16 +148,20 @@ public class DefensiveProcTests
     public void With_Each_Hit_Proves_Every_Hit_In_A_Server_Frame_Is_A_Proof()
     {
         var script = Script(new ReplayObservations { Damage = [Hit(5.0, Dummy), Hit(5.01, Other), Hit(8.0, Other)] });
-        var grouped = new ProcEvidence.Evidence("test", ProofId);
+        var grouped = new ProcEvidence.Evidence(ProcKey.Of("test"), ProofId);
         var each = grouped with { EachHitProves = true };
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 });
-        Assert.Equal([(5.0, (UnitRef?)Dummy), (8.0, Other)], ProcEvidence.Times(script, grouped, hero));
-        Assert.Equal([(5.0, (UnitRef?)Dummy), (5.01, Other), (8.0, Other)], ProcEvidence.Times(script, each, hero));
+        var groupedProcs = ProcEvidence.Times(script, grouped, hero).ToList();
+        Assert.Equal([5.0, 8.0], groupedProcs.Select(p => p.Time));
+        Assert.Equal([Dummy, Other], groupedProcs.Select(p => p.Target));
+        var eachProcs = ProcEvidence.Times(script, each, hero).ToList();
+        Assert.Equal([5.0, 5.01, 8.0], eachProcs.Select(p => p.Time));
+        Assert.Equal([Dummy, Other, Other], eachProcs.Select(p => p.Target));
     }
 
     private static LogDamage Hit(double time, UnitRef target, double amount = 1000) =>
         new() { Time = time, AbilityId = ProofId, AbilityName = RubyStorm.AspectName, Target = target, Amount = amount };
 
-    private static LogAura Aura(double time, string type, int logId, UnitRef target, int? stack = null) =>
+    private static LogAura Aura(double time, LogAuraType type, int logId, UnitRef target, int? stack = null) =>
         new() { Time = time, Type = type, AbilityId = logId, AbilityName = logId.ToString(), Source = Player, Target = target, Stack = stack };
 }

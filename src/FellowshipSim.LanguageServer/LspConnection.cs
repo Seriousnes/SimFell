@@ -5,11 +5,13 @@ namespace FellowshipSim.LanguageServer;
 
 public sealed class LspConnection(Stream input, Stream output)
 {
+    private const string ContentLengthHeader = "Content-Length";
+
     private readonly Lock _writing = new();
 
     public async Task<JsonObject?> ReadAsync(CancellationToken ct = default)
     {
-        int length = -1;
+        var length = -1;
         while (await ReadHeaderLineAsync(ct) is { } line)
         {
             if (line.Length == 0)
@@ -19,16 +21,16 @@ public sealed class LspConnection(Stream input, Stream output)
                 await input.ReadExactlyAsync(body, ct);
                 return JsonNode.Parse(body)?.AsObject();
             }
-            int colon = line.IndexOf(':');
-            if (colon > 0 && line[..colon].Trim().Equals("Content-Length", StringComparison.OrdinalIgnoreCase)) length = int.Parse(line[(colon + 1)..].Trim());
+            var colon = line.IndexOf(':');
+            if (colon > 0 && line[..colon].Trim().Equals(ContentLengthHeader, StringComparison.OrdinalIgnoreCase)) length = int.Parse(line[(colon + 1)..].Trim());
         }
         return null;
     }
 
     public void Write(JsonObject message)
     {
-        byte[] body = Encoding.UTF8.GetBytes(message.ToJsonString());
-        byte[] header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
+        var body = Encoding.UTF8.GetBytes(message.ToJsonString());
+        var header = Encoding.ASCII.GetBytes($"{ContentLengthHeader}: {body.Length}\r\n\r\n");
         lock (_writing)
         {
             output.Write(header);

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json.Serialization;
 using Superpower;
 
 namespace FellowshipSim.Core.APL;
@@ -18,7 +19,7 @@ public sealed record AplDocumentAction(
     string? InterruptIf = null,
     bool InterruptImmediate = false);
 
-public sealed record AplDocumentVariable(string Name, AplVariableOp Op = AplVariableOp.Set, string? Value = null, double Default = 0);
+public sealed record AplDocumentVariable(string Name, [property: JsonPropertyName("op")] AplVariableOp Operation = AplVariableOp.Set, string? Value = null, double Default = 0);
 
 public sealed record AplDocumentError(int Action, string Field, string Message);
 
@@ -32,14 +33,22 @@ public static class AplDocument
 {
     private const int MaxParsedLines = 20_000;
 
+    private const string CommentPrefix = "# ";
+
+    private const string ArgumentsField = "arguments";
+
+    private const string TargetExpressionField = "targetExpression";
+
+    private const string ValueField = "value";
+
     private static readonly ConcurrentDictionary<string, AplDocumentAction> ParsedLines = new(StringComparer.Ordinal);
 
     private static AplDocumentAction ActionOf(string line)
     {
         var syntax = AplParser.ParseActionSyntax(line);
-        bool listAction = AplListActions.Parse(syntax.Name) != null;
-        bool variableAction = syntax.Name == AplVariable.ActionName;
-        bool abilityAction = !listAction && !variableAction && syntax.Name != AplSwitchTarget.ActionName;
+        var listAction = AplListActions.Parse(syntax.Name) != null;
+        var variableAction = syntax.Name == AplVariable.ActionName;
+        var abilityAction = !listAction && !variableAction && syntax.Name != AplSwitchTarget.ActionName;
         var arguments = syntax.Arguments
             .Where(a => !(listAction && a.Key.Equals(AplActionLine.ListNameKey, StringComparison.OrdinalIgnoreCase)))
             .Where(a => !(variableAction && VariableKeys.Contains(a.Key)))
@@ -73,12 +82,12 @@ public static class AplDocument
     {
         Expressions.IAplExpression? Argument(string key) =>
             syntax.Arguments.FirstOrDefault(a => a.Key.Equals(key, StringComparison.OrdinalIgnoreCase))?.Value;
-        string name = Argument(AplVariable.NameKey) is Expressions.PropertyExpression path ? path.PropertyPath : "";
-        var op = Argument(AplVariable.OpKey) is Expressions.PropertyExpression opPath
-                 && Enum.TryParse<AplVariableOp>(opPath.PropertyPath, true, out var parsed) ? parsed : AplVariableOp.Set;
+        var name = Argument(AplVariable.NameKey) is Expressions.PropertyExpression path ? path.PropertyPath : "";
+        var variableOperation = Argument(AplVariable.OpKey) is Expressions.PropertyExpression operationPath
+                 && Enum.TryParse<AplVariableOp>(operationPath.PropertyPath, true, out var parsed) ? parsed : AplVariableOp.Set;
         var value = Argument(AplVariable.ValueKey);
-        double @default = Argument(AplVariable.DefaultKey) is Expressions.ConstantExpression c ? c.Value : 0;
-        return new AplDocumentVariable(name, op, value != null ? AplFormatter.Format(value, AplOperatorStyle.Words) : null, @default);
+        var @default = Argument(AplVariable.DefaultKey) is Expressions.ConstantExpression constant ? constant.Value : 0;
+        return new AplDocumentVariable(name, variableOperation, value != null ? AplFormatter.Format(value, AplOperatorStyle.Words) : null, @default);
     }
 
     public static List<AplDocumentAction> Parse(string script)
@@ -86,13 +95,13 @@ public static class AplDocument
         var actions = new List<AplDocumentAction>();
         var comment = new List<string>();
         var lines = script.Split('\n').Select(l => l.Trim()).ToArray();
-        for (int i = 0; i < lines.Length; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
-            string line = lines[i];
+            var line = lines[i];
             if (line.Length == 0) continue;
             if (line.StartsWith('#'))
             {
-                comment.Add(line.StartsWith("# ", StringComparison.Ordinal) ? line[2..] : line[1..]);
+                comment.Add(line.StartsWith(CommentPrefix, StringComparison.Ordinal) ? line[CommentPrefix.Length..] : line[1..]);
                 continue;
             }
 
@@ -102,9 +111,9 @@ public static class AplDocument
                 if (ParsedLines.Count > MaxParsedLines) ParsedLines.Clear();
                 action = ParsedLines.GetOrAdd(line, ActionOf);
             }
-            catch (ParseException e)
+            catch (ParseException exception)
             {
-                throw new ParseException($"APL line {i + 1}: {e.Message}", e.ErrorPosition, e);
+                throw new ParseException($"APL line {i + 1}: {exception.Message}", exception.ErrorPosition, exception);
             }
             actions.Add(comment.Count > 0 ? action with { Comment = string.Join("\n", comment) } : action);
             comment.Clear();
@@ -118,24 +127,24 @@ public static class AplDocument
         return actions;
     }
 
-    public static (string? Text, List<AplDocumentError> Errors) Write(IReadOnlyList<AplDocumentAction> actions)
+    public static AplDocumentText Write(IReadOnlyList<AplDocumentAction> actions)
     {
         var errors = new List<AplDocumentError>();
         var lists = actions.Select(ListOf).Prepend(AplActionLine.DefaultList).Distinct().ToList();
         var blocks = lists.ToDictionary(l => l, _ => new List<string>());
-        for (int i = 0; i < actions.Count; i++)
+        for (var i = 0; i < actions.Count; i++)
         {
             var action = actions[i];
-            string ability = action.Ability.Trim();
+            var ability = action.Ability.Trim();
             if (!IsName(ability)) errors.Add(new AplDocumentError(i, "ability", "Pick an ability."));
             var condition = ParseField(i, "condition", action.Condition, errors);
-            var targetExpression = ParseField(i, "targetExpression", action.TargetExpression, errors);
+            var targetExpression = ParseField(i, TargetExpressionField, action.TargetExpression, errors);
             if ((action.TargetSelection != null || ability == AplSwitchTarget.ActionName) && targetExpression == null
                 && string.IsNullOrWhiteSpace(action.TargetExpression))
             {
-                errors.Add(new AplDocumentError(i, "targetExpression", "Enter an expression for target selection."));
+                errors.Add(new AplDocumentError(i, TargetExpressionField, "Enter an expression for target selection."));
             }
-            string list = ListOf(action);
+            var list = ListOf(action);
             if (!IsName(list)) errors.Add(new AplDocumentError(i, "list", $"`{list}` is not a list name."));
 
             var arguments = ParseArguments(i, action.Arguments, errors).ToList();
@@ -145,7 +154,7 @@ public static class AplDocument
             }
             else if (AplListActions.Parse(ability) != null)
             {
-                string actionList = action.ActionList?.Trim() ?? "";
+                var actionList = action.ActionList?.Trim() ?? "";
                 if (IsName(actionList) && lists.Contains(actionList))
                 {
                     arguments.Insert(0, new AplArgument(AplActionLine.ListNameKey, new Expressions.PropertyExpression(actionList)));
@@ -169,17 +178,17 @@ public static class AplDocument
             var lines = blocks[list];
             var commentLines = (action.Comment ?? "").Split('\n').Select(c => c.TrimEnd()).SkipWhile(c => c.Length == 0).Reverse()
                 .SkipWhile(c => c.Length == 0).Reverse();
-            foreach (string comment in commentLines)
+            foreach (var comment in commentLines)
             {
-                lines.Add(comment.Length > 0 ? $"# {comment}" : "#");
+                lines.Add(comment.Length > 0 ? $"{CommentPrefix}{comment}" : "#");
             }
             var targetIf = targetExpression != null ? new AplTargetIf(action.TargetSelection ?? AplTargetSelection.First, targetExpression) : null;
             lines.Add(new AplActionLine(list, ability, condition, targetIf, arguments).ToString());
         }
-        if (errors.Count > 0) return (null, errors);
+        if (errors.Count > 0) return new AplDocumentText(null, errors);
 
         var blockTexts = lists.Where(l => blocks[l].Count > 0).Select(l => string.Join("\n", blocks[l]) + "\n");
-        return (string.Join("\n", blockTexts), errors);
+        return new AplDocumentText(string.Join("\n", blockTexts), errors);
     }
 
     private static IEnumerable<AplArgument> VariableArguments(int action, AplDocumentVariable? variable, List<AplDocumentError> errors)
@@ -193,14 +202,14 @@ public static class AplDocument
             yield return new AplArgument(AplVariable.NameKey, new Expressions.PropertyExpression(variable.Name));
         }
         if (variable == null) yield break;
-        if (variable.Op != AplVariableOp.Reset)
+        if (variable.Operation != AplVariableOp.Reset)
         {
-            if (string.IsNullOrWhiteSpace(variable.Value)) errors.Add(new AplDocumentError(action, "value", "Enter the variable's value."));
-            else if (ParseField(action, "value", variable.Value, errors) is { } value) yield return new AplArgument(AplVariable.ValueKey, value);
+            if (string.IsNullOrWhiteSpace(variable.Value)) errors.Add(new AplDocumentError(action, ValueField, "Enter the variable's value."));
+            else if (ParseField(action, ValueField, variable.Value, errors) is { } value) yield return new AplArgument(AplVariable.ValueKey, value);
         }
-        if (variable.Op != AplVariableOp.Set)
+        if (variable.Operation != AplVariableOp.Set)
         {
-            yield return new AplArgument(AplVariable.OpKey, new Expressions.PropertyExpression(variable.Op.ToString().ToLowerInvariant()));
+            yield return new AplArgument(AplVariable.OpKey, new Expressions.PropertyExpression(variable.Operation.ToString().ToLowerInvariant()));
         }
         if (variable.Default != 0) yield return new AplArgument(AplVariable.DefaultKey, new Expressions.ConstantExpression(variable.Default));
     }
@@ -215,11 +224,11 @@ public static class AplDocument
         {
             var syntax = AplParser.ParseActionSyntax($"arguments,{text.Trim().TrimStart(',')}");
             if (syntax.Condition == null && syntax.TargetIf == null) return syntax.Arguments;
-            errors.Add(new AplDocumentError(action, "arguments", $"Write `{AplActionLine.ConditionKey}` in Condition and `{AplActionLine.TargetIfKey}` in Target."));
+            errors.Add(new AplDocumentError(action, ArgumentsField, $"Write `{AplActionLine.ConditionKey}` in Condition and `{AplActionLine.TargetIfKey}` in Target."));
         }
-        catch (ParseException e)
+        catch (ParseException exception)
         {
-            errors.Add(new AplDocumentError(action, "arguments", e.Message));
+            errors.Add(new AplDocumentError(action, ArgumentsField, exception.Message));
         }
         return [];
     }
@@ -231,9 +240,9 @@ public static class AplDocument
         {
             return AplParser.ParseExpression(text);
         }
-        catch (ParseException e)
+        catch (ParseException exception)
         {
-            errors.Add(new AplDocumentError(action, field, e.Message));
+            errors.Add(new AplDocumentError(action, field, exception.Message));
             return null;
         }
     }

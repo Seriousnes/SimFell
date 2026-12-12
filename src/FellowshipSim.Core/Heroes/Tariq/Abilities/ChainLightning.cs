@@ -25,14 +25,14 @@ public partial class ChainLightning : TariqAbility
 
     internal void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (!Tariq.IsCharged(ctx.CurrentTime))
         {
-            reason = explain ? $"{Name} needs Thunder Call" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Thunder Call" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -47,14 +47,14 @@ public partial class ChainLightning : TariqAbility
     private void Launch(SimulationContext ctx, EnemyTarget target)
     {
         var hero = Tariq;
-        double castMultiplier = CastDamageMultiplier;
-        double castCrit = (CurrentCast?.CritChance ?? 0.0) + hero.LightningCritChance;
-        int hits = Constants.MaxNumOfTargets + ExtraHits;
+        var castMultiplier = CastDamageMultiplier;
+        var castCrit = (CurrentCast?.CritChance ?? 0.0) + hero.LightningCritChance;
+        var hits = Constants.MaxNumOfTargets + ExtraHits;
         var hitSoFar = new HashSet<EnemyTarget>();
         EnemyTarget? last = null;
-        for (int i = 0; i < hits; i++)
+        for (var i = 0; i < hits; i++)
         {
-            bool first = i == 0;
+            var first = i == 0;
             ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds + i * Constants.TimeBetweenTargets), c =>
             {
                 var next = NextTarget(c, target, first, last, hitSoFar);
@@ -62,7 +62,7 @@ public partial class ChainLightning : TariqAbility
                 if (!first) Bounced?.Invoke(c);
                 last = next;
                 if (next != target) hitSoFar.Add(next);
-                double motherload = 1.0 + DamagePerOtherEnemy * hitSoFar.Count;
+                var motherload = 1.0 + DamagePerOtherEnemy * hitSoFar.Count;
                 hero.GainFury(FuryPerHit * FuryMultiplier, c, next);
                 DealDamage(c, next, damageMultiplier: castMultiplier * motherload, extraCritChance: castCrit);
             }, Name);
@@ -73,8 +73,8 @@ public partial class ChainLightning : TariqAbility
     {
         var enemies = ctx.ActiveEnemies;
         if (enemies.Count == 0) return null;
-        EnemyTarget? preferred = first && target is { IsSleeping: false } ? target : null;
-        for (int i = 0; preferred == null && i < enemies.Count; i++)
+        var preferred = first && target is { IsSleeping: false } ? target : null;
+        for (var i = 0; preferred == null && i < enemies.Count; i++)
         {
             if (enemies[i] != target && enemies[i] != last && !hitSoFar.Contains(enemies[i])) preferred = enemies[i];
         }

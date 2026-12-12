@@ -29,7 +29,9 @@ public readonly struct ScheduledEvent
 
 public class SimulationKernel
 {
-    private Entry[] _heap = new Entry[64];
+    private const int InitialCapacity = 64;
+
+    private Entry[] _heap = new Entry[InitialCapacity];
     private int _count;
     private long _sequence;
     private Node? _free;
@@ -67,14 +69,14 @@ public class SimulationKernel
 
     public SimTime? PeekNextTime() => _count > 0 ? _heap[0].Node.Time : null;
 
-    public bool TryDequeueDue(SimTime maxTime, out ScheduledEvent ev)
+    public bool TryDequeueDue(SimTime maxTime, out ScheduledEvent scheduledEvent)
     {
         if (TryDequeueNode(maxTime) is { } node)
         {
-            ev = new ScheduledEvent(node);
+            scheduledEvent = new ScheduledEvent(node);
             return true;
         }
-        ev = default;
+        scheduledEvent = default;
         return false;
     }
 
@@ -94,23 +96,23 @@ public class SimulationKernel
         return node;
     }
 
-    internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action)
+    internal bool Reschedule(ref ScheduledEvent scheduledEvent, SimTime time, Action<SimulationContext> action)
     {
-        if (ev.NodeIfCurrent is not { } node) return false;
-        int i = node.HeapIndex;
-        if (i < 0 || node.Hit != null) return false;
+        if (scheduledEvent.NodeIfCurrent is not { } node) return false;
+        var index = node.HeapIndex;
+        if (index < 0 || node.Hit != null) return false;
         node.Time = time;
         node.Action = action;
         var entry = new Entry(time.Milliseconds, _sequence++, node);
-        if (i > 0 && entry.Before(_heap[(i - 1) >> 1])) SiftUp(i, entry);
-        else SiftDown(i, entry, _count);
-        ev = new ScheduledEvent(node);
+        if (index > 0 && entry.Before(_heap[(index - 1) >> 1])) SiftUp(index, entry);
+        else SiftDown(index, entry, _count);
+        scheduledEvent = new ScheduledEvent(node);
         return true;
     }
 
     public void Clear()
     {
-        for (int i = 0; i < _count; i++)
+        for (var i = 0; i < _count; i++)
         {
             var node = _heap[i].Node;
             node.HeapIndex = -1;
@@ -152,16 +154,16 @@ public class SimulationKernel
 
     internal void Cancel(Node node)
     {
-        int i = node.HeapIndex;
-        if (i < 0) return;
+        var index = node.HeapIndex;
+        if (index < 0) return;
         node.HeapIndex = -1;
-        int last = --_count;
+        var last = --_count;
         var entry = _heap[last];
         _heap[last] = default;
-        if (i < last)
+        if (index < last)
         {
-            if (i > 0 && entry.Before(_heap[(i - 1) >> 1])) SiftUp(i, entry);
-            else SiftDown(i, entry, last);
+            if (index > 0 && entry.Before(_heap[(index - 1) >> 1])) SiftUp(index, entry);
+            else SiftDown(index, entry, last);
         }
         Free(node);
     }
@@ -170,42 +172,42 @@ public class SimulationKernel
     {
         var top = _heap[0].Node;
         top.HeapIndex = -1;
-        int last = --_count;
+        var last = --_count;
         var entry = _heap[last];
         _heap[last] = default;
         if (last > 0) SiftDown(0, entry, last);
         return top;
     }
 
-    private void SiftUp(int i, Entry entry)
+    private void SiftUp(int index, Entry entry)
     {
-        while (i > 0)
+        while (index > 0)
         {
-            int parent = (i - 1) >> 1;
+            var parent = (index - 1) >> 1;
             if (!entry.Before(_heap[parent])) break;
-            Place(i, _heap[parent]);
-            i = parent;
+            Place(index, _heap[parent]);
+            index = parent;
         }
-        Place(i, entry);
+        Place(index, entry);
     }
 
-    private void SiftDown(int i, Entry entry, int count)
+    private void SiftDown(int index, Entry entry, int count)
     {
         while (true)
         {
-            int child = 2 * i + 1;
+            var child = 2 * index + 1;
             if (child >= count) break;
             if (child + 1 < count && _heap[child + 1].Before(_heap[child])) child++;
             if (!_heap[child].Before(entry)) break;
-            Place(i, _heap[child]);
-            i = child;
+            Place(index, _heap[child]);
+            index = child;
         }
-        Place(i, entry);
+        Place(index, entry);
     }
 
-    private void Place(int i, Entry entry)
+    private void Place(int index, Entry entry)
     {
-        _heap[i] = entry;
-        entry.Node.HeapIndex = i;
+        _heap[index] = entry;
+        entry.Node.HeapIndex = index;
     }
 }

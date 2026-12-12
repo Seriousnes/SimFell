@@ -19,6 +19,8 @@ public static class IncomingHitLine
 
     public const double MaxIntervalSigma = 3;
 
+    public const double MaxSpread = 2;
+
     public const string IntervalShapeProblem = "interval_spread and interval_sigma are two shapes of the interval: a line has one";
 
     public static IReadOnlyList<string> RequiredKeys { get; } = [TargetKey, SchoolKey, PresetKey, AmountKey, IntervalKey];
@@ -37,8 +39,8 @@ public static class IncomingHitLine
 
     public static string Format(IncomingHitKind kind)
     {
-        var s = new StringBuilder(SimProfile.IncomingHit).Append('=').Append(kind.Name);
-        void Add(string key, string value) => s.Append(',').Append(key).Append('=').Append(value);
+        var line = new StringBuilder(SimProfile.IncomingHit).Append('=').Append(kind.Name);
+        void Add(string key, string value) => line.Append(',').Append(key).Append('=').Append(value);
         Add(TargetKey, Snake(kind.Target.ToString()));
         if (kind.Count != 1) Add(CountKey, Text(kind.Count));
         Add(SchoolKey, Snake(kind.School.ToString()));
@@ -54,80 +56,81 @@ public static class IncomingHitLine
         if (kind.Spread is { } spread) Add(SpreadKey, Text(spread));
         if (kind.IntervalSpread is { } intervalSpread) Add(IntervalSpreadKey, Text(intervalSpread));
         if (kind.IntervalSigma is { } intervalSigma) Add(IntervalSigmaKey, Text(intervalSigma));
-        return s.ToString();
+        return line.ToString();
     }
 
     public static IncomingHitKind Parse(string value)
     {
         var parts = value.Split(',').Select(p => p.Trim()).ToList();
-        string name = parts[0];
+        var name = parts[0];
         if (name.Length == 0) throw new FormatException("an incoming hit needs a name");
         if (name == None) throw new FormatException($"'{None}' is a pattern of no hit and has no keys");
         if (name.Contains('=')) throw new FormatException($"'{name}' is no name: a line starts with the kind's name");
         var values = new Dictionary<string, string>();
-        foreach (string option in parts.Skip(1))
+        foreach (var option in parts.Skip(1))
         {
-            int eq = option.IndexOf('=');
-            if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            string key = option[..eq].Trim();
+            var assignAt = option.IndexOf('=');
+            if (assignAt <= 0) throw new FormatException($"expected option=value, not '{option}'");
+            var key = option[..assignAt].Trim();
             if (!Keys.Contains(key)) throw new FormatException($"'{key}' is not an incoming hit key ({string.Join(", ", Keys)})");
-            if (!values.TryAdd(key, option[(eq + 1)..].Trim())) throw new FormatException($"'{key}' is given twice");
+            if (!values.TryAdd(key, option[(assignAt + 1)..].Trim())) throw new FormatException($"'{key}' is given twice");
         }
-        foreach (string key in RequiredKeys)
+        foreach (var key in RequiredKeys)
         {
             if (!values.ContainsKey(key)) throw new FormatException($"an incoming hit needs {key}=");
         }
         var target = Word<IncomingHitTarget>(values[TargetKey], TargetNames, "a target");
         var school = Word<DamageSchool>(values[SchoolKey], SchoolNames, "a school");
-        string preset = values[PresetKey];
+        var preset = values[PresetKey];
         if (EffectCalculationPresets.ByName(preset) == null) throw new FormatException($"'{preset}' is not a preset ({string.Join(", ", PresetNames)})");
-        double? Optional(string key, Func<string, double> read) => values.TryGetValue(key, out var v) ? read(v) : null;
-        int count = values.TryGetValue(CountKey, out var c) ? Whole(c) : 1;
+        double? Optional(string key, Func<string, double> read) => values.TryGetValue(key, out var text) ? read(text) : null;
+        var count = values.TryGetValue(CountKey, out var countText) ? Whole(countText) : 1;
         if (values.ContainsKey(CountKey) && target is IncomingHitTarget.Tank or IncomingHitTarget.All) throw new FormatException(CountTargetProblem);
-        double period = Optional(PeriodKey, Seconds) ?? 0, duration = Optional(DurationKey, Seconds) ?? 0;
+        var period = Optional(PeriodKey, Seconds) ?? 0;
+        var duration = Optional(DurationKey, Seconds) ?? 0;
         if (values.ContainsKey(PeriodKey) != values.ContainsKey(DurationKey)) throw new FormatException(PeriodProblem);
         if (values.ContainsKey(IntervalSpreadKey) && values.ContainsKey(IntervalSigmaKey)) throw new FormatException(IntervalShapeProblem);
         return new IncomingHitKind(name, target, school, preset, NonNegative(values[AmountKey]), Seconds(values[IntervalKey]), count,
             Optional(FirstKey, NonNegative),
-            values.TryGetValue(BurstKey, out var b) ? Whole(b) : 1,
+            values.TryGetValue(BurstKey, out var burstText) ? Whole(burstText) : 1,
             Optional(BurstGapKey, NonNegative) ?? 0,
             period, duration,
-            values.TryGetValue(PhaseKey, out var p) ? Word<IncomingHitPhase>(p, PhaseNames, "a phase") : IncomingHitPhase.Any,
+            values.TryGetValue(PhaseKey, out var phaseText) ? Word<IncomingHitPhase>(phaseText, PhaseNames, "a phase") : IncomingHitPhase.Any,
             Optional(SpreadKey, Spread),
             Optional(IntervalSpreadKey, Spread),
             Optional(IntervalSigmaKey, Sigma));
     }
 
     private static double Sigma(string value) =>
-        Number(value) is >= 0 and <= MaxIntervalSigma and var n ? n : throw new FormatException($"'{value}' is not an interval sigma from 0 to {Text(MaxIntervalSigma)}");
+        Number(value) is >= 0 and <= MaxIntervalSigma and var sigma ? sigma : throw new FormatException($"'{value}' is not an interval sigma from 0 to {Text(MaxIntervalSigma)}");
 
     private static string Snake(string name) =>
         string.Concat(name.Select((ch, i) => char.IsUpper(ch) ? (i > 0 ? "_" : "") + char.ToLowerInvariant(ch) : ch.ToString()));
 
     private static T Word<T>(string value, IReadOnlyList<string> words, string what) where T : struct, Enum
     {
-        int at = words.ToList().IndexOf(value);
+        var at = words.ToList().IndexOf(value);
         return at >= 0 ? Enum.GetValues<T>()[at] : throw new FormatException($"'{value}' is not {what} ({string.Join(", ", words)})");
     }
 
     private static double Number(string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n)
-            ? n
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number)
+            ? number
             : throw new FormatException($"'{value}' is not a number");
 
-    private static double NonNegative(string value) => Number(value) is >= 0 and var n ? n : throw new FormatException($"'{value}' is below 0");
+    private static double NonNegative(string value) => Number(value) is >= 0 and var number ? number : throw new FormatException($"'{value}' is below 0");
 
     private static double Seconds(string value)
     {
-        if (Number(value) is not (> 0 and var s)) throw new FormatException($"'{value}' is not a number of seconds above 0");
-        return SimTime.FromSeconds(s) > SimTime.Zero ? s : throw new FormatException($"'{value}' is less than 0.001 seconds");
+        if (Number(value) is not (> 0 and var seconds)) throw new FormatException($"'{value}' is not a number of seconds above 0");
+        return SimTime.FromSeconds(seconds) > SimTime.Zero ? seconds : throw new FormatException($"'{value}' is less than 0.001 seconds");
     }
 
-    private static double Spread(string value) => Number(value) is >= 0 and <= 2 and var n ? n : throw new FormatException($"'{value}' is not a spread from 0 to 2");
+    private static double Spread(string value) => Number(value) is >= 0 and <= MaxSpread and var spread ? spread : throw new FormatException($"'{value}' is not a spread from 0 to {Text(MaxSpread)}");
 
     private static int Whole(string value) =>
-        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out int n) && n >= 1
-            ? n
+        int.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out var whole) && whole >= 1
+            ? whole
             : throw new FormatException($"'{value}' is not a whole number of at least 1");
 
     private static string Text(double value) => value.ToString(CultureInfo.InvariantCulture);

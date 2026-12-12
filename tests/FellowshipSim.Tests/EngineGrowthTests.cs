@@ -15,10 +15,14 @@ namespace FellowshipSim.Tests;
 
 public class EngineGrowthTests
 {
-    private static (Hero Hero, SimulationContext Ctx) Fight(string heroName, params int[] talents)
+    private readonly record struct HeroFight(Hero Hero, SimulationContext Ctx);
+
+    private readonly record struct TimedEvent(int Index, int At, ScheduledEvent Event);
+
+    private static HeroFight Fight(string heroName, params int[] talents)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = heroName, PrimaryStat = 200, Stamina = 500, Talents = [.. talents] });
-        return (hero, Begin(hero));
+        return new HeroFight(hero, Begin(hero));
     }
 
     private static SimulationContext Begin(Hero hero)
@@ -37,8 +41,8 @@ public class EngineGrowthTests
     public void A_Cancelled_Event_Leaves_The_Queue()
     {
         var (_, ctx) = Fight("Rime");
-        int before = ctx.Kernel.Count;
-        for (int i = 0; i < 1000; i++) ctx.Schedule(SimTime.FromSeconds(3600), _ => { }).Cancel();
+        var before = ctx.Kernel.Count;
+        for (var i = 0; i < 1000; i++) ctx.Schedule(SimTime.FromSeconds(3600), _ => { }).Cancel();
         Assert.Equal(before, ctx.Kernel.Count);
     }
 
@@ -47,23 +51,23 @@ public class EngineGrowthTests
     {
         var kernel = new SimulationKernel();
         var random = new Random(7);
-        var events = Enumerable.Range(0, 2000).Select(i => (Index: i, At: random.Next(300))).Select(e =>
-            (e.Index, e.At, Event: kernel.ScheduleAt(SimTime.FromMilliseconds(e.At), _ => { }))).ToList();
-        var left = new List<(int Index, int At, ScheduledEvent Event)>();
-        foreach (var e in events)
+        var events = Enumerable.Range(0, 2000).Select(_ => random.Next(300)).Select((at, index) =>
+            new TimedEvent(index, at, kernel.ScheduleAt(SimTime.FromMilliseconds(at), _ => { }))).ToList();
+        var left = new List<TimedEvent>();
+        foreach (var timed in events)
         {
-            if (random.Next(3) == 0) left.Add(e);
-            else e.Event.Cancel();
+            if (random.Next(3) == 0) left.Add(timed);
+            else timed.Event.Cancel();
         }
-        foreach (var e in events) Assert.Equal(left.Contains(e), e.Event.IsPending);
+        foreach (var timed in events) Assert.Equal(left.Contains(timed), timed.Event.IsPending);
         Assert.Equal(left.Count, kernel.Count);
 
-        foreach (var e in left.OrderBy(e => e.At).ThenBy(e => e.Index))
+        foreach (var timed in left.OrderBy(e => e.At).ThenBy(e => e.Index))
         {
-            Assert.Equal(SimTime.FromMilliseconds(e.At), kernel.PeekNextTime());
-            Assert.True(e.Event.IsPending);
+            Assert.Equal(SimTime.FromMilliseconds(timed.At), kernel.PeekNextTime());
+            Assert.True(timed.Event.IsPending);
             Assert.True(kernel.TryDequeueDue(SimTime.Infinite, out _));
-            Assert.False(e.Event.IsPending);
+            Assert.False(timed.Event.IsPending);
         }
         Assert.Equal(0, kernel.Count);
     }
@@ -86,7 +90,7 @@ public class EngineGrowthTests
         var (hero, ctx) = Fight("Rime");
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 8, 2, tickOnStart: false, partialFinalTick: true, onTick: (_, _) => { },
             damageLogId: 1_999_003, target: ctx.AllEnemies[0], damageOverTime: true);
-        for (int i = 1; i <= 1000; i++)
+        for (var i = 1; i <= 1000; i++)
         {
             ctx.RunUntil(SimTime.FromSeconds(i * 0.1));
             Assert.True(effect.Refresh(ctx, 8));
@@ -98,9 +102,9 @@ public class EngineGrowthTests
     public void Hits_With_A_New_String_Of_One_Name_Have_One_Damage_Entry()
     {
         var (hero, ctx) = Fight("Rime");
-        for (int i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: new string("Test Hit"));
-        Assert.Equal(ctx.TotalDamage, ctx.AbilityDamage["Test Hit"], 6);
-        Assert.Equal(1, CountOf(ctx, "_damageSlotByInstance"));
+        for (var i = 0; i < 500; i++) ctx.ApplyDamage(hero, ctx.AllEnemies[0], 10, canCrit: false, abilityName: TallyName.Of(new string("Test Hit")));
+        Assert.Equal(ctx.TotalDamage, Assert.Single(ctx.AbilityDamage, d => d.Source.Name == "Test Hit").Damage, 6);
+        Assert.Equal(1, CountOf(ctx, "_damageBySource"));
     }
 
     [MethodImpl(MethodImplOptions.NoInlining)]

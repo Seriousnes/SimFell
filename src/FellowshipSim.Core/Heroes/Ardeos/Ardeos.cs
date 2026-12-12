@@ -43,19 +43,19 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public Ardeos() => Dots = new DotTracker(this);
 
-    public IEnumerable<string> TargetEffectNames => AllDots.Select(d => d.Name);
+    public IEnumerable<AuraDef> TargetEffectAuras => AllDots.Select(d => d.Debuff);
 
-    public TargetEffect? FindOn(EnemyTarget target, string slug, SimTime now, TargetEffectPick pick = TargetEffectPick.All)
+    public TargetEffect? FindOn(EnemyTarget target, AuraName name, SimTime now, TargetEffectPick pick = TargetEffectPick.All)
     {
         var on = Dots.On(target);
         DotInstance? picked = null;
         var expiresAt = SimTime.Zero;
-        int stacks = 0;
-        for (int i = 0; i < on.Count; i++)
+        var stacks = 0;
+        for (var i = 0; i < on.Count; i++)
         {
             var dot = on[i];
             if (!dot.IsActive || dot.ExpiresAt <= now) continue;
-            if (dot.Effect.AplSlug != slug) continue;
+            if (dot.Effect.AplName != name) continue;
             stacks += dot.Stacks;
             if (dot.ExpiresAt > expiresAt) expiresAt = dot.ExpiresAt;
             if (picked == null
@@ -68,13 +68,13 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         }
         if (picked == null) return null;
         var effect = picked.Effect;
-        int maxStacks = effect.Stacking == DotStacking.Concurrent ? int.MaxValue : effect.MaxStacks;
+        var maxStacks = effect.Stacking == DotStacking.Concurrent ? int.MaxValue : effect.MaxStacks;
         return pick == TargetEffectPick.All
             ? new TargetEffect(expiresAt, stacks, maxStacks, SimTime.FromSeconds(effect.Duration))
             : new TargetEffect(picked.ExpiresAt, picked.Stacks, maxStacks, SimTime.FromSeconds(effect.Duration));
     }
 
-    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / CindersPerBurningEmber + 1e-9);
+    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / CindersPerBurningEmber + Tolerance.CountRounding);
 
     public override void Initialize()
     {

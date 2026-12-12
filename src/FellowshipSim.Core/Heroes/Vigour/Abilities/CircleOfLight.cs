@@ -23,21 +23,21 @@ public partial class CircleOfLight : VigourAbility
     public override double ManaCostNow(SimulationContext ctx) =>
         Empowered(ctx.CurrentTime) ? 0.0 : Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime) ? ManaCost * AvatarOfLight.Constants.HealCostMultiplier : ManaCost;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime) && Vigour.ManaHeld >= ManaCostNow(ctx))
         {
-            reason = null;
+            refusal = default;
             return true;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         if (!Vigour.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime)) TriggerCooldown(ctx);
         PayMana(ctx);
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         if (Empowered(ctx.CurrentTime))
         {
             Vigour.Auras.ConsumeStack(Empowerment!, ctx.CurrentTime);
@@ -50,7 +50,7 @@ public partial class CircleOfLight : VigourAbility
     public IReadOnlyList<PartyMember> Pulse(SimulationContext ctx, double coefficient, double members)
     {
         var healed = AreaMembers(ctx, members);
-        for (int i = 0; i < healed.Count; i++)
+        for (var i = 0; i < healed.Count; i++)
         {
             var done = Heal(ctx, healed[i], coefficient);
             Healed?.Invoke(ctx, done, healed[i]);

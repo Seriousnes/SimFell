@@ -5,7 +5,7 @@ public partial class Kindling : Sigil
     public const int DamageEffectId = 104;
     public const double DurationSeconds = 9.0;
     public const double TickSeconds = 1.5;
-    public const string ProcKey = "kindling";
+    public static readonly ProcKey ProcKey = ProcKey.Of("kindling");
 
     public override int Id => SigilId;
     public override string Name => SigilName;
@@ -26,28 +26,28 @@ public partial class Kindling : Sigil
         var burning = new Dictionary<EnemyTarget, Burn>();
         SimulationContext? fight = null;
 
-        void Tick(SimulationContext c, EnemyTarget target, Burn burn)
+        void Tick(SimulationContext ctx, EnemyTarget target, Burn burn)
         {
-            if (!burn.Active || c.CurrentTime > burn.EndsAt)
+            if (!burn.Active || ctx.CurrentTime > burn.EndsAt)
             {
                 burn.NextTick?.Cancel();
                 burn.NextTick = null;
                 return;
             }
-            if (!target.IsSleeping) dot.DealDamage(c, target);
+            if (!target.IsSleeping) dot.DealDamage(ctx, target);
         }
 
-        void RunOut(SimulationContext c, EnemyTarget target, Burn burn)
+        void RunOut(SimulationContext ctx, EnemyTarget target, Burn burn)
         {
             if (!burn.Active) return;
             burn.Active = false;
-            double fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / TickSeconds : 0.0;
-            double elapsed = fraction * TickSeconds / (1.0 + hero.GetHaste(c.CurrentTime));
+            var fraction = burn.NextTick is { IsActive: true } timer ? timer.ElapsedBaseSeconds / TickSeconds : 0.0;
+            var elapsed = fraction * TickSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
             burn.NextTick?.Cancel();
             burn.NextTick = null;
-            if (fraction <= 0 || elapsed < PeriodicEffect.MinHastedPartialTickSeconds - 1e-9) return;
+            if (fraction <= 0 || elapsed < PeriodicEffect.MinHastedPartialTickSeconds - Tolerance.Comparison) return;
             fraction = Math.Min(fraction, 1.0);
-            c.Schedule(SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds), cc =>
+            ctx.Schedule(SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds), cc =>
             {
                 if (target.IsSleeping) return;
                 cc.CurrentTickFraction = fraction;

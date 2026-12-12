@@ -31,7 +31,7 @@ public sealed class StepDriver
         Context.Rng.Seed(seed);
         hero.ResetForIteration();
         hero.BeginFight(Context);
-        for (int i = 1; i <= enemyCount; i++) AddEnemy();
+        for (var i = 1; i <= enemyCount; i++) AddEnemy();
         Subscribe();
     }
 
@@ -50,8 +50,8 @@ public sealed class StepDriver
 
     public EnemyTarget AddEnemy(double maxHealth = 100_000_000)
     {
-        int n = Context.AllEnemies.Count + 1;
-        return Context.AddEnemy(100 + n, n, $"Training Mob {n}", maxHealth);
+        var number = Context.AllEnemies.Count + 1;
+        return Context.AddEnemy(100 + number, number, $"Training Mob {number}", maxHealth);
     }
 
     public T Ability<T>() where T : Ability =>

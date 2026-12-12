@@ -31,8 +31,11 @@ public class GearTests
 
         Assert.Equal(new GearPiece(GearSlot.Head, 5885, 6), gear[GearSlot.Head]);
         Assert.Equal(new GearPiece(GearSlot.Chest, 5898, 0), gear[GearSlot.Chest]);
-        Assert.Equal((5932, 5942), (gear[GearSlot.Ring1].ItemId, gear[GearSlot.Ring2].ItemId));
-        Assert.Equal((5926, 5924, 3), (gear[GearSlot.Relic1].ItemId, gear[GearSlot.Relic2].ItemId, gear[GearSlot.Relic2].Tempers));
+        Assert.Equal(5932, gear[GearSlot.Ring1].ItemId);
+        Assert.Equal(5942, gear[GearSlot.Ring2].ItemId);
+        Assert.Equal(5926, gear[GearSlot.Relic1].ItemId);
+        Assert.Equal(5924, gear[GearSlot.Relic2].ItemId);
+        Assert.Equal(3, gear[GearSlot.Relic2].Tempers);
         Assert.Equal(new GearPiece(GearSlot.Weapon, 5984, 8), gear[GearSlot.Weapon]);
         Assert.Equal(7, gear.Count);
     }
@@ -53,7 +56,7 @@ public class GearTests
     public void A_Profile_Keeps_The_Gear_And_Its_Tempers()
     {
         var build = Read();
-        string text = new SimcProfile(build, "").Format();
+        var text = new SimcProfile(build, "").Format();
         Assert.Contains("head=bonebleached_headwrap,id=5885,tempers=6", text);
         Assert.Contains("relic2=orb_of_gathering_storms,id=5924,tempers=3", text);
         Assert.Contains("weapon=ashas_chronoshift_spire,id=5984,tempers=8", text);
@@ -65,7 +68,7 @@ public class GearTests
     [Fact]
     public void A_Profile_Line_Names_Its_Item()
     {
-        string text = "rime=\"x\"\nhead=icicled_circlet,id=5885,tempers=8\n";
+        var text = "rime=\"x\"\nhead=icicled_circlet,id=5885,tempers=8\n";
         Assert.Contains("is bonebleached_headwrap", Assert.ThrowsAny<FormatException>(() => SimcProfile.Parse(text)).Message);
     }
 
@@ -148,13 +151,13 @@ public class GearTests
     {
         var build = SimcProfile.Parse("rime=\"x\"\nhead=bonebleached_headwrap,id=5885,tempers=8\ncrit_rating=300\n").Build;
 
-        string text = new SimcProfile(build, "").Format();
+        var text = new SimcProfile(build, "").Format();
 
         Assert.DoesNotContain("primary_stat=", text);
         Assert.True(text.IndexOf("crit_rating=300", StringComparison.Ordinal) > text.IndexOf("head=", StringComparison.Ordinal));
         Assert.Equal(Stats(build), Stats(SimcProfile.Parse(text).Build));
     }
 
-    private static GearStats Stats(CharacterBuild b) =>
-        new((int)b.Stamina, (int)b.PrimaryStat, (int)b.CritRating, (int)b.ExpertiseRating, (int)b.HasteRating, (int)b.SpiritRating);
+    private static GearStats Stats(CharacterBuild build) =>
+        new((int)build.Stamina, (int)build.PrimaryStat, (int)build.CritRating, (int)build.ExpertiseRating, (int)build.HasteRating, (int)build.SpiritRating);
 }

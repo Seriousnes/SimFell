@@ -30,14 +30,14 @@ public partial class Detonate : ArdeosAbility
 
     public void ModifyGlobalCooldownFromStrandOfEternity() => GlobalCooldownSeconds = GlobalCooldownWithLegendary;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        if (FreeCastBuff(ctx.CurrentTime) == null && Owner.ResourceAmount(Ardeos.Cinders) < CinderCost - 1e-9)
+        if (FreeCastBuff(ctx.CurrentTime) == null && Owner.ResourceAmount(Ardeos.Cinders) < CinderCost - Tolerance.Comparison)
         {
-            reason = explain ? $"{Name} needs a Burning Ember ({Owner.ResourceAmount(Ardeos.Cinders):0.#} Cinders)" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a Burning Ember ({Owner.ResourceAmount(Ardeos.Cinders):0.#} Cinders)" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -50,18 +50,18 @@ public partial class Detonate : ArdeosAbility
         dots.TargetsInto(_targets);
         foreach (var enemy in _targets)
         {
-            double perSecond = 0.0;
+            var perSecond = 0.0;
             var on = dots.On(enemy);
-            for (int i = 0; i < on.Count; i++) perSecond += on[i].Effect.DamagePerSecond(ctx, on[i]);
-            double damage = perSecond * Constants.DotDamageSampleDuration / Constants.NumHitsPerTarget * CastDamageMultiplier;
+            for (var i = 0; i < on.Count; i++) perSecond += on[i].Effect.DamagePerSecond(ctx, on[i]);
+            var damage = perSecond * Constants.DotDamageSampleDuration / Constants.NumHitsPerTarget * CastDamageMultiplier;
             if (damage <= 0) continue;
-            double critChance = Owner.CritChanceAgainst(enemy, now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
-            double critMultiplier = CritMultiplierAt(now);
-            for (int i = 0; i < Constants.NumHitsPerTarget; i++)
+            var critChance = Owner.CritChanceAgainst(enemy, now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
+            var critMultiplier = CritMultiplierAt(now);
+            for (var i = 0; i < Constants.NumHitsPerTarget; i++)
             {
                 ctx.Schedule(SimTime.FromSeconds(FirstHitSeconds + i * Constants.BetweenHitDelay), c =>
                 {
-                    if (!enemy.IsSleeping) c.ApplyDamage(Owner, enemy, damage, DamageLogId, Name, canCrit: true, critChance, critMultiplier);
+                    if (!enemy.IsSleeping) c.ApplyDamage(Owner, enemy, damage, DamageLogId, TallyName, canCrit: true, critChance, critMultiplier);
                 }, Name);
             }
         }

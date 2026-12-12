@@ -21,34 +21,34 @@ public partial class BrilliantFlash : XavianAbility
         BaseCoefficient = Constants.DamageStrengthCoefficient;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (Xavian.SwiftReprievals(now) == 0 && !Xavian.Auras.HasAura(OmegaReprieval.Buff, now))
         {
-            reason = explain ? $"{Name} needs Swift Reprieval or Omega Reprieval" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Swift Reprieval or Omega Reprieval" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
         var hero = Xavian;
-        bool enhanced = hero.Auras.HasAura(OmegaReprieval.Buff, now);
+        var enhanced = hero.Auras.HasAura(OmegaReprieval.Buff, now);
         if (enhanced)
         {
             hero.Auras.ConsumeStack(OmegaReprieval.Buff, now);
             var enemies = Area(ctx, target);
             var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-            int others = 0;
-            for (int i = 0; i < struck.Count; i++) if (struck[i] != target) others++;
-            double falloff = Falloff(others, TargetThreshold);
-            for (int i = 0; i < struck.Count; i++)
+            var others = 0;
+            for (var i = 0; i < struck.Count; i++) if (struck[i] != target) others++;
+            var falloff = Falloff(others, TargetThreshold);
+            for (var i = 0; i < struck.Count; i++)
             {
                 var enemy = struck[i];
-                double multiplier = enemy == target ? EnhancedMainTargetMultiplier : falloff;
+                var multiplier = enemy == target ? EnhancedMainTargetMultiplier : falloff;
                 DealDamage(ctx, enemy, multiplier, onLanded: (c, dealt) => Dealt?.Invoke(c, enemy, dealt));
             }
             hero.GainMana(Xavian.HeroMaxMana * EnhancedManaShare, ctx, target);

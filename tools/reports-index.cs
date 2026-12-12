@@ -127,12 +127,12 @@ const string Style = """
 
 var inv = CultureInfo.InvariantCulture;
 if (args.Length != 1) throw new ArgumentException("Usage: dotnet run tools/reports-index.cs -- <the site's folder>");
-string root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
-string site = Path.GetFullPath(args[0]);
-string siteReports = Path.Combine(site, Folder);
+var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
+var site = Path.GetFullPath(args[0]);
+var siteReports = Path.Combine(site, Folder);
 if (Directory.Exists(siteReports)) throw new InvalidOperationException($"{siteReports} exists: the site's folder has its {Folder}/ folder already.");
 
-string reportsFolder = Path.Combine(root, Folder);
+var reportsFolder = Path.Combine(root, Folder);
 if (!Directory.Exists(reportsFolder)) throw new InvalidOperationException($"{reportsFolder} does not exist: tools/write-reports.sh writes it.");
 if (Directory.GetDirectories(reportsFolder).FirstOrDefault() is { } folder) throw new InvalidOperationException($"{folder} is a folder in {Folder}/.");
 string[] files = [.. Directory.GetFiles(reportsFolder).Select(f => $"{Folder}/{Path.GetFileName(f)}").Order(StringComparer.Ordinal)];
@@ -143,20 +143,20 @@ if (pages.Except(files).FirstOrDefault() is { } missing) throw new InvalidOperat
 if (files.Except(records).Except(pages).FirstOrDefault() is { } other) throw new InvalidOperationException($"{other} is no report's {PageExtension} or {RecordExtension} file.");
 if (pages.Contains($"{Folder}/{Index}")) throw new InvalidOperationException($"{Folder}/{Index} has the landing page's name.");
 
-var reports = new List<(string Name, SimProfileReport Report)>();
-foreach (string record in records)
+var reports = new List<NamedReport>();
+foreach (var record in records)
 {
-    string name = record[(Folder.Length + 1)..^RecordExtension.Length];
+    var name = record[(Folder.Length + 1)..^RecordExtension.Length];
     var report = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(Path.Combine(root, record)), JsonSerializerOptions.Web)
         ?? throw new InvalidOperationException($"{record} has no report.");
-    string profiles = Path.Combine(root, Profiles, name);
+    var profiles = Path.Combine(root, Profiles, name);
     if (!Directory.Exists(profiles)) throw new InvalidOperationException($"{Profiles}/ has no {name} folder.");
     var profileNames = Directory.GetFiles(profiles).Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal);
     if (!profileNames.SequenceEqual(report.Rows.Select(r => r.ProfileName).Order(StringComparer.Ordinal)))
         throw new InvalidOperationException($"{record} has no row for each file of {Profiles}/{name}/.");
-    reports.Add((name, report));
+    reports.Add(new NamedReport(name, report));
 
-    string copy = Path.Combine(siteReports, name + PageExtension);
+    var copy = Path.Combine(siteReports, name + PageExtension);
     Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
     File.Copy(Path.Combine(root, Folder, name + PageExtension), copy);
 }
@@ -164,25 +164,25 @@ foreach (string record in records)
 var results = new StringBuilder();
 foreach (var patch in reports.GroupBy(r => r.Report.Patch).OrderByDescending(g => g.Key.Released).ThenByDescending(g => g.Key.Name, StringComparer.Ordinal))
 {
-    results.Append("    <h3>Patch ").Append(E(patch.Key.Name)).Append("</h3>\n");
+    results.Append("    <h3>Patch ").Append(Encode(patch.Key.Name)).Append("</h3>\n");
     foreach (var (name, report) in patch.OrderByDescending(r => r.Report.CreatedAt).ThenBy(r => r.Name, StringComparer.Ordinal))
     {
         var head = SimProfileReportHead.Of(report);
         var created = report.CreatedAt.ToUniversalTime();
-        results.Append("    <h4>").Append(E(name)).Append("</h4>\n    <ul>\n      <li><a href=\"").Append(E(Address(name + PageExtension))).Append("\">")
-            .Append(E(string.Join(", ", [Heroes(report), .. head.Fight]))).Append("</a>\n        <div class=\"meta\">");
-        if (head.Iterations is { } iterations) results.Append("<span>").Append(E($"{iterations.ToString("N0", inv)} iterations")).Append("</span>");
-        results.Append("<span><time datetime=\"").Append(created.ToString("yyyy-MM-dd", inv)).Append("\">").Append(E(created.ToString("d MMMM yyyy", inv)))
+        results.Append("    <h4>").Append(Encode(name)).Append("</h4>\n    <ul>\n      <li><a href=\"").Append(Encode(Address(name + PageExtension))).Append("\">")
+            .Append(Encode(string.Join(", ", [Heroes(report), .. head.Fight]))).Append("</a>\n        <div class=\"meta\">");
+        if (head.Iterations is { } iterations) results.Append("<span>").Append(Encode($"{iterations.ToString("N0", inv)} iterations")).Append("</span>");
+        results.Append("<span><time datetime=\"").Append(created.ToString("yyyy-MM-dd", inv)).Append("\">").Append(Encode(created.ToString("d MMMM yyyy", inv)))
             .Append("</time></span></div></li>\n    </ul>\n");
     }
 }
 
-string newest = reports.OrderByDescending(r => r.Report.Patch.Released).ThenByDescending(r => r.Report.CreatedAt).First().Name;
+var newest = reports.OrderByDescending(r => r.Report.Patch.Released).ThenByDescending(r => r.Report.CreatedAt).First().Name;
 File.WriteAllText(Path.Combine(siteReports, Index), Page("", $"""
   <h1>Welcome</h1>
   <p class="intro">SimFell is a combat simulator for <i>Fellowship</i>. It models each hero's abilities, talents and gear, and checks its results against combat logs from <a href="{FellowshipLogs}">FellowshipLogs</a>.</p>
   <p>The sim results of a patch have a profile of every hero on the same dungeon, with charts of their damage, healing and damage taken per second. Each link names its report's heroes and fight.</p>
-  <p>Each report's profiles are in the repository's <a href="{ProfilesFolder}"><code>{Profiles}/</code></a> folder under the report's name, so <a href="{ProfilesFolder}/{E(Address(newest))}"><code>{Profiles}/{E(newest)}/</code></a> has the profiles of the <code>{E(newest)}</code> report.</p>
+  <p>Each report's profiles are in the repository's <a href="{ProfilesFolder}"><code>{Profiles}/</code></a> folder under the report's name, so <a href="{ProfilesFolder}/{Encode(Address(newest))}"><code>{Profiles}/{Encode(newest)}/</code></a> has the profiles of the <code>{Encode(newest)}</code> report.</p>
   <p>Open an <a href="{Issues}">issue</a> about a profile or a number that looks wrong.</p>
 
   <section class="results">
@@ -234,8 +234,8 @@ string Page(string head, string body) => $"""
 
 string Heroes(SimProfileReport report)
 {
-    int heroes = report.Rows.Select(r => r.Hero).Distinct(StringComparer.Ordinal).Count();
-    string count = Count(heroes, "hero", "heroes");
+    var heroes = report.Rows.Select(r => r.Hero).Distinct(StringComparer.Ordinal).Count();
+    var count = Count(heroes, "hero", "heroes");
     return heroes == report.Rows.Count ? count : $"{Count(report.Rows.Count, "profile", "profiles")} of {count}";
 }
 
@@ -243,4 +243,9 @@ string Count(int number, string one, string many) => $"{number.ToString("N0", in
 
 static string Address(string path) => string.Join('/', path.Split('/').Select(Uri.EscapeDataString));
 
-static string E(string text) => WebUtility.HtmlEncode(text);
+static string Encode(string text) => WebUtility.HtmlEncode(text);
+
+partial class Program
+{
+    readonly record struct NamedReport(string Name, SimProfileReport Report);
+}

@@ -2,8 +2,10 @@ using System.Buffers;
 
 namespace FellowshipSim.Engine.Replay;
 
-internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
+internal sealed class ScriptBuffer(int firstChunk = ScriptBuffer.DefaultFirstChunk) : IBufferWriter<byte>
 {
+    public const int DefaultFirstChunk = 4096;
+
     private const int MaxChunk = 1 << 20;
 
     private readonly List<byte[]> _chunks = [];
@@ -26,7 +28,7 @@ internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
     {
         sizeHint = Math.Max(sizeHint, 1);
         if (_chunks.Count > 0 && _chunks[^1].Length - _lengths[^1] >= sizeHint) return _chunks[^1];
-        int size = _chunks.Count == 0 ? firstChunk : Math.Min(_chunks[^1].Length * 2, MaxChunk);
+        var size = _chunks.Count == 0 ? firstChunk : Math.Min(_chunks[^1].Length * 2, MaxChunk);
         var chunk = new byte[Math.Max(size, sizeHint)];
         _chunks.Add(chunk);
         _starts.Add(Length);
@@ -36,22 +38,22 @@ internal sealed class ScriptBuffer(int firstChunk = 4096) : IBufferWriter<byte>
 
     public void CopyTo(long start, Span<byte> destination)
     {
-        int i = _starts.BinarySearch(start);
-        if (i < 0) i = ~i - 1;
+        var chunk = _starts.BinarySearch(start);
+        if (chunk < 0) chunk = ~chunk - 1;
         while (destination.Length > 0)
         {
-            int from = (int)(start - _starts[i]);
-            int count = Math.Min(_lengths[i] - from, destination.Length);
-            _chunks[i].AsSpan(from, count).CopyTo(destination);
+            var from = (int)(start - _starts[chunk]);
+            var count = Math.Min(_lengths[chunk] - from, destination.Length);
+            _chunks[chunk].AsSpan(from, count).CopyTo(destination);
             destination = destination[count..];
             start += count;
-            i++;
+            chunk++;
         }
     }
 
     public void CopyTo(Span<byte> destination)
     {
-        for (int i = 0; i < _chunks.Count; i++)
+        for (var i = 0; i < _chunks.Count; i++)
         {
             _chunks[i].AsSpan(0, _lengths[i]).CopyTo(destination);
             destination = destination[_lengths[i]..];

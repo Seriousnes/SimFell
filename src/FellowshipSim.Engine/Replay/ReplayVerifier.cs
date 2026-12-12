@@ -2,11 +2,15 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class ReplayVerifier
 {
+    public const string TickTimeSubject = "tick time";
+
+    private const double LogAuraLookBackSeconds = 0.001;
+
     private readonly ReplayOptions _options;
     private readonly ReplayScript _script;
     private readonly Hero _hero;
     private readonly LogAuraTimeline? _logAuras;
-    private readonly Dictionary<int, (SimTime Time, int Stacks)> _engineRemoved = new();
+    private readonly Dictionary<int, RemovedAura> _engineRemoved = new();
 
     public ReplayVerifier(ReplayScript script, ReplayOptions options, Hero hero, LogAuraTimeline? logAuras = null)
     {
@@ -14,7 +18,7 @@ public sealed class ReplayVerifier
         _options = options;
         _hero = hero;
         _logAuras = logAuras;
-        if (logAuras != null) hero.Auras.OnRemoved += (aura, at) => { if (aura.LogId > 0 && IsOwn(aura)) _engineRemoved[aura.LogId] = (at, aura.Stacks); };
+        if (logAuras != null) hero.Auras.OnRemoved += (aura, at) => { if (aura.LogId > 0 && IsOwn(aura)) _engineRemoved[aura.LogId] = new RemovedAura(at, aura.Stacks); };
     }
 
     public ReplayStep? CurrentStep { get; set; }
@@ -27,20 +31,20 @@ public sealed class ReplayVerifier
 
     public ExpectedRange HitDamageRange(double average, double tickFraction = 1.0, bool overkill = false)
     {
-        double low = average * (1.0 - _options.DamageSpread) - _options.DamageAbsoluteTolerance;
-        double high = average * (1.0 + _options.DamageSpread) * (1.0 + _options.UnexplainedHighMargin) + _options.DamageAbsoluteTolerance;
+        var low = average * (1.0 - _options.DamageSpread) - _options.DamageAbsoluteTolerance;
+        var high = average * (1.0 + _options.DamageSpread) * (1.0 + _options.UnexplainedHighMargin) + _options.DamageAbsoluteTolerance;
         if (tickFraction < 1.0 && tickFraction > 0.0)
         {
-            double fullTick = average / tickFraction;
+            var fullTick = average / tickFraction;
             low -= fullTick * _options.PartialTickFractionTolerance;
             high += fullTick * _options.PartialTickFractionTolerance;
         }
-        return new ExpectedRange(overkill ? 0.0 : low, high, "damage");
+        return new ExpectedRange(overkill ? 0.0 : low, high, ExpectedRange.DamageUnit);
     }
 
     public HitPair CheckHit(SimulationContext ctx, in HitRequest landed, LogDamage log, double releasedAt)
     {
-        double average = landed.BaseDamage * (log.Crit ? landed.CritMultiplier : 1.0);
+        var average = landed.BaseDamage * (log.Crit ? landed.CritMultiplier : 1.0);
         var range = HitDamageRange(average, landed.TickFraction, log.Overkill > 0);
         var state = EngineState.Capture(ctx, landed.Target, landed, releasedAt, ctx.CurrentTime.TotalSeconds);
         var target = landed.Target == null ? null : new UnitRef(landed.Target.Id, landed.Target.InstanceId);
@@ -55,7 +59,7 @@ public sealed class ReplayVerifier
         };
         Record(pair);
 
-        var crit = new ExpectedRange(0, 0, "crit");
+        var crit = new ExpectedRange(0, 0, ExpectedRange.CritUnit);
         if (log.Crit && !landed.CanCrit)
         {
             Report(ctx, IssueCategory.Hits, IssueEntity.Damage(landed.AbilityId, landed.AbilityName),
@@ -66,7 +70,7 @@ public sealed class ReplayVerifier
         {
             Report(ctx, IssueCategory.Hits, IssueEntity.Damage(landed.AbilityId, landed.AbilityName),
                 $"{landed.AbilityName} at {log.Time:F3}: the engine forces {(forced ? "a crit" : "no crit")}, the log hit {(log.Crit ? "crit" : "did not crit")}",
-                $"forced crit: {landed.AbilityName}", new ExpectedRange(forced ? 1 : 0, forced ? 1 : 0, "crit"), log.Crit ? 1 : 0, state);
+                $"forced crit: {landed.AbilityName}", new ExpectedRange(forced ? 1 : 0, forced ? 1 : 0, ExpectedRange.CritUnit), log.Crit ? 1 : 0, state);
         }
         if (!range.Contains(log.UnblockedAmount))
         {
@@ -80,7 +84,7 @@ public sealed class ReplayVerifier
 
     public HitPair EngineHitWithoutLogHit(SimulationContext ctx, in HitRequest released)
     {
-        double average = released.BaseDamage * (released.ForcedCrit == true ? released.CritMultiplier : 1.0);
+        var average = released.BaseDamage * (released.ForcedCrit == true ? released.CritMultiplier : 1.0);
         var range = HitDamageRange(average, released.TickFraction);
         var state = EngineState.Capture(ctx, released.Target, released);
         var target = released.Target == null ? null : new UnitRef(released.Target.Id, released.Target.InstanceId);
@@ -111,7 +115,7 @@ public sealed class ReplayVerifier
         Record(pair);
         Report(ctx, IssueCategory.Hits, IssueEntity.Damage(log.AbilityId, log.AbilityName),
             $"Log hit {log.AbilityName} ({log.AbilityId}) on {log.Target} at {log.Time:F3} for {log.ComparedAmountText()}{(log.Crit ? " (crit)" : "")} was never produced by the engine",
-            $"missing engine hit: {log.AbilityName} ({log.AbilityId})", new ExpectedRange(0, 0, "damage"), log.UnblockedAmount, state);
+            $"missing engine hit: {log.AbilityName} ({log.AbilityId})", new ExpectedRange(0, 0, ExpectedRange.DamageUnit), log.UnblockedAmount, state);
         return pair;
     }
 
@@ -123,11 +127,11 @@ public sealed class ReplayVerifier
             $"cast time: {ability.Name}", range, logSeconds, EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability));
     }
 
-    public void CheckInstantOrCast(SimulationContext ctx, Ability ability, double engineSeconds, double? logSeconds, string kind)
+    public void CheckInstantOrCast(SimulationContext ctx, Ability ability, double engineSeconds, double? logSeconds, CommandKind kind)
     {
-        ExpectedRange? range = logSeconds.HasValue ? CastTimeRange(engineSeconds) : null;
+        var range = logSeconds.HasValue ? CastTimeRange(engineSeconds) : null;
         if (logSeconds is { } logged && range!.Contains(logged)) return;
-        string message = kind == CommandKind.Cast
+        var message = kind == CommandKind.Cast
             ? $"Log cast {ability.Name} instantly, but the engine expects a {engineSeconds:F3}s cast"
             : $"Log shows a cast time for {ability.Name}, but the engine resolves it in {engineSeconds:F3}s";
         Report(ctx, IssueCategory.Casts, IssueEntity.Ability(ability.Name), message,
@@ -136,13 +140,13 @@ public sealed class ReplayVerifier
     }
 
     private ExpectedRange CastTimeRange(double engineSeconds) =>
-        new(Math.Max(0.0, engineSeconds - _options.CastTimeToleranceSeconds), engineSeconds + _options.CastTimeToleranceSeconds, "s");
+        new(Math.Max(0.0, engineSeconds - _options.CastTimeToleranceSeconds), engineSeconds + _options.CastTimeToleranceSeconds, ExpectedRange.SecondsUnit);
 
     public ReplayIssue? StillCasting(SimulationContext ctx, Ability next)
     {
         if (_hero.CurrentCast is not { } cast || next.IgnoresGcd) return null;
-        var range = new ExpectedRange(cast.EndTime.TotalSeconds, double.PositiveInfinity, "s");
-        double now = ctx.CurrentTime.TotalSeconds;
+        var range = new ExpectedRange(cast.EndTime.TotalSeconds, double.PositiveInfinity, ExpectedRange.SecondsUnit);
+        var now = ctx.CurrentTime.TotalSeconds;
         if (range.Contains(now)) return null;
         return Issue(ctx, IssueCategory.Casts, IssueEntity.Ability(cast.Ability.Name),
             $"Engine is still casting {cast.Ability.Name} (ends {cast.EndTime}) when the log casts {next.Name}",
@@ -153,13 +157,13 @@ public sealed class ReplayVerifier
     {
         var refusals = new List<ReplayIssue>();
         var now = ctx.CurrentTime;
-        double time = now.TotalSeconds;
-        bool canCast = ability.CanCast(ctx, out var reason);
-        var state = EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability, refusal: reason);
+        var time = now.TotalSeconds;
+        var canCast = ability.CanCast(ctx, out var refusal);
+        var state = EngineState.Capture(ctx, _hero.CurrentTarget, cast: ability, refusal: refusal.Reason);
 
         if (!ability.IgnoresGcd && !ability.UsableDuringGcd)
         {
-            var gcd =new ExpectedRange(_hero.GlobalCooldownEndTime.TotalSeconds - _options.GlobalCooldownToleranceSeconds, double.PositiveInfinity, "s");
+            var gcd =new ExpectedRange(_hero.GlobalCooldownEndTime.TotalSeconds - _options.GlobalCooldownToleranceSeconds, double.PositiveInfinity, ExpectedRange.SecondsUnit);
             if (!gcd.Contains(time))
             {
                 refusals.Add(Issue(ctx, IssueCategory.GlobalCooldown, IssueEntity.Ability(ability.Name),
@@ -168,11 +172,11 @@ public sealed class ReplayVerifier
             }
         }
 
-        bool onCooldown = false;
-        if (ability.Cooldown > SimTime.Zero && _hero.Cooldowns.TryGetValue(ability.Name, out var cooldown) && cooldown.ChargesAt(now) == 0)
+        var onCooldown = false;
+        if (ability.Cooldown > SimTime.Zero && _hero.FindCooldown(ability) is { } cooldown && cooldown.ChargesAt(now) == 0)
         {
             onCooldown = true;
-            var range = new ExpectedRange(time + _hero.GetCooldownRemains(ability.Name, now), double.PositiveInfinity, "s");
+            var range = new ExpectedRange(time + _hero.GetCooldownRemains(ability, now), double.PositiveInfinity, ExpectedRange.SecondsUnit);
             refusals.Add(Issue(ctx, IssueCategory.Cooldown, IssueEntity.Ability(ability.Name),
                 $"Log casts {ability.Name} on the engine's cooldown ({range.Low - time:F2}s remaining)",
                 $"on cooldown: {ability.Name}", range, time, state));
@@ -180,33 +184,33 @@ public sealed class ReplayVerifier
 
         if (!canCast && !onCooldown)
         {
-            refusals.Add(Issue(ctx, IssueCategory.Casts, IssueEntity.Ability(ability.Name), $"Engine refuses {ability.Name}: {reason}", $"refused: {ability.Name}", null, null, state));
+            refusals.Add(Issue(ctx, IssueCategory.Casts, IssueEntity.Ability(ability.Name), $"Engine refuses {ability.Name}: {refusal.Reason}", $"refused: {ability.Name}", null, null, state));
         }
         return refusals;
     }
 
     public void CheckTickTime(SimulationContext ctx, PeriodicEffect effect, SimTime predicted, double logTime)
     {
-        double tolerance = _options.TickTimeToleranceSeconds;
-        var range = new ExpectedRange(predicted.TotalSeconds - tolerance, predicted.TotalSeconds + tolerance, "s");
+        var tolerance = _options.TickTimeToleranceSeconds;
+        var range = new ExpectedRange(predicted.TotalSeconds - tolerance, predicted.TotalSeconds + tolerance, ExpectedRange.SecondsUnit);
         if (range.Contains(logTime)) return;
         Report(ctx, IssueCategory.Ticks, IssueEntity.Damage(effect.DamageLogId, effect.Name), $"{effect.Name} ticks at {logTime:F3} in the log; the engine predicts {predicted}",
-            $"tick time: {effect.Name}", range, logTime, EngineState.Capture(ctx, effect.Target));
+            $"{TickTimeSubject}: {effect.Name}", range, logTime, EngineState.Capture(ctx, effect.Target));
     }
 
     public void CheckTickCount(SimulationContext ctx, PeriodicEffect effect, int reserved)
     {
-        var range = new ExpectedRange(effect.TicksFired, effect.TicksFired, "ticks");
+        var range = new ExpectedRange(effect.TicksFired, effect.TicksFired, ExpectedRange.TicksUnit);
         if (range.Contains(reserved)) return;
         Report(ctx, IssueCategory.Ticks, IssueEntity.Damage(effect.DamageLogId, effect.Name), $"{effect.Name} (from {effect.Start}) fired {effect.TicksFired} ticks; the log has {reserved} of them",
             $"tick count: {effect.Name}", range, reserved, EngineState.Capture(ctx, effect.Target));
     }
 
-    public void CheckProc(SimulationContext ctx, string procKey, double chance, bool procced, EnemyTarget? target)
+    public void CheckProc(SimulationContext ctx, ProcKey procKey, double chance, bool procced, EnemyTarget? target)
     {
         if (!procced || chance > 0.0) return;
         Report(ctx, IssueCategory.Procs, IssueEntity.Proc(procKey), $"Log shows '{procKey}' procced at {ctx.CurrentTime.TotalSeconds:F3} but the engine's chance was {chance:P1}",
-            $"proc with zero chance: {procKey}", new ExpectedRange(0, 0, "procs"), 1, EngineState.Capture(ctx, target));
+            $"proc with zero chance: {procKey}", new ExpectedRange(0, 0, ExpectedRange.ProcsUnit), 1, EngineState.Capture(ctx, target));
     }
 
     private bool? _activationMarked;
@@ -232,28 +236,28 @@ public sealed class ReplayVerifier
             .GroupBy(a => a.LogId)
             .ToDictionary(g => g.Key, g => g.Max(a => a.Stacks));
 
-        double tol = _options.AuraToleranceSeconds;
-        var shown = _logAuras.TrackedStateAt(cmd.Time - 0.001);
+        var tol = _options.AuraToleranceSeconds;
+        var shown = _logAuras.TrackedStateAt(cmd.Time - LogAuraLookBackSeconds);
         var window = _logAuras.ChangeTimesBetween(cmd.Time - tol, cmd.Time + tol)
             .Prepend(cmd.Time - tol)
             .Select(t => _logAuras.TrackedStateAt(t)).ToList();
         foreach (var id in engineState.Keys.Union(shown.Keys).OrderBy(id => _logAuras.NameOf(id)))
         {
-            int engine = engineState.GetValueOrDefault(id);
+            var engine = engineState.GetValueOrDefault(id);
             if (engine == 0 && _engineRemoved.TryGetValue(id, out var removed)
                 && (ctx.CurrentTime - removed.Time).TotalSeconds <= tol && shown.GetValueOrDefault(id) == removed.Stacks)
             {
                 engine = removed.Stacks;
             }
-            int log = window.Any(w => w.GetValueOrDefault(id) == engine) ? engine : shown.GetValueOrDefault(id);
+            var log = window.Any(w => w.GetValueOrDefault(id) == engine) ? engine : shown.GetValueOrDefault(id);
             CheckAura(ctx, step, _logAuras.NameOf(id), engine, log, id);
         }
 
-        step.UntrackedLogAuras = _logAuras.UntrackedActiveAt(cmd.Time - 0.001);
+        step.UntrackedLogAuras = _logAuras.UntrackedActiveAt(cmd.Time - LogAuraLookBackSeconds);
         step.EngineHaste = _hero.GetHaste(ctx.CurrentTime);
         step.HasteSources = _hero.Auras.Active(ctx.CurrentTime)
             .SelectMany(a => a.Modifiers.Where(m => m.Type is StatType.Haste or StatType.HasteRating)
-                .Select(m => $"{a.Name} x{a.Stacks}: {m.Type} {m.Op} {m.Value:0.####}"))
+                .Select(m => $"{a.Name} x{a.Stacks}: {m.Type} {m.Operation} {m.Value:0.####}"))
             .ToList();
     }
 
@@ -263,7 +267,7 @@ public sealed class ReplayVerifier
     {
         var check = new ResourceCheck(resource, engine, log, tolerance);
         step.Resources.Add(check);
-        var range = new ExpectedRange(engine - tolerance - 1e-9, engine + tolerance + 1e-9, resource);
+        var range = new ExpectedRange(engine - tolerance - Tolerance.Comparison, engine + tolerance + Tolerance.Comparison, resource);
         if (range.Contains(log)) return;
         Report(ctx, IssueCategory.Resources, IssueEntity.Resource(resource), $"Pre-cast {resource}: engine {engine:0.##} vs log {log:0.##}",
             $"{resource} {(engine > log ? "too high" : "too low")}", range, log, EngineState.Capture(ctx, _hero.CurrentTarget));
@@ -274,9 +278,9 @@ public sealed class ReplayVerifier
         var check = new AuraCheck(aura, engine, log, logId);
         step.Auras.Add(check);
         if (check.Matches) return;
-        string how = engine == 0 ? "missing in engine" : log == 0 ? "extra in engine" : "wrong stacks";
+        var how = engine == 0 ? "missing in engine" : log == 0 ? "extra in engine" : "wrong stacks";
         Report(ctx, IssueCategory.Auras, IssueEntity.Aura(logId, aura), $"Pre-cast {aura}: engine {engine} stacks vs log {log}", $"{aura} {how}",
-            new ExpectedRange(engine, engine, "stacks"), log, EngineState.Capture(ctx, _hero.CurrentTarget));
+            new ExpectedRange(engine, engine, ExpectedRange.StacksUnit), log, EngineState.Capture(ctx, _hero.CurrentTarget));
     }
 
     public ReplayIssue Report(SimulationContext ctx, IssueCategory category, IssueEntity entity, string message, string? subject = null,
@@ -305,4 +309,6 @@ public sealed class ReplayVerifier
         AllHits.Add(pair);
         CurrentStep?.Hits.Add(pair);
     }
+
+    private readonly record struct RemovedAura(SimTime Time, int Stacks);
 }

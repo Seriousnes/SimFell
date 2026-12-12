@@ -14,6 +14,18 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
     private const int ErrorSeverity = 1, WarningSeverity = 2;
     private const int InvokedTrigger = 1, CharacterTrigger = 2;
     private const int MethodNotFound = -32601;
+    private const int InternalError = -32603;
+    private const string JsonRpcVersion = "2.0";
+    private const string ServerName = "SimFell";
+    private const string CompleteTitle = "Complete";
+    private const string TriggerSuggestCommand = "editor.action.triggerSuggest";
+    private const int MethodCompletion = 2;
+    private const int FunctionCompletion = 3;
+    private const int VariableCompletion = 6;
+    private const int ModuleCompletion = 9;
+    private const int ValueCompletion = 12;
+    private const int KeywordCompletion = 14;
+    private const int OperatorCompletion = 24;
 
     private static readonly string[] TriggerCharacters = [".", "=", "/", ",", ":"];
 
@@ -25,52 +37,52 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
     {
         while (await connection.ReadAsync() is { } message)
         {
-            string? method = (string?)message["method"];
-            var id = message["id"]?.DeepClone();
-            var parameters = message["params"];
-            if (method == "exit") return _shutDown ? 0 : 1;
+            var method = (string?)message[LspProperty.Method];
+            var id = message[LspProperty.Id]?.DeepClone();
+            var parameters = message[LspProperty.Params];
+            if (method == LspMethod.Exit) return _shutDown ? 0 : 1;
             try
             {
-                var result = Handle(method, parameters, out bool known);
+                var result = Handle(method, parameters, out var known);
                 if (id == null) continue;
                 connection.Write(known
-                    ? new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id, ["result"] = result }
+                    ? new JsonObject { [LspProperty.JsonRpc] = JsonRpcVersion, [LspProperty.Id] = id, [LspProperty.Result] = result }
                     : Error(id, MethodNotFound, $"No method {method}."));
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                Console.Error.WriteLine($"{method}: {e}");
-                if (id != null) connection.Write(Error(id, -32603, e.Message));
+                Console.Error.WriteLine($"{method}: {exception}");
+                if (id != null) connection.Write(Error(id, InternalError, exception.Message));
             }
         }
         return _shutDown ? 0 : 1;
     }
 
-    private JsonNode? Handle(string? method, JsonNode? p, out bool known)
+    private JsonNode? Handle(string? method, JsonNode? parameters, out bool known)
     {
         known = true;
         switch (method)
         {
-            case "initialize":
+            case LspMethod.Initialize:
                 return Capabilities();
-            case "shutdown":
+            case LspMethod.Shutdown:
                 _shutDown = true;
                 return null;
-            case "textDocument/didOpen":
-                Update((string)p!["textDocument"]!["uri"]!, (string)p["textDocument"]!["text"]!);
+            case LspMethod.DidOpen:
+                Update((string)parameters![LspProperty.TextDocument]![LspProperty.Uri]!, (string)parameters[LspProperty.TextDocument]![LspProperty.Text]!);
                 return null;
-            case "textDocument/didChange":
-                Update((string)p!["textDocument"]!["uri"]!, (string)p["contentChanges"]!.AsArray()[^1]!["text"]!);
+            case LspMethod.DidChange:
+                Update((string)parameters![LspProperty.TextDocument]![LspProperty.Uri]!, (string)parameters[LspProperty.ContentChanges]!.AsArray()[^1]![LspProperty.Text]!);
                 return null;
-            case "textDocument/didClose":
-                string closed = (string)p!["textDocument"]!["uri"]!;
+            case LspMethod.DidClose:
+                var closed = (string)parameters![LspProperty.TextDocument]![LspProperty.Uri]!;
                 _documents.Remove(closed);
                 Publish(closed, []);
                 return null;
-            case "textDocument/semanticTokens/full":
-                return SemanticTokens((string)p!["textDocument"]!["uri"]!);
-            case "textDocument/completion":
-                return Completion(p!);
+            case LspMethod.SemanticTokensFull:
+                return SemanticTokens((string)parameters![LspProperty.TextDocument]![LspProperty.Uri]!);
+            case LspMethod.Completion:
+                return Completion(parameters!);
             default:
                 known = false;
                 return null;
@@ -79,21 +91,21 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private static JsonObject Capabilities() => new()
     {
-        ["capabilities"] = new JsonObject
+        [LspProperty.Capabilities] = new JsonObject
         {
-            ["textDocumentSync"] = FullSync,
-            ["completionProvider"] = new JsonObject { ["triggerCharacters"] = new JsonArray([.. TriggerCharacters.Select(c => JsonValue.Create(c))]) },
-            ["semanticTokensProvider"] = new JsonObject
+            [LspProperty.TextDocumentSync] = FullSync,
+            [LspProperty.CompletionProvider] = new JsonObject { [LspProperty.TriggerCharacters] = new JsonArray([.. TriggerCharacters.Select(c => JsonValue.Create(c))]) },
+            [LspProperty.SemanticTokensProvider] = new JsonObject
             {
-                ["legend"] = new JsonObject
+                [LspProperty.Legend] = new JsonObject
                 {
-                    ["tokenTypes"] = new JsonArray([.. SemanticTokenTypes.All.Select(t => JsonValue.Create(t))]),
-                    ["tokenModifiers"] = new JsonArray(),
+                    [LspProperty.TokenTypes] = new JsonArray([.. SemanticTokenTypes.All.Select(t => JsonValue.Create(t))]),
+                    [LspProperty.TokenModifiers] = new JsonArray(),
                 },
-                ["full"] = true,
+                [LspProperty.Full] = true,
             },
         },
-        ["serverInfo"] = new JsonObject { ["name"] = "SimFell" },
+        [LspProperty.ServerInfo] = new JsonObject { [LspProperty.Name] = ServerName },
     };
 
     private void Update(string uri, string text)
@@ -104,9 +116,9 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private void Publish(string uri, JsonArray diagnostics) => connection.Write(new JsonObject
     {
-        ["jsonrpc"] = "2.0",
-        ["method"] = "textDocument/publishDiagnostics",
-        ["params"] = new JsonObject { ["uri"] = uri, ["diagnostics"] = diagnostics },
+        [LspProperty.JsonRpc] = JsonRpcVersion,
+        [LspProperty.Method] = LspMethod.PublishDiagnostics,
+        [LspProperty.Params] = new JsonObject { [LspProperty.Uri] = uri, [LspProperty.Diagnostics] = diagnostics },
     });
 
     public static JsonArray Diagnostics(string text, SimcCheck? check)
@@ -116,7 +128,7 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         var lines = new LineMap(text);
         if (check.ActionList is { Error: not null } list)
         {
-            int at = list.ErrorStart ?? text.Length;
+            var at = list.ErrorStart ?? text.Length;
             diagnostics.Add(Diagnostic(lines, at, Math.Min(at + 1, text.Length), ErrorSeverity, list.Error));
         }
         foreach (var token in check.Tokens)
@@ -129,25 +141,25 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private static JsonObject ProfileDiagnostic(string text, LineMap lines, SimProfileProblem problem)
     {
-        string[] all = text.Split('\n');
-        int index = problem.Line is { } number ? number - 1 : DungeonLine(all, problem.Problem);
-        string line = all[index].TrimEnd('\r');
-        int start = lines.OffsetOf(index, 0);
-        int valueAt = line.IndexOf('=') + 1;
+        var all = text.Split('\n');
+        var index = problem.Line is { } number ? number - 1 : DungeonLine(all, problem.Problem);
+        var line = all[index].TrimEnd('\r');
+        var start = lines.OffsetOf(index, 0);
+        var valueAt = line.IndexOf('=') + 1;
         var (from, to) = (valueAt, line.TrimEnd().Length);
         if (Quoted().Match(problem.Problem) is { Success: true } quoted && line.IndexOf(quoted.Groups[1].Value, valueAt, StringComparison.Ordinal) is >= 0 and var name)
         {
             (from, to) = (name, name + quoted.Groups[1].Length);
         }
         if (from >= to) (from, to) = (line.Length - line.TrimStart().Length, line.TrimEnd().Length);
-        string message = problem.Line is { } n ? $"Line {n}: {problem.Problem}." : problem.Problem;
+        var message = problem.Line is { } lineNumber ? $"Line {lineNumber}: {problem.Problem}." : problem.Problem;
         return Diagnostic(lines, start + from, start + to, ErrorSeverity, message);
     }
 
     private static int DungeonLine(string[] lines, string problem)
     {
-        string key = PullProblem().Match(problem) is { Success: true } pull ? DungeonProfile.PullPrefix + pull.Groups[1].Value : "";
-        int found = key.Length > 0 ? Array.FindIndex(lines, l => SimProfile.KeyOf(l.Trim()) == key) : -1;
+        var key = PullProblem().Match(problem) is { Success: true } pull ? DungeonProfile.PullPrefix + pull.Groups[1].Value : "";
+        var found = key.Length > 0 ? Array.FindIndex(lines, l => SimProfile.KeyOf(l.Trim()) == key) : -1;
         if (found < 0) found = Array.FindIndex(lines, SimProfile.IsDungeonLine);
         return Math.Max(found, 0);
     }
@@ -160,16 +172,16 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
 
     private static JsonObject Diagnostic(LineMap lines, int from, int to, int severity, string message) => new()
     {
-        ["range"] = Range(lines, from, to),
-        ["severity"] = severity,
-        ["source"] = "SimFell",
-        ["message"] = message,
+        [LspProperty.Range] = Range(lines, from, to),
+        [LspProperty.Severity] = severity,
+        [LspProperty.Source] = ServerName,
+        [LspProperty.Message] = message,
     };
 
     private JsonObject SemanticTokens(string uri)
     {
-        string text = _documents.GetValueOrDefault(uri, "");
-        return new JsonObject { ["data"] = new JsonArray([.. SemanticTokenData(text, _language.Check(PathOf(uri), text)).Select(n => JsonValue.Create(n))]) };
+        var text = _documents.GetValueOrDefault(uri, "");
+        return new JsonObject { [LspProperty.Data] = new JsonArray([.. SemanticTokenData(text, _language.Check(PathOf(uri), text)).Select(n => JsonValue.Create(n))]) };
     }
 
     public static List<int> SemanticTokenData(string text, SimcCheck? check)
@@ -177,7 +189,8 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         var data = new List<int>();
         if (check == null) return data;
         var lines = new LineMap(text);
-        int lastLine = 0, lastStart = 0;
+        var lastLine = 0;
+        var lastStart = 0;
         foreach (var token in check.Tokens.Where(t => t.Length > 0).OrderBy(t => t.Start))
         {
             var (line, start) = lines.PositionOf(token.Start);
@@ -187,60 +200,60 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         return data;
     }
 
-    private JsonObject? Completion(JsonNode p)
+    private JsonObject? Completion(JsonNode parameters)
     {
-        string uri = (string)p["textDocument"]!["uri"]!;
-        string text = _documents.GetValueOrDefault(uri, "");
+        var uri = (string)parameters[LspProperty.TextDocument]![LspProperty.Uri]!;
+        var text = _documents.GetValueOrDefault(uri, "");
         var lines = new LineMap(text);
-        int offset = lines.OffsetOf((int)p["position"]!["line"]!, (int)p["position"]!["character"]!);
-        bool always = (int?)p["context"]?["triggerKind"] is InvokedTrigger or CharacterTrigger;
+        var offset = lines.OffsetOf((int)parameters[LspProperty.Position]![LspProperty.Line]!, (int)parameters[LspProperty.Position]![LspProperty.Character]!);
+        var always = (int?)parameters[LspProperty.Context]?[LspProperty.TriggerKind] is InvokedTrigger or CharacterTrigger;
         if (_language.Complete(PathOf(uri), text, offset, always) is not { } list) return null;
         var range = Range(lines, list.From, list.To);
         var items = new JsonArray();
-        for (int i = 0; i < list.Items.Count; i++) items.Add(Item(list.Items[i], range, i));
-        return new JsonObject { ["isIncomplete"] = true, ["items"] = items };
+        for (var i = 0; i < list.Items.Count; i++) items.Add(Item(list.Items[i], range, i));
+        return new JsonObject { [LspProperty.IsIncomplete] = true, [LspProperty.Items] = items };
     }
 
     private static JsonObject Item(Completion item, JsonObject range, int order)
     {
         var json = new JsonObject
         {
-            ["label"] = item.Text,
-            ["kind"] = CompletionKind(item.Node.Kind),
-            ["sortText"] = order.ToString("D4"),
-            ["filterText"] = item.Insert ?? item.Text,
-            ["textEdit"] = new JsonObject { ["range"] = range.DeepClone(), ["newText"] = item.Written },
+            [LspProperty.Label] = item.Text,
+            [LspProperty.Kind] = CompletionKind(item.Node.Kind),
+            [LspProperty.SortText] = order.ToString("D4"),
+            [LspProperty.FilterText] = item.Insert ?? item.Text,
+            [LspProperty.TextEdit] = new JsonObject { [LspProperty.Range] = range.DeepClone(), [LspProperty.NewText] = item.Written },
         };
-        if (item.Node.Detail.Length > 0) json["detail"] = item.Node.Detail;
-        if (item.OpensNext) json["command"] = new JsonObject { ["title"] = "Complete", ["command"] = "editor.action.triggerSuggest" };
+        if (item.Node.Detail.Length > 0) json[LspProperty.Detail] = item.Node.Detail;
+        if (item.OpensNext) json[LspProperty.Command] = new JsonObject { [LspProperty.Title] = CompleteTitle, [LspProperty.Command] = TriggerSuggestCommand };
         return json;
     }
 
     private static int CompletionKind(AplTokenKind? kind) => kind switch
     {
-        AplTokenKind.Function => 3,
-        AplTokenKind.Cooldown => 2,
-        AplTokenKind.Keyword => 14,
-        AplTokenKind.Operator => 24,
-        AplTokenKind.List => 9,
-        AplTokenKind.Resource => 12,
-        _ => 6,
+        AplTokenKind.Function => FunctionCompletion,
+        AplTokenKind.Cooldown => MethodCompletion,
+        AplTokenKind.Keyword => KeywordCompletion,
+        AplTokenKind.Operator => OperatorCompletion,
+        AplTokenKind.List => ModuleCompletion,
+        AplTokenKind.Resource => ValueCompletion,
+        _ => VariableCompletion,
     };
 
-    private static JsonObject Range(LineMap lines, int from, int to) => new() { ["start"] = Position(lines, from), ["end"] = Position(lines, to) };
+    private static JsonObject Range(LineMap lines, int from, int to) => new() { [LspProperty.Start] = Position(lines, from), [LspProperty.End] = Position(lines, to) };
 
     private static JsonObject Position(LineMap lines, int offset)
     {
         var (line, character) = lines.PositionOf(offset);
-        return new JsonObject { ["line"] = line, ["character"] = character };
+        return new JsonObject { [LspProperty.Line] = line, [LspProperty.Character] = character };
     }
 
-    private static string? PathOf(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out var u) && u.IsFile ? u.LocalPath : null;
+    private static string? PathOf(string uri) => Uri.TryCreate(uri, UriKind.Absolute, out var parsed) && parsed.IsFile ? parsed.LocalPath : null;
 
     private static JsonObject Error(JsonNode id, int code, string message) => new()
     {
-        ["jsonrpc"] = "2.0",
-        ["id"] = id,
-        ["error"] = new JsonObject { ["code"] = code, ["message"] = message },
+        [LspProperty.JsonRpc] = JsonRpcVersion,
+        [LspProperty.Id] = id,
+        [LspProperty.Error] = new JsonObject { [LspProperty.Code] = code, [LspProperty.Message] = message },
     };
 }

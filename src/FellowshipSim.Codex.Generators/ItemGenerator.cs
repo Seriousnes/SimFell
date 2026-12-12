@@ -8,18 +8,31 @@ using Fellowship.SDK.Documents;
 using Fellowship.SDK.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
 [Generator(LanguageNames.CSharp)]
 public sealed class ItemGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string GearKindType = "FellowshipSim.Core.Import.GearKind";
     private const string Namespace = "FellowshipSim.Core.Import";
 
     private const int StaminaIndex = 0;
+    private const int PrimaryAttributeIndex = 1;
+    private const int CritChanceIndex = 2;
+    private const int ExpertiseIndex = 3;
+    private const int HasteIndex = 4;
+    private const int SpiritIndex = 5;
+    private const int StatCount = 6;
+    private const int IgnoredStatIndex = -1;
+    private const int UnheldStatIndex = -2;
+    private const string StaminaStat = "Stamina";
+    private const string CritChanceStat = "CritChance";
+    private const string ExpertiseStat = "Expertise";
+    private const string HasteStat = "Haste";
+    private const string SpiritStat = "Spirit";
+    private const string ArmorStat = "Armor";
 
     private static readonly DiagnosticDescriptor UnheldStat = new(
         "CODEX040", "An item has a stat no build holds",
@@ -57,7 +70,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var kinds = context.CompilationProvider.Select((compilation, _) =>
@@ -70,20 +83,20 @@ public sealed class ItemGenerator : IIncrementalGenerator
 
     private static Export? Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settingsText = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settingsText = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
         if (entities == null || settingsText == null) return null;
 
         var settings = ExportReader.ReadSettings(settingsText.ToString());
-        string? buildDate = settings.BuildDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var buildDate = settings.BuildDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var documents = new List<ItemDocument>();
         var powers = new Dictionary<int, WeaponPowerDocument>();
         foreach (var line in entities.Lines)
         {
             ct.ThrowIfCancellationRequested();
-            string text = line.ToString();
-            if (!text.Contains("\"$type\":\"item\"") && !text.Contains("\"$type\":\"weapon-power\"")) continue;
+            var text = line.ToString();
+            if (!text.Contains(ItemMarker) && !text.Contains(WeaponPowerMarker)) continue;
             EntityDocument? document;
             try
             {
@@ -105,7 +118,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
         }
 
         var wearable = settings.Items.SlotNames.Values.Where(settings.StatCalculation.SlotWeights.ContainsKey).Distinct().ToList();
-        var slots = wearable.Select(s => new Slot(s, settings.SlotIcons.TryGetValue(s, out string? icon) ? Textures.Url(icon) : "")).ToList();
+        var slots = wearable.Select(s => new Slot(s, settings.SlotIcons.TryGetValue(s, out var icon) ? Textures.Url(icon) : "")).ToList();
 
         var export = new FellowshipExport(settings, [.. documents]);
         var problems = new List<Problem>();
@@ -117,13 +130,13 @@ public sealed class ItemGenerator : IIncrementalGenerator
             var dungeons = (document.Sources ?? []).Where(s => s.Kind == SourceKind.Dungeon).Select(s => s.Name).ToList();
             if (dungeons.Count == 0 && document.Grants is not { Type: EntityType.RelicPassive }) continue;
 
-            string hero = heroOf.ToString();
-            string name = (document.Name ?? "").Trim();
-            string id = document.Id.ToString(CultureInfo.InvariantCulture);
-            int level = export.DropItemLevel(document);
-            int maxTempers = export.MaxUpgrades(document, new ItemScaling { ItemLevel = level }) ?? 0;
-            int staminaPerTemper = (int)Math.Round(Tempering.StaminaMultiplier(settings.Items, level));
-            int[]? stats = StatsOf(export, document, level, 0, hero, problems);
+            var hero = heroOf.ToString();
+            var name = (document.Name ?? "").Trim();
+            var id = document.Id.ToString(CultureInfo.InvariantCulture);
+            var level = export.DropItemLevel(document);
+            var maxTempers = export.MaxUpgrades(document, new ItemScaling { ItemLevel = level }) ?? 0;
+            var staminaPerTemper = (int)Math.Round(Tempering.StaminaMultiplier(settings.Items, level));
+            var stats = StatsOf(export, document, level, 0, hero, problems);
             if (stats == null) continue;
             if (maxTempers > 0 && StatsOf(export, document, level, maxTempers, hero, problems) is { } most)
             {
@@ -134,7 +147,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
                 }
             }
 
-            int weaponAbility = 0;
+            var weaponAbility = 0;
             if (document.Grants is { Type: EntityType.WeaponPower } granted)
             {
                 if (powers.TryGetValue(granted.Id, out var power) && power.Grants?.FirstOrDefault(g => g.Type == EntityType.Ability) is { } ability)
@@ -146,7 +159,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
                     problems.Add(new Problem(NoWeaponAbility.Id, new([id, name, hero, granted.Id.ToString(CultureInfo.InvariantCulture)])));
                 }
             }
-            string icon = document.Icon is { Length: > 0 } texture ? Textures.Url(texture) : "";
+            var icon = document.Icon is { Length: > 0 } texture ? Textures.Url(texture) : "";
             items.Add(new Item(hero, document.Id, name, slot, level, maxTempers, staminaPerTemper, document.Rarity == Rarity.Legendary, weaponAbility,
                 new([.. stats]), new([.. dungeons]), icon));
         }
@@ -155,21 +168,21 @@ public sealed class ItemGenerator : IIncrementalGenerator
 
     private static int[]? StatsOf(FellowshipExport export, ItemDocument item, int level, int tempers, string hero, List<Problem> problems)
     {
-        var stats = new int[6];
+        var stats = new int[StatCount];
         foreach (var line in export.Stats(item, new ItemScaling { ItemLevel = level, Upgrades = tempers }))
         {
-            int at = line.Stat switch
+            var at = line.Stat switch
             {
-                "Stamina" => StaminaIndex,
-                "CritChance" => 2,
-                "Expertise" => 3,
-                "Haste" => 4,
-                "Spirit" => 5,
-                "Armor" => -1,
-                { } stat when export.PrimaryAttributes.Contains(stat) => 1,
-                _ => -2,
+                StaminaStat => StaminaIndex,
+                CritChanceStat => CritChanceIndex,
+                ExpertiseStat => ExpertiseIndex,
+                HasteStat => HasteIndex,
+                SpiritStat => SpiritIndex,
+                ArmorStat => IgnoredStatIndex,
+                { } stat when export.PrimaryAttributes.Contains(stat) => PrimaryAttributeIndex,
+                _ => UnheldStatIndex,
             };
-            if (at == -2)
+            if (at == UnheldStatIndex)
             {
                 problems.Add(new Problem(UnheldStat.Id, new([item.Id.ToString(CultureInfo.InvariantCulture), (item.Name ?? "").Trim(), hero, line.Stat ?? line.DisplayName])));
                 return null;
@@ -192,7 +205,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
         var kindOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var slot in export.Slots)
         {
-            string? kind = kindList.Contains(slot.Name) ? slot.Name : kindList.FirstOrDefault(k => k + "s" == slot.Name);
+            var kind = kindList.Contains(slot.Name) ? slot.Name : kindList.FirstOrDefault(k => k + "s" == slot.Name);
             if (kind == null) context.ReportDiagnostic(Diagnostic.Create(NoGearKind, Location.None, slot.Name));
             else kindOf[slot.Name] = kind;
             if (slot.Icon.Length == 0) context.ReportDiagnostic(Diagnostic.Create(NoSlotIcon, Location.None, slot.Name));
@@ -227,7 +240,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             foreach (var item in hero.OrderBy(i => kindList.IndexOf(kindOf[i.Slot])).ThenBy(i => i.Name, StringComparer.Ordinal))
             {
                 source.Append("        new(").Append(item.Id).Append(", ").Append(Literal(item.Name)).Append(", GearKind.").Append(kindOf[item.Slot])
-                    .Append(", ").Append(item.ItemLevel).Append(", ").Append(item.MaxTempers).Append(", ").Append(item.StaminaPerTemper).Append(", ").Append(item.Legendary ? "true" : "false")
+                    .Append(", ").Append(item.ItemLevel).Append(", ").Append(item.MaxTempers).Append(", ").Append(item.StaminaPerTemper).Append(", ").Append(item.Legendary ? CSharpKeywords.True : CSharpKeywords.False)
                     .Append(", ").Append(item.WeaponAbilityId).Append(", new(").Append(string.Join(", ", item.Stats)).Append("), [")
                     .Append(string.Join(", ", item.Dungeons.Select(Literal))).Append("], ").Append(Literal(item.Icon)).Append("),\n");
             }

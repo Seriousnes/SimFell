@@ -23,28 +23,28 @@ public sealed record EngineState(double Time, EngineHero Hero, EngineTarget? Tar
             Auras(hero.Auras, now),
             ctx.ActiveEnemies.Count);
 
-        EngineTarget? targetState = target == null ? null : new EngineTarget(
+        var targetState = target == null ? null : new EngineTarget(
             target.Id, target.InstanceId, target.Name, target.HealthFraction, Auras(target.Auras, now),
             target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now));
 
         EngineHit? hitState = null;
-        if (hit is { } h)
+        if (hit is { } logged)
         {
-            var pending = ctx.CurrentHit is { } current && current.AbilityId == h.AbilityId && current.Target == h.Target ? current : null;
+            var pending = ctx.CurrentHit is { } current && current.AbilityId == logged.AbilityId && current.Target == logged.Target ? current : null;
             hitState = new EngineHit(
-                h.AbilityName, h.AbilityId, h.BaseDamage,
+                logged.AbilityName, logged.AbilityId, logged.BaseDamage,
                 pending?.Ability != null ? pending.DamageMultiplier : null,
                 pending?.Ability is { } ability ? hero.AbilityDamageMultiplier(ability, now) : null,
-                hero.DamageMultiplierAgainst(h.Target, now),
-                h.CritChance, pending?.CastCritChance, pending?.ExtraCritChance, h.CritMultiplier, h.TickFraction, pending?.Snapshot,
-                releasedAt ?? h.Time.TotalSeconds, landedAt);
+                hero.DamageMultiplierAgainst(logged.Target, now),
+                logged.CritChance, pending?.CastCritChance, pending?.ExtraCritChance, logged.CritMultiplier, logged.TickFraction, pending?.Snapshot,
+                releasedAt ?? logged.Time.TotalSeconds, landedAt);
         }
 
         EngineCast? castState = null;
         if (cast != null)
         {
-            var cooldown = hero.Cooldowns.GetValueOrDefault(cast.Name);
-            int charges = cooldown?.ChargesAt(now) ?? cast.MaxCharges;
+            var cooldown = hero.FindCooldown(cast);
+            var charges = cooldown?.ChargesAt(now) ?? cast.MaxCharges;
             castState = new EngineCast(
                 cast.Name,
                 cast.GetAdjustedCastTime(now).TotalSeconds,
@@ -82,11 +82,7 @@ public sealed record EngineHero(
 
 public sealed record EngineResource(string Name, double Current, double Max);
 
-public sealed record EngineAura(string Name, int LogId, int Stacks, double? SecondsLeft, IReadOnlyList<StatModifier> Modifiers)
-{
-    public IEnumerable<string> ModifierTexts =>
-        Modifiers.Select(m => $"{Name} x{Stacks}: {m.Type} {m.Op} {m.Value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
-}
+public sealed record EngineAura(string Name, int LogId, int Stacks, double? SecondsLeft, IReadOnlyList<StatModifier> Modifiers);
 
 public sealed record EngineTarget(int Id, int InstanceId, string Name, double HealthFraction, IReadOnlyList<EngineAura> Auras,
     double IncomingDamageMultiplier);

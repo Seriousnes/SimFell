@@ -5,7 +5,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 public partial class CorrosiveSpill : Talent
 {
     public const int DamageEffectId = 2310;
-    public const string ProcKey = "corrosive_spill";
+    public static readonly ProcKey ProcKey = ProcKey.Of("corrosive_spill");
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -18,7 +18,7 @@ public partial class CorrosiveSpill : Talent
         hero.OnResourceSpent += (resource, amount, _) =>
         {
             if (resource != Mara.ComboPoints || mara.SimContext is not { } ctx) return;
-            for (int i = 0; i < (int)amount; i++)
+            for (var i = 0; i < (int)amount; i++)
             {
                 if (!ctx.Outcomes.RollProc(ProcKey, Constants.Chance, ctx)) continue;
                 PeriodicEffect.BeginHasted(ctx, mara, TalentName, TalentDuration, Constants.DebuffTickInterval, tickOnStart: false, partialFinalTick: false,

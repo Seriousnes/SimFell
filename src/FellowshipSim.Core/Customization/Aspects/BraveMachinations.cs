@@ -10,8 +10,8 @@ public partial class BraveMachinations : Aspect
     {
         if (hero.WeaponAbility is not { } weapon) return;
         weapon.CritChanceBonus += ForRank(Constants.BuffAddedWeaponCritChanceByRank);
-        double reduction = ForRank(Constants.CooldownReductionPerWeaponCritByRank);
-        bool armed = false;
+        var reduction = ForRank(Constants.CooldownReductionPerWeaponCritByRank);
+        var armed = false;
         SimulationContext? fight = null;
         hero.OnCastResolving += cast =>
         {
@@ -31,7 +31,7 @@ public partial class BraveMachinations : Aspect
             }
             if (!hit.IsCrit || !armed) return;
             armed = false;
-            hero.ReduceCooldown(weapon.Name, SimTime.FromSeconds(reduction * weapon.Cooldown.TotalSeconds), hit.Timestamp);
+            hero.ReduceCooldown(weapon, SimTime.FromSeconds(reduction * weapon.Cooldown.TotalSeconds), hit.Timestamp);
         };
     }
 }

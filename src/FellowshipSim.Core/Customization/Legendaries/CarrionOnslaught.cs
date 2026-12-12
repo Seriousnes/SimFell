@@ -21,7 +21,8 @@ public partial class CarrionOnslaught : Legendary
     {
         if (hero is not Gunde gunde || gunde.GetAbility<OwedInBlood>() is not { } owedInBlood || gunde.GetAbility<BloodArc>() is not { } bloodArc) return;
         owedInBlood.RaiseMaxStacks(Constants.InstantAoeWithBuffDamageAndOrbsNewMaxStackLimit);
-        int held = 0, consumed = 0;
+        var held = 0;
+        var consumed = 0;
         PeriodicEffect? dropping = null;
         SimulationContext? fight = null;
 
@@ -41,19 +42,19 @@ public partial class CarrionOnslaught : Legendary
         hero.OnCastCompleted += (ability, _, _) =>
         {
             if (ability != bloodArc || consumed == 0 || hero.SimContext is not { } ctx) return;
-            int feathers = FeathersFor(consumed);
+            var feathers = FeathersFor(consumed);
             consumed = 0;
             if (fight == ctx) dropping?.Stop(ctx);
             fight = ctx;
             hero.Auras.Apply(Feathers, ctx.CurrentTime, setStacks: feathers);
-            int dropsAfterFirst = (feathers - 1) / Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod;
+            var dropsAfterFirst = (feathers - 1) / Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod;
             dropping = PeriodicEffect.Begin(ctx, EffectName, dropsAfterFirst * Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod,
                 Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (c, _) =>
                 {
-                    int left = hero.Auras.GetStacks(Feathers, c.CurrentTime);
+                    var left = hero.Auras.GetStacks(Feathers, c.CurrentTime);
                     if (left == 0) return;
-                    int lost = Math.Min(Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod, left);
+                    var lost = Math.Min(Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod, left);
                     gunde.CollectFeathers(c, lost);
                     hero.Auras.ConsumeStack(Feathers, c.CurrentTime, lost);
                 },

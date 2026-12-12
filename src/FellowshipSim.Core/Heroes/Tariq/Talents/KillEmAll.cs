@@ -6,7 +6,7 @@ public partial class KillEmAll : Talent
 {
     public const int EffectId = 3160;
     public const double CooldownAcceleration = 1.6;
-    public const string ProcKey = "kill_em_all";
+    public static readonly ProcKey ProcKey = ProcKey.Of("kill_em_all");
 
     public static readonly AuraDef Buff = AuraDef.Effect("Kill Em All", EffectId, Constants.AlwaysHitWindowBuffBuffDuration, Constants.AlwaysHitWindowBuffBuffMaxStacks) with { IsProc = true };
 
@@ -25,7 +25,7 @@ public partial class KillEmAll : Talent
             hero.Auras.Apply(Buff, now, setStacks: Constants.AlwaysHitWindowBuffBuffMaxStacks);
         };
         hero.CooldownAccelerations.Add((ability, now) => ability == heavyStrike && hero.Auras.HasAura(Buff, now) ? CooldownAcceleration : 0.0);
-        hero.CooldownAccelerationAuraKeys.Add(Buff.Key);
+        hero.CooldownAccelerationAuraIds.Add(Buff.Id);
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != heavyStrike || !hero.Auras.HasAura(Buff, cast.Time)) return;

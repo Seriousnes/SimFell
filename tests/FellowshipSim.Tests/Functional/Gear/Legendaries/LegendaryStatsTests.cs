@@ -25,16 +25,16 @@ public class LegendaryStatsTests
     [InlineData("Tariq", "Thunder Call", 45.0)]
     public void Strand_Of_Eternity_Makes_Cooldowns_Recover_10_Percent_Faster(string hero, string ability, double cooldown)
     {
-        var f = StepFights.Of(hero, legendaries: [InertLegendary(hero)]);
-        f.FillResources();
+        var fight = StepFights.Of(hero, legendaries: [InertLegendary(hero)]);
+        fight.FillResources();
 
-        f.Cast(ability);
-        double end = f.CompletedAt(ability) + cooldown / 1.1;
+        fight.Cast(ability);
+        var end = fight.CompletedAt(ability) + cooldown / 1.1;
 
-        f.WaitUntil(end - 0.1);
-        Assert.False(f.IsReady(ability));
-        f.WaitUntil(end + 0.1);
-        Assert.True(f.IsReady(ability));
+        fight.WaitUntil(end - 0.1);
+        Assert.False(fight.IsReady(ability));
+        fight.WaitUntil(end + 0.1);
+        Assert.True(fight.IsReady(ability));
     }
 
     [Theory]
@@ -59,13 +59,13 @@ public class LegendaryStatsTests
 
         plainScenario.Cast("Frost Bolt");
         plainScenario.Wait(1);
-        double plainBoltDamage = plainScenario.Damage("Frost Bolt").Single().Value;
+        var plainBoltDamage = plainScenario.Damage("Frost Bolt").Single().Value;
 
         var legendaryScenario = StepFights.Rime(legendaries: [InertLegendary("Rime")]).WithoutDamageSpread();
 
         legendaryScenario.Cast("Frost Bolt");
         legendaryScenario.Wait(1);
-        double legendaryBoltDamage = legendaryScenario.Damage("Frost Bolt").Single().Value;
+        var legendaryBoltDamage = legendaryScenario.Damage("Frost Bolt").Single().Value;
 
         AssertRatio(1.1, legendaryBoltDamage / plainBoltDamage);
     }

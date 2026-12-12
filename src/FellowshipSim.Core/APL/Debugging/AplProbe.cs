@@ -30,8 +30,8 @@ internal sealed class AplProbe
             FunctionExpression call => [.. call.Arguments],
             _ => [],
         };
-        BinaryOperator? logical = inner is BinaryOpExpression { Operator: BinaryOperator.And or BinaryOperator.Or } l ? l.Operator : null;
-        bool truth = inner switch
+        BinaryOperator? logical = inner is BinaryOpExpression { Operator: BinaryOperator.And or BinaryOperator.Or } connective ? connective.Operator : null;
+        var truth = inner switch
         {
             BinaryOpExpression binary => binary.Operator is not (BinaryOperator.Add or BinaryOperator.Subtract
                 or BinaryOperator.Multiply or BinaryOperator.Divide or BinaryOperator.Modulo),
@@ -44,15 +44,15 @@ internal sealed class AplProbe
 
     public AplNodeTrace Trace(SimulationContext ctx, bool skipped = false)
     {
-        double value = _truth ? (_bound.Evaluate(ctx) ? 1.0 : 0.0) : _bound.EvaluateNumeric(ctx);
+        var value = _truth ? (_bound.Evaluate(ctx) ? 1.0 : 0.0) : _bound.EvaluateNumeric(ctx);
         var operands = new AplNodeTrace[_operands.Length];
-        for (int i = 0; i < operands.Length; i++)
+        for (var i = 0; i < operands.Length; i++)
         {
-            bool skip = skipped;
-            if (i == 1 && _logical is { } op)
+            var skip = skipped;
+            if (i == 1 && _logical is { } logicalOperator)
             {
-                bool left = _operands[0]._bound.Evaluate(ctx);
-                skip |= op == BinaryOperator.And ? !left : left;
+                var left = _operands[0]._bound.Evaluate(ctx);
+                skip |= logicalOperator == BinaryOperator.And ? !left : left;
             }
             operands[i] = _operands[i].Trace(ctx, skip);
         }

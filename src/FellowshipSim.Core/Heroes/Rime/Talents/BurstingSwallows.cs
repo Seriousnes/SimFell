@@ -9,16 +9,16 @@ public partial class BurstingSwallows : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
-    public const string ProcKey = "bursting_swallows";
+    public static readonly ProcKey ProcKey = ProcKey.Of("bursting_swallows");
 
     public override void Bind(Hero hero)
     {
         var burstingIce = hero.GetAbility<BurstingIce>();
         if (burstingIce == null) return;
         var swallows = new FrostSwallows?[] { hero.GetAbility<FrostSwallows>(), hero.GetAbility<FlightOfTheNavir>()?.Swallows };
-        foreach (var s in swallows.OfType<FrostSwallows>())
+        foreach (var frostSwallows in swallows.OfType<FrostSwallows>())
         {
-            s.Hit += (in hit) =>
+            frostSwallows.Hit += (in hit) =>
             {
                 var ctx = hit.SimContext;
                 if (ctx == null || hit.Target == null) return;

@@ -24,7 +24,7 @@ public partial class HeartseekerBarrage : ElarionAbility
 
     private int _arrow;
     private bool _impending;
-    private (double Damage, double Crit) _cast;
+    private CastBonuses _cast;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -41,8 +41,8 @@ public partial class HeartseekerBarrage : ElarionAbility
     {
         if (target is not { IsSleeping: false }) return;
         _arrow++;
-        double multiplier = _cast.Damage * (_impending ? 1.0 + Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile * _arrow : 1.0);
-        double crit = _cast.Crit + ArrowCritChance;
+        var multiplier = _cast.Damage * (_impending ? 1.0 + Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile * _arrow : 1.0);
+        var crit = _cast.Crit + ArrowCritChance;
         DealDamage(ctx, target, damageMultiplier: multiplier, extraCritChance: crit, onLanded: (c, dealt) =>
         {
             if (dealt > 0) ArrowLanded?.Invoke(c);

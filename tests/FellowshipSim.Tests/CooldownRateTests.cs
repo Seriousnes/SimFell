@@ -29,7 +29,7 @@ public class CooldownRateTests
     {
         var hero = Fight("Elarion");
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
-        double haste = 1.0 + hero.GetHaste(SimTime.Zero);
+        var haste = 1.0 + hero.GetHaste(SimTime.Zero);
         hero.Auras.Apply(Chronoshift.Barrier, SimTime.Zero);
         hero.Auras.Apply(EventHorizon.Buff, SimTime.Zero);
         hero.Auras.Apply(FatedStrike.GloriousPurpose, SimTime.Zero);
@@ -42,7 +42,7 @@ public class CooldownRateTests
     {
         var hero = Fight("Elarion");
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
-        double haste = hero.GetHaste(SimTime.Zero);
+        var haste = hero.GetHaste(SimTime.Zero);
         hero.Auras.Apply(EventHorizon.Buff, SimTime.Zero);
 
         Assert.Equal(1.0 + haste + haste, hero.CooldownRate(hero.GetAbility<HighwindArrow>()!, SimTime.Zero), 9);
@@ -58,19 +58,21 @@ public class CooldownRateTests
         Assert.Equal(1.0, hero.CooldownRate(new Chronoshift(hero), SimTime.Zero));
     }
 
-    private static readonly (string Hero, string[] Abilities)[] OutsideCooldownRecovery =
+    private readonly record struct HeroAbilities(string Hero, string[] Abilities);
+
+    private static readonly HeroAbilities[] OutsideCooldownRecovery =
     [
-        ("Aeona", ["Revert Magic"]),
-        ("Elarion", ["Shoot"]),
-        ("Gunde", ["Jawbreaker", "Attack"]),
-        ("Helena", ["Bash", "Attack"]),
-        ("Mara", ["Kick", "Attack"]),
-        ("Meiko", ["Stagger", "Attack"]),
-        ("Rime", ["Brain Freeze"]),
-        ("Sylvie", ["Cure Ailment"]),
-        ("Tariq", ["Wild Swing"]),
-        ("Vigour", ["Remove Magic"]),
-        ("Xavian", ["Interrupt", "Attack"]),
+        new("Aeona", ["Revert Magic"]),
+        new("Elarion", ["Shoot"]),
+        new("Gunde", ["Jawbreaker", "Attack"]),
+        new("Helena", ["Bash", "Attack"]),
+        new("Mara", ["Kick", "Attack"]),
+        new("Meiko", ["Stagger", "Attack"]),
+        new("Rime", ["Brain Freeze"]),
+        new("Sylvie", ["Cure Ailment"]),
+        new("Tariq", ["Wild Swing"]),
+        new("Vigour", ["Remove Magic"]),
+        new("Xavian", ["Interrupt", "Attack"]),
     ];
 
     private static readonly string[] CommonOutsideCooldownRecovery =
@@ -86,8 +88,8 @@ public class CooldownRateTests
         {
             var hero = Fight(name);
             hero.Auras.Apply(GreaterWarpstones.WarpingBurden, SimTime.Zero);
-            foreach (string ability in abilities.Concat(CommonOutsideCooldownRecovery))
-                Assert.Equal((name, ability, 1.0), (name, ability, hero.CooldownRate(hero.GetAbility(ability)!, SimTime.Zero)));
+            foreach (var ability in abilities.Concat(CommonOutsideCooldownRecovery))
+                Assert.Equal(1.0, hero.CooldownRate(hero.GetAbility(ability)!, SimTime.Zero));
             Assert.Equal(1.0, hero.CooldownRate(new Chronoshift(hero), SimTime.Zero));
         }
     }
@@ -156,7 +158,7 @@ public class CooldownRateTests
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
         hero.Auras.Apply(GreaterWarpstones.WarpingBurden, SimTime.Zero);
         DungeonAffix.ById(16)!.ApplyToHero(hero);
-        double haste = hero.GetHaste(SimTime.Zero);
+        var haste = hero.GetHaste(SimTime.Zero);
         Assert.True(haste >= 0.3);
         var skybolt = new TwilightSkybolt(hero);
 
@@ -182,7 +184,7 @@ public class CooldownRateTests
         var hero = Fight("Elarion");
         hero.Auras.Apply(ThirtyHaste, SimTime.Zero);
         hero.Auras.Apply(GreaterWarpstones.WarpingBurden, SimTime.Zero);
-        double haste = hero.GetHaste(SimTime.Zero);
+        var haste = hero.GetHaste(SimTime.Zero);
 
         Assert.Equal(0.9, hero.CooldownRate(hero.GetAbility<SkystridersGrace>()!, SimTime.Zero), 9);
         Assert.Equal(1.0 + haste - 0.1, hero.CooldownRate(hero.GetAbility<HighwindArrow>()!, SimTime.Zero), 9);

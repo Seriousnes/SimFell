@@ -10,10 +10,10 @@ public partial class TheMonarch : Glyph
 
     public override void Bind(Hero hero)
     {
-        double acceleration = ForRank(Constants.CooldownAccelerationByRank);
+        var acceleration = ForRank(Constants.CooldownAccelerationByRank);
         hero.CooldownAccelerations.Add((ability, now) =>
             ability.Category == AbilityCategory.Major
-                ? acceleration + Math.Min(MaxHasteBonus, HasteBonusPerPercent * hero.GetHaste(now) * 100.0)
+                ? acceleration + Math.Min(MaxHasteBonus, HasteBonusPerPercent * hero.GetHaste(now) * Percentage.PerFraction)
                 : 0.0);
     }
 }

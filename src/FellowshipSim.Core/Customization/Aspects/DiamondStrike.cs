@@ -6,7 +6,7 @@ public partial class DiamondStrike : Aspect
 {
     public const int DamageEffectId = 96;
     public const int AmplifyEffectId = 95;
-    public const string ProcKey = "diamond_strike";
+    public static readonly ProcKey ProcKey = ProcKey.Of("diamond_strike");
     public const double AmplifySeconds = 20.0;
     public const int AmplifyMaxStacks = 5;
     public const double DamagePerAmplifyStack = 0.40;
@@ -26,9 +26,9 @@ public partial class DiamondStrike : Aspect
             if (dmg.Target is not { } target || dmg.SimContext is not { } ctx || dmg.AbilityId == beam.DamageLogId) return;
             if (!rppm.Roll(hero, ctx, target)) return;
             var now = ctx.CurrentTime;
-            int amplified = target.Auras.GetStacks(Amplified, now);
+            var amplified = target.Auras.GetStacks(Amplified, now);
             var harmonious = hero.Gems.OfType<Diamond>().FirstOrDefault()?.HarmoniousSoul;
-            int soul = harmonious == null ? 0 : hero.Auras.GetStacks(harmonious, now);
+            var soul = harmonious == null ? 0 : hero.Auras.GetStacks(harmonious, now);
             beam.DealDamage(ctx, target, damageMultiplier: (1.0 + DamagePerAmplifyStack * amplified) * (1.0 + DamagePerHarmoniousSoulStack * soul));
             target.Auras.Apply(Amplified, now);
         };

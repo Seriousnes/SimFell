@@ -27,77 +27,77 @@ public static class InhibitedAuras
     {
         var inhibited = InhibitedSpans(events, inhibitor);
         var read = new List<LogAura>(events.Count);
-        bool off = false;
+        var off = false;
         int? held = null;
-        for (int i = 0; i < events.Count; i++)
+        for (var i = 0; i < events.Count; i++)
         {
-            var e = events[i];
-            if (e.AbilityId != effect)
+            var auraEvent = events[i];
+            if (auraEvent.AbilityId != effect)
             {
-                read.Add(e);
+                read.Add(auraEvent);
                 continue;
             }
             if (!off)
             {
-                read.Add(e);
-                if (e.Type == "removebuff" && inhibited.Any(s => Overlaps(s, e.Time, NextReturn(events, i, effect))))
+                read.Add(auraEvent);
+                if (auraEvent.Type == LogAuraType.RemoveBuff && inhibited.Any(s => Overlaps(s, auraEvent.Time, NextReturn(events, i, effect))))
                 {
                     off = true;
                     held = null;
                 }
                 continue;
             }
-            if (e.Type != "applybuff")
+            if (auraEvent.Type != LogAuraType.ApplyBuff)
             {
-                held = e.Stack;
+                held = auraEvent.Stack;
                 continue;
             }
             off = false;
             read.Add(new LogAura
             {
-                Time = e.Time,
-                Type = e.Type,
-                AbilityId = e.AbilityId,
-                AbilityName = e.AbilityName,
-                Source = e.Source,
-                Target = e.Target,
-                Stack = e.Stack ?? held ?? StackNotLogged,
-                DurationMs = e.DurationMs,
-                ExtraAbilityId = e.ExtraAbilityId,
+                Time = auraEvent.Time,
+                Type = auraEvent.Type,
+                AbilityId = auraEvent.AbilityId,
+                AbilityName = auraEvent.AbilityName,
+                Source = auraEvent.Source,
+                Target = auraEvent.Target,
+                Stack = auraEvent.Stack ?? held ?? StackNotLogged,
+                DurationMs = auraEvent.DurationMs,
+                ExtraAbilityId = auraEvent.ExtraAbilityId,
             });
         }
         return read;
     }
 
-    private static List<(double From, double To)> InhibitedSpans(List<LogAura> events, int inhibitor)
+    private static List<TimeWindow> InhibitedSpans(List<LogAura> events, int inhibitor)
     {
-        var spans = new List<(double From, double To)>();
+        var spans = new List<TimeWindow>();
         double? on = null;
-        foreach (var e in events.Where(e => e.AbilityId == inhibitor))
+        foreach (var auraEvent in events.Where(e => e.AbilityId == inhibitor))
         {
-            if (e.Type == "applybuff")
+            if (auraEvent.Type == LogAuraType.ApplyBuff)
             {
-                on ??= e.Time;
+                on ??= auraEvent.Time;
             }
-            else if (e.Type == "removebuff" && on is { } from)
+            else if (auraEvent.Type == LogAuraType.RemoveBuff && on is { } from)
             {
-                spans.Add((from, e.Time));
+                spans.Add(new TimeWindow(from, auraEvent.Time));
                 on = null;
             }
         }
-        if (on is { } open) spans.Add((open, double.PositiveInfinity));
+        if (on is { } open) spans.Add(new TimeWindow(open, double.PositiveInfinity));
         return spans;
     }
 
     private static double NextReturn(List<LogAura> events, int from, int effect)
     {
-        for (int i = from + 1; i < events.Count; i++)
+        for (var i = from + 1; i < events.Count; i++)
         {
-            if (events[i].AbilityId == effect && events[i].Type == "applybuff") return events[i].Time;
+            if (events[i].AbilityId == effect && events[i].Type == LogAuraType.ApplyBuff) return events[i].Time;
         }
         return double.PositiveInfinity;
     }
 
-    private static bool Overlaps((double From, double To) span, double from, double to) =>
-        span.From <= to + SwitchSeconds && from - SwitchSeconds <= span.To;
+    private static bool Overlaps(TimeWindow span, double from, double to) =>
+        span.Start <= to + SwitchSeconds && from - SwitchSeconds <= span.End;
 }

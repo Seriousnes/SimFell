@@ -9,15 +9,17 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
 [Generator(LanguageNames.CSharp)]
 public sealed class LegendaryGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string Namespace = "FellowshipSim.Core.Customization.Legendaries";
+    private const string LegendaryPowerMarker = "\"$type\":\"legendary-power\"";
+    private const string LegendaryPowerGrantMarker = "\"grants\":{\"type\":\"legendary-power\"";
+    private const string LegendaryRarityMarker = "\"rarity\":\"Legendary\"";
 
     private static readonly DiagnosticDescriptor NoPower = new(
         "CODEX003", "A legendary class names no legendary power",
@@ -44,11 +46,11 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && NamespaceOf(c) == Namespace,
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && NamespaceOf(declaration) == Namespace,
                 static (ctx, ct) => new Declared(((ClassDeclarationSyntax)ctx.Node).Identifier.ValueText,
                     new([.. ctx.SemanticModel.GetDeclaredSymbol((ClassDeclarationSyntax)ctx.Node, ct) is INamedTypeSymbol type ? TuningNames.FieldsOf(type) : []]),
                     ctx.Node.GetLocation()))
@@ -60,15 +62,15 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -86,25 +88,25 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
-                bool power = text.Contains("\"$type\":\"legendary-power\"");
-                bool hero = text.Contains("\"$type\":\"hero\"");
-                bool item = text.Contains("\"$type\":\"item\"")
-                    && (text.Contains("\"grants\":{\"type\":\"legendary-power\"") || text.Contains("\"rarity\":\"Legendary\""));
+                var text = line.ToString();
+                var power = text.Contains(LegendaryPowerMarker);
+                var hero = text.Contains(HeroMarker);
+                var item = text.Contains(ItemMarker)
+                    && (text.Contains(LegendaryPowerGrantMarker) || text.Contains(LegendaryRarityMarker));
                 if (!power && !hero && !item) continue;
                 try
                 {
                     switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
                     {
-                        case LegendaryPowerDocument p:
-                            powers.Add(p);
+                        case LegendaryPowerDocument powerDocument:
+                            powers.Add(powerDocument);
                             break;
-                        case HeroDocument h when (h.Name ?? "").Length > 0:
-                            heroes.Add(h.Name!);
+                        case HeroDocument heroDocument when (heroDocument.Name ?? "").Length > 0:
+                            heroes.Add(heroDocument.Name!);
                             break;
-                        case ItemDocument i:
-                            if (i.Grants is { Type: EntityType.LegendaryPower }) items.Add(i);
-                            if (i.Rarity == Rarity.Legendary && i.Hero != null) legendaryItems.Add(i);
+                        case ItemDocument itemDocument:
+                            if (itemDocument.Grants is { Type: EntityType.LegendaryPower }) items.Add(itemDocument);
+                            if (itemDocument.Rarity == Rarity.Legendary && itemDocument.Hero != null) legendaryItems.Add(itemDocument);
                             break;
                     }
                 }
@@ -127,18 +129,18 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
             .Select(p => new TableEntry(p.Id.ToString(CultureInfo.InvariantCulture), Literal(Textures.Url(p.Icon!))));
 
         var result = new List<Power>();
-        foreach (var p in powers.OrderBy(p => p.Id))
+        foreach (var powerDocument in powers.OrderBy(p => p.Id))
         {
-            string name = (p.Name ?? "").Trim();
-            var granting = items.Where(i => i.Grants!.Id == p.Id).OrderBy(i => i.Id)
+            var name = (powerDocument.Name ?? "").Trim();
+            var granting = items.Where(i => i.Grants!.Id == powerDocument.Id).OrderBy(i => i.Id)
                 .Select(i => new Item(i.Id, i.Slot ?? "", i.Hero?.ToString() ?? "", UrlOf(i.Icon)))
                 .ToList();
             if (name.Length == 0 || granting.Count == 0) continue;
-            result.Add(new Power(p.Id, name, UrlOf(p.Icon), PascalCase(name), new([.. granting]), new([.. TuningsOf(p)])));
+            result.Add(new Power(powerDocument.Id, name, UrlOf(powerDocument.Icon), PascalCase(name), new([.. granting]), new([.. TuningsOf(powerDocument)])));
         }
         return new Export(new([.. result]), new([.. powerIcons]),
-            new([new GameTable("LegendaryItems", "string", "string", true, new([.. itemIcons]))]),
-            new([new GameTable("Legendaries", "string",
+            new([new GameTable("LegendaryItems", CSharpTypes.String, CSharpTypes.String, true, new([.. itemIcons]))]),
+            new([new GameTable("Legendaries", CSharpTypes.String,
                 "global::System.Collections.Generic.IReadOnlyDictionary<int, string>", true, new([.. legendaries]))]),
             HeroSegments.Of(entities, ct), buildDate);
     }
@@ -146,22 +148,22 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private static string UrlOf(string? texture) => texture is { Length: > 0 } ? Textures.Url(texture) : "";
 
     private static List<TuningEntry> TuningsOf(LegendaryPowerDocument power) =>
-        TuningNames.Entries(power.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(power.Tuning, ValueOf);
 
-    private static (string Type, string Literal)? ValueOf(object? value)
+    private static TuningLiteral? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
-                return ("double", Number(element.GetDouble()));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return ("bool", element.ValueKind == JsonValueKind.True ? "true" : "false");
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? CSharpKeywords.True : CSharpKeywords.False, false);
             case JsonValueKind.String:
-                return ("string", Literal(element.GetString() ?? ""));
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -171,9 +173,9 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     {
         var classes = declared.GroupBy(d => d.Name).ToDictionary(g => g.Key, g => g.First());
         var powers = export.Powers.ToDictionary(p => p.ClassName);
-        foreach (var d in classes.Values.Where(d => !powers.ContainsKey(d.Name)).OrderBy(d => d.Name, StringComparer.Ordinal))
+        foreach (var declaredClass in classes.Values.Where(d => !powers.ContainsKey(d.Name)).OrderBy(d => d.Name, StringComparer.Ordinal))
         {
-            context.ReportDiagnostic(Diagnostic.Create(NoPower, d.Location, d.Name));
+            context.ReportDiagnostic(Diagnostic.Create(NoPower, declaredClass.Location, declaredClass.Name));
         }
 
         foreach (var power in export.Powers.Where(p => classes.ContainsKey(p.ClassName)))
@@ -200,9 +202,9 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
                     source.Append("\n    public const string ").Append(PascalCase(item.Slot)).Append("ItemIcon = ").Append(Literal(item.Icon)).Append(";\n");
                 }
             }
-            string? icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
+            var icon = power.Items.Where(i => i.Icon.Length > 0).Select(i => PascalCase(i.Slot) + "ItemIcon").FirstOrDefault()
                 ?? (power.Icon.Length > 0 ? "PowerIcon" : null);
-            var shared = new List<(string Name, string First, string Second)>();
+            var shared = new List<SharedTuningName>();
             var tunings = TuningNames.Of(power.Tunings, export.Segments, heroes, shared);
             var part = classes[power.ClassName];
             TuningNames.Report(context, part.Location, power.ClassName, $"legendary power {power.Id}", shared, part.Fields, tunings);
@@ -223,7 +225,7 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
         var matched = new HashSet<string>(export.Powers.Where(p => classes.ContainsKey(p.ClassName)).Select(p => p.Id.ToString(CultureInfo.InvariantCulture)));
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("LegendaryPowers", "int", "string", false,
+            new GameTable("LegendaryPowers", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. export.PowerIcons.Where(p => !matched.Contains(p.Key))])),
             .. export.ItemTables,
         ], export.BuildDate), Encoding.UTF8));
@@ -233,15 +235,15 @@ public sealed class LegendaryGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var character in name)
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(character))
             {
-                result.Append(start ? char.ToUpperInvariant(c) : c);
+                result.Append(start ? char.ToUpperInvariant(character) : character);
                 start = false;
             }
-            else if (c != '\'') start = true;
+            else if (character != '\'') start = true;
         }
         return result.ToString();
     }

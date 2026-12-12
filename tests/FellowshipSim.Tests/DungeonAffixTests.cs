@@ -18,38 +18,58 @@ public class DungeonAffixTests
 
     private sealed record Hit(double Time, EnemyTarget Target, int AbilityId, bool Casting, double Incoming);
 
-    private sealed record FightLog(List<Hit> Hits, List<(double Time, EnemyTarget Enemy, bool Casting)> Casts, List<double> Interrupts, List<EnemyTarget> Deaths,
-        List<(double Time, double CritChance, int Fury, int Shield, int Residue, int ResidueMax)> Auras, Hero Hero);
+    private readonly record struct CastChange(double Time, EnemyTarget Enemy, bool Casting);
+
+    private readonly record struct CastToggle(double Time, bool Casting);
+
+    private readonly record struct AuraSample(double Time, double CritChance, int Fury, int Shield, int Residue, int ResidueMax);
+
+    private readonly record struct ExsanguinateDamage(double Damage, EnemyTarget Target);
+
+    private readonly record struct ExsanguinateHit(double Amount, EnemyTarget Target, double Incoming);
+
+    private readonly record struct AbilityCast(int Fight, string Ability, double Reduction, double Cooldown);
+
+    private readonly record struct CastsResult(List<AbilityCast> Casts, Hero Hero);
+
+    private readonly record struct IceBlitzCast(int Fight, double Rate, double Seconds);
+
+    private readonly record struct SpiritGain(int Fight, double Time, double Amount);
+
+    private readonly record struct RimeFightLog(List<IceBlitzCast> IceBlitz, List<SpiritGain> Spirit);
+
+    private sealed record FightLog(List<Hit> Hits, List<CastChange> Casts, List<double> Interrupts, List<EnemyTarget> Deaths,
+        List<AuraSample> Auras, Hero Hero);
 
     private static FightLog Fight(DungeonProfile dungeon, string actions, string hero = "Gunde", int seed = 1)
     {
         var hits = new List<Hit>();
-        var casts = new List<(double, EnemyTarget, bool)>();
+        var casts = new List<CastChange>();
         var interrupts = new List<double>();
         var deaths = new List<EnemyTarget>();
-        var auras = new List<(double, double, int, int, int, int)>();
+        var auras = new List<AuraSample>();
         Hero? made = null;
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(Build(hero));
-            made = h;
+            var imported = HeroImporter.Import(Build(hero));
+            made = imported;
             var watched = new HashSet<EnemyTarget>(ReferenceEqualityComparer.Instance);
-            h.OnDamageDealt += (in DamageContext hit) =>
+            imported.OnDamageDealt += (in DamageContext hit) =>
             {
-                if (hit.Target is not { } t) return;
+                if (hit.Target is not { } target) return;
                 var now = hit.Timestamp;
-                hits.Add(new Hit(now.TotalSeconds, t, hit.AbilityId, t.IsCasting, t.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now)));
-                var residue = AnomalousOrbs.Residue.Values.Select(def => h.Auras.GetStacks(def, now)).ToList();
-                auras.Add((now.TotalSeconds, h.CritChance(now), h.Auras.GetStacks(StormShield.StormsFury, now), h.Auras.GetStacks(StormShield.Shield, now), residue.Sum(), residue.Max()));
-                if (watched.Add(t))
+                hits.Add(new Hit(now.TotalSeconds, target, hit.AbilityId, target.IsCasting, target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now)));
+                var residue = AnomalousOrbs.Residue.Values.Select(def => imported.Auras.GetStacks(def, now)).ToList();
+                auras.Add(new AuraSample(now.TotalSeconds, imported.CritChance(now), imported.Auras.GetStacks(StormShield.StormsFury, now), imported.Auras.GetStacks(StormShield.Shield, now), residue.Sum(), residue.Max()));
+                if (watched.Add(target))
                 {
-                    if (t.IsCasting) casts.Add((t.CastStart.TotalSeconds, t, true));
-                    t.CastChanged += (c, e) => casts.Add((c.CurrentTime.TotalSeconds, e, e.IsCasting));
+                    if (target.IsCasting) casts.Add(new CastChange(target.CastStart.TotalSeconds, target, true));
+                    target.CastChanged += (c, e) => casts.Add(new CastChange(c.CurrentTime.TotalSeconds, e, e.IsCasting));
                 }
             };
-            h.OnInterrupt += (ctx, _, _) => interrupts.Add(ctx.CurrentTime.TotalSeconds);
-            h.OnEnemyDefeated += (_, e) => deaths.Add(e);
-            return h;
+            imported.OnInterrupt += (ctx, _, _) => interrupts.Add(ctx.CurrentTime.TotalSeconds);
+            imported.OnEnemyDefeated += (_, e) => deaths.Add(e);
+            return imported;
         }, AplParser.ParseScript(actions));
         simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: 1, firstSeed: seed, degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon));
@@ -88,17 +108,25 @@ public class DungeonAffixTests
     public void The_Affix_Values_Are_The_Game_Data()
     {
         Assert.Equal(24, AnomalousOrbs.AffixId);
-        Assert.Equal((128, 148, 3, 3), (AnomalousOrbs.Constants.SpawnTimeMin, AnomalousOrbs.Constants.SpawnTimeMax,
-            AnomalousOrbs.Constants.NumOfOrbs, AnomalousOrbs.Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn));
-        Assert.Equal((15, 0, 12, 9), (AnomalousOrbs.DetonateCastTime, AnomalousOrbs.DetonateInitialCooldown,
-            AnomalousOrbs.DetonateInterruptCooldown, AnomalousOrbs.DetonateCcCooldown));
+        Assert.Equal(128, AnomalousOrbs.Constants.SpawnTimeMin);
+        Assert.Equal(148, AnomalousOrbs.Constants.SpawnTimeMax);
+        Assert.Equal(3, AnomalousOrbs.Constants.NumOfOrbs);
+        Assert.Equal(3, AnomalousOrbs.Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn);
+        Assert.Equal(15, AnomalousOrbs.DetonateCastTime);
+        Assert.Equal(0, AnomalousOrbs.DetonateInitialCooldown);
+        Assert.Equal(12, AnomalousOrbs.DetonateInterruptCooldown);
+        Assert.Equal(9, AnomalousOrbs.DetonateCcCooldown);
         Assert.Equal(4, AnomalousOrbs.AnomalousInstabilityIncomingDamageMultiplier);
-        Assert.Equal((480, 3, 60), (AnomalousOrbs.Constants.AnomalousResidueAdditionalGemPowerPerStack,
-            AnomalousOrbs.Constants.AnomalousResidueMaxStacks, AnomalousOrbs.Constants.AnomalousResidueDuration));
+        Assert.Equal(480, AnomalousOrbs.Constants.AnomalousResidueAdditionalGemPowerPerStack);
+        Assert.Equal(3, AnomalousOrbs.Constants.AnomalousResidueMaxStacks);
+        Assert.Equal(60, AnomalousOrbs.Constants.AnomalousResidueDuration);
         Assert.Equal(3727.757, AnomalousOrbGameCreature.BASE_HEALTH, 3);
         Assert.Equal(25, StormShield.AffixId);
-        Assert.Equal((59, 72, 8), (StormShield.Constants.SpawnPeriodMin, StormShield.Constants.SpawnPeriodMax, StormShield.Constants.CountdownTimer));
-        Assert.Equal((0.2, 20), (StormShield.StormsFuryCritChance, StormShield.StormsFuryDuration));
+        Assert.Equal(59, StormShield.Constants.SpawnPeriodMin);
+        Assert.Equal(72, StormShield.Constants.SpawnPeriodMax);
+        Assert.Equal(8, StormShield.Constants.CountdownTimer);
+        Assert.Equal(0.2, StormShield.StormsFuryCritChance);
+        Assert.Equal(20, StormShield.StormsFuryDuration);
     }
 
     [Fact]
@@ -120,14 +148,16 @@ public class DungeonAffixTests
     {
         var log = Fight(Dungeon(OrbPull()), Attacks);
         var changes = log.Casts.Where(c => c.Enemy.Name == AnomalousOrbs.OrbName).ToList();
-        double stop = AnomalousOrbs.PartyFirstStopSeconds, recast = AnomalousOrbs.DetonateCcCooldown, again = AnomalousOrbs.PartyRecastStopSeconds;
-        var expected = new List<(double, bool)> { (0, true), (stop, false) };
-        for (double t = stop + recast; t < 30; t += again + recast) expected.AddRange([(t, true), (t + again, false)]);
+        var stop = AnomalousOrbs.PartyFirstStopSeconds;
+        var recast = (double)AnomalousOrbs.DetonateCcCooldown;
+        var again = AnomalousOrbs.PartyRecastStopSeconds;
+        var expected = new List<CastToggle> { new(0, true), new(stop, false) };
+        for (var t = stop + recast; t < 30; t += again + recast) expected.AddRange([new CastToggle(t, true), new CastToggle(t + again, false)]);
         Assert.Equal(expected.Count, changes.Count);
-        for (int i = 0; i < expected.Count; i++)
+        for (var i = 0; i < expected.Count; i++)
         {
-            Assert.Equal(expected[i].Item1, changes[i].Time, 3);
-            Assert.Equal(expected[i].Item2, changes[i].Casting);
+            Assert.Equal(expected[i].Time, changes[i].Time, 3);
+            Assert.Equal(expected[i].Casting, changes[i].Casting);
         }
     }
 
@@ -136,7 +166,7 @@ public class DungeonAffixTests
     {
         var log = Fight(Dungeon(OrbPull()), "actions=switch_target,target_if=target.is_priority\nactions+=/jawbreaker,if=target.casting\nactions+=/attack");
         Assert.NotEmpty(log.Interrupts);
-        double interrupt = log.Interrupts[0];
+        var interrupt = log.Interrupts[0];
         Assert.True(interrupt < AnomalousOrbs.PartyFirstStopSeconds);
         var begins = log.Casts.Where(c => c.Enemy.Name == AnomalousOrbs.OrbName && c.Casting).Select(c => c.Time).ToList();
         Assert.Contains(begins, t => Math.Abs(t - (interrupt + AnomalousOrbs.DetonateInterruptCooldown)) < 1e-3);
@@ -173,7 +203,7 @@ public class DungeonAffixTests
         hero.BeginFight(ctx);
         var orb = ctx.AddEnemy(1001, 1, AnomalousOrbs.OrbName);
         var now = ctx.CurrentTime;
-        double without = hero.DamageMultiplierAgainst(orb, now, incoming: false);
+        var without = hero.DamageMultiplierAgainst(orb, now, incoming: false);
         orb.Auras.Apply(AnomalousOrbs.Instability, now);
         Assert.Equal(4 * without, hero.DamageMultiplierAgainst(orb, now), 9);
         Assert.Equal(without, hero.DamageMultiplierAgainst(orb, now, incoming: false), 9);
@@ -188,12 +218,12 @@ public class DungeonAffixTests
         var ctx = new SimulationContext(hero);
         hero.BeginFight(ctx);
         var gem = hero.Gems.FirstOrDefault(g => g.Color == GemColor.Sapphire);
-        double scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
-        double basePower = gem?.BasePower ?? 0;
-        double before = ctx.HeroMember.Health.Max;
+        var scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
+        var basePower = gem?.BasePower ?? 0;
+        var before = ctx.HeroMember.Health.Max;
         AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 1, ctx.CurrentTime);
-        double overcap = Math.Max(0, basePower + 480 * scale - 1500) - Math.Max(0, basePower - 1500);
-        double baseHealth = hero.Stats.BaseHealth;
+        var overcap = Math.Max(0, basePower + 480 * scale - 1500) - Math.Max(0, basePower - 1500);
+        var baseHealth = hero.Stats.BaseHealth;
         Assert.Equal(baseHealth + (before - baseHealth) * (1 + 0.00005 * overcap), ctx.HeroMember.Health.Max, 6);
         AnomalousOrbs.SetResidue(hero, GemColor.Sapphire, 0, ctx.CurrentTime);
         Assert.Equal(before, ctx.HeroMember.Health.Max, 6);
@@ -208,16 +238,16 @@ public class DungeonAffixTests
         var ruby = AnomalousOrbs.Residue[GemColor.Ruby];
         Assert.Equal(60, ruby.Duration.TotalSeconds);
         Assert.Equal(3, ruby.MaxStacks);
-        double before = hero.Gems.FirstOrDefault(g => g.Color == GemColor.Ruby)?.Power ?? 0;
+        var before = hero.Gems.FirstOrDefault(g => g.Color == GemColor.Ruby)?.Power ?? 0;
         AnomalousOrbs.SetResidue(hero, GemColor.Ruby, 2, ctx.CurrentTime);
         var gem = hero.Gems.First(g => g.Color == GemColor.Ruby);
-        double scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
+        var scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
         Assert.Equal(gem.BasePower + 960 * scale, gem.Power, 6);
         AnomalousOrbs.SetResidue(hero, GemColor.Ruby, 0, ctx.CurrentTime);
         Assert.Equal(before == 0 ? gem.BasePower : before, gem.Power, 6);
 
         var many = Dungeon($"pull.1=/duration=100\npull.1+=/count=2,name=Trash Mob,hit_points=100000\npull.1+=/count=12,name={AnomalousOrbs.OrbName},dies=10");
-        foreach (int seed in new[] { 1, 2, 3 })
+        foreach (var seed in new[] { 1, 2, 3 })
         {
             var log = Fight(many, "actions=attack", seed: seed);
             var after = log.Auras.Where(a => a.Time is > 10 and < 70).ToList();
@@ -289,18 +319,18 @@ public class DungeonAffixTests
     [Fact]
     public void Exsanguinate_Takes_None_Of_An_Orbs_Four_Times()
     {
-        var exsanguinated = new List<(double Damage, EnemyTarget Target)>();
-        var hits = new List<(double Amount, EnemyTarget Target, double Incoming)>();
+        var exsanguinated = new List<ExsanguinateDamage>();
+        var hits = new List<ExsanguinateHit>();
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(Build("Gunde"));
-            h.GetAbility<FellowshipSim.Core.Heroes.Gunde.Abilities.HeartSplitter>()!.Exsanguinated += (_, target, damage, _) => exsanguinated.Add((damage, target));
-            h.OnDamageDealt += (in DamageContext hit) =>
+            var hero = HeroImporter.Import(Build("Gunde"));
+            hero.GetAbility<FellowshipSim.Core.Heroes.Gunde.Abilities.HeartSplitter>()!.Exsanguinated += (_, target, damage, _) => exsanguinated.Add(new ExsanguinateDamage(damage, target));
+            hero.OnDamageDealt += (in DamageContext hit) =>
             {
-                if (hit.AbilityId == LogIds.Effect(FellowshipSim.Core.Heroes.Gunde.Abilities.HeartSplitter.ExsanguinateEffectId) && hit.Target is { } t)
-                    hits.Add((hit.Amount, t, t.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, hit.Timestamp)));
+                if (hit.AbilityId == LogIds.Effect(FellowshipSim.Core.Heroes.Gunde.Abilities.HeartSplitter.ExsanguinateEffectId) && hit.Target is { } enemy)
+                    hits.Add(new ExsanguinateHit(hit.Amount, enemy, enemy.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, hit.Timestamp)));
             };
-            return h;
+            return hero;
         }, AplParser.ParseScript("actions=switch_target,target_if=target.is_priority\nactions+=/heart_splitter\nactions+=/grim_carve\nactions+=/blood_arc\nactions+=/attack"));
         simulator.Run(SimTime.FromSeconds(600), iterations: 1, firstSeed: 1, degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: Dungeon(OrbPull(dies: 50))));
@@ -314,40 +344,40 @@ public class DungeonAffixTests
     {
         const double BossWindowWait = 12.4;
         var boss = Dungeon("pull.1=/duration=300,final=1\npull.1+=/boss.1,name=Boss,hit_points=1000000", "storm_shield");
-        double first = Fight(boss, "actions=attack").Auras.First(a => a.Fury > 0).Time;
+        var first = Fight(boss, "actions=attack").Auras.First(a => a.Fury > 0).Time;
         Assert.InRange(first, 59 + BossWindowWait + 8, 72 + BossWindowWait + 8 + 2);
 
         var ends = Dungeon("pull.1=/duration=70\npull.1+=/boss.1,name=Boss,hit_points=1000000\n" +
                            "pull.2=/duration=300,chain_with=1\npull.2+=/count=1,name=Trash Mob,hit_points=1000000", "storm_shield");
-        foreach (int seed in new[] { 1, 2, 3, 4 })
+        foreach (var seed in new[] { 1, 2, 3, 4 })
         {
-            double next = Fight(ends, "actions=attack", seed: seed).Auras.First(a => a.Fury > 0).Time;
+            var next = Fight(ends, "actions=attack", seed: seed).Auras.First(a => a.Fury > 0).Time;
             Assert.True(next is >= 70 + 8 and <= 72 + 8 + 1 or >= 70 + 59 + 8 and <= 70 + 72 + 8 + 1, $"Storm's Fury at {next} s");
         }
     }
 
-    private static (List<(int Fight, string Ability, double Reduction, double Cooldown)> Casts, Hero Hero) Casts(DungeonProfile dungeon, int iterations)
+    private static CastsResult Casts(DungeonProfile dungeon, int iterations)
     {
-        var casts = new List<(int, string, double, double)>();
+        var casts = new List<AbilityCast>();
         Hero? made = null;
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(Build("Gunde"));
-            made = h;
-            int fight = 0;
-            double last = 0;
-            h.OnCastCompleted += (ability, _, now) =>
+            var hero = HeroImporter.Import(Build("Gunde"));
+            made = hero;
+            var fight = 0;
+            var last = 0.0;
+            hero.OnCastCompleted += (ability, _, now) =>
             {
                 if (now.TotalSeconds < last) fight++;
                 last = now.TotalSeconds;
                 if (ability.Cooldown <= SimTime.Zero || ability.CooldownScalesWithHaste) return;
-                casts.Add((fight, ability.Name, h.Stats.CooldownReductionPct, (h.CooldownOf(ability).NextChargeAt - now).TotalSeconds));
+                casts.Add(new AbilityCast(fight, ability.Name, hero.Stats.CooldownReductionPct, (hero.CooldownOf(ability).NextChargeAt - now).TotalSeconds));
             };
-            return h;
+            return hero;
         }, AplParser.ParseScript("actions=heart_splitter\nactions+=/grim_carve\nactions+=/blood_arc\nactions+=/attack"));
         simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), iterations: iterations, firstSeed: 1, degreeOfParallelism: 1,
             fight: new FightOptions(Dungeon: dungeon));
-        return (casts, made!);
+        return new CastsResult(casts, made!);
     }
 
     [Fact]
@@ -356,17 +386,17 @@ public class DungeonAffixTests
         Assert.Equal(16, DungeonAffix.ByKey("ultimatum")!.Id);
         Assert.Equal(["ultimatum"], Dungeon("pull.1=/duration=30,count=1,name=Imp,hit_points=900", "ultimatum").Affixes);
         const string Pull = "pull.1=/duration=60\npull.1+=/count=1,name=Trash Mob,hit_points=1000000";
-        double baseline = HeroImporter.Import(Build("Gunde")).Stats.CooldownReductionPct;
+        var baseline = HeroImporter.Import(Build("Gunde")).Stats.CooldownReductionPct;
 
         var (plain, _) = Casts(DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=600\n{Pull}"), 1);
         var (casts, hero) = Casts(Dungeon(Pull, "ultimatum"), 2);
         Assert.Equal(baseline, hero.Stats.CooldownReductionPct);
         Assert.Equal([0, 1], casts.Select(c => c.Fight).Distinct());
         Assert.All(casts, c => Assert.Equal(baseline + 0.10, c.Reduction));
-        Dictionary<string, double> First(IEnumerable<(int Fight, string Ability, double Reduction, double Cooldown)> fight) =>
+        Dictionary<string, double> First(IEnumerable<AbilityCast> fight) =>
             fight.GroupBy(c => c.Ability).ToDictionary(g => g.Key, g => g.First().Cooldown);
         var without = First(plain);
-        foreach (int fight in new[] { 0, 1 })
+        foreach (var fight in new[] { 0, 1 })
         {
             var with = First(casts.Where(c => c.Fight == fight));
             Assert.NotEmpty(with);
@@ -390,7 +420,7 @@ public class DungeonAffixTests
             Character = character,
             Commands = [new ReplayCommand { Time = 0.5, Kind = CommandKind.EnemyArise, Enemy = new UnitRef(100, 1), Name = "Dummy", MaxHp = 1e9, Hp = 1e9 }],
         };
-        double baseline = HeroImporter.Import(character).Stats.CooldownReductionPct;
+        var baseline = HeroImporter.Import(character).Stats.CooldownReductionPct;
         var hero = ReplayDriver.CreateHero(script);
         Assert.Equal(baseline + 0.10, hero.Stats.CooldownReductionPct);
         new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
@@ -406,33 +436,34 @@ public class DungeonAffixTests
         Assert.Contains("the Spirit ability by 25%", affix.Description);
         Assert.Contains("a Warpstone for 90 seconds.", affix.Description);
         Assert.Equal(1_003_370, GreaterWarpstones.WarpingBurden.LogId);
-        Assert.Equal((0.9, 0.75, 1.25), (GreaterWarpstones.WarpingBurdenCooldownRecovery, GreaterWarpstones.WarpingBurdenSpiritGenerationDamage,
-            GreaterWarpstones.WarpingBurdenSpiritRegenPeriod));
+        Assert.Equal(0.9, GreaterWarpstones.WarpingBurdenCooldownRecovery);
+        Assert.Equal(0.75, GreaterWarpstones.WarpingBurdenSpiritGenerationDamage);
+        Assert.Equal(1.25, GreaterWarpstones.WarpingBurdenSpiritRegenPeriod);
         Assert.True(GreaterWarpstones.WarpingBurden.KeepsOnDeath);
     }
 
-    private static (List<(int Fight, double Rate, double Seconds)> IceBlitz, List<(int Fight, double Time, double Amount)> Spirit) RimeFights(string affixLine)
+    private static RimeFightLog RimeFights(string affixLine)
     {
-        var iceBlitz = new List<(int, double, double)>();
-        var spirit = new List<(int, double, double)>();
+        var iceBlitz = new List<IceBlitzCast>();
+        var spirit = new List<SpiritGain>();
         var dungeon = DungeonProfile.Parse($"dungeon=Test\ndifficulty=1\ntime_limit=40\n{affixLine}pull.1=/duration=40,count=1,name=Trash Mob,hit_points=1000000");
         var simulator = new MonteCarloSimulator(() =>
         {
-            var h = HeroImporter.Import(Build("Rime"));
-            int fight = -1;
-            h.FightBegun += _ => fight++;
-            h.OnCastCompleted += (ability, _, now) =>
+            var hero = HeroImporter.Import(Build("Rime"));
+            var fight = -1;
+            hero.FightBegun += _ => fight++;
+            hero.OnCastCompleted += (ability, _, now) =>
             {
-                if (ability is IceBlitz) iceBlitz.Add((fight, h.CooldownRate(ability, now), (h.CooldownOf(ability).NextChargeAt - now).TotalSeconds));
+                if (ability is IceBlitz) iceBlitz.Add(new IceBlitzCast(fight, hero.CooldownRate(ability, now), (hero.CooldownOf(ability).NextChargeAt - now).TotalSeconds));
             };
-            h.OnResourceGained += (resource, amount, _, ctx) =>
+            hero.OnResourceGained += (resource, amount, _, ctx) =>
             {
-                if (resource == Hero.SpiritPoints) spirit.Add((fight, ctx.CurrentTime.TotalSeconds, amount));
+                if (resource == Hero.SpiritPoints) spirit.Add(new SpiritGain(fight, ctx.CurrentTime.TotalSeconds, amount));
             };
-            return h;
+            return hero;
         }, AplParser.ParseScript("actions=ice_blitz\nactions+=/frost_bolt"));
         simulator.Run(SimTime.FromSeconds(40), iterations: 2, firstSeed: 1, degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
-        return (iceBlitz, spirit);
+        return new RimeFightLog(iceBlitz, spirit);
     }
 
     [Fact]
@@ -451,7 +482,7 @@ public class DungeonAffixTests
     {
         List<double> Times(string affixLine, int fight) =>
             RimeFights(affixLine).Spirit.Where(s => s.Fight == fight && s.Amount == 1.0).Select(s => Math.Round(s.Time, 6)).ToList();
-        foreach (int fight in new[] { 0, 1 })
+        foreach (var fight in new[] { 0, 1 })
         {
             Assert.Equal([3.0, 6.0, 9.0, 12.0], Times("", fight).Take(4));
             Assert.Equal([3.75, 7.5, 11.25, 15.0], Times("affixes=greater_warpstones\n", fight).Take(4));
@@ -469,7 +500,7 @@ public class DungeonAffixTests
             var ctx = new SimulationContext(hero);
             var enemy = ctx.AddEnemy(100, 1, "Dummy", maxHealth: 1000);
             enemy.SpiritPointValue = 40;
-            double gained = 0;
+            var gained = 0.0;
             hero.OnResourceGained += (resource, amount, _, _) => gained += resource == Hero.SpiritPoints ? amount : 0;
             hero.EarnSpiritPoints(enemy, 0.5, ctx);
             return gained;
@@ -494,7 +525,7 @@ public class DungeonAffixTests
             Character = character,
             Commands = [new ReplayCommand { Time = 0.5, Kind = CommandKind.EnemyArise, Enemy = new UnitRef(100, 1), Name = "Dummy", MaxHp = 1e9, Hp = 1e9 }],
         };
-        double baseline = HeroImporter.Import(character).PassiveAuras.SelectMany(a => a.Modifiers).Where(m => m.Type == StatType.CooldownRecovery).Sum(m => m.Value - 1.0);
+        var baseline = HeroImporter.Import(character).PassiveAuras.SelectMany(a => a.Modifiers).Where(m => m.Type == StatType.CooldownRecovery).Sum(m => m.Value - 1.0);
         var hero = ReplayDriver.CreateHero(script);
         var spirit = new List<double>();
         hero.OnResourceGained += (resource, _, _, ctx) =>

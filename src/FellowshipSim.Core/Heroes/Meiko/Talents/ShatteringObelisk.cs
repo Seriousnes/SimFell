@@ -4,8 +4,11 @@ namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
 public partial class ShatteringObelisk : Talent
 {
-    public const string ProcKey = "shattering_obelisk";
+    private static readonly TallyName TalentTallyName = TallyName.Of(TalentName);
+
+    public static readonly ProcKey ProcKey = ProcKey.Of("shattering_obelisk");
     public const int PulseEffectId = 2261;
+    public const int MaxPulses = 2;
 
     public static int PulseLogId => LogIds.Effect(PulseEffectId);
 
@@ -18,13 +21,13 @@ public partial class ShatteringObelisk : Talent
         {
             foreach (var enemy in ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx))
             {
-                hero.DealDefensiveProcHit(ctx, enemy, PulseLogId, TalentName);
+                hero.DealDefensiveProcHit(ctx, enemy, PulseLogId, TalentTallyName);
             }
         });
         if (hero.GetAbility<TwinSoulsBulwark>() is not { } bulwark) return;
         bulwark.SiblingScale = Constants.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier;
-        double gathered = 0;
-        int pulses = 0;
+        var gathered = 0.0;
+        var pulses = 0;
         hero.OnCastCompleted += (ability, _, _) =>
         {
             if (ability != bulwark) return;
@@ -34,8 +37,8 @@ public partial class ShatteringObelisk : Talent
         bulwark.SiblingHit += (ctx, taken) =>
         {
             gathered += Constants.IncomingDamageToDamagePercentageOfDamageTaken * taken;
-            double share = bulwark.SiblingHealth / bulwark.SiblingMaxHealth;
-            if (pulses < 2 && share > 0 && share <= 1 - (pulses + 1) * Constants.IncomingDamageToDamageHealthThresholdDifference)
+            var share = bulwark.SiblingHealth / bulwark.SiblingMaxHealth;
+            if (pulses < MaxPulses && share > 0 && share <= 1 - (pulses + 1) * Constants.IncomingDamageToDamageHealthThresholdDifference)
             {
                 pulses++;
                 Pulse(hero, ctx, gathered);
@@ -58,7 +61,7 @@ public partial class ShatteringObelisk : Talent
         var enemies = ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx);
         if (enemies.Count == 0) return;
         double threshold = Constants.IncomingDamageToDamageTargetCountDamageScalingThreshold;
-        double falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
-        foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentName, canCrit: false, 0.0, 1.0);
+        var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
+        foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentTallyName, canCrit: false, 0.0, 1.0);
     }
 }

@@ -10,11 +10,11 @@ public class AeonaReplayTests(ITestOutputHelper output)
     public async Task Aeona_Fights_Replay()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        string? only = Environment.GetEnvironmentVariable("AEONA_FIGHT");
+        var only = Environment.GetEnvironmentVariable("AEONA_FIGHT");
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
             if (only != null && only != reportCode && only != $"{reportCode}_{fightId}") continue;
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Aeona"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -51,14 +51,14 @@ public class AeonaReplayTests(ITestOutputHelper output)
                 output.WriteLine($"{player.Name} {reportCode} fight {fightId} ({script.FightDate:yyyy-MM-dd}): {result.MatchedLogHits}/{result.LogHits} hits, " +
                                  $"damage {engineDamage / logDamage:P1} of log, {result.PassedSteps}/{result.Steps.Count} clean steps, " +
                                  $"{result.ForcedCasts.Count} forced casts");
-                foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => (i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(20))
+                foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => new ReplayIssueKind(i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(20))
                 {
                     output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message}");
                 }
                 foreach (var resource in new[] { FellowshipSim.Core.Heroes.Aeona.Aeona.Mana, FellowshipSim.Core.Heroes.Aeona.Aeona.Chrona })
                 {
                     var gaps = result.Steps.SelectMany(s => s.Resources.Where(r => r.Resource == resource.Name)
-                        .Select(r => (s.Time, s.AbilityName, Gap: r.Engine - r.Log))).ToList();
+                        .Select(r => new ResourceGap(s.Time, s.AbilityName, r.Engine - r.Log))).ToList();
                     if (gaps.Count == 0) continue;
                     var worst = gaps.MaxBy(g => Math.Abs(g.Gap));
                     output.WriteLine(FormattableString.Invariant(
@@ -70,4 +70,6 @@ public class AeonaReplayTests(ITestOutputHelper output)
             }
         }
     }
+
+    private readonly record struct ResourceGap(double Time, string AbilityName, double Gap);
 }

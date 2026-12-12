@@ -74,9 +74,9 @@ public partial class AlzeracsShackle : Ability
 
     private void Explode(SimulationContext ctx, EnemyTarget target)
     {
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && !target.IsSleeping ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && !target.IsSleeping ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        double falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
             DealDamage(ctx, enemy, damageMultiplier: falloff);
@@ -122,7 +122,7 @@ public partial class AlzeracsShackle : Ability
         public void Deal(SimulationContext ctx, EnemyTarget enemy, Numbers numbers, double fraction)
         {
             var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, numbers.Damage * fraction * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
+            ctx.ApplyDamage(Owner, enemy, numbers.Damage * fraction * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 numbers.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), numbers.CritMultiplier, snapshot: true);
         }
 

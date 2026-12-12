@@ -3,24 +3,41 @@
 using System.Diagnostics;
 using System.IO.Compression;
 
-string rid = "win-x64";
+const string RidOption = "--rid";
+const string VersionOption = "--version";
+const string WindowsRidPrefix = "win";
+const string MacRidPrefix = "osx";
+const UnixFileMode ExecutableFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
+const long BytesPerMegabyte = 1024 * 1024;
+const string BinFolder = "bin";
+const string PackageFolder = "package";
+const string AppFolder = "SimFell";
+const string RuntimeFolder = "Runtime";
+const string LauncherFolder = "launcher";
+const string LauncherFile = "SimFell.exe";
+const string ServiceExecutable = "FellowshipSim.Service";
+const string LicenseFile = "LICENSE";
+const string PackagedLicenseFile = "LICENSE.txt";
+const string SymbolFilePattern = "*.pdb";
+const string SolutionFile = "FellowshipSim.slnx";
+var rid = "win-x64";
 string? version = null;
-for (int i = 0; i < args.Length; i++)
+for (var i = 0; i < args.Length; i++)
 {
     switch (args[i])
     {
-        case "--rid": rid = args[++i]; break;
-        case "--version": version = args[++i]; break;
+        case RidOption: rid = args[++i]; break;
+        case VersionOption: version = args[++i]; break;
         default: throw new ArgumentException($"Unknown option {args[i]}. Options: --rid <runtime>, --version <major.minor.patch>.");
     }
 }
-bool windows = rid.StartsWith("win", StringComparison.Ordinal);
+var windows = rid.StartsWith(WindowsRidPrefix, StringComparison.Ordinal);
 
-string root = FindRoot();
-string package = Path.Combine(root, "bin", "package");
-string app = Path.Combine(package, "SimFell");
-string runtime = Path.Combine(app, "Runtime");
-string zip = Path.Combine(package, $"SimFell-{rid}.zip");
+var root = FindRoot();
+var package = Path.Combine(root, BinFolder, PackageFolder);
+var app = Path.Combine(package, AppFolder);
+var runtime = Path.Combine(app, RuntimeFolder);
+var zip = Path.Combine(package, $"SimFell-{rid}.zip");
 
 if (Directory.Exists(app)) Directory.Delete(app, recursive: true);
 Directory.CreateDirectory(app);
@@ -32,37 +49,37 @@ Run([.. publish]);
 
 if (windows)
 {
-    string launcher = Path.Combine(package, "launcher");
+    var launcher = Path.Combine(package, LauncherFolder);
     Run("build", "src/FellowshipSim.Launcher", "-c", "Release", "-o", launcher);
-    File.Copy(Path.Combine(launcher, "SimFell.exe"), Path.Combine(app, "SimFell.exe"));
+    File.Copy(Path.Combine(launcher, LauncherFile), Path.Combine(app, LauncherFile));
     Directory.Delete(launcher, recursive: true);
 }
 else
 {
-    string script = "#!/bin/sh\n# Starts SimFell: it opens in your browser; close this window to stop it.\n" +
+    var script = "#!/bin/sh\n# Starts SimFell: it opens in your browser; close this window to stop it.\n" +
                     "cd \"$(dirname \"$0\")/Runtime\" && exec ./FellowshipSim.Service --Local=true \"$@\"\n";
-    string name = rid.StartsWith("osx", StringComparison.Ordinal) ? "SimFell.command" : "simfell.sh";
+    var name = rid.StartsWith(MacRidPrefix, StringComparison.Ordinal) ? "SimFell.command" : "simfell.sh";
     File.WriteAllText(Path.Combine(app, name), script.Replace("\r\n", "\n"));
     if (!OperatingSystem.IsWindows())
     {
-        File.SetUnixFileMode(Path.Combine(app, name), (UnixFileMode)0b111_101_101);
-        File.SetUnixFileMode(Path.Combine(runtime, "FellowshipSim.Service"), (UnixFileMode)0b111_101_101);
+        File.SetUnixFileMode(Path.Combine(app, name), ExecutableFileMode);
+        File.SetUnixFileMode(Path.Combine(runtime, ServiceExecutable), ExecutableFileMode);
     }
 }
 
-File.Copy(Path.Combine(root, "LICENSE"), Path.Combine(app, "LICENSE.txt"));
+File.Copy(Path.Combine(root, LicenseFile), Path.Combine(app, PackagedLicenseFile));
 
-foreach (string pdb in Directory.EnumerateFiles(runtime, "*.pdb")) File.Delete(pdb);
+foreach (var pdb in Directory.EnumerateFiles(runtime, SymbolFilePattern)) File.Delete(pdb);
 
 if (File.Exists(zip)) File.Delete(zip);
 ZipFile.CreateFromDirectory(app, zip, CompressionLevel.Optimal, includeBaseDirectory: true);
-Console.WriteLine($"{app}{Environment.NewLine}{zip} ({new FileInfo(zip).Length / (1024 * 1024)} MB)");
+Console.WriteLine($"{app}{Environment.NewLine}{zip} ({new FileInfo(zip).Length / BytesPerMegabyte} MB)");
 return 0;
 
 void Run(params string[] args)
 {
     var start = new ProcessStartInfo("dotnet") { WorkingDirectory = root };
-    foreach (string arg in args) start.ArgumentList.Add(arg);
+    foreach (var arg in args) start.ArgumentList.Add(arg);
     start.ArgumentList.Add($"-maxcpucount:{Environment.ProcessorCount}");
     using var process = Process.Start(start)!;
     process.WaitForExit();
@@ -73,7 +90,7 @@ static string FindRoot()
 {
     for (var dir = new DirectoryInfo(Directory.GetCurrentDirectory()); dir != null; dir = dir.Parent)
     {
-        if (File.Exists(Path.Combine(dir.FullName, "FellowshipSim.slnx"))) return dir.FullName;
+        if (File.Exists(Path.Combine(dir.FullName, SolutionFile))) return dir.FullName;
     }
     throw new InvalidOperationException("Run this from inside the SimFell checkout.");
 }

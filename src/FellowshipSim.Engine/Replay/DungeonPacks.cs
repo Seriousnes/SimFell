@@ -10,15 +10,15 @@ public static class DungeonPacks
     {
         var pack = new int[placements.Count];
         Array.Fill(pack, -1);
-        int packs = 0;
+        var packs = 0;
         var patrols = new Dictionary<int, int>();
-        for (int i = 0; i < placements.Count; i++)
+        for (var i = 0; i < placements.Count; i++)
         {
             if (pack[i] >= 0) continue;
             if (placements[i].Patrol is { } patrol)
             {
-                if (!patrols.TryGetValue(patrol, out int p)) patrols[patrol] = p = packs++;
-                pack[i] = p;
+                if (!patrols.TryGetValue(patrol, out var patrolPack)) patrols[patrol] = patrolPack = packs++;
+                pack[i] = patrolPack;
                 continue;
             }
             pack[i] = packs;
@@ -26,10 +26,10 @@ public static class DungeonPacks
             while (open.Count > 0)
             {
                 var at = placements[open.Pop()];
-                for (int j = 0; j < placements.Count; j++)
+                for (var j = 0; j < placements.Count; j++)
                 {
                     if (pack[j] >= 0 || placements[j].Patrol != null) continue;
-                    if (Distance(placements[j].X, placements[j].Y, at.X, at.Y) > Spacing) continue;
+                    if (Distance(placements[j].PositionX, placements[j].PositionY, at.PositionX, at.PositionY) > Spacing) continue;
                     pack[j] = packs;
                     open.Push(j);
                 }
@@ -39,5 +39,5 @@ public static class DungeonPacks
         return pack;
     }
 
-    public static double Distance(double x1, double y1, double x2, double y2) => Math.Sqrt((x1 - x2) * (x1 - x2) + (y1 - y2) * (y1 - y2));
+    public static double Distance(double fromX, double fromY, double toX, double toY) => Math.Sqrt((fromX - toX) * (fromX - toX) + (fromY - toY) * (fromY - toY));
 }

@@ -54,6 +54,17 @@ you delete comments, lower it and commit it with the deletion:
 dotnet run tools/comments.cs -- check --update
 ```
 
+A local is `var`. In a `.cs` file the build fails on an explicit local type (IDE0007). CI's Tests workflow also runs
+the convention check over every `.cs` and `.razor` file: an explicit local type in a `.razor` file, a local of several
+declarators, a tuple, a name of one letter or of two letters with no row of `tools/conventions-words.tsv`, a literal in
+place of a named constant and a string-keyed lookup in engine code are sites. `tools/convention-baseline.tsv` has no
+row, so a site in any file fails the check. `count --sites all` lists each site with its file and line (`CLAUDE.md`, Conventions; ADR 0397):
+
+```
+dotnet run tools/conventions.cs -- check
+dotnet run tools/conventions.cs -- count --sites all
+```
+
 On Windows the solution builds the desktop app for Windows; on macOS it builds it for Mac Catalyst.
 
 ## Run the web app
@@ -135,8 +146,9 @@ dotnet run --project src/FellowshipSim.Web
 ```
 
 The **Release** workflow (Actions, run by hand) with **Web app** checked publishes it ahead-of-time compiled to
-https://simfelldev.github.io, from the public SimFellDev/simfelldev.github.io. It needs the secret `SIMFELL_PAGES`, a
-fine-grained token with "Contents: Read and write" on that repository alone. The site has the .NET runtime's files as
+https://simfelldev.github.io, from the public SimFellDev/simfelldev.github.io. It pushes with a token of the SimFell
+GitHub App (`actions/create-github-app-token`, the variable `SIMFELL_APP_CLIENT_ID` and the secret `SIMFELL_APP_KEY`) for
+that repository alone. The site has the .NET runtime's files as
 one bundle, `_framework/simfell.<SHA-256>.tar.gz` (`tools/bundle-browser-app.cs`), named in `index.html`. The loading
 page downloads it, checks its hash and starts the app from it, and each sim worker starts from the browser's copy. A
 start that fails shows a dialog with Reload and Reset cache, or Install update when the site has a newer version. **Desktop app and VS Code extension**

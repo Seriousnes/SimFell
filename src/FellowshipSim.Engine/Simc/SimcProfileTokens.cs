@@ -8,16 +8,16 @@ namespace FellowshipSim.Engine.Simc;
 public static class SimcProfileTokens
 {
     private const string Punctuation = "=/,:%";
-    private const string SourceKey = "source";
 
     public static List<AplTokenSpan> Of(SimcFile file, string text, bool comments)
     {
         var tokens = new List<AplTokenSpan>();
-        string[] lines = text.Split('\n');
-        for (int n = 0, lineStart = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
+        var lines = text.Split('\n');
+        var lineStart = 0;
+        for (var n = 0; n < lines.Length; lineStart += lines[n].Length + 1, n++)
         {
-            string line = lines[n].TrimEnd('\r');
-            int start = line.Length - line.TrimStart().Length;
+            var line = lines[n].TrimEnd('\r');
+            var start = line.Length - line.TrimStart().Length;
             if (comments && start < line.Length && line[start] == '#') tokens.Add(new AplTokenSpan(lineStart + start, line.Length - start, AplTokenKind.Comment));
             if (file.ProfileLines.Contains(n)) AddLine(tokens, line, lineStart, start);
         }
@@ -28,50 +28,50 @@ public static class SimcProfileTokens
     {
         void Add(int from, int to, AplTokenKind kind) => tokens.Add(new AplTokenSpan(lineStart + from, to - from, kind));
 
-        int eq = line.IndexOf('=');
-        if (eq <= start) return;
-        string key = line[start..eq].TrimEnd().TrimEnd('+').TrimEnd();
-        int keyEnd = start + key.Length;
+        var assignAt = line.IndexOf('=');
+        if (assignAt <= start) return;
+        var key = line[start..assignAt].TrimEnd().TrimEnd('+').TrimEnd();
+        var keyEnd = start + key.Length;
         Add(start, keyEnd, SimcProfile.HeroOf(key) != null || key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal) ? AplTokenKind.List : AplTokenKind.Keyword);
-        Add(keyEnd, eq + 1, AplTokenKind.Operator);
-        if (key == SourceKey)
+        Add(keyEnd, assignAt + 1, AplTokenKind.Operator);
+        if (key == SimcProfile.SourceKey)
         {
-            int end = line.TrimEnd().Length;
-            if (end > eq + 1) Add(eq + 1 + (line.Length - eq - 1 - line[(eq + 1)..].TrimStart().Length), end, AplTokenKind.Named);
+            var end = line.TrimEnd().Length;
+            if (end > assignAt + 1) Add(assignAt + 1 + (line.Length - assignAt - 1 - line[(assignAt + 1)..].TrimStart().Length), end, AplTokenKind.Named);
             return;
         }
 
-        for (int i = eq + 1; i < line.Length;)
+        for (var position = assignAt + 1; position < line.Length;)
         {
-            char c = line[i];
-            if (char.IsWhiteSpace(c))
+            var character = line[position];
+            if (char.IsWhiteSpace(character))
             {
-                i++;
+                position++;
             }
-            else if (c == '"')
+            else if (character == '"')
             {
-                int close = line.IndexOf('"', i + 1);
-                int end = close < 0 ? line.Length : close + 1;
-                Add(i, end, AplTokenKind.Named);
-                i = end;
+                var close = line.IndexOf('"', position + 1);
+                var end = close < 0 ? line.Length : close + 1;
+                Add(position, end, AplTokenKind.Named);
+                position = end;
             }
-            else if (Punctuation.Contains(c))
+            else if (Punctuation.Contains(character))
             {
-                Add(i, i + 1, AplTokenKind.Operator);
-                i++;
+                Add(position, position + 1, AplTokenKind.Operator);
+                position++;
             }
             else
             {
-                int end = i;
+                var end = position;
                 while (end < line.Length && !char.IsWhiteSpace(line[end]) && line[end] != '"' && !Punctuation.Contains(line[end])) end++;
-                Add(i, end, KindOf(line[i..end], end < line.Length && line[end] == '='));
-                i = end;
+                Add(position, end, KindOf(line[position..end], end < line.Length && line[end] == '='));
+                position = end;
             }
         }
     }
 
     private static AplTokenKind KindOf(string word, bool beforeEquals) =>
-        beforeEquals || word is "true" or "false" || word.StartsWith(DungeonProfile.BossPrefix, StringComparison.Ordinal) ? AplTokenKind.Keyword
+        beforeEquals || word is SimcProfile.TrueText or SimcProfile.FalseText || word.StartsWith(DungeonProfile.BossPrefix, StringComparison.Ordinal) ? AplTokenKind.Keyword
         : double.TryParse(word, NumberStyles.Float, CultureInfo.InvariantCulture, out _) ? AplTokenKind.Number
         : AplTokenKind.Named;
 }

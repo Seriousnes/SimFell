@@ -148,7 +148,7 @@ public class SimEngineContractTests
     [Fact]
     public void A_Saved_Result_Of_Main_Opens_With_Each_New_Member_Null()
     {
-        string json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
+        var json = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "main_sim_result.json"));
         var result = JsonSerializer.Deserialize<SimResult>(json, Web)!;
 
         Assert.Equal(2, result.Iterations);
@@ -310,13 +310,15 @@ public class SimEngineContractTests
 
         using var empty = new MemoryStream("{}"u8.ToArray());
         var problem = await _engine.ImportFightAsync(empty, 1, sent.Profile, sent.Settings);
-        Assert.Equal((null, false, null), (problem.Text, string.IsNullOrEmpty(problem.Problem), problem.CurrentPatch));
+        Assert.Null(problem.Text);
+        Assert.False(string.IsNullOrEmpty(problem.Problem));
+        Assert.Null(problem.CurrentPatch);
         AssertRoundTrip(problem);
         AssertRoundTrip(problem, SimChunks.Json);
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true));
         AssertRoundTrip(new ImportedProfile(new SimProfile(character, settings).Format(), null, true), SimChunks.Json);
 
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
         var imported = await _engine.ImportFightAsync(fight, 107, sent.Profile, sent.Settings);
@@ -346,7 +348,7 @@ public class SimEngineContractTests
         var profile = SimcProfile.Parse(Profile);
         var settings = new SimSettings(Iterations: 40, DurationSeconds: 90, TargetCount: 8, DegreeOfParallelism: 2, LengthVariance: 0.2);
         var result = await _engine.SimulateAsync(profile, settings);
-        int typical = result.TypicalFight!.Value;
+        var typical = result.TypicalFight!.Value;
 
         var trace = await _engine.TraceFightAsync(profile, settings with { Iterations = 1, FirstSeed = settings.FirstSeed + typical });
         Assert.Equal(result.Casts, trace.Casts);
@@ -375,7 +377,8 @@ public class SimEngineContractTests
         Assert.Contains(trace.Decisions.SelectMany(d => d.Steps), s => s.Outcome == AplStepOutcome.TargetKept);
         AssertRoundTrip(trace, SimChunks.Json);
         var read = JsonSerializer.Deserialize<AplFightTrace>(JsonSerializer.Serialize(trace, SimChunks.Json), SimChunks.Json)!;
-        Assert.Equal(trace.Decisions.SelectMany(d => d.Steps).Select(s => (s.Outcome, s.Target)), read.Decisions.SelectMany(d => d.Steps).Select(s => (s.Outcome, s.Target)));
+        Assert.Equal(trace.Decisions.SelectMany(d => d.Steps).Select(s => s.Outcome), read.Decisions.SelectMany(d => d.Steps).Select(s => s.Outcome));
+        Assert.Equal(trace.Decisions.SelectMany(d => d.Steps).Select(s => s.Target), read.Decisions.SelectMany(d => d.Steps).Select(s => s.Target));
     }
 
     [Fact]
@@ -390,7 +393,7 @@ public class SimEngineContractTests
     private static void AssertRoundTrip<T>(T value, JsonSerializerOptions? options = null)
     {
         options ??= Web;
-        string json = JsonSerializer.Serialize(value, options);
+        var json = JsonSerializer.Serialize(value, options);
         Assert.Equal(json, JsonSerializer.Serialize(JsonSerializer.Deserialize<T>(json, options), options));
     }
 

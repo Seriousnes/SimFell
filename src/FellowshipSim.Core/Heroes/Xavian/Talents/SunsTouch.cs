@@ -28,21 +28,21 @@ public partial class SunsTouch : Talent
         if (_fight == ctx && _ticking) return;
         _fight = ctx;
         _ticking = true;
-        void Tick(SimulationContext c)
+        void Tick(SimulationContext tickContext)
         {
-            var t = c.CurrentTime;
-            double period = Constants.DotHotPeriod / (1.0 + xavian.GetHaste(t));
-            double left = (_end - t).TotalSeconds;
-            if (left <= 0 || _pool <= 0 || c.HeroMember.Health.IsDead)
+            var tickTime = tickContext.CurrentTime;
+            var period = Constants.DotHotPeriod / (1.0 + xavian.GetHaste(tickTime));
+            var left = (_end - tickTime).TotalSeconds;
+            if (left <= 0 || _pool <= 0 || tickContext.HeroMember.Health.IsDead)
             {
                 _ticking = false;
                 return;
             }
-            double ticks = Math.Max(1.0, left / period);
-            double heal = _pool / ticks;
+            var ticks = Math.Max(1.0, left / period);
+            var heal = _pool / ticks;
             _pool -= heal;
-            xavian.BrilliantFlash.HealAmount(c, c.HeroMember, heal, periodic: true);
-            c.Schedule(SimTime.FromSeconds(period), Tick, TalentName);
+            xavian.BrilliantFlash.HealAmount(tickContext, tickContext.HeroMember, heal, periodic: true);
+            tickContext.Schedule(SimTime.FromSeconds(period), Tick, TalentName);
         }
         ctx.Schedule(SimTime.FromSeconds(Constants.DotHotPeriod / (1.0 + xavian.GetHaste(now))), Tick, TalentName);
     }

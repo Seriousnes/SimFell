@@ -17,7 +17,7 @@ public sealed partial class Elarion : Hero
     public const int RefundNearbyMarkStacks = 2;
     public const int RefundNearbyEnemies = 2;
 
-    public const string RefundMarkTargetProcKey = "lunarlight_mark_refund_target";
+    public static readonly ProcKey RefundMarkTargetProcKey = ProcKey.Of("lunarlight_mark_refund_target");
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    FocusedExpanse.TalentId,     PiercingSeekers.TalentId,      ResurgentWinds.TalentId),
@@ -69,7 +69,7 @@ public sealed partial class Elarion : Hero
         var target = CurrentTarget is { IsSleeping: false } current ? current : ctx.ActiveEnemies.FirstOrDefault();
         if (target == null) return;
         LunarlightMark.Mark(ctx, target, RefundMarkStacks);
-        int chosen = 0;
+        var chosen = 0;
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
             if (chosen == RefundNearbyEnemies) break;
@@ -91,7 +91,7 @@ public sealed partial class Elarion : Hero
             if (now == _focusRegeneratedAt) _focusRate = FocusRate(now);
             return;
         }
-        double seconds = (now - _focusRegeneratedAt).TotalSeconds;
+        var seconds = (now - _focusRegeneratedAt).TotalSeconds;
         _focusRegeneratedAt = now;
         var state = Resources.Get(Focus);
         state.Current = Math.Min(state.Max, state.Current + _focusRate * seconds);
@@ -106,8 +106,8 @@ public sealed partial class Elarion : Hero
 
     public double FocusCostMultiplier(SimTime now)
     {
-        double multiplier = 1.0;
-        foreach (var m in FocusCostMultipliers) multiplier *= m(now);
+        var multiplier = 1.0;
+        foreach (var costMultiplier in FocusCostMultipliers) multiplier *= costMultiplier(now);
         return multiplier;
     }
 
@@ -127,10 +127,10 @@ public sealed partial class Elarion : Hero
     {
         _focusRegeneratedAt = ctx.CurrentTime;
         _focusRate = FocusRate(ctx.CurrentTime);
-        void Tick(SimulationContext c)
+        void Tick(SimulationContext tickContext)
         {
-            RegenerateFocus(c.CurrentTime);
-            c.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
+            RegenerateFocus(tickContext.CurrentTime);
+            tickContext.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
         }
         ctx.Schedule(SimTime.FromSeconds(FocusTickSeconds), Tick, "Focus regeneration");
     }

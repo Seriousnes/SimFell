@@ -8,18 +8,18 @@ public sealed class LineMap
     public LineMap(string text)
     {
         _length = text.Length;
-        for (int i = 0; i < text.Length; i++)
+        for (var i = 0; i < text.Length; i++)
         {
             if (text[i] == '\n') _starts.Add(i + 1);
         }
     }
 
-    public (int Line, int Character) PositionOf(int offset)
+    public LinePosition PositionOf(int offset)
     {
         offset = Math.Clamp(offset, 0, _length);
-        int line = _starts.BinarySearch(offset);
+        var line = _starts.BinarySearch(offset);
         if (line < 0) line = ~line - 1;
-        return (line, offset - _starts[line]);
+        return new LinePosition(line, offset - _starts[line]);
     }
 
     public int OffsetOf(int line, int character) =>

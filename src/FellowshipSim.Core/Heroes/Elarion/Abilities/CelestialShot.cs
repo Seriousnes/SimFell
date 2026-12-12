@@ -7,7 +7,7 @@ public partial class CelestialShot : ElarionAbility
     public const int ImpetusMaxStacks = 2;
     public const double ImpetusProcsPerMinute = 2.0;
     public const int ImpetusMarkStacks = 3;
-    public const string ImpetusProcKey = "celestial_impetus";
+    public static readonly ProcKey ImpetusProcKey = ProcKey.Of("celestial_impetus");
 
     public static readonly AuraDef Impetus = AuraDef.Effect("Celestial Impetus", ImpetusEffectId, ImpetusSeconds, ImpetusMaxStacks);
 
@@ -37,7 +37,7 @@ public partial class CelestialShot : ElarionAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
-        bool impetus = Owner.Auras.HasAura(Impetus, now);
+        var impetus = Owner.Auras.HasAura(Impetus, now);
         if (impetus)
         {
             Owner.Auras.ConsumeStack(Impetus, now);

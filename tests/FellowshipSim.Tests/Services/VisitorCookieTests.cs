@@ -34,7 +34,7 @@ public sealed class VisitorCookieTests : IAsyncLifetime
     [Fact]
     public async Task The_First_Request_Sets_A_Visitor_Cookie_And_The_Cookie_Keeps_The_Visitor()
     {
-        string cookie = await NewVisitorCookieAsync();
+        var cookie = await NewVisitorCookieAsync();
 
         using var again = await GetAsync("/reviews/none.html", cookie);
         Assert.False(again.Headers.Contains("Set-Cookie"));
@@ -51,10 +51,10 @@ public sealed class VisitorCookieTests : IAsyncLifetime
         var session = new Microsoft.AspNetCore.Authentication.AuthenticationTicket(user,
             new Microsoft.AspNetCore.Authentication.AuthenticationProperties { IsPersistent = false, ExpiresUtc = DateTimeOffset.UtcNow.AddDays(1) },
             CookieAuthenticationDefaults.AuthenticationScheme);
-        string cookie = $"{VisitorIdentity.CookieName}={Uri.EscapeDataString(options.TicketDataFormat.Protect(session))}";
+        var cookie = $"{VisitorIdentity.CookieName}={Uri.EscapeDataString(options.TicketDataFormat.Protect(session))}";
 
         using var response = await GetAsync("/reviews/none.html", cookie);
-        string setCookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(VisitorIdentity.CookieName + "="));
+        var setCookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(VisitorIdentity.CookieName + "="));
         Assert.Contains("expires=", setCookie, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("0123456789abcdef0123456789abcdef", VisitorId(setCookie.Split(';')[0]));
     }
@@ -62,30 +62,31 @@ public sealed class VisitorCookieTests : IAsyncLifetime
     [Fact]
     public async Task A_Reviews_Files_Are_Found_Only_For_The_Visitor_Who_Ran_It()
     {
-        string a = await NewVisitorCookieAsync(), b = await NewVisitorCookieAsync();
-        Assert.NotEqual(VisitorId(a), VisitorId(b));
+        var ownerCookie = await NewVisitorCookieAsync();
+        var otherCookie = await NewVisitorCookieAsync();
+        Assert.NotEqual(VisitorId(ownerCookie), VisitorId(otherCookie));
         var summary = new ReviewSummary(ReplayLibrary.ReviewId("aaaa", 1, 2), "aaaa", 1, "Fight", null, 2, "Player", "Rime",
             1, 1, 1, 1, 100, 100, 0, DateTime.UtcNow);
         _app.Services.GetRequiredService<ReplayLibrary>().Save(new ReviewArtifacts(summary, "{}"u8.ToArray(), "<html>review</html>", "", "hits", "{}"));
-        await _app.Services.GetRequiredService<VisitorReviews>().AddAsync(new Visitor(VisitorId(a), OwnsDataFolder: false), summary);
+        await _app.Services.GetRequiredService<VisitorReviews>().AddAsync(new Visitor(VisitorId(ownerCookie), OwnsDataFolder: false), summary);
 
-        using (var page = await GetAsync($"/reviews/{summary.HtmlFile}", a))
+        using (var page = await GetAsync($"/reviews/{summary.HtmlFile}", ownerCookie))
         {
             Assert.Equal(HttpStatusCode.OK, page.StatusCode);
             Assert.Equal("<html>review</html>", await page.Content.ReadAsStringAsync());
         }
-        using (var hits = await GetAsync($"/reviews/{summary.Id}.hits.csv", a)) Assert.Equal(HttpStatusCode.OK, hits.StatusCode);
-        using (var findings = await GetAsync($"/reviews/{summary.Id}.findings.json", a)) Assert.Equal(HttpStatusCode.OK, findings.StatusCode);
-        using (var other = await GetAsync($"/reviews/{summary.HtmlFile}", b)) Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
+        using (var hits = await GetAsync($"/reviews/{summary.Id}.hits.csv", ownerCookie)) Assert.Equal(HttpStatusCode.OK, hits.StatusCode);
+        using (var findings = await GetAsync($"/reviews/{summary.Id}.findings.json", ownerCookie)) Assert.Equal(HttpStatusCode.OK, findings.StatusCode);
+        using (var other = await GetAsync($"/reviews/{summary.HtmlFile}", otherCookie)) Assert.Equal(HttpStatusCode.NotFound, other.StatusCode);
         using (var none = await GetAsync($"/reviews/{summary.HtmlFile}", null)) Assert.Equal(HttpStatusCode.NotFound, none.StatusCode);
     }
 
     private async Task<string> NewVisitorCookieAsync()
     {
         using var response = await GetAsync("/reviews/none.html", null);
-        string setCookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(VisitorIdentity.CookieName + "="));
+        var setCookie = Assert.Single(response.Headers.GetValues("Set-Cookie"), c => c.StartsWith(VisitorIdentity.CookieName + "="));
         Assert.Contains("httponly", setCookie, StringComparison.OrdinalIgnoreCase);
-        string expires = Assert.Single(setCookie.Split(';').Select(p => p.Trim()), p => p.StartsWith("expires=", StringComparison.OrdinalIgnoreCase));
+        var expires = Assert.Single(setCookie.Split(';').Select(p => p.Trim()), p => p.StartsWith("expires=", StringComparison.OrdinalIgnoreCase));
         Assert.True(DateTimeOffset.Parse(expires["expires=".Length..]) > DateTimeOffset.UtcNow.AddDays(399));
         return setCookie.Split(';')[0];
     }

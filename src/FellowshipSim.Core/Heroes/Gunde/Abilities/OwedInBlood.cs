@@ -5,6 +5,10 @@ public partial class OwedInBlood : GundeAbility
     public const int BuffEffectId = 3245;
     public const double BuffSeconds = 90.0;
 
+    private const double RoundToNearestOffset = 0.5;
+
+    private readonly record struct RemovedStacks(int Stacks, double Saved, SimTime At);
+
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, BuffSeconds, Constants.MaxStacks);
 
     public AuraDef Held { get; private set; } = Buff;
@@ -13,7 +17,7 @@ public partial class OwedInBlood : GundeAbility
 
     public event Action<SimulationContext, EnemyTarget, int>? Spent;
 
-    private (int Stacks, double Saved, SimTime At) _removed;
+    private RemovedStacks _removed;
 
     private double _saved;
 
@@ -23,14 +27,14 @@ public partial class OwedInBlood : GundeAbility
         IgnoresGcd = true;
         owner.Auras.OnGained += (aura, before, now) =>
         {
-            if (aura.Key != Buff.Key) return;
-            double strength = owner.PrimaryAttribute(now);
+            if (aura.Id != Buff.Id) return;
+            var strength = owner.PrimaryAttribute(now);
             _saved = SavedAfterPickup(before == 0 ? 0.0 : _saved, Math.Max(0, aura.Stacks - before), strength, Held.MaxStacks);
         };
         owner.Auras.OnRemoved += (aura, now) =>
         {
-            if (aura.Key != Buff.Key) return;
-            _removed = (aura.Stacks, _saved, now);
+            if (aura.Id != Buff.Id) return;
+            _removed = new(aura.Stacks, _saved, now);
             _saved = 0.0;
         };
     }
@@ -47,7 +51,7 @@ public partial class OwedInBlood : GundeAbility
 
     internal void LoseStacksOnDeath(SimTime now)
     {
-        int lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + 0.5);
+        var lost = (int)Math.Floor(Gunde.Auras.GetStacks(Buff, now) * StackShareLostOnDeath + RoundToNearestOffset);
         if (lost > 0) Gunde.Auras.ConsumeStack(Buff, now, lost);
     }
 
@@ -56,26 +60,26 @@ public partial class OwedInBlood : GundeAbility
 
     private int Stacks(SimTime now)
     {
-        int held = Gunde.Auras.GetStacks(Buff, now);
+        var held = Gunde.Auras.GetStacks(Buff, now);
         return held > 0 ? held : _removed.At == now ? _removed.Stacks : 0;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Stacks(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} needs a stack of Owed in Blood" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a stack of Owed in Blood" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
-        int stacks = Stacks(now);
-        double saved = Saved(now);
+        var stacks = Stacks(now);
+        var saved = Saved(now);
         Gunde.Auras.Remove(Buff, now);
         _removed = default;
         if (stacks == 0 || target is not { IsSleeping: false }) return;

@@ -17,7 +17,7 @@ public sealed partial class Rend : GundeAbility
 
     private int Ticks => (int)Math.Round(TicksPerApplication * TickRate);
 
-    private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - 1e-6) * PeriodicEffect.ServerFrameSeconds;
+    private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - Tolerance.Rounding) * PeriodicEffect.ServerFrameSeconds;
 
     public event Action<SimulationContext, EnemyTarget, int>? Ticked;
 
@@ -38,8 +38,8 @@ public sealed partial class Rend : GundeAbility
     public double Remaining(EnemyTarget target)
     {
         if (!_bleeds.TryGetValue(target, out var bleed)) return 0.0;
-        double left = 0.0;
-        foreach (var a in bleed.Applications) left += a.PerTick * a.TicksLeft;
+        var left = 0.0;
+        foreach (var application in bleed.Applications) left += application.PerTick * application.TicksLeft;
         return left;
     }
 
@@ -49,7 +49,7 @@ public sealed partial class Rend : GundeAbility
 
     public double Consume(SimulationContext ctx, EnemyTarget target)
     {
-        double left = Remaining(target);
+        var left = Remaining(target);
         if (_bleeds.Remove(target, out var bleed)) bleed.NextTick?.Cancel();
         target.Auras.Remove(Debuff, ctx.CurrentTime);
         return left;
@@ -76,14 +76,14 @@ public sealed partial class Rend : GundeAbility
     {
         if (!_bleeds.TryGetValue(target, out var bleed)) return;
         bleed.NextTick = null;
-        int enemiesWithRend = _bleeds.Count;
-        double damage = 0.0;
+        var enemiesWithRend = _bleeds.Count;
+        var damage = 0.0;
         var applications = bleed.Applications;
-        for (int i = 0; i < applications.Count; i++)
+        for (var i = 0; i < applications.Count; i++)
         {
-            var a = applications[i];
-            damage += a.PerTick;
-            applications[i] = a with { TicksLeft = a.TicksLeft - 1 };
+            var application = applications[i];
+            damage += application.PerTick;
+            applications[i] = application with { TicksLeft = application.TicksLeft - 1 };
         }
         applications.RemoveAll(a => a.TicksLeft <= 0);
         if (applications.Count > 0) bleed.NextTick = ctx.Schedule(SimTime.FromSeconds(TickPeriodSeconds), c => Tick(c, target), AbilityName);
@@ -93,7 +93,7 @@ public sealed partial class Rend : GundeAbility
             target.Auras.Remove(Debuff, ctx.CurrentTime);
         }
 
-        ctx.ApplyDamage(Gunde, target, damage * Gunde.DamageMultiplierAgainst(target, ctx.CurrentTime), AbilityId, AbilityName, canCrit: false, 0.0, 1.0,
+        ctx.ApplyDamage(Gunde, target, damage * Gunde.DamageMultiplierAgainst(target, ctx.CurrentTime), AbilityId, TallyName, canCrit: false, 0.0, 1.0,
             forcedCrit: false);
         UpdateDebuff(target, ctx.CurrentTime);
         Ticked?.Invoke(ctx, target, enemiesWithRend);
@@ -103,8 +103,8 @@ public sealed partial class Rend : GundeAbility
     private void UpdateDebuff(EnemyTarget target, SimTime now)
     {
         if (!_bleeds.ContainsKey(target)) return;
-        double strength = Math.Max(1.0, Gunde.PrimaryAttribute(now));
-        int stacks = Math.Max(1, (int)Math.Round(RawTotal(target) / strength, MidpointRounding.AwayFromZero));
+        var strength = Math.Max(1.0, Gunde.PrimaryAttribute(now));
+        var stacks = Math.Max(1, (int)Math.Round(RawTotal(target) / strength, MidpointRounding.AwayFromZero));
         target.Auras.Apply(Debuff, now, setStacks: Math.Min(stacks, Debuff.MaxStacks));
     }
 

@@ -11,12 +11,14 @@ namespace FellowshipSim.Tests.Apl;
 
 public class AplSimcExpressionTests
 {
+    private readonly record struct HeroFight(Hero Hero, SimulationContext Ctx);
+
     [Fact]
     public void A_Dot_Is_A_Debuff_And_Ticking_Is_Up()
     {
         var (hero, ctx) = Fight("Rime", enemies: 1);
         ctx.Player.CurrentTarget.Auras.Apply(BurstingIce.Debuff, ctx.CurrentTime);
-        var expires = ctx.Player.CurrentTarget.Auras.FindActive("bursting_ice", ctx.CurrentTime)!.ExpiresAt;
+        var expires = ctx.Player.CurrentTarget.Auras.FindActive(AuraName.Of("bursting_ice"), ctx.CurrentTime)!.ExpiresAt;
         AssertReads(1.0, "dot.bursting_ice.ticking", hero, ctx);
         AssertReads(1.0, "debuff.bursting_ice.ticking", hero, ctx);
         AssertReads((expires - ctx.CurrentTime).TotalSeconds, "dot.bursting_ice.remains", hero, ctx);
@@ -32,7 +34,7 @@ public class AplSimcExpressionTests
         ctx.AllEnemies[2].Auras.Apply(BurstingIce.Debuff, ctx.CurrentTime);
         AssertReads(2.0, "active_dot.bursting_ice", hero, ctx);
         var count = BoundExpression.Bind(AplParser.ParseExpression("active_dot.bursting_ice>=2"), hero);
-        Assert.Equal(ctx.AllEnemies[0].Auras.FindActive("bursting_ice", ctx.CurrentTime)!.ExpiresAt, count.NextChange(ctx));
+        Assert.Equal(ctx.AllEnemies[0].Auras.FindActive(AuraName.Of("bursting_ice"), ctx.CurrentTime)!.ExpiresAt, count.NextChange(ctx));
     }
 
     [Fact]
@@ -43,9 +45,9 @@ public class AplSimcExpressionTests
         AssertReads(2, "cooldown.cold_snap.charges_fractional", hero, ctx);
         coldSnap.TriggerCooldown(ctx);
         AssertReads(1, "cooldown.cold_snap.charges_fractional", hero, ctx);
-        var nextCharge = hero.Cooldowns[coldSnap.Name].NextChargeAt;
+        var nextCharge = hero.Cooldowns[coldSnap.CooldownId].NextChargeAt;
         var half = BoundExpression.Bind(AplParser.ParseExpression("cooldown.cold_snap.charges_fractional>=1.5"), hero);
-        long halfway = (ctx.CurrentTime.Milliseconds + nextCharge.Milliseconds) / 2;
+        var halfway = (ctx.CurrentTime.Milliseconds + nextCharge.Milliseconds) / 2;
         Assert.InRange(half.NextChange(ctx).Milliseconds, halfway - 1, halfway + 1);
         Assert.Equal("(cooldown.cold_snap.charges_fractional >= 2)",
             AplParser.ParseActionLine("actions=cold_snap,if=charges_fractional>=2")!.Condition!.ToString());
@@ -95,14 +97,14 @@ public class AplSimcExpressionTests
         Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 6);
     }
 
-    private static (Hero Hero, SimulationContext Ctx) Fight(string heroName, int enemies)
+    private static HeroFight Fight(string heroName, int enemies)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = heroName, PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        for (int i = 0; i < enemies; i++) ctx.AddEnemy(100 + i, 1, "Mob", maxHealth: 1000);
+        for (var i = 0; i < enemies; i++) ctx.AddEnemy(100 + i, 1, "Mob", maxHealth: 1000);
         ctx.Player.CurrentTarget = ctx.AllEnemies.First();
-        return (hero, ctx);
+        return new HeroFight(hero, ctx);
     }
 }

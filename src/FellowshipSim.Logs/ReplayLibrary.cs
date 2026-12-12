@@ -33,6 +33,12 @@ public sealed record ReviewArtifacts(ReviewSummary Summary, byte[] ScriptJson, s
 
 public sealed partial class ReplayLibrary
 {
+    private const int ReportCodeGroup = 1;
+
+    private const int FightIdGroup = 2;
+
+    private const int PlayerIdGroup = 3;
+
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     public ReplayLibrary(string dataDirectory)
@@ -44,21 +50,21 @@ public sealed partial class ReplayLibrary
     }
 
     public string DataDirectory { get; }
-    public string FightsDirectory => Path.Combine(DataDirectory, "fights");
-    public string ScriptsDirectory => Path.Combine(DataDirectory, "scripts");
-    public string ReviewsDirectory => Path.Combine(DataDirectory, "reviews");
+    public string FightsDirectory => Path.Combine(DataDirectory, DataFolderNames.FightsFolder);
+    public string ScriptsDirectory => Path.Combine(DataDirectory, DataFolderNames.ScriptsFolder);
+    public string ReviewsDirectory => Path.Combine(DataDirectory, DataFolderNames.ReviewsFolder);
 
     public static string ReviewId(string reportCode, int fightId, int playerId) => $"{reportCode}_fight{fightId}_p{playerId}";
 
     private string RawFightPath(string reportCode, int fightId, int playerId) =>
-        Path.Combine(FightsDirectory, $"{ReviewId(reportCode, fightId, playerId)}.raw.json");
+        Path.Combine(FightsDirectory, $"{ReviewId(reportCode, fightId, playerId)}{DataFolderNames.RawFightSuffix}");
 
     public bool HasRawFight(string reportCode, int fightId, int playerId) => File.Exists(RawFightPath(reportCode, fightId, playerId));
 
     public async Task<JsonDocument> GetRawFightDocumentAsync(FellowshipLogsClient? client, string reportCode, int fightId,
         int playerId, IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        string path = await GetRawFightFileAsync(client, reportCode, fightId, playerId, progress, ct);
+        var path = await GetRawFightFileAsync(client, reportCode, fightId, playerId, progress, ct);
         return JsonDocument.Parse(await File.ReadAllBytesAsync(path, ct));
     }
 
@@ -69,7 +75,7 @@ public sealed partial class ReplayLibrary
     public async Task<string> GetRawFightFileAsync(FellowshipLogsClient? client, string reportCode, int fightId, int playerId,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        string path = RawFightPath(reportCode, fightId, playerId);
+        var path = RawFightPath(reportCode, fightId, playerId);
         await _oneDownloadAtATime.WaitAsync(ct);
         try
         {
@@ -80,7 +86,7 @@ public sealed partial class ReplayLibrary
             }
             if (client == null) throw new FellowshipLogsException("Sign in with FellowshipLogs to download fights.");
             progress?.Report("Downloading the fight from FellowshipLogs");
-            string part = path + ".part";
+            var part = path + ".part";
             try
             {
                 await using (var file = File.Create(part))
@@ -106,14 +112,14 @@ public sealed partial class ReplayLibrary
     public static string PartyFightId(string reportCode, int fightId) => $"{reportCode}_fight{fightId}";
 
     private string PartyFightPath(string reportCode, int fightId) =>
-        Path.Combine(FightsDirectory, $"{PartyFightId(reportCode, fightId)}.raw.json");
+        Path.Combine(FightsDirectory, $"{PartyFightId(reportCode, fightId)}{DataFolderNames.RawFightSuffix}");
 
     public bool HasPartyFight(string reportCode, int fightId) => File.Exists(PartyFightPath(reportCode, fightId));
 
     public async Task<string> GetPartyFightFileAsync(FellowshipLogsClient? client, string reportCode, int fightId,
         IProgress<string>? progress = null, CancellationToken ct = default)
     {
-        string path = PartyFightPath(reportCode, fightId);
+        var path = PartyFightPath(reportCode, fightId);
         await _oneDownloadAtATime.WaitAsync(ct);
         try
         {
@@ -124,7 +130,7 @@ public sealed partial class ReplayLibrary
             }
             if (client == null) throw new FellowshipLogsException("Sign in with FellowshipLogs to download fights.");
             progress?.Report("Downloading the fight's party from FellowshipLogs");
-            string part = path + ".part";
+            var part = path + ".part";
             try
             {
                 await using (var file = File.Create(part))
@@ -147,10 +153,10 @@ public sealed partial class ReplayLibrary
 
     public void Save(ReviewArtifacts review)
     {
-        string id = review.Summary.Id;
+        var id = review.Summary.Id;
         File.WriteAllBytes(Path.Combine(ScriptsDirectory, $"{id}.replay.json"), review.ScriptJson);
         File.WriteAllText(Path.Combine(ReviewsDirectory, review.Summary.HtmlFile), review.Html);
-        File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}.summary.json"), JsonSerializer.Serialize(review.Summary, Indented));
+        File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}{DataFolderNames.SummarySuffix}"), JsonSerializer.Serialize(review.Summary, Indented));
 
         File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}.summary.txt"), review.SummaryText);
         File.WriteAllText(Path.Combine(ReviewsDirectory, $"{id}.hits.csv"), review.HitsCsv);
@@ -158,7 +164,7 @@ public sealed partial class ReplayLibrary
     }
 
     public IReadOnlyList<ReviewSummary> ListReviews() =>
-        Directory.GetFiles(ReviewsDirectory, "*.summary.json")
+        Directory.GetFiles(ReviewsDirectory, $"*{DataFolderNames.SummarySuffix}")
             .Select(f => JsonSerializer.Deserialize<ReviewSummary>(File.ReadAllText(f)))
             .Where(s => s != null && File.Exists(Path.Combine(ReviewsDirectory, s.HtmlFile)))
             .Select(s => s! with { FreeDice = LoadFreeDice(s.Id) })
@@ -167,22 +173,22 @@ public sealed partial class ReplayLibrary
 
     public ReviewSummary? GetReview(string id)
     {
-        string path = Path.Combine(ReviewsDirectory, $"{Path.GetFileName(id)}.summary.json");
+        var path = Path.Combine(ReviewsDirectory, $"{Path.GetFileName(id)}{DataFolderNames.SummarySuffix}");
         if (!File.Exists(path) || JsonSerializer.Deserialize<ReviewSummary>(File.ReadAllText(path)) is not { } summary) return null;
         return File.Exists(Path.Combine(ReviewsDirectory, summary.HtmlFile)) ? summary with { FreeDice = LoadFreeDice(summary.Id) } : null;
     }
 
     private FreeDiceSummary? LoadFreeDice(string id)
     {
-        string path = Path.Combine(ReviewsDirectory, $"{id}.freedice.json");
+        var path = Path.Combine(ReviewsDirectory, $"{id}.freedice.json");
         return File.Exists(path) ? JsonSerializer.Deserialize<FreeDiceSummary>(File.ReadAllText(path)) : null;
     }
 
-    public IReadOnlyList<(string ReportCode, int FightId, int PlayerId)> ListDownloadedFights() =>
-        Directory.GetFiles(FightsDirectory, "*.raw.json")
+    public IReadOnlyList<DownloadedFight> ListDownloadedFights() =>
+        Directory.GetFiles(FightsDirectory, $"*{DataFolderNames.RawFightSuffix}")
             .Select(f => RawFightName().Match(Path.GetFileName(f)))
             .Where(m => m.Success)
-            .Select(m => (m.Groups[1].Value, int.Parse(m.Groups[2].Value), int.Parse(m.Groups[3].Value)))
+            .Select(m => new DownloadedFight(m.Groups[ReportCodeGroup].Value, int.Parse(m.Groups[FightIdGroup].Value), int.Parse(m.Groups[PlayerIdGroup].Value)))
             .ToList();
 
     [GeneratedRegex(@"^(.+)_fight(\d+)_p(\d+)\.raw\.json$")]

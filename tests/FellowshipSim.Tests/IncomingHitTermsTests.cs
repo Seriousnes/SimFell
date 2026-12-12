@@ -10,16 +10,20 @@ public class IncomingHitTermsTests
     {
         var attack = IncomingHitTerms.CreatureHitOf(2196);
         Assert.NotNull(attack);
-        Assert.Equal((attack!.School ?? DamageSchool.Physical, attack.TargetFlags), IncomingHitTerms.Of(attack));
+        var attackTerms = IncomingHitTerms.Of(attack!);
+        Assert.Equal(attack!.School ?? DamageSchool.Physical, attackTerms.School);
+        Assert.Equal(attack.TargetFlags, attackTerms.Flags);
         Assert.Equal(attack.Preset!.Flags, attack.TargetFlags);
         Assert.Equal(3047, IncomingHitTerms.CreatureHitOf(1003047)!.EffectId);
 
         var unknown = new LogHitTaken { AbilityId = 999901, AbilityType = IncomingHitTerms.MagicAbilityType, HitType = 1 };
         var known = new LogHitTaken { AbilityId = 2196, AbilityType = 1, HitType = 1 };
-        int fallbacks = 0;
+        var fallbacks = 0;
         var terms = IncomingHitTerms.For([unknown, known], _ => fallbacks++);
-        Assert.Equal((DamageSchool.Magic, EffectCalculationFlags.IncomingMultipliers | EffectCalculationFlags.MagicDamageReduction
-            | EffectCalculationFlags.MagicalIncomingDamageMultiplier), terms(unknown));
+        var unknownTerms = terms(unknown);
+        Assert.Equal(DamageSchool.Magic, unknownTerms.School);
+        Assert.Equal(EffectCalculationFlags.IncomingMultipliers | EffectCalculationFlags.MagicDamageReduction
+            | EffectCalculationFlags.MagicalIncomingDamageMultiplier, unknownTerms.Flags);
         Assert.Equal(IncomingHitTerms.Of(attack), terms(known));
         Assert.Equal(1, fallbacks);
     }
@@ -28,12 +32,14 @@ public class IncomingHitTermsTests
     public void Thorns_Takes_The_Reflect_Damage_Effects_Preset()
     {
         var thorns = new LogHitTaken { AbilityId = IncomingHitTerms.ThornsAbilityId, AbilityType = 1, HitType = 1 };
-        int fallbacks = 0;
+        var fallbacks = 0;
         var terms = IncomingHitTerms.For([thorns], _ => fallbacks++);
         Assert.Equal(2212, IncomingHitTerms.ThornsAbilityId);
-        Assert.Equal((DamageSchool.Physical, EffectCalculationFlags.Block | EffectCalculationFlags.Armor
+        var thornsTerms = terms(thorns);
+        Assert.Equal(DamageSchool.Physical, thornsTerms.School);
+        Assert.Equal(EffectCalculationFlags.Block | EffectCalculationFlags.Armor
             | EffectCalculationFlags.DifficultyMultipliers | EffectCalculationFlags.IncomingMultipliers
-            | EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier), terms(thorns));
+            | EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier, thornsTerms.Flags);
         Assert.Equal(0, fallbacks);
     }
 

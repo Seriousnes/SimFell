@@ -4,17 +4,17 @@ Status: Accepted
 
 ## Context
 
-A fight deals many hits and casts, and each one reaches `SimulationContext`. Hits use few name strings, mostly
-constants, so the same string instance recurs. A C# closure's captures are allocated where their scope begins, so a
+A fight deals many hits and casts, and each one reaches `SimulationContext`. Hits use few names, and each hit's
+caller holds its name's `TallyName`. A C# closure's captures are allocated where their scope begins, so a
 lambda in a method allocates on every call of that method, including calls that never reach the lambda.
 
 ## Decision
 
-- Damage totals by name are a list in the order each name first dealt damage. Names equal but for case share one total
-  (`_damageSlotByName`, `StringComparer.OrdinalIgnoreCase`). A hit finds its total by the name's string instance
-  (`_damageSlotByInstance`, `ReferenceEqualityComparer`) with no hashing of the characters.
-- Ahead of the instance dictionary, `Deal` checks a cache of 64 recent name instances (`RecentDamageNames`), indexed by
-  the low bits of the instance's `RuntimeHelpers.GetHashCode`.
+- Damage totals by name are a list (`_damageBySource`, `SourceDamage`) in the order each name first dealt damage. Names
+  equal but for case share one total: `_damageSlotByName` is an `int[]` indexed by the name's `TallyName.Folded.Index`.
+  Each entry is the total's slot plus one, and 0 for a name with no total. `Reset` sets the used entries to 0.
+- `Deal` takes the hit's `TallyName` from its caller (`Land`, `ApplyDamage`, `DealLoggedHit`) and reads no character of
+  the name. The hit's `DamageContext.AbilityTallyName` is that `TallyName`.
 - `ActiveEnemies` is a snapshot list. An enemy arriving, dying or leaving sets it to null, and the next read builds a new
   list. No list changes in place.
 - `ActiveEnemiesExcept` keeps its list until the `ActiveEnemies` list or the target changes. A list once made never
@@ -27,9 +27,10 @@ lambda in a method allocates on every call of that method, including calls that 
 
 ## Code
 
-- `src/FellowshipSim.Core/Engine/SimulationContext.cs`: `SimulationContext._damageByName`,
-  `SimulationContext._damageSlotByName`, `SimulationContext._damageSlotByInstance`, `SimulationContext.RecentDamageNames`,
-  `SimulationContext.Deal`, `SimulationContext.DamageSlot`
+- `src/FellowshipSim.Core/Engine/SimulationContext.cs`: `SimulationContext._damageBySource`,
+  `SimulationContext._damageSlotByName`, `SimulationContext.Deal`, `SimulationContext.DamageSlot`,
+  `SimulationContext.Reset`
+- `src/FellowshipSim.Core/Domain/DamageContext.cs`: `DamageContext.AbilityTallyName`
 - `src/FellowshipSim.Core/Engine/SimulationContext.cs`: `SimulationContext.ActiveEnemies`,
   `SimulationContext.ActiveEnemiesExcept`, `SimulationContext.GetOrSpawnEnemy`
 - `src/FellowshipSim.Core/Engine/SimulationContext.cs`: `SimulationContext._hitPool`, `SimulationContext.RentHit`,

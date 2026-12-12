@@ -5,6 +5,8 @@ namespace FellowshipSim.Core.APL;
 
 public sealed class AplProgram
 {
+    private readonly record struct SourceLine(string List, AplAction Action);
+
     private readonly Hero _hero;
     private readonly BoundAplList? _default;
     private readonly BoundAplList[] _lists;
@@ -33,7 +35,7 @@ public sealed class AplProgram
     public AplDecisionHold HoldOf(SimulationContext ctx)
     {
         if (_hero.CurrentCast != null || _hero.CurrentChannel != null) return AplDecisionHold.Cast;
-        double left = (_hero.GlobalCooldownEndTime - ctx.CurrentTime).TotalSeconds;
+        var left = (_hero.GlobalCooldownEndTime - ctx.CurrentTime).TotalSeconds;
         return left > ctx.GlobalCooldownToleranceSeconds || ctx.CurrentTime < ctx.ReactionEndTime ? AplDecisionHold.GlobalCooldown : AplDecisionHold.None;
     }
 
@@ -41,29 +43,32 @@ public sealed class AplProgram
 
     public static AplProgram Bind(AplActionLists lists, Hero hero)
     {
-        var bound = lists.Lists.ToDictionary(kv => kv.Key, _ => new BoundAplList());
+        var bound = lists.Lists.Values.ToDictionary(actions => actions, _ => new BoundAplList());
         var variables = new BoundVariables();
-        foreach (var (name, actions) in lists.Lists)
+        foreach (var actions in lists.Lists.Values)
         {
-            bound[name].Steps = actions.Select(action => BindStep(action, hero, bound, variables)).OfType<BoundAplStep>().ToArray();
+            bound[actions].Steps = actions.Select(action => BindStep(action, hero, lists, bound, variables)).OfType<BoundAplStep>().ToArray();
         }
-        return new AplProgram(hero, bound.GetValueOrDefault(AplActionLine.DefaultList), bound.Values.ToArray());
+        return new AplProgram(hero, DefaultOf(lists, bound), bound.Values.ToArray());
     }
+
+    private static BoundAplList? DefaultOf(AplActionLists lists, Dictionary<List<AplAction>, BoundAplList> bound) =>
+        lists.Default is { } actions ? bound[actions] : null;
 
     internal static AplProgram BindTraced(AplActionLists lists, Hero hero)
     {
-        var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => (List: kv.Key, Action: action)))
+        var sourceLines = lists.Lists.SelectMany(kv => kv.Value.Select(action => new SourceLine(kv.Key, action)))
             .OrderBy(line => line.Action.LineNumber).ToList();
-        var lineOf = sourceLines.Select((line, index) => (line.Action, index)).ToDictionary(x => x.Action, x => x.index);
-        var bound = lists.Lists.ToDictionary(kv => kv.Key, _ => new BoundAplList());
+        var lineOf = Enumerable.Range(0, sourceLines.Count).ToDictionary(index => sourceLines[index].Action);
+        var bound = lists.Lists.Values.ToDictionary(actions => actions, _ => new BoundAplList());
         var variables = new BoundVariables();
         var inBuild = new HashSet<AplAction>();
-        foreach (var (name, actions) in lists.Lists)
+        foreach (var actions in lists.Lists.Values)
         {
             var steps = new List<BoundAplStep>();
             foreach (var action in actions)
             {
-                if (BindStep(action, hero, bound, variables) is not { } step) continue;
+                if (BindStep(action, hero, lists, bound, variables) is not { } step) continue;
                 inBuild.Add(action);
                 step.Line = lineOf[action];
                 if (action.Condition != null) step.ConditionProbe = AplProbe.Of(action.Condition, hero, variables);
@@ -73,10 +78,10 @@ public sealed class AplProgram
                 }
                 steps.Add(step);
             }
-            bound[name].Steps = steps.ToArray();
+            bound[actions].Steps = steps.ToArray();
         }
         var lines = sourceLines.Select(line => new AplTraceLine(line.List, line.Action.LineNumber, line.Action.RawLine, inBuild.Contains(line.Action))).ToList();
-        return new AplProgram(hero, bound.GetValueOrDefault(AplActionLine.DefaultList), bound.Values.ToArray())
+        return new AplProgram(hero, DefaultOf(lists, bound), bound.Values.ToArray())
         {
             Log = new AplDecisionLog(hero, lines, variables),
         };
@@ -117,7 +122,8 @@ public sealed class AplProgram
         return Crossing.Later(now, next);
     }
 
-    private static BoundAplStep? BindStep(AplAction action, Hero hero, Dictionary<string, BoundAplList> lists, BoundVariables variables)
+    private static BoundAplStep? BindStep(AplAction action, Hero hero, AplActionLists lists, Dictionary<List<AplAction>, BoundAplList> bound,
+        BoundVariables variables)
     {
         var condition = action.Condition == null ? null : BoundExpression.Bind(action.Condition, hero, variables);
         if (action.Variable is { } variable)
@@ -125,15 +131,15 @@ public sealed class AplProgram
             var slot = variables.Slot(variable.Name);
             slot.Default = variable.Default;
             var value = variable.Value == null ? null : BoundExpression.Bind(variable.Value, hero, variables);
-            return new BoundAplVariable(slot, variable.Op, value, condition);
+            return new BoundAplVariable(slot, variable.Operation, value, condition);
         }
         if (action.ListAction is { } listAction)
         {
-            if (!lists.TryGetValue(action.ListName!, out var list))
+            if (lists.Named(action.ListName!) is not { } actions)
             {
                 throw new InvalidOperationException($"APL: no action list named `{action.ListName}`.");
             }
-            return new BoundAplListAction(list, listAction, condition);
+            return new BoundAplListAction(bound[actions], listAction, condition);
         }
         if (action.SwitchTarget)
         {
@@ -160,7 +166,7 @@ public sealed class AplProgram
     {
         if (!Catalog.HasHero(hero.GetType().Name)) return false;
         var abilities = BuildAbilities.GetOrAdd(hero.GetType(), type => AplVocabulary.For(type.Name).Abilities);
-        string key = AplNames.Slug(aplName).Replace("_", "");
+        var key = AplNames.Slug(aplName).Replace("_", "");
         return abilities.Any(a => a.Slug.Replace("_", "") == key);
     }
 
@@ -179,10 +185,10 @@ public sealed class AplProgram
         if (!action.InterruptImmediate)
         {
             if (channel != _seenChannel) (_seenChannel, _ticksSeen) = (channel, 0);
-            bool ticked = channel.Ticks.TicksFired > _ticksSeen;
+            var ticked = channel.Ticks.TicksFired > _ticksSeen;
             _ticksSeen = channel.Ticks.TicksFired;
             if (!ticked) return false;
-            double left = (_hero.GlobalCooldownEndTime - ctx.CurrentTime).TotalSeconds;
+            var left = (_hero.GlobalCooldownEndTime - ctx.CurrentTime).TotalSeconds;
             if (left > ctx.GlobalCooldownToleranceSeconds) return false;
         }
         if (!action.InterruptHolds(ctx, channel.Target)) return false;
@@ -239,7 +245,7 @@ public sealed class AplProgram
         var hold = HoldOf(ctx);
         if (Log is not { } log) return TryAct(ctx, _default, hold, default(NoDecisionTrace));
         log.Begin(ctx);
-        bool acted = TryAct(ctx, _default, hold, new LoggedDecisionTrace(log));
+        var acted = TryAct(ctx, _default, hold, new LoggedDecisionTrace(log));
         log.End();
         return acted;
     }
@@ -254,7 +260,7 @@ public sealed class AplProgram
             {
                 if (step is BoundAplVariable variable)
                 {
-                    bool holds = variable.ConditionHolds(ctx);
+                    var holds = variable.ConditionHolds(ctx);
                     trace.Variable(variable, ctx, holds);
                     if (holds)
                     {
@@ -265,12 +271,12 @@ public sealed class AplProgram
                 }
                 if (step is BoundAplListAction listAction)
                 {
-                    bool running = listAction.List.Running;
-                    bool enters = !running && listAction.ConditionHolds(ctx);
+                    var running = listAction.List.Running;
+                    var enters = !running && listAction.ConditionHolds(ctx);
                     trace.ListAction(listAction, ctx,
                         running ? AplStepOutcome.ListRunning : enters ? AplStepOutcome.ListEntered : AplStepOutcome.ConditionFalse);
                     if (!enters) continue;
-                    bool acted = TryAct(ctx, listAction.List, hold, trace);
+                    var acted = TryAct(ctx, listAction.List, hold, trace);
                     trace.ListEnded();
                     if (acted || listAction.Kind == AplListAction.Run) return acted;
                     continue;
@@ -284,7 +290,7 @@ public sealed class AplProgram
                 }
                 var action = (BoundAplAction)step;
                 if (!action.IsCandidate(hold)) continue;
-                bool canExecute = action.CanExecute(ctx);
+                var canExecute = action.CanExecute(ctx);
                 trace.Action(action, ctx, canExecute);
                 if (!canExecute) continue;
                 var attempt = action.Execute(ctx);
@@ -341,12 +347,12 @@ public sealed class BoundAplListAction : BoundAplStep
 public sealed class BoundAplVariable : BoundAplStep
 {
     private readonly BoundVariableSlot _slot;
-    private readonly AplVariableOp _op;
+    private readonly AplVariableOp _variableOperation;
 
-    internal BoundAplVariable(BoundVariableSlot slot, AplVariableOp op, BoundExpression? value, BoundExpression? condition) : base(condition)
+    internal BoundAplVariable(BoundVariableSlot slot, AplVariableOp variableOperation, BoundExpression? value, BoundExpression? condition) : base(condition)
     {
         _slot = slot;
-        _op = op;
+        _variableOperation = variableOperation;
         Value = value;
     }
 
@@ -356,8 +362,8 @@ public sealed class BoundAplVariable : BoundAplStep
 
     public void Run(SimulationContext ctx)
     {
-        double value = Value?.EvaluateNumeric(ctx) ?? 0.0;
-        _slot.Write(ctx, _op switch
+        var value = Value?.EvaluateNumeric(ctx) ?? 0.0;
+        _slot.Write(ctx, _variableOperation switch
         {
             AplVariableOp.Add => _slot.Read(ctx) + value,
             AplVariableOp.Sub => _slot.Read(ctx) - value,
@@ -380,10 +386,10 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
             return next;
         }
         var current = ctx.Player.CurrentTarget;
-        bool level = true;
+        var level = true;
         try
         {
-            for (int i = 0; i < candidates.Count; i++)
+            for (var i = 0; i < candidates.Count; i++)
             {
                 ctx.Player.CurrentTarget = candidates[i];
                 level &= expression.IsLevel(ctx);
@@ -398,7 +404,7 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         var curves = new TimeCurve[candidates.Count];
         try
         {
-            for (int i = 0; i < candidates.Count; i++)
+            for (var i = 0; i < candidates.Count; i++)
             {
                 ctx.Player.CurrentTarget = candidates[i];
                 curves[i] = expression.Curve(ctx);
@@ -409,18 +415,18 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
             ctx.Player.CurrentTarget = current;
         }
         var roots = new List<double>();
-        for (int i = 0; i < curves.Length; i++)
+        for (var i = 0; i < curves.Length; i++)
         {
-            for (int j = i + 1; j < curves.Length; j++)
+            for (var j = i + 1; j < curves.Length; j++)
             {
                 var difference = curves[i] - curves[j];
-                Polynomial.Roots(difference.Numerator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
-                Polynomial.Roots(difference.Denominator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Numerator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Denominator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
             }
         }
         roots.Sort();
         var picked = PickAt(ctx, candidates, now);
-        foreach (double root in roots)
+        foreach (var root in roots)
         {
             if (Crossing.FirstAround(now, next, root, time => PickAt(ctx, candidates, time) != picked) is { } changed) return changed;
         }
@@ -431,14 +437,14 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
     {
         var (selection, expression) = this;
         EnemyTarget? best = null;
-        double bestValue = 0;
+        var bestValue = 0.0;
         var current = ctx.Player.CurrentTarget;
         try
         {
             foreach (var enemy in candidates)
             {
                 ctx.Player.CurrentTarget = enemy;
-                double value = expression.NumericAt(ctx, time);
+                var value = expression.NumericAt(ctx, time);
                 if (best == null || (selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
                 {
                     best = enemy;
@@ -457,8 +463,8 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
     {
         var (selection, expression) = this;
         EnemyTarget? best = null;
-        double bestValue = 0;
-        for (int i = 0; i < candidates.Count; i++)
+        var bestValue = 0.0;
+        for (var i = 0; i < candidates.Count; i++)
         {
             var enemy = candidates[i];
             if (selection == AplTargetSelection.First)
@@ -466,7 +472,7 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
                 if (EvaluateAt(ctx, enemy, expression)) return enemy;
                 continue;
             }
-            double value = EvaluateNumericAt(ctx, enemy, expression);
+            var value = EvaluateNumericAt(ctx, enemy, expression);
             if (best == null || (selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
             {
                 best = enemy;
@@ -525,11 +531,11 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
     {
         var (selection, expression) = this;
         PartyMember? best = null;
-        double bestValue = 0;
+        var bestValue = 0.0;
         var current = ctx.AplMember;
         try
         {
-            for (int i = 0; i < candidates.Count; i++)
+            for (var i = 0; i < candidates.Count; i++)
             {
                 var member = candidates[i];
                 ctx.AplMember = member;
@@ -538,7 +544,7 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
                     if (expression.Evaluate(ctx)) return member;
                     continue;
                 }
-                double value = expression.EvaluateNumeric(ctx);
+                var value = expression.EvaluateNumeric(ctx);
                 if (best == null || (selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
                 {
                     best = member;
@@ -559,10 +565,10 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         var now = ctx.CurrentTime;
         var next = SimTime.Infinite;
         var current = ctx.AplMember;
-        bool level = true;
+        var level = true;
         try
         {
-            for (int i = 0; i < candidates.Count; i++)
+            for (var i = 0; i < candidates.Count; i++)
             {
                 ctx.AplMember = candidates[i];
                 if (selection == AplTargetSelection.First)
@@ -590,7 +596,7 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
         var curves = new TimeCurve[candidates.Count];
         try
         {
-            for (int i = 0; i < candidates.Count; i++)
+            for (var i = 0; i < candidates.Count; i++)
             {
                 ctx.AplMember = candidates[i];
                 curves[i] = expression.Curve(ctx);
@@ -601,18 +607,18 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
             ctx.AplMember = current;
         }
         var roots = new List<double>();
-        for (int i = 0; i < curves.Length; i++)
+        for (var i = 0; i < curves.Length; i++)
         {
-            for (int j = i + 1; j < curves.Length; j++)
+            for (var j = i + 1; j < curves.Length; j++)
             {
                 var difference = curves[i] - curves[j];
-                Polynomial.Roots(difference.Numerator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
-                Polynomial.Roots(difference.Denominator, -3.0, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Numerator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
+                Polynomial.Roots(difference.Denominator, Crossing.SearchStartMilliseconds, next.Milliseconds - (double)now.Milliseconds, roots);
             }
         }
         roots.Sort();
         var picked = MemberPickAt(ctx, candidates, now);
-        foreach (double root in roots)
+        foreach (var root in roots)
         {
             if (Crossing.FirstAround(now, next, root, time => MemberPickAt(ctx, candidates, time) != picked) is { } changed) return changed;
         }
@@ -623,14 +629,14 @@ internal sealed record BoundTargetIf(AplTargetSelection Selection, BoundExpressi
     {
         var (selection, expression) = this;
         PartyMember? best = null;
-        double bestValue = 0;
+        var bestValue = 0.0;
         var current = ctx.AplMember;
         try
         {
             foreach (var member in candidates)
             {
                 ctx.AplMember = member;
-                double value = expression.NumericAt(ctx, time);
+                var value = expression.NumericAt(ctx, time);
                 if (best == null || (selection == AplTargetSelection.Min ? value < bestValue : value > bestValue))
                 {
                     best = member;
@@ -742,7 +748,7 @@ public sealed class BoundAplAction : BoundAplStep
         var candidates = _candidates!;
         candidates.Clear();
         var party = ctx.Party;
-        for (int i = 0; i < party.Count; i++)
+        for (var i = 0; i < party.Count; i++)
         {
             if (party[i].Health.IsDead == _deadMembers) candidates.Add(party[i]);
         }
@@ -753,11 +759,11 @@ public sealed class BoundAplAction : BoundAplStep
     {
         if (_candidates != null)
         {
-            if (!TrySelectMember(ctx, out var member)) return CastAttempt.Rejected("no party member");
+            if (!TrySelectMember(ctx, out var member)) return CastAttempt.Rejected(CastRefusalKind.NoPartyMember, "no party member");
             var enemies = ctx.ActiveEnemies;
             return ctx.BeginCast(_hero, Ability, ctx.Player.CurrentTarget ?? (enemies.Count > 0 ? enemies[0] : null), member: member);
         }
-        if (!TrySelectTarget(ctx, out var target)) return CastAttempt.Rejected("no target");
+        if (!TrySelectTarget(ctx, out var target)) return CastAttempt.Rejected(CastRefusalKind.NoTarget, "no target");
         if (target == null)
         {
             target = ctx.AddEnemy(1, 1, "Target Dummy");

@@ -4,7 +4,7 @@ namespace FellowshipSim.Engine.Replay;
 
 internal sealed class RawFightHead
 {
-    private static readonly string[] Names = ["report_code", "report_start_time", "fight", "master_data"];
+    private static readonly string[] Names = [RawFightFile.ReportCode, RawFightFile.ReportStartTime, RawFightFile.Fight, RawFightFile.MasterData];
 
     private readonly JsonElement[] _values = new JsonElement[Names.Length];
 
@@ -17,10 +17,10 @@ internal sealed class RawFightHead
         var head = new RawFightHead();
         var reader = new Utf8JsonReader(rawFight);
         if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) throw new ArgumentException("The raw fight is empty.");
-        int seen = 0;
+        var seen = 0;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            if (reader.ValueTextEquals("events"u8))
+            if (reader.ValueTextEquals(RawFightFile.Events))
             {
                 reader.Read();
                 head.EventsStart = reader.TokenType == JsonTokenType.StartArray ? (int)reader.TokenStartIndex : -1;
@@ -28,16 +28,16 @@ internal sealed class RawFightHead
                 reader.Skip();
                 continue;
             }
-            int i = Names.Length - 1;
-            while (i >= 0 && !reader.ValueTextEquals(Names[i])) i--;
+            var at = Names.Length - 1;
+            while (at >= 0 && !reader.ValueTextEquals(Names[at])) at--;
             reader.Read();
-            if (i < 0)
+            if (at < 0)
             {
                 reader.Skip();
                 continue;
             }
-            if (head._values[i].ValueKind == JsonValueKind.Undefined) seen++;
-            head._values[i] = JsonDocument.ParseValue(ref reader).RootElement;
+            if (head._values[at].ValueKind == JsonValueKind.Undefined) seen++;
+            head._values[at] = JsonDocument.ParseValue(ref reader).RootElement;
         }
         return head;
     }

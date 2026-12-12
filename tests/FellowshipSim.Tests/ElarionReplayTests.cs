@@ -6,13 +6,15 @@ namespace FellowshipSim.Tests;
 
 public class ElarionReplayTests(ITestOutputHelper output)
 {
+    private readonly record struct IssueKey(IssueCategory Category, string? Subject);
+
     [Fact]
     public async Task Elarion_Fights_Replay()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero == "Elarion"))
             {
                 var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player.Id));
@@ -51,18 +53,18 @@ public class ElarionReplayTests(ITestOutputHelper output)
         output.WriteLine("id        name                  log hits  matched  engine-only  log dmg      engine dmg   in spread  ratio(log/engine)");
         var logById = result.LogDamage.GroupBy(h => h.AbilityId).ToDictionary(g => g.Key, g => g.ToList());
         var engineById = result.AllHits.GroupBy(h => h.AbilityId).ToDictionary(g => g.Key, g => g.ToList());
-        foreach (int id in logById.Keys.Union(engineById.Keys).OrderByDescending(id => logById.GetValueOrDefault(id)?.Sum(h => h.TotalAmount) ?? 0))
+        foreach (var id in logById.Keys.Union(engineById.Keys).OrderByDescending(id => logById.GetValueOrDefault(id)?.Sum(h => h.TotalAmount) ?? 0))
         {
             var log = logById.GetValueOrDefault(id) ?? [];
             var engine = engineById.GetValueOrDefault(id) ?? [];
             var matched = engine.Where(h => h.Log != null && h.LandedTime.HasValue).ToList();
-            double ratio = matched.Sum(h => h.EngineAmount) > 0 ? matched.Sum(h => h.Log!.UnblockedAmount) / matched.Sum(h => h.EngineAmount) : 0;
-            string name = (engine.FirstOrDefault()?.AbilityName ?? log.FirstOrDefault()?.AbilityName ?? "?").PadRight(20)[..20];
+            var ratio = matched.Sum(h => h.EngineAmount) > 0 ? matched.Sum(h => h.Log!.UnblockedAmount) / matched.Sum(h => h.EngineAmount) : 0;
+            var name = (engine.FirstOrDefault()?.AbilityName ?? log.FirstOrDefault()?.AbilityName ?? "?").PadRight(20)[..20];
             output.WriteLine($"{id,-9} {name}  {log.Count,8}  {matched.Count,7}  {engine.Count - matched.Count,11}  {log.Sum(h => h.TotalAmount),11:N0}  {engine.Sum(h => h.EngineAmount),11:N0}  " +
                              $"{matched.Count(h => h.WithinRange),9}  {ratio,6:F3}");
         }
         output.WriteLine("");
-        foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => (i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(40))
+        foreach (var group in result.Steps.SelectMany(s => s.Issues).GroupBy(i => new IssueKey(i.Category, i.Subject)).OrderByDescending(g => g.Count()).Take(40))
         {
             output.WriteLine($"{group.Count(),5} [{group.Key.Category}] {group.Key.Subject}: {group.First().Message} (first @ {group.First().Time:F3})");
         }
@@ -75,9 +77,9 @@ public class ElarionReplayTests(ITestOutputHelper output)
         {
             output.WriteLine($"forced {forced.Count()}: {forced.First()}");
         }
-        string? folder = Environment.GetEnvironmentVariable("ELARION_HITS_FOLDER");
+        var folder = Environment.GetEnvironmentVariable("ELARION_HITS_FOLDER");
         if (folder == null) return;
-        string dump = Path.Combine(folder, $"hits_{result.ReportCode}_{result.FightId}.csv");
+        var dump = Path.Combine(folder, $"hits_{result.ReportCode}_{result.FightId}.csv");
         var inv = System.Globalization.CultureInfo.InvariantCulture;
         File.WriteAllLines(Path.Combine(folder, $"steps_{result.ReportCode}_{result.FightId}.csv"), result.Steps.Select(s => string.Format(inv,
             "{0:F3},{1},{2:F3},{3}", s.Time, s.AbilityName, s.EngineHaste,

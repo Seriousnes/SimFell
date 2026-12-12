@@ -29,17 +29,17 @@ public class AeonaSimTests(ITestOutputHelper output)
     [MemberData(nameof(ImportedFights))]
     public void An_Imported_Fight_Sims_As_Its_Log(string file, int aeona)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
         if (Environment.GetEnvironmentVariable("AEONA_SIM") != "1" || !File.Exists(path))
         {
             output.WriteLine($"AEONA_SIM is not 1 or there is no {file}.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
         var log = LogSide.Read(raw, aeona);
         var build = CharacterReader.FromCombatantInfo(log.Combatant, log.Name, "Aeona");
-        string actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
-        bool deaths = Environment.GetEnvironmentVariable("AEONA_SIM_DEATHS") != "0";
+        var actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
+        var deaths = Environment.GetEnvironmentVariable("AEONA_SIM_DEATHS") != "0";
         var settings = new SimSettings(Fights, 0, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: deaths);
         var profile = SimProfile.FromFight(new SimcProfile(build, actions), settings, raw, aeona);
         var casts = new ConcurrentDictionary<string, int>();
@@ -53,26 +53,26 @@ public class AeonaSimTests(ITestOutputHelper output)
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(profile.Settings.Dungeon!.TimeLimitSeconds), Fights, 1, 1, Threads,
             fight: profile.Settings.FightFor(profile.Profile));
-        double seconds = result.DurationSeconds * result.Iterations;
+        var seconds = result.DurationSeconds * result.Iterations;
 
-        var rows = new List<(string Check, double Sim, double Log, double Limit)>
+        var rows = new List<CheckRow>
         {
-            ("MeanHps (healing + absorbed)", result.MeanHps ?? 0, log.Hps, 0.20),
-            ("MeanRawHps", result.MeanRawHps ?? 0, log.RawHps, 0.15),
-            ("DPS", result.MeanDps, log.Dps, 0.15),
-            ("staggered a second (1002739)", effects.GetValueOrDefault(StaggeredLogId) / seconds, log.StaggeredPerSecond, 0.20),
-            ("Stagger ticks a second (1002696)", effects.GetValueOrDefault(StaggerTickLogId) / seconds, log.StaggerTicksPerSecond, 0.20),
+            new CheckRow("MeanHps (healing + absorbed)", result.MeanHps ?? 0, log.Hps, 0.20),
+            new CheckRow("MeanRawHps", result.MeanRawHps ?? 0, log.RawHps, 0.15),
+            new CheckRow("DPS", result.MeanDps, log.Dps, 0.15),
+            new CheckRow("staggered a second (1002739)", effects.GetValueOrDefault(StaggeredLogId) / seconds, log.StaggeredPerSecond, 0.20),
+            new CheckRow("Stagger ticks a second (1002696)", effects.GetValueOrDefault(StaggerTickLogId) / seconds, log.StaggerTicksPerSecond, 0.20),
         };
         foreach (var (name, perMinute) in log.CastsPerMinute.Where(c => c.Value >= 0.5))
-            rows.Add(($"casts a minute: {name}", casts.GetValueOrDefault(name) / seconds * 60.0, perMinute, 0.25));
+            rows.Add(new CheckRow($"casts a minute: {name}", casts.GetValueOrDefault(name) / seconds * 60.0, perMinute, 0.25));
         var byMember = result.PartyDamageTaken?.ByMember ?? [];
         foreach (var (name, perSecond) in log.UnmitigatedTakenPerSecond)
-            rows.Add(($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
-        double simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
+            rows.Add(new CheckRow($"unmitigated taken a second: {name}", byMember.FirstOrDefault(r => r.Name == name)?.Unmitigated / result.DurationSeconds ?? 0, perSecond, 0.15));
+        var simDeaths = (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0);
         var lines = new List<string> { $"{file}{(deaths ? "" : " (no deaths)")}: {result.Iterations} fights of {result.DurationSeconds:F0} s (log {log.Seconds:F0} s)" };
         foreach (var (check, simValue, logValue, limit) in rows)
         {
-            double ratio = logValue == 0 ? 0 : simValue / logValue;
+            var ratio = logValue == 0 ? 0 : simValue / logValue;
             lines.Add($"  {check,-48} sim {simValue,12:N1} log {logValue,12:N1} ratio {ratio,6:F3} {(Math.Abs(ratio - 1) <= limit ? "pass" : "FAIL")}");
         }
         lines.Add("  sim casts a minute: " + string.Join(", ", casts.OrderByDescending(c => c.Value)
@@ -87,7 +87,7 @@ public class AeonaSimTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("AEONA_SIM") != "1") return;
         var profile = SimcProfile.Load(Path.Combine(TestPaths.RepositoryRoot, "data", "profiles", "Aeona", "levinhuk_chrono_trigger.simc"));
-        string actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
+        var actions = DefaultActionLists.Read("Aeona", DefaultActionLists.DefaultName)!;
         var settings = new SimSettings(Fights, 300, DegreeOfParallelism: Threads, IncomingDamage: true, Deaths: true);
         var fightsWithDeath = new ConcurrentDictionary<object, byte>();
         var sim = new MonteCarloSimulator(() =>
@@ -104,7 +104,7 @@ public class AeonaSimTests(ITestOutputHelper output)
             return hero;
         }, AplParser.ParseScript(actions));
         var result = sim.Run(SimTime.FromSeconds(300), Fights, 1, 1, Threads, fight: settings.FightFor(profile with { ActionList = actions }));
-        double share = 1.0 - fightsWithDeath.Count / (double)result.Iterations;
+        var share = 1.0 - fightsWithDeath.Count / (double)result.Iterations;
         var line = $"training fight, default damage pattern: {result.Iterations} fights, no death in {share:P1}, deaths a fight {(result.Deaths?.Deaths ?? 0) + (result.PartyDeaths?.Members.Sum(m => m.Deaths) ?? 0):F2}, MeanHps {result.MeanHps:N0}, DPS {result.MeanDps:N0}";
         output.WriteLine(line);
         File.AppendAllLines(Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp15-aeona", "sims.txt"), [line]);
@@ -119,43 +119,50 @@ public class AeonaSimTests(ITestOutputHelper output)
             using var doc = JsonDocument.Parse(raw, new JsonDocumentOptions { MaxDepth = 256 });
             var root = doc.RootElement;
             var fight = root.GetProperty("fight");
-            double seconds = (fight.GetProperty("endTime").GetInt64() - fight.GetProperty("startTime").GetInt64()) / 1000.0;
+            var seconds = (fight.GetProperty("endTime").GetInt64() - fight.GetProperty("startTime").GetInt64()) / 1000.0;
             var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
             var names = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
                 .ToDictionary(a => a.GetProperty("id").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
             var abilities = root.GetProperty("master_data").GetProperty("abilities").EnumerateArray()
                 .ToDictionary(a => a.GetProperty("gameID").GetInt32(), a => a.GetProperty("name").GetString() ?? "");
             JsonObject? combatant = null;
-            double amount = 0, raw2 = 0, absorbed = 0, applied = 0, damage = 0, deaths = 0, staggered = 0, ticks = 0;
+            var amount = 0.0;
+            var rawHealing = 0.0;
+            var absorbed = 0.0;
+            var applied = 0.0;
+            var damage = 0.0;
+            var deaths = 0.0;
+            var staggered = 0.0;
+            var ticks = 0.0;
             var casts = new Dictionary<string, int>();
             var taken = new LoggedUnmitigatedTaken();
-            foreach (var e in root.GetProperty("events").EnumerateArray())
+            foreach (var logEvent in root.GetProperty("events").EnumerateArray())
             {
-                string type = e.GetProperty("type").GetString()!;
-                int source = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : -1;
-                int target = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : -1;
-                double Num(string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.Number ? v.GetDouble() : 0;
+                var type = logEvent.GetProperty("type").GetString()!;
+                var source = logEvent.TryGetProperty("sourceID", out var sourceId) ? sourceId.GetInt32() : -1;
+                var target = logEvent.TryGetProperty("targetID", out var targetId) ? targetId.GetInt32() : -1;
+                double Num(string key) => logEvent.TryGetProperty(key, out var value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0;
                 switch (type)
                 {
                     case "combatantinfo" when source == aeona:
-                        combatant = JsonNode.Parse(e.GetRawText())!.AsObject();
+                        combatant = JsonNode.Parse(logEvent.GetRawText())!.AsObject();
                         break;
                     case "heal" when source == aeona:
                         amount += Num("amount");
-                        raw2 += Num("amount") + Num("overheal");
+                        rawHealing += Num("amount") + Num("overheal");
                         break;
-                    case "absorbed" when source == aeona && e.GetProperty("abilityGameID").GetInt32() == StaggeredLogId:
+                    case "absorbed" when source == aeona && logEvent.GetProperty("abilityGameID").GetInt32() == StaggeredLogId:
                         staggered += Num("amount");
                         break;
                     case "absorbed" when source == aeona:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" when source == aeona && e.TryGetProperty("absorb", out _):
+                    case "applybuff" when source == aeona && logEvent.TryGetProperty("absorb", out _):
                         applied += Num("absorb");
                         break;
-                    case "damage" when e.GetProperty("abilityGameID").GetInt32() == StaggerTickLogId && players.Contains(target):
+                    case "damage" when logEvent.GetProperty("abilityGameID").GetInt32() == StaggerTickLogId && players.Contains(target):
                     {
-                        double left = e.TryGetProperty("targetResources", out var tr) && tr.TryGetProperty("absorb", out var pool)
+                        var left = logEvent.TryGetProperty("targetResources", out var targetResources) && targetResources.TryGetProperty("absorb", out var pool)
                             && pool.ValueKind == JsonValueKind.Number ? pool.GetDouble() : 0;
                         ticks += Num("absorbed") + LoggedHit.HealthLostOf(Num("amount"), Num("absorbed"), left);
                         break;
@@ -164,20 +171,20 @@ public class AeonaSimTests(ITestOutputHelper output)
                         damage += Num("amount");
                         break;
                     case "damage" when players.Contains(target) && !players.Contains(source):
-                        string member = names.GetValueOrDefault(target, "?");
-                        taken.Add(member, e.GetProperty("abilityGameID").GetInt32(), e);
+                        var member = names.GetValueOrDefault(target, "?");
+                        taken.Add(member, logEvent.GetProperty("abilityGameID").GetInt32(), logEvent);
                         break;
                     case "death" when players.Contains(target):
                         deaths++;
                         break;
-                    case "cast" when source == aeona && !(e.TryGetProperty("fake", out var f) && f.GetBoolean()):
-                        string ability = abilities.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32(), "?");
+                    case "cast" when source == aeona && !(logEvent.TryGetProperty("fake", out var fake) && fake.GetBoolean()):
+                        var ability = abilities.GetValueOrDefault(logEvent.GetProperty("abilityGameID").GetInt32(), "?");
                         casts[ability] = casts.GetValueOrDefault(ability) + 1;
                         break;
                 }
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Aeona"), seconds, (amount + absorbed) / seconds,
-                (raw2 + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
+                (rawHealing + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.PerSecond(seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
         }
     }

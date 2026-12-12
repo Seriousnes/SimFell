@@ -104,12 +104,13 @@
 @code {
     private const string SimValue = "sim";
     private const string NewValue = "new";
+    private const string SavedPrefix = "saved/";
 
     private bool _running;
     private ElementReference _decisions;
     private bool _focusDecisions;
 
-    private static string SavedValue(ProfileEntry saved) => $"saved/{saved.Name}";
+    private static string SavedValue(ProfileEntry saved) => $"{SavedPrefix}{saved.Name}";
 
     private bool SimPageHasHero => SimPage.Build.Hero.Equals(State.Hero, StringComparison.OrdinalIgnoreCase);
 
@@ -135,9 +136,9 @@
             {
                 State.Builds = (await Profiles.ListAsync(Visitor, [State.Hero])).ToList();
             }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                State.Status = MessageState.Error(e.Message);
+                State.Status = MessageState.Error(exception.Message);
             }
             if (State.BuildValue.Length == 0)
             {
@@ -162,9 +163,9 @@
     private string SimFightText()
     {
         if (State.SimProfile is not { } profile || State.SimSettings is not { } settings) return "";
-        string enemies = settings.Dungeon is { } dungeon ? $"dungeon {dungeon.Name}"
+        var enemies = settings.Dungeon is { } dungeon ? $"dungeon {dungeon.Name}"
             : settings.TargetCount == 1 ? "1 training dummy" : $"{settings.TargetCount} training dummies";
-        string length = State.Trace is { } trace ? $", {trace.FightSeconds.ToString("0.#", CultureInfo.CurrentCulture)} s" : "";
+        var length = State.Trace is { } trace ? $", {trace.FightSeconds.ToString("0.#", CultureInfo.CurrentCulture)} s" : "";
         return $"{profile.Build.Name} ({profile.Build.Hero}), {enemies}{length}, seed {settings.FirstSeed}.";
     }
 
@@ -172,16 +173,16 @@
     {
         State.BuildValue = value;
         State.SavedBuild = null;
-        if (!value.StartsWith("saved/", StringComparison.Ordinal)) return;
+        if (!value.StartsWith(SavedPrefix, StringComparison.Ordinal)) return;
         try
         {
-            string? text = await Profiles.ReadAsync(Visitor, new ProfileEntry(State.Hero, value["saved/".Length..]));
+            var text = await Profiles.ReadAsync(Visitor, new ProfileEntry(State.Hero, value[SavedPrefix.Length..]));
             State.SavedBuild = text == null ? null : SimcProfile.Parse(text).Build;
             if (State.SavedBuild == null) State.Status = MessageState.Error("That build is no longer saved.");
         }
-        catch (Exception e) when (e is IOException or FormatException)
+        catch (Exception exception) when (exception is IOException or FormatException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -225,15 +226,15 @@
         {
             var trace = await Engine.TraceFightAsync(profile, settings);
             State.Show(trace, profile.Build.Name);
-            string counts = $"{trace.Decisions.Count} decisions and {trace.Decisions.Count(d => d.Cast != null)} casts in {trace.FightSeconds:0.#} s.";
+            var counts = $"{trace.Decisions.Count} decisions and {trace.Decisions.Count(d => d.Cast != null)} casts in {trace.FightSeconds:0.#} s.";
             State.Status = sim?.Casts is not { Count: > 0 } typical ? MessageState.Ok(counts)
                 : trace.Casts.SequenceEqual(typical) ? MessageState.Ok($"{counts} Its casts are the sim's typical fight's.")
                 : new MessageState($"{counts} Its casts differ from the sim's typical fight's: the engine has changed since the sim ran.", MessageKind.Warning);
             _focusDecisions = State.Source == AplDebuggerSource.ActionList;
         }
-        catch (Exception e) when (e is SimEngineException or FormatException or HttpRequestException)
+        catch (Exception exception) when (exception is SimEngineException or FormatException or HttpRequestException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
         finally
         {

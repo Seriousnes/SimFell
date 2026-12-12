@@ -125,11 +125,12 @@ public class PartyHealthTests
         var kept = AuraDef.Effect("Kept", 9002, 30) with { KeepsOnDeath = true };
         hero.Auras.Apply(buff, ctx.CurrentTime);
         hero.Auras.Apply(kept, ctx.CurrentTime);
-        int died = 0, heroDied = 0;
+        var died = 0;
+        var heroDied = 0;
         member.Died += (_, _) => died++;
         hero.OnDied += _ => heroDied++;
 
-        double max = member.Health.Max;
+        var max = member.Health.Max;
         Assert.Equal(1000, member.Health.Lose(1000, ctx));
         Assert.Equal(max - 1000, member.Health.Current);
         Assert.False(member.Health.IsDead);
@@ -178,7 +179,7 @@ public class PartyHealthTests
     {
         var (ctx, _) = Fight("Rime");
         var member = ctx.HeroMember;
-        int calls = 0;
+        var calls = 0;
         member.BeforeDeath += (_, _) => ++calls == 1;
 
         member.Health.Lose(member.Health.Max * 2, ctx);
@@ -195,7 +196,7 @@ public class PartyHealthTests
     {
         var (ctx, hero) = Fight("Rime");
         var member = ctx.HeroMember;
-        int revived = 0;
+        var revived = 0;
         member.Revived += (_, _) => revived++;
         Assert.False(ctx.Revive(member, 0.4));
 
@@ -277,7 +278,7 @@ public class PartyHealthTests
     [InlineData("elarion")]
     public void A_Dps_Heros_Fight_Has_No_Incoming_Damage_Or_Standard_Party_With_Incoming_Damage_On(string hero)
     {
-        string text = $"{hero}=\"d\"\niterations=5\nincoming_damage=true\n";
+        var text = $"{hero}=\"d\"\niterations=5\nincoming_damage=true\n";
 
         Assert.Empty(SimProfile.Problems(text));
         var sim = SimProfile.Parse(text);
@@ -412,11 +413,13 @@ public class PartyHealthTests
         Assert.Equal(alone.MeanDps, withParty.MeanDps);
     }
 
-    private static (SimulationContext Ctx, Hero Hero) Fight(string hero)
+    private readonly record struct FightRun(SimulationContext Context, Hero Hero);
+
+    private static FightRun Fight(string hero)
     {
-        var h = HeroImporter.Import(new CharacterBuild { Hero = hero, Stamina = 400, PrimaryStat = 500 });
-        var ctx = new SimulationContext(h);
-        h.CurrentTarget = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
-        return (ctx, h);
+        var imported = HeroImporter.Import(new CharacterBuild { Hero = hero, Stamina = 400, PrimaryStat = 500 });
+        var ctx = new SimulationContext(imported);
+        imported.CurrentTarget = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
+        return new FightRun(ctx, imported);
     }
 }

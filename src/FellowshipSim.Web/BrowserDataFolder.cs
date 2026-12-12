@@ -1,28 +1,31 @@
+using FellowshipSim.Logs;
 using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
 
-public sealed class BrowserDataFolder(IJSRuntime js)
+public sealed class BrowserDataFolder(IJSRuntime jsRuntime)
 {
     public const string Root = "/simfell";
 
     public const int KeptReviews = 10;
 
-    private static readonly string[] NotKept = ["fights/", "scripts/", "settings.json"];
+    private readonly record struct FileStamp(long Length, DateTime Written);
+
+    private static readonly string[] NotKept = [$"{DataFolderNames.FightsFolder}/", $"{DataFolderNames.ScriptsFolder}/", DataFolderNames.SettingsFile];
 
     private static readonly TimeSpan SaveEvery = TimeSpan.FromSeconds(2);
 
-    private readonly Dictionary<string, (long Length, DateTime Written)> _copied = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, FileStamp> _copied = new(StringComparer.Ordinal);
     private IJSObjectReference? _storage;
 
     private async Task<IJSObjectReference> StorageAsync() =>
-        _storage ??= await js.InvokeAsync<IJSObjectReference>("import", "./storage.js");
+        _storage ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", "./storage.js");
 
     public async Task RestoreAsync()
     {
         Directory.CreateDirectory(Root);
         var storage = await StorageAsync();
-        foreach (string key in await storage.InvokeAsync<string[]>("list"))
+        foreach (var key in await storage.InvokeAsync<string[]>("list"))
         {
             if (NotKept.Any(key.StartsWith))
             {
@@ -47,9 +50,9 @@ public sealed class BrowserDataFolder(IJSRuntime js)
             {
                 await SaveAsync();
             }
-            catch (Exception e) when (e is IOException or JSException)
+            catch (Exception exception) when (exception is IOException or JSException)
             {
-                Console.Error.WriteLine($"SimFell could not save its files in the browser: {e.Message}");
+                Console.Error.WriteLine($"SimFell could not save its files in the browser: {exception.Message}");
             }
         }
     }
@@ -59,16 +62,16 @@ public sealed class BrowserDataFolder(IJSRuntime js)
         Prune();
         var storage = await StorageAsync();
         var present = new HashSet<string>(StringComparer.Ordinal);
-        foreach (string path in Directory.EnumerateFiles(Root, "*", SearchOption.AllDirectories))
+        foreach (var path in Directory.EnumerateFiles(Root, DataFolderNames.AllFilesPattern, SearchOption.AllDirectories))
         {
-            string key = Path.GetRelativePath(Root, path).Replace('\\', '/');
+            var key = Path.GetRelativePath(Root, path).Replace('\\', '/');
             present.Add(key);
             var stamp = Stamp(path);
             if (_copied.TryGetValue(key, out var copied) && copied == stamp) continue;
             await storage.InvokeVoidAsync("write", key, await File.ReadAllTextAsync(path));
             _copied[key] = stamp;
         }
-        foreach (string key in _copied.Keys.Where(k => !present.Contains(k)).ToList())
+        foreach (var key in _copied.Keys.Where(k => !present.Contains(k)).ToList())
         {
             await storage.InvokeVoidAsync("remove", key);
             _copied.Remove(key);
@@ -77,29 +80,29 @@ public sealed class BrowserDataFolder(IJSRuntime js)
 
     private static void Prune()
     {
-        foreach (string path in NotKept.Select(p => Path.Combine(Root, p)))
+        foreach (var path in NotKept.Select(p => Path.Combine(Root, p)))
         {
             if (File.Exists(path)) File.Delete(path);
             else if (Directory.Exists(path)) foreach (var file in new DirectoryInfo(path).GetFiles()) file.Delete();
         }
-        var reviews = new DirectoryInfo(Path.Combine(Root, "reviews"));
+        var reviews = new DirectoryInfo(Path.Combine(Root, DataFolderNames.ReviewsFolder));
         if (!reviews.Exists) return;
-        foreach (var old in reviews.GetFiles("*.summary.json").OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
+        foreach (var old in reviews.GetFiles(DataFolderNames.AllFilesPattern + DataFolderNames.SummarySuffix).OrderByDescending(f => f.LastWriteTimeUtc).Skip(KeptReviews))
         {
-            string id = old.Name[..^".summary.json".Length];
+            var id = old.Name[..^DataFolderNames.SummarySuffix.Length];
             foreach (var file in reviews.GetFiles($"{id}.*")) file.Delete();
         }
     }
 
-    private static (long Length, DateTime Written) Stamp(string path)
+    private static FileStamp Stamp(string path)
     {
         var file = new FileInfo(path);
-        return (file.Length, file.LastWriteTimeUtc);
+        return new FileStamp(file.Length, file.LastWriteTimeUtc);
     }
 
     private static string? PathOf(string key)
     {
-        string path = Path.GetFullPath(Path.Combine(Root, key));
+        var path = Path.GetFullPath(Path.Combine(Root, key));
         return path.StartsWith(Root + "/", StringComparison.Ordinal) ? path : null;
     }
 }

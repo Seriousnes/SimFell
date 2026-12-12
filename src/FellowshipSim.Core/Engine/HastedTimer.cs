@@ -151,16 +151,16 @@ public sealed class HastedTimer
         try
         {
             var now = _ctx.CurrentTime;
-            double haste = _hero.GetHaste(now);
+            var haste = _hero.GetHaste(now);
             if (_executing)
             {
-                if (Math.Abs(haste - _haste) >= 1e-12) _rearmedInTick = true;
+                if (Math.Abs(haste - _haste) >= Tolerance.Change) _rearmedInTick = true;
                 _haste = haste;
                 return;
             }
             _remainingBase -= (now - _lastUpdate).TotalSeconds * (1.0 + _haste);
             _lastUpdate = now;
-            if (Math.Abs(haste - _haste) < 1e-12 && _event is { IsPending: true }) return;
+            if (Math.Abs(haste - _haste) < Tolerance.Change && _event is { IsPending: true }) return;
             if (_period && _ctx.AbilityActivation != 0 && _ctx.AbilityActivation != _shiftedActivation)
             {
                 _shiftedActivation = _ctx.AbilityActivation;
@@ -172,19 +172,19 @@ public sealed class HastedTimer
         finally { _updating = false; }
     }
 
-    private void Execute(SimulationContext c, bool regular)
+    private void Execute(SimulationContext ctx, bool regular)
     {
-        var now = c.CurrentTime;
+        var now = ctx.CurrentTime;
         LastTick = now;
-        var outer = c.ExecutingTick;
-        c.ExecutingTick = this;
+        var outer = ctx.ExecutingTick;
+        ctx.ExecutingTick = this;
         _executing = true;
         _rearmedInTick = false;
-        try { _onFire(c); }
+        try { _onFire(ctx); }
         finally
         {
             _executing = false;
-            c.ExecutingTick = outer;
+            ctx.ExecutingTick = outer;
         }
         if (!IsActive) return;
         if (_rearmedInTick) Rearm(now, keepMove: false);
@@ -194,7 +194,7 @@ public sealed class HastedTimer
             _lastUpdate = now;
             Reschedule();
         }
-        if (IsActive) _afterTick?.Invoke(c);
+        if (IsActive) _afterTick?.Invoke(ctx);
     }
 
     private void Rearm(SimTime tick, bool keepMove)

@@ -21,16 +21,16 @@ public class RawGearStatsTests
         var now = SimTime.Zero;
         double Rating(StatType type, double rating) => rating + hero.Auras.Fold(type, 0.0, now);
 
-        string fight = (string)entry["fight"]!;
+        var fight = (string)entry["fight"]!;
         double Log(string key) => (double)combatant[key]!;
-        double logMain = new[] { "strength", "agility", "intellect" }.Max(k => combatant[k] is { } v ? (double)v : 0.0);
+        var logMain = new[] { "strength", "agility", "intellect" }.Max(k => combatant[k] is { } stat ? (double)stat : 0.0);
         Assert.True(Math.Abs(logMain - hero.PrimaryAttribute(now)) < 1.0, $"{fight}: Main Stat {hero.PrimaryAttribute(now):F1}, log {logMain}");
         Assert.True(Math.Abs(Log("stamina") - hero.Stats.TotalStamina) < 1.0, $"{fight}: Stamina {hero.Stats.TotalStamina:F1}, log {Log("stamina")}");
         Assert.True(Math.Abs(Log("health") - hero.MaxHealth(now)) < 2.0, $"{fight}: health {hero.MaxHealth(now):F1}, log {Log("health")}");
-        Assert.Equal((fight, Log("crit")), (fight, Rating(StatType.CritRating, hero.Stats.CritRating)));
-        Assert.Equal((fight, Log("haste")), (fight, Rating(StatType.HasteRating, hero.Stats.HasteRating)));
-        Assert.Equal((fight, Log("expertise")), (fight, Rating(StatType.ExpertiseRating, hero.Stats.ExpertiseRating)));
-        Assert.Equal((fight, Log("spirit")), (fight, Rating(StatType.SpiritRating, hero.Stats.SpiritRating)));
+        Assert.Equal(Log("crit"), Rating(StatType.CritRating, hero.Stats.CritRating));
+        Assert.Equal(Log("haste"), Rating(StatType.HasteRating, hero.Stats.HasteRating));
+        Assert.Equal(Log("expertise"), Rating(StatType.ExpertiseRating, hero.Stats.ExpertiseRating));
+        Assert.Equal(Log("spirit"), Rating(StatType.SpiritRating, hero.Stats.SpiritRating));
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public class RawGearStatsTests
         var build = CharacterReader.FromCombatantInfo(entry["combatant"]!.AsObject(), "CJ", (string)entry["hero"]!);
         Assert.Equal(89, build.CritRating);
 
-        string text = new SimcProfile(build, "").Format();
+        var text = new SimcProfile(build, "").Format();
         Assert.Contains("crit_rating=89", text);
         var read = SimcProfile.Parse(text).Build;
         var before = HeroImporter.Import(build);

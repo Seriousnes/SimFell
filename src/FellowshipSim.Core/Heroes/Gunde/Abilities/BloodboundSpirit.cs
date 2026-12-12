@@ -21,15 +21,15 @@ public partial class BloodboundSpirit : GundeAbility
 
     public override bool TakesRendEmpowerments => false;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
-            reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -40,7 +40,7 @@ public partial class BloodboundSpirit : GundeAbility
         hero.Auras.Apply(Buff, ctx.CurrentTime);
         var rend = BeginRend(ctx);
         SimulationContext.HitNumbers? first = null;
-        for (int i = 0; i < Pulses; i++)
+        for (var i = 0; i < Pulses; i++)
         {
             ctx.Schedule(SimTime.FromSeconds(FirstPulseSeconds + i * AbilityPeriod), c =>
             {
@@ -55,7 +55,7 @@ public partial class BloodboundSpirit : GundeAbility
     {
         var targets = AreaTargets(ctx, target);
         if (targets.Count == 0) return;
-        double falloff = targets.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / targets.Count) : 1.0;
+        var falloff = targets.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / targets.Count) : 1.0;
         var now = ctx.CurrentTime;
         foreach (var enemy in targets)
         {
@@ -64,7 +64,7 @@ public partial class BloodboundSpirit : GundeAbility
                 BaseDamage = cast.BaseDamage * falloff * Owner.DamageMultiplierAgainst(enemy, now),
                 CritChance = cast.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now),
             };
-            ctx.ApplyDamage(Owner, enemy, DamageLogId, Name, canCrit: true, _ => hit, onLanded: (c, dealt) => rend.Landed(c, enemy, dealt), snapshot: true);
+            ctx.ApplyDamage(Owner, enemy, DamageLogId, TallyName, canCrit: true, _ => hit, onLanded: (c, dealt) => rend.Landed(c, enemy, dealt), snapshot: true);
         }
     }
 }

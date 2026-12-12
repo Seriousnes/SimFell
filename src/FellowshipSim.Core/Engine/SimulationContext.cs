@@ -1,19 +1,17 @@
-using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 
 namespace FellowshipSim.Core.Engine;
 
 public class SimulationContext
 {
-    private readonly Dictionary<(int Id, int InstanceId), EnemyTarget> _enemyLookup = new();
+    private readonly record struct EnemyKey(int Id, int InstanceId);
+
+    private readonly Dictionary<EnemyKey, EnemyTarget> _enemyLookup = new();
     private readonly List<EnemyTarget> _enemies = new();
 
-    private readonly List<(string Name, double Damage)> _damageByName = new();
-    private readonly Dictionary<string, int> _damageSlotByName = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, int> _damageSlotByInstance = new(ReferenceEqualityComparer.Instance);
-    private const int RecentDamageNames = 64;
-    private readonly string?[] _recentDamageNames = new string?[RecentDamageNames];
-    private readonly int[] _recentDamageSlots = new int[RecentDamageNames];
+    private readonly List<SourceDamage> _damageBySource = new();
+    private int[] _damageSlotByName = [];
+    private static readonly TallyName DirectHitName = TallyName.Of("Direct Hit");
 
     public Hero Player { get; }
     public SimTime CurrentTime { get; private set; } = SimTime.Zero;
@@ -26,9 +24,9 @@ public class SimulationContext
             if (_activeEnemies == null)
             {
                 var active = new List<EnemyTarget>();
-                foreach (var e in _enemies)
+                foreach (var enemy in _enemies)
                 {
-                    if (!e.IsSleeping) active.Add(e);
+                    if (!enemy.IsSleeping) active.Add(enemy);
                 }
                 _activeEnemies = active;
             }
@@ -43,9 +41,9 @@ public class SimulationContext
         if (_others == null || !ReferenceEquals(active, _othersOf) || target != _othersExcept)
         {
             var others = new List<EnemyTarget>(active.Count);
-            foreach (var e in active)
+            foreach (var enemy in active)
             {
-                if (e != target) others.Add(e);
+                if (enemy != target) others.Add(enemy);
             }
             (_others, _othersOf, _othersExcept) = (others, active, target);
         }
@@ -110,26 +108,19 @@ public class SimulationContext
 
     public double TotalDamage { get; private set; }
 
-    public IReadOnlyDictionary<string, double> AbilityDamage
-    {
-        get
-        {
-            var totals = new Dictionary<string, double>(_damageByName.Count, StringComparer.OrdinalIgnoreCase);
-            foreach (var (name, damage) in _damageByName) totals[name] = damage;
-            return totals;
-        }
-    }
+    public IReadOnlyList<SourceDamage> AbilityDamage => _damageBySource;
 
-    private int DamageSlot(string name)
+    private int DamageSlot(TallyName source)
     {
-        if (!_damageSlotByName.TryGetValue(name, out int slot))
+        var index = source.Folded.Index;
+        if (index >= _damageSlotByName.Length) Array.Resize(ref _damageSlotByName, Math.Max(index + 1, 2 * _damageSlotByName.Length));
+        ref var stored = ref _damageSlotByName[index];
+        if (stored == 0)
         {
-            slot = _damageByName.Count;
-            _damageByName.Add((name, 0.0));
-            _damageSlotByName[name] = slot;
-            _damageSlotByInstance[name] = slot;
+            _damageBySource.Add(new SourceDamage(source, 0.0));
+            stored = _damageBySource.Count;
         }
-        return slot;
+        return stored - 1;
     }
 
     public SimulationContext(Hero player)
@@ -158,11 +149,18 @@ public class SimulationContext
 
     public void MakeParty(IEnumerable<PartyMemberSpec> specs)
     {
+        var party = specs.ToList();
+        MakeParty(party, [.. party.Select(spec => Import.GameHeroData.ByName(spec.Hero))]);
+    }
+
+    internal void MakeParty(IReadOnlyList<PartyMemberSpec> specs, IReadOnlyList<GameHeroRecord?> records)
+    {
         _party.RemoveRange(1, _party.Count - 1);
-        bool healer = Player.Record.Role == Role.Healer;
-        foreach (var spec in specs)
+        var healer = Player.Record.Role == Role.Healer;
+        for (var index = 0; index < specs.Count; index++)
         {
-            var record = Import.GameHeroData.ByName(spec.Hero)
+            var spec = specs[index];
+            var record = records[index]
                 ?? throw new ArgumentException($"Party member {spec.Name} has hero {spec.Hero}, which has no hero record", nameof(specs));
             _party.Add(new PartyMember(spec, new PartyActor(spec, record), record, healer));
         }
@@ -186,18 +184,18 @@ public class SimulationContext
     public ScheduledEvent ScheduleAt(SimTime time, Action<SimulationContext> action, string label = "") =>
         Kernel.ScheduleAt(time < CurrentTime ? CurrentTime : time, action, label);
 
-    internal bool Reschedule(ref ScheduledEvent ev, SimTime time, Action<SimulationContext> action) =>
-        Kernel.Reschedule(ref ev, time < CurrentTime ? CurrentTime : time, action);
+    internal bool Reschedule(ref ScheduledEvent scheduledEvent, SimTime time, Action<SimulationContext> action) =>
+        Kernel.Reschedule(ref scheduledEvent, time < CurrentTime ? CurrentTime : time, action);
 
     public void RunUntil(SimTime time) => RunUntil(time, null);
 
     public bool RunUntil(SimTime time, Func<bool>? stop)
     {
-        while (Kernel.TryDequeueNode(time) is { } ev)
+        while (Kernel.TryDequeueNode(time) is { } scheduledEvent)
         {
-            if (ev.Time > CurrentTime) CurrentTime = ev.Time;
-            if (ev.Hit is { } hit) Land(hit);
-            else ev.Action!(this);
+            if (scheduledEvent.Time > CurrentTime) CurrentTime = scheduledEvent.Time;
+            if (scheduledEvent.Hit is { } hit) Land(hit);
+            else scheduledEvent.Action!(this);
             if (stop != null && stop()) return true;
         }
         if (time > CurrentTime) CurrentTime = time;
@@ -206,7 +204,7 @@ public class SimulationContext
 
     public EnemyTarget GetOrSpawnEnemy(int id, int instanceId, string name = "Target")
     {
-        var key = (id, instanceId);
+        var key = new EnemyKey(id, instanceId);
         if (!_enemyLookup.TryGetValue(key, out var enemy))
         {
             enemy = new EnemyTarget(id, instanceId, name)
@@ -223,7 +221,7 @@ public class SimulationContext
     }
 
     public EnemyTarget? FindEnemy(int id, int instanceId) =>
-        _enemyLookup.TryGetValue((id, instanceId), out var enemy) ? enemy : null;
+        _enemyLookup.TryGetValue(new EnemyKey(id, instanceId), out var enemy) ? enemy : null;
 
     public EnemyTarget AddEnemy(int id, int instanceId, string name, double maxHealth = 0)
     {
@@ -241,7 +239,7 @@ public class SimulationContext
 
     public bool Interrupt(EnemyTarget enemy)
     {
-        string? ability = enemy.CastAbility;
+        var ability = enemy.CastAbility;
         if (ability == null || !enemy.StopCast()) return false;
         enemy.RaiseInterrupted(this);
         Player.TriggerInterrupt(this, enemy, ability);
@@ -272,7 +270,7 @@ public class SimulationContext
 
     public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false, PartyMember? member = null)
     {
-        int outer = AbilityActivation;
+        var outer = AbilityActivation;
         if (ExecutingTick == null && (CurrentTime - _lastAbilityEnd).TotalSeconds > AbilityQueueWindowSeconds) AbilityActivation = ++_activations;
         try { return Activate(hero, ability, target, force, CastMemberOf(hero, ability, member)); }
         finally { AbilityActivation = outer; }
@@ -307,38 +305,38 @@ public class SimulationContext
 
     private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force, PartyMember? member)
     {
-        if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected("dead");
-        if (!ability.CanCast(this, out var reason))
+        if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected(CastRefusalKind.Dead, "dead");
+        if (!ability.CanCast(this, out var refusal))
         {
-            if (!force) return CastAttempt.Rejected(reason ?? "cannot cast");
+            if (!force) return CastAttempt.Rejected(refusal.Kind, refusal.Reason ?? "cannot cast");
             if (ability.Cooldown > SimTime.Zero) hero.CooldownOf(ability).GrantCharge(CurrentTime);
         }
 
         if (hero.CurrentCast != null && !ability.IgnoresGcd)
         {
-            return CastAttempt.Rejected($"already casting {hero.CurrentCast.Ability.Name}");
+            return CastAttempt.Rejected(CastRefusalKind.AlreadyCasting, $"already casting {hero.CurrentCast.Ability.Name}");
         }
 
         var running = hero.CurrentCast?.Ability ?? hero.CurrentChannel?.Ability;
         if (running != null && ability.IgnoresGcd && !force
             && (ability.IsChanneled || ability.GetAdjustedCastTime(CurrentTime) > SimTime.Zero))
         {
-            return CastAttempt.Rejected($"already casting {running.Name}");
+            return CastAttempt.Rejected(CastRefusalKind.AlreadyCasting, $"already casting {running.Name}");
         }
 
         if (!ability.IgnoresGcd)
         {
-            double left = (hero.GlobalCooldownEndTime - CurrentTime).TotalSeconds;
+            var left = (hero.GlobalCooldownEndTime - CurrentTime).TotalSeconds;
             if (left > GlobalCooldownToleranceSeconds && !force && !ability.UsableDuringGcd)
             {
-                return CastAttempt.Rejected($"on global cooldown ({left:F2}s remaining)");
+                return CastAttempt.Rejected(CastRefusalKind.GlobalCooldown, $"on global cooldown ({left:F2}s remaining)");
             }
             if (CurrentTime < ReactionEndTime && !force && !ability.UsableDuringGcd)
             {
-                return CastAttempt.Rejected($"reacting ({(ReactionEndTime - CurrentTime).TotalSeconds:F3}s remaining)");
+                return CastAttempt.Rejected(CastRefusalKind.Reacting, $"reacting ({(ReactionEndTime - CurrentTime).TotalSeconds:F3}s remaining)");
             }
             StopChannel(hero);
-            double gcd = ability.GlobalCooldownSeconds ?? hero.GlobalCooldownSeconds;
+            var gcd = ability.GlobalCooldownSeconds ?? hero.GlobalCooldownSeconds;
             if (ability.GlobalCooldownScalesWithHaste ?? hero.GlobalCooldownScalesWithHaste) gcd /= 1.0 + hero.GetHaste(CurrentTime);
             hero.GlobalCooldownEndTime = CurrentTime + SimTime.FromSeconds(gcd);
             PreviousGcdCast = ability;
@@ -437,7 +435,7 @@ public class SimulationContext
 
     private void BeginChannel(Hero hero, Ability ability, EnemyTarget? target, PartyMember? member)
     {
-        double period = ability.ChannelTickPeriodFor(this) / (1.0 + hero.GetHaste(CurrentTime));
+        var period = ability.ChannelTickPeriodFor(this) / (1.0 + hero.GetHaste(CurrentTime));
         ActiveChannel? channel = null;
         var ticks = PeriodicEffect.Begin(
             this,
@@ -484,7 +482,7 @@ public class SimulationContext
 
     public readonly record struct HitNumbers(double BaseDamage, double CritChance, double CritMultiplier);
 
-    public double ApplyDamage(Hero source, EnemyTarget? target, int abilityId, string abilityName, bool canCrit,
+    public double ApplyDamage(Hero source, EnemyTarget? target, int abilityId, TallyName abilityName, bool canCrit,
         Func<SimulationContext, HitNumbers> compute, bool? forcedCrit = null, Action<SimulationContext, double>? onLanded = null,
         bool snapshot = false)
     {
@@ -493,9 +491,9 @@ public class SimulationContext
         return ApplyDamage(hit);
     }
 
-    public double ApplyDamage(Hero source, EnemyTarget? target, double baseDamage, int abilityId, string abilityName,
+    public double ApplyDamage(Hero source, EnemyTarget? target, double baseDamage, int abilityId, TallyName abilityName,
         bool canCrit, double critChance, double critMultiplier, bool? forcedCrit = null, bool snapshot = false,
-        string? abilityGroup = null)
+        TallyName? abilityGroup = null)
     {
         var hit = RentHit(source, target, abilityId, abilityName, canCrit, forcedCrit, onLanded: null, snapshot);
         hit.FromNumbers(new HitNumbers(baseDamage, critChance, critMultiplier));
@@ -505,7 +503,7 @@ public class SimulationContext
 
     private readonly Stack<PendingHit> _hitPool = new();
 
-    internal PendingHit RentHit(Hero source, EnemyTarget? target, int abilityId, string abilityName, bool canCrit, bool? forcedCrit,
+    internal PendingHit RentHit(Hero source, EnemyTarget? target, int abilityId, TallyName abilityName, bool canCrit, bool? forcedCrit,
         Action<SimulationContext, double>? onLanded, bool snapshot)
     {
         var hit = _hitPool.TryPop(out var pooled) ? pooled : new PendingHit();
@@ -535,18 +533,19 @@ public class SimulationContext
 
     private HitRequest Request(PendingHit hit)
     {
-        var n = hit.Compute(this);
-        double chance = 0.0, baseDamage = n.BaseDamage;
+        var numbers = hit.Compute(this);
+        var chance = 0.0;
+        var baseDamage = numbers.BaseDamage;
         if (hit.CanCrit)
         {
-            if (n.CritChance > 1.0 && n.CritMultiplier > 0.0)
+            if (numbers.CritChance > 1.0 && numbers.CritMultiplier > 0.0)
             {
-                baseDamage *= (n.CritMultiplier + (n.CritChance - 1.0) * GrievousCritScalar) / n.CritMultiplier;
+                baseDamage *= (numbers.CritMultiplier + (numbers.CritChance - 1.0) * GrievousCritScalar) / numbers.CritMultiplier;
             }
-            chance = Math.Clamp(n.CritChance, 0.0, 1.0);
+            chance = Math.Clamp(numbers.CritChance, 0.0, 1.0);
         }
-        double tickFraction = hit.TickFraction;
-        return new HitRequest(hit.Source, hit.Target, hit.AbilityId, hit.AbilityName, baseDamage, hit.CanCrit, chance, n.CritMultiplier, CurrentTime, tickFraction,
+        var tickFraction = hit.TickFraction;
+        return new HitRequest(hit.Source, hit.Target, hit.AbilityId, hit.AbilityName, baseDamage, hit.CanCrit, chance, numbers.CritMultiplier, CurrentTime, tickFraction,
             hit.ForcedCrit);
     }
 
@@ -559,7 +558,7 @@ public class SimulationContext
         }
         var outcome = hit.Outcome;
         var onLanded = hit.OnLanded;
-        double dealt = 0.0;
+        var dealt = 0.0;
         if (outcome.Missed)
         {
             onLanded?.Invoke(this, 0.0);
@@ -573,8 +572,8 @@ public class SimulationContext
         dealt = Outcomes.Land(landed, outcome, this);
         CurrentHit = outer;
 
-        double critChance = landed.ForcedCrit is { } forced ? (forced ? 1.0 : 0.0) : landed.CanCrit ? landed.CritChance : 0.0;
-        Deal(hit.Source, hit.Target, hit.AbilityId, hit.AbilityName, dealt, outcome.IsCrit, critChance, hit.Group ?? hit.Ability?.Name);
+        var critChance = landed.ForcedCrit is { } forced ? (forced ? 1.0 : 0.0) : landed.CanCrit ? landed.CritChance : 0.0;
+        Deal(hit.Source, hit.Target, hit.AbilityId, hit.TallyName, dealt, outcome.IsCrit, critChance, hit.Group ?? hit.Ability?.TallyName);
         Outcomes.HitFinished(this);
         onLanded?.Invoke(this, dealt);
         ReturnHit(hit);
@@ -583,34 +582,27 @@ public class SimulationContext
 
     private double LandInLastTick(HastedTimer tick, PendingHit hit)
     {
-        double inTick = 0.0;
+        var inTick = 0.0;
         tick.RunInLastTick(() => inTick = Land(hit));
         return inTick;
     }
 
-    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, string abilityName, double amount, bool isCrit) =>
+    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, TallyName abilityName, double amount, bool isCrit) =>
         Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0);
 
-    private void Deal(Hero source, EnemyTarget? target, int abilityId, string abilityName, double dealt, bool isCrit, double critChance,
-        string? abilityGroup = null)
+    private void Deal(Hero source, EnemyTarget? target, int abilityId, TallyName tallyName, double dealt, bool isCrit, double critChance,
+        TallyName? abilityGroup = null)
     {
         TotalDamage += dealt;
-        int recent = RuntimeHelpers.GetHashCode(abilityName) & (RecentDamageNames - 1);
-        int slot;
-        if (ReferenceEquals(_recentDamageNames[recent], abilityName)) slot = _recentDamageSlots[recent];
-        else
-        {
-            if (!_damageSlotByInstance.TryGetValue(abilityName, out slot)) slot = DamageSlot(abilityName);
-            _recentDamageNames[recent] = abilityName;
-            _recentDamageSlots[recent] = slot;
-        }
-        CollectionsMarshal.AsSpan(_damageByName)[slot].Damage += dealt;
+        var slot = DamageSlot(tallyName);
+        ref var entry = ref CollectionsMarshal.AsSpan(_damageBySource)[slot];
+        entry = entry with { Damage = entry.Damage + dealt };
         if (target != null)
         {
             target.HeroDamage += dealt;
             if (target.MaxHealth > 0) target.CurrentHealth = Math.Max(0.0, target.CurrentHealth - dealt);
         }
-        source.TriggerDamageDealt(new DamageContext(source, target, abilityId, abilityName, dealt, isCrit, CurrentTime, this, critChance, abilityGroup));
+        source.TriggerDamageDealt(new DamageContext(source, target, abilityId, tallyName.Name, tallyName, dealt, isCrit, CurrentTime, this, critChance, abilityGroup));
     }
 
     private void ReturnHit(PendingHit hit)
@@ -625,10 +617,10 @@ public class SimulationContext
         double baseDamage,
         bool canCrit = true,
         double bonusCritChance = 0.0,
-        string abilityName = "Direct Hit",
+        TallyName? abilityName = null,
         int abilityId = 0,
         bool? forcedCrit = null) =>
-        ApplyDamage(source, target, abilityId, abilityName, canCrit,
+        ApplyDamage(source, target, abilityId, abilityName ?? DirectHitName, canCrit,
             c => new HitNumbers(baseDamage, source.CritChanceAgainst(target, c.CurrentTime) + bonusCritChance, source.CritMultiplier(c.CurrentTime)),
             forcedCrit);
 
@@ -637,7 +629,7 @@ public class SimulationContext
         if (member.Health.IsDead) return default;
         if (member.Actor is Hero target) target.RaiseIncomingHit(hit, this);
         var flags = hit.Flags;
-        double share = 1.0;
+        var share = 1.0;
         if (member.TankShares is { } shares)
         {
             share = shares.Of(DamageTakenShares.ClassOf(hit.School, flags));
@@ -650,11 +642,11 @@ public class SimulationContext
             member.RaiseDamageTaken(avoided, hit, this);
             return avoided;
         }
-        double amount = hit.Amount;
+        var amount = hit.Amount;
         if (outcome == IncomingHitOutcome.Crit) amount *= hit.Enemy.CritMultiplier;
-        double unmitigated = amount;
+        var unmitigated = amount;
         amount *= share;
-        double armor = MemberStat(member, StatType.Armor);
+        var armor = MemberStat(member, StatType.Armor);
         if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
         if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
         if ((flags & EffectCalculationFlags.IncomingMultipliers) != 0)
@@ -669,22 +661,22 @@ public class SimulationContext
         }
         amount *= SchoolPair(member, hit.School, flags);
         if ((flags & EffectCalculationFlags.AoeMultiplier) != 0) amount *= MemberStat(member, StatType.AoeIncomingDamageMultiplier);
-        double blocked = 0.0;
+        var blocked = 0.0;
         if (outcome == IncomingHitOutcome.Block)
         {
-            double before = amount;
+            var before = amount;
             amount = DamageTakenFormula.Blocked(amount, MemberStat(member, StatType.BlockDamageReductionMultiplier), armor);
             blocked = Math.Max(0.0, before - amount);
         }
         amount *= Math.Max(MemberStat(member, StatType.DamageMitigationScale), 0.0);
-        double absorbed = 0.0;
+        var absorbed = 0.0;
         if (amount > 0)
         {
-            double external = member.TakeByExternalAbsorbs(amount, this);
+            var external = member.TakeByExternalAbsorbs(amount, this);
             absorbed = external + member.TakeByAbsorbs(amount - external, this);
             amount = Math.Max(amount - absorbed, 0.0);
         }
-        double reduced = member.ReduceHit(amount, this);
+        var reduced = member.ReduceHit(amount, this);
         amount -= reduced;
         absorbed += reduced;
         var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome);
@@ -695,8 +687,8 @@ public class SimulationContext
 
     private double SchoolPair(PartyMember member, DamageSchool school, EffectCalculationFlags flags)
     {
-        bool physical = school == DamageSchool.Physical;
-        double pair = 1.0;
+        var physical = school == DamageSchool.Physical;
+        var pair = 1.0;
         if ((flags & (physical ? EffectCalculationFlags.PhysicalDamageReduction : EffectCalculationFlags.MagicDamageReduction)) != 0)
             pair *= DamageTakenFormula.Reduction(MemberStat(member, physical ? StatType.PhysicalDamageReduction : StatType.MagicDamageReduction));
         if ((flags & (physical ? EffectCalculationFlags.PhysicalIncomingDamageMultiplier : EffectCalculationFlags.MagicalIncomingDamageMultiplier)) != 0)
@@ -709,10 +701,10 @@ public class SimulationContext
     {
         if (member.Health.IsDead) return default;
         var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, logId ?? ability?.Id ?? 0, canCrit, critChance, spread), this);
-        double multiplier = 1.0;
+        var multiplier = 1.0;
         if (outcome.IsCrit) multiplier = critChance > 1.0 ? critMultiplier + (critChance - 1.0) * GrievousCritScalar : critMultiplier;
-        double heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
-        double restored = member.Health.Restore(heal, this);
+        var heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
+        var restored = member.Health.Restore(heal, this);
         var done = new HealingDone(restored, Math.Max(0.0, heal - restored), outcome.IsCrit, periodic, notReflectable);
         source.RaiseHealingDone(done, ability, member, this);
         member.RaiseHealingTaken(done, source, ability, this);
@@ -733,7 +725,7 @@ public class SimulationContext
 
     public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)
     {
-        bool casting = member.Actor is Hero { CurrentCast: not null } or Hero { CurrentChannel: not null };
+        var casting = member.Actor is Hero { CurrentCast: not null } or Hero { CurrentChannel: not null };
         return new(
             (flags & EffectCalculationFlags.Miss) != 0 ? DamageTakenFormula.MissChance : 0.0,
             (flags & EffectCalculationFlags.Dodge) != 0 && !casting ? MemberStat(member, StatType.DodgeChance) : 0.0,
@@ -745,7 +737,7 @@ public class SimulationContext
     public double MemberStat(PartyMember member, StatType type)
     {
         var record = member.Record;
-        double baseValue = type switch
+        var baseValue = type switch
         {
             StatType.Armor => member.Actor.Stats.Armor,
             StatType.DodgeChance => record.DodgeChance,
@@ -770,10 +762,8 @@ public class SimulationContext
         Kernel.Clear();
         Player.Auras.RunOutIn(this);
         TotalDamage = 0;
-        _damageByName.Clear();
-        _damageSlotByName.Clear();
-        _damageSlotByInstance.Clear();
-        Array.Clear(_recentDamageNames);
+        foreach (var source in _damageBySource) _damageSlotByName[source.Source.Folded.Index] = 0;
+        _damageBySource.Clear();
         foreach (var enemy in _enemies)
         {
             enemy.Auras.ClearAll();
@@ -828,11 +818,13 @@ public enum CastStatus
     Rejected
 }
 
-public readonly record struct CastAttempt(CastStatus Status, SimTime CastTime, string? Reason)
+public readonly record struct CastAttempt(CastStatus Status, SimTime CastTime, CastRefusal Refusal)
 {
-    public static CastAttempt Resolved(SimTime castTime) => new(CastStatus.Resolved, castTime, null);
-    public static CastAttempt Casting(SimTime castTime) => new(CastStatus.Casting, castTime, null);
-    public static CastAttempt Rejected(string reason) => new(CastStatus.Rejected, SimTime.Zero, reason);
+    public static CastAttempt Resolved(SimTime castTime) => new(CastStatus.Resolved, castTime, default);
+    public static CastAttempt Casting(SimTime castTime) => new(CastStatus.Casting, castTime, default);
+    public static CastAttempt Rejected(CastRefusalKind kind, string reason) => new(CastStatus.Rejected, SimTime.Zero, new CastRefusal(kind, reason));
+
+    public string? Reason => Refusal.Reason;
 
     public bool Succeeded => Status != CastStatus.Rejected;
 }

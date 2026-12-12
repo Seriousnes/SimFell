@@ -20,24 +20,24 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
         }
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var expected = File.ReadAllLines(Baseline).Select(l => l.Split('\t'))
-            .ToDictionary(p => (p[0], int.Parse(p[1]), int.Parse(p[2])), p => string.Join('\t', p[3..]));
+            .ToDictionary(p => new DownloadedFight(p[0], int.Parse(p[1]), int.Parse(p[2])), p => string.Join('\t', p[3..]));
         var differences = new List<string>();
-        int compared = 0;
+        var compared = 0;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId))
             {
-                if (!expected.Remove((reportCode, fightId, player.Id), out var want)) continue;
+                if (!expected.Remove(new DownloadedFight(reportCode, fightId, player.Id), out var want)) continue;
                 string got;
                 try
                 {
-                    byte[] script = ReplayScriptBuilder.Build(raw, player.Id);
+                    var script = ReplayScriptBuilder.Build(raw, player.Id);
                     got = $"{script.Length}\t{Convert.ToHexString(SHA256.HashData(script))}";
                 }
-                catch (Exception e)
+                catch (Exception exception)
                 {
-                    got = $"error\t{e.GetType().Name}: {e.Message}";
+                    got = $"error\t{exception.GetType().Name}: {exception.Message}";
                 }
                 compared++;
                 if (got != want) differences.Add($"{reportCode} fight {fightId} player {player.Id}: {got} (baseline {want})");
@@ -56,7 +56,7 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
         var outOfOrder = new List<string>();
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            byte[] raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
+            var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             if (FirstOutOfOrder(raw) is { } timestamp) outOfOrder.Add($"{reportCode} fight {fightId} player {playerId} at {timestamp}");
         }
         Assert.Empty(outOfOrder);
@@ -68,20 +68,20 @@ public class ReplayScriptBaselineTests(ITestOutputHelper output)
         reader.Read();
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool events = reader.ValueTextEquals("events"u8);
+            var events = reader.ValueTextEquals("events"u8);
             reader.Read();
             if (!events || reader.TokenType != JsonTokenType.StartArray)
             {
                 reader.Skip();
                 continue;
             }
-            double last = double.NegativeInfinity;
+            var last = double.NegativeInfinity;
             while (reader.Read() && reader.TokenType == JsonTokenType.StartObject)
             {
-                double timestamp = 0;
+                var timestamp = 0.0;
                 while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
                 {
-                    bool isTimestamp = reader.ValueTextEquals("timestamp"u8);
+                    var isTimestamp = reader.ValueTextEquals("timestamp"u8);
                     reader.Read();
                     if (isTimestamp && reader.TokenType == JsonTokenType.Number) timestamp = reader.GetDouble();
                     reader.Skip();

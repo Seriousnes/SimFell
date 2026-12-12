@@ -8,14 +8,14 @@ public class GlyphMystic
 {
     private static double FirstHit(string hero, string ability, int rank, double spirit)
     {
-        var f = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(TheMystic.GlyphId, rank)).WithoutDamageSpread();
-        f.FillResources();
+        var fight = StepFights.Of(hero, spirit: spirit, glyphs: StepFights.Ranked(TheMystic.GlyphId, rank)).WithoutDamageSpread();
+        fight.FillResources();
 
-        if (ability == "Detonate") f.Cast("Searing Blaze");
-        f.Cast(ability);
-        f.Wait(3);
+        if (ability == "Detonate") fight.Cast("Searing Blaze");
+        fight.Cast(ability);
+        fight.Wait(3);
 
-        return f.Damage(ability)[0].Value;
+        return fight.Damage(ability)[0].Value;
     }
 
     [Theory]
@@ -34,8 +34,8 @@ public class GlyphMystic
     public void The_Mystic_Raises_Power_Abilities_For_Every_Step_Of_Spirit(string hero, string power, int rank, double powerPerStep,
         double spirit)
     {
-        double plainHit = FirstHit(hero, power, rank: 0, spirit);
-        double mysticHit = FirstHit(hero, power, rank, spirit);
+        var plainHit = FirstHit(hero, power, rank: 0, spirit);
+        var mysticHit = FirstHit(hero, power, rank, spirit);
 
         AssertRatio(1 + powerPerStep * Math.Min(spirit, 0.5) * 100 / 3, mysticHit / plainHit);
     }
@@ -45,8 +45,8 @@ public class GlyphMystic
     [InlineData("Bursting Ice")]
     public void The_Mystic_Leaves_Other_Abilities_Alone(string ability)
     {
-        double plainHit = FirstHit("Rime", ability, rank: 0, spirit: 0.3);
-        double mysticHit = FirstHit("Rime", ability, rank: 4, spirit: 0.3);
+        var plainHit = FirstHit("Rime", ability, rank: 0, spirit: 0.3);
+        var mysticHit = FirstHit("Rime", ability, rank: 4, spirit: 0.3);
 
         AssertRatio(1.0, mysticHit / plainHit);
     }

@@ -4,10 +4,10 @@ namespace FellowshipSim.Core.Dungeons;
 
 public readonly record struct DeathCount(double Value, bool Percent = false)
 {
-    public int Of(int enemies) => Percent ? (int)Math.Ceiling(enemies * Value / 100.0 - 1e-9) : (int)Value;
+    public int Of(int enemies) => Percent ? (int)Math.Ceiling(enemies * Value / Percentage.PerFraction - Tolerance.CountRounding) : (int)Value;
 
     public string? Problem() => Percent
-        ? Value > 0 && Value <= 100 ? null : "a death percent is more than 0 and at most 100"
+        ? Value > 0 && Value <= Percentage.Whole ? null : "a death percent is more than 0 and at most 100"
         : Value >= 1 && Value == Math.Floor(Value) ? null : "a death count is a whole number of at least 1";
 
     public override string ToString() =>
@@ -15,10 +15,10 @@ public readonly record struct DeathCount(double Value, bool Percent = false)
 
     public static DeathCount Parse(string key, string text)
     {
-        bool percent = text.EndsWith('%');
-        string number = percent ? text[..^1] : text;
-        return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
-            ? new DeathCount(n, percent)
+        var percent = text.EndsWith('%');
+        var number = percent ? text[..^1] : text;
+        return double.TryParse(number, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
+            ? new DeathCount(parsed, percent)
             : throw new FormatException($"{key} is a number of enemies or a percent, not '{text}'");
     }
 }

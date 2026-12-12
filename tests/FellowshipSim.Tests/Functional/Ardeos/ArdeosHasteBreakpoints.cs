@@ -12,14 +12,14 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.2)]
     public void Searing_Blaze_Ticks_Every_2_Hasted_Seconds_For_30_Seconds(double haste)
     {
-        double tick = 2.0 / (1 + haste);
-        int ticks = FullTicks(30.0, tick) + PartialTick(30.0, tick, 0.1);
-        var f = StepFights.Ardeos(haste: haste);
+        var tick = 2.0 / (1 + haste);
+        var ticks = FullTicks(30.0, tick) + PartialTick(30.0, tick, 0.1);
+        var fight = StepFights.Ardeos(haste: haste);
 
-        f.Cast<SearingBlaze>();
-        f.Wait(60);
+        fight.Cast<SearingBlaze>();
+        fight.Wait(60);
 
-        Assert.Equal(ticks, f.Ticks(SearingBlazeDot.EffectId).Count);
+        Assert.Equal(ticks, fight.Ticks(SearingBlazeDot.EffectId).Count);
     }
 
     [Theory]
@@ -28,14 +28,14 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.2)]
     public void Engulfing_Flames_Ticks_Every_1_5_Hasted_Seconds_For_9_Seconds(double haste)
     {
-        double tick = 1.5 / (1 + haste);
-        int ticks = FullTicks(9.0, tick) + PartialTick(9.0, tick, 0.1);
-        var f = StepFights.Ardeos(haste: haste);
+        var tick = 1.5 / (1 + haste);
+        var ticks = FullTicks(9.0, tick) + PartialTick(9.0, tick, 0.1);
+        var fight = StepFights.Ardeos(haste: haste);
 
-        f.Cast<EngulfingFlames>();
-        f.Wait(60);
+        fight.Cast<EngulfingFlames>();
+        fight.Wait(60);
 
-        Assert.Equal(ticks, f.Ticks(EngulfingFlamesDot.EffectId).Count);
+        Assert.Equal(ticks, fight.Ticks(EngulfingFlamesDot.EffectId).Count);
     }
 
     [Theory]
@@ -49,18 +49,18 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.375)]
     public void Incinerates_Burn_Ticks_Every_3_Seconds_Hasted_By_Spirit_Of_Heroism(double haste)
     {
-        var f = StepFights.Ardeos(haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
+        var fight = StepFights.Ardeos(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<Incinerate>();
-        f.Wait(60);
-        var channelHits = f.DirectHits<Incinerate>();
+        fight.Cast<Incinerate>();
+        fight.Wait(60);
+        var channelHits = fight.DirectHits<Incinerate>();
 
-        double tick = 3.0 / (1 + haste + 0.3);
-        double duration = 12.0 + (channelHits[^1].Time - channelHits[0].Time).TotalSeconds;
-        int ticks = FullTicks(duration, tick) + PartialTick(duration, tick, 0.1);
+        var tick = 3.0 / (1 + haste + 0.3);
+        var duration = 12.0 + (channelHits[^1].Time - channelHits[0].Time).TotalSeconds;
+        var ticks = FullTicks(duration, tick) + PartialTick(duration, tick, 0.1);
 
-        Assert.Equal(ticks, f.Ticks(IncinerateDot.EffectId).Count);
+        Assert.Equal(ticks, fight.Ticks(IncinerateDot.EffectId).Count);
     }
 
     [Theory]
@@ -78,14 +78,14 @@ public class ArdeosHasteBreakpoints
     [InlineData(0.5)]
     public void Incinerate_Hits_On_Start_Then_Every_Hasted_Half_Second_Plus_A_Partial_Of_At_Least_A_Server_Frame(double haste)
     {
-        double channelHaste = haste + 0.3;
-        double tick = 0.5 / (1 + channelHaste);
-        int hits = 1 + FullTicks(2.5, tick) + PartialTick(2.5, tick, PeriodicEffect.ServerFrameSeconds);
-        var f = StepFights.Ardeos(haste: haste);
-        f.Set(Hero.SpiritPoints, 100);
+        var channelHaste = haste + 0.3;
+        var tick = 0.5 / (1 + channelHaste);
+        var hits = 1 + FullTicks(2.5, tick) + PartialTick(2.5, tick, PeriodicEffect.ServerFrameSeconds);
+        var fight = StepFights.Ardeos(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        f.Cast<Incinerate>();
+        fight.Cast<Incinerate>();
 
-        Assert.Equal(hits, f.DirectHits<Incinerate>().Count);
+        Assert.Equal(hits, fight.DirectHits<Incinerate>().Count);
     }
 }

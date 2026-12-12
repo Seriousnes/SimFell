@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace FellowshipSim.Core.Engine;
 
 public sealed class MonteCarloChunk
@@ -6,7 +8,8 @@ public sealed class MonteCarloChunk
 
     public long Count { get; init; }
     public double Mean { get; init; }
-    public double M2 { get; init; }
+    [JsonPropertyName("m2")]
+    public double SquaredDeviations { get; init; }
     public double Min { get; init; }
     public double Max { get; init; }
 
@@ -22,6 +25,13 @@ public sealed class MonteCarloChunk
     public ReportTotals Report { get; init; } = new();
 
     public TargetErrorMoments ErrorMoments { get; init; }
+
+    internal static Dictionary<string, double> DamageByName(IReadOnlyList<SourceDamage> damage)
+    {
+        var byName = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
+        foreach (var (source, total) in damage) byName[source.Name] = total;
+        return byName;
+    }
 
     public sealed class ReportTotals
     {

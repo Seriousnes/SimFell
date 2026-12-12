@@ -1,3 +1,5 @@
+using FellowshipSim.Logs;
+
 namespace FellowshipSim.UI.Services;
 
 public sealed record ProfileEntry(string Hero, string Name);
@@ -9,9 +11,9 @@ public sealed class ProfileStore(IBlobStore store)
     public async Task<IReadOnlyList<ProfileEntry>> ListAsync(Visitor visitor, IEnumerable<string> heroes, CancellationToken ct = default)
     {
         var entries = new List<ProfileEntry>();
-        foreach (string hero in heroes)
+        foreach (var hero in heroes)
         {
-            string prefix = visitor.Key($"profiles/{hero}");
+            var prefix = visitor.Key($"{DataFolderNames.ProfilesFolder}/{hero}");
             entries.AddRange((await store.ListAsync(prefix, ct))
                 .Where(key => key.EndsWith(Extension, StringComparison.Ordinal) && key.LastIndexOf('/') == prefix.Length)
                 .Select(key => new ProfileEntry(hero, key[(prefix.Length + 1)..^Extension.Length])));
@@ -34,5 +36,5 @@ public sealed class ProfileStore(IBlobStore store)
     public Task DeleteAsync(Visitor visitor, ProfileEntry entry, CancellationToken ct = default) =>
         ActionListStore.IsStoredName(entry.Name) ? store.DeleteAsync(KeyOf(visitor, entry), ct) : Task.CompletedTask;
 
-    private static string KeyOf(Visitor visitor, ProfileEntry entry) => visitor.Key($"profiles/{entry.Hero}/{entry.Name}{Extension}");
+    private static string KeyOf(Visitor visitor, ProfileEntry entry) => visitor.Key($"{DataFolderNames.ProfilesFolder}/{entry.Hero}/{entry.Name}{Extension}");
 }

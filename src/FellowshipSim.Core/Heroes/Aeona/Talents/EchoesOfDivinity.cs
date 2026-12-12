@@ -23,13 +23,13 @@ public partial class EchoesOfDivinity : Talent
                 fight = ctx;
             }
             member.Actor.Auras.Apply(Buff, ctx.CurrentTime);
-            int chain = chains[member] = chains.GetValueOrDefault(member) + 1;
-            int left = (int)Math.Round(Constants.StaggerRemovalOverTimeDuration / (double)Constants.StaggerRemovalOverTimeTickInterval);
-            void Tick(SimulationContext c)
+            var chain = chains[member] = chains.GetValueOrDefault(member) + 1;
+            var left = (int)Math.Round(Constants.StaggerRemovalOverTimeDuration / (double)Constants.StaggerRemovalOverTimeTickInterval);
+            void Tick(SimulationContext tickContext)
             {
                 if (chains.GetValueOrDefault(member) != chain || left-- <= 0) return;
-                aeona.DeferredFate.Cleanse(member, Constants.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.MaxHealth(c.CurrentTime));
-                if (left > 0) c.Schedule(SimTime.FromSeconds(Constants.StaggerRemovalOverTimeTickInterval), Tick, TalentName);
+                aeona.DeferredFate.Cleanse(member, Constants.StaggerRemovalOverTimePercentageOfMaxHealth * aeona.MaxHealth(tickContext.CurrentTime));
+                if (left > 0) tickContext.Schedule(SimTime.FromSeconds(Constants.StaggerRemovalOverTimeTickInterval), Tick, TalentName);
             }
             ctx.Schedule(SimTime.FromSeconds(Constants.StaggerRemovalOverTimeTickInterval), Tick, TalentName);
         };

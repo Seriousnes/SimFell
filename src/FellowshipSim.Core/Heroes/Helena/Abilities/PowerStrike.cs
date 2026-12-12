@@ -13,8 +13,8 @@ public partial class PowerStrike : HelenaAbility
         TargetedOffensive = true;
         BaseCoefficient = Constants.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
-        VeteranOfWarReductions.Add((typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldThrow), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -22,7 +22,7 @@ public partial class PowerStrike : HelenaAbility
         TriggerCooldown(ctx);
         if (target is { IsSleeping: false })
         {
-            double multiplier = 1.0;
+            var multiplier = 1.0;
             foreach (var bonus in TargetMultipliers) multiplier *= bonus(ctx, target);
             DealDamage(ctx, target, damageMultiplier: multiplier);
         }

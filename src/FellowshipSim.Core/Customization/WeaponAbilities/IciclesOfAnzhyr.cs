@@ -9,6 +9,7 @@ public partial class IciclesOfAnzhyr : Ability
 
     public const int CurseEffectId = 2286;
     public const string CurseName = "Curse of An'zhyr";
+    private static readonly TallyName CurseTallyName = TallyName.Of(CurseName);
     public const double CurseCoefficient = 0.384;
 
     public static readonly AuraDef Curse = AuraDef.Effect(CurseName, CurseEffectId);
@@ -34,13 +35,13 @@ public partial class IciclesOfAnzhyr : Ability
             _curses.Clear();
         }
         var now = ctx.CurrentTime;
-        double damage = BaseDamage(ctx, null);
-        double critChance = Owner.CritChance(now) + CritChanceBonus;
-        double critMultiplier = CritMultiplierAt(now);
+        var damage = BaseDamage(ctx, null);
+        var critChance = Owner.CritChance(now) + CritChanceBonus;
+        var critMultiplier = CritMultiplierAt(now);
         var curse = new CurseSnapshot(_curse.BaseDamage(ctx, null), critChance, critMultiplier);
-        for (int i = 0; i < Constants.AoeNumberOfVolleys; i++)
+        for (var i = 0; i < Constants.AoeNumberOfVolleys; i++)
         {
-            bool final = i == Constants.AoeNumberOfVolleys - 1;
+            var final = i == Constants.AoeNumberOfVolleys - 1;
             ctx.Schedule(SimTime.FromSeconds(FirstWaveSeconds + i * Constants.AoeVolleyInterval),
                 c => Wave(c, target, final, damage, critChance, critMultiplier, curse), Name);
         }
@@ -53,19 +54,19 @@ public partial class IciclesOfAnzhyr : Ability
 
     private void Wave(SimulationContext ctx, EnemyTarget target, bool final, double damage, double critChance, double critMultiplier, CurseSnapshot curse)
     {
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        double falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
+        var falloff = struck.Count > TargetThreshold ? Math.Sqrt(TargetThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
-            bool cursed = enemy.Auras.HasAura(Curse, ctx.CurrentTime);
-            double multiplier = falloff * (cursed ? CursedDamageMultiplier : 1.0);
+            var cursed = enemy.Auras.HasAura(Curse, ctx.CurrentTime);
+            var multiplier = falloff * (cursed ? CursedDamageMultiplier : 1.0);
             var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, damage * multiplier * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
+            ctx.ApplyDamage(Owner, enemy, damage * multiplier * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
             if (final)
             {
-                bool ticking = _curses.ContainsKey(enemy) && cursed;
+                var ticking = _curses.ContainsKey(enemy) && cursed;
                 _curses[enemy] = curse;
                 if (!ticking) Afflict(ctx, enemy);
             }
@@ -76,15 +77,15 @@ public partial class IciclesOfAnzhyr : Ability
     {
         enemy.Auras.Apply(Curse, ctx.CurrentTime);
         HastedTimer? timer = null;
-        void Tick(SimulationContext c)
+        void Tick(SimulationContext tickContext)
         {
             if (enemy.IsSleeping || !_curses.TryGetValue(enemy, out var snap))
             {
                 timer!.Cancel();
                 return;
             }
-            var now = c.CurrentTime;
-            c.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseName, canCrit: true,
+            var now = tickContext.CurrentTime;
+            tickContext.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseTallyName, canCrit: true,
                 snap.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), snap.CritMultiplier, snapshot: true);
         }
         timer = HastedTimer.StartPeriod(ctx, Owner, Constants.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId);

@@ -10,11 +10,11 @@ public abstract class DamageOverTime : Ability
         Stacking = stacking;
         TicksScaleWithHaste = stacking != DotStacking.Accumulate;
         Debuff = AuraDef.Effect(name, effectId, maxStacks: 99);
-        AplSlug = APL.AplNames.Slug(name);
+        AplName = AuraSlots.NameOfAura(name);
         owner.AddDot(this);
     }
 
-    public string AplSlug { get; }
+    public AuraName AplName { get; }
 
     public double BasePeriod { get; }
 
@@ -57,14 +57,14 @@ public abstract class DamageOverTime : Ability
         var now = ctx.CurrentTime;
         var target = dot.Target;
         if (CindersPerTick > 0) Ardeos.GainCinders(TickCinders(ctx, dot, fraction), ctx, target);
-        double extraCrit = 0.0;
+        var extraCrit = 0.0;
         foreach (var bonus in TickCritChanceBonuses) extraCrit += bonus(ctx, dot);
         if (Stacking == DotStacking.Accumulate)
         {
-            double amount = dot.TickAmount * fraction;
-            double critChance = Owner.CritChanceAgainst(target, now) + CritChanceBonus + extraCrit;
-            double critMultiplier = CritMultiplierAt(now);
-            ctx.ApplyDamage(Owner, target, DamageLogId, Name, TicksCanCrit, _ => new SimulationContext.HitNumbers(amount, critChance, critMultiplier));
+            var amount = dot.TickAmount * fraction;
+            var critChance = Owner.CritChanceAgainst(target, now) + CritChanceBonus + extraCrit;
+            var critMultiplier = CritMultiplierAt(now);
+            ctx.ApplyDamage(Owner, target, DamageLogId, TallyName, TicksCanCrit, _ => new SimulationContext.HitNumbers(amount, critChance, critMultiplier));
         }
         else
         {

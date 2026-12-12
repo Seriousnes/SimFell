@@ -34,16 +34,15 @@ public sealed class LocalSimEngine : ISimEngine
         {
             return Task.FromResult(new AplDocumentActions(AplDocument.Parse(text)));
         }
-        catch (ParseException e)
+        catch (ParseException exception)
         {
-            throw new SimEngineException(e.Message, e);
+            throw new SimEngineException(exception.Message, exception);
         }
     }
 
     public Task<AplDocumentText> WriteActionListAsync(IReadOnlyList<AplDocumentAction> actions, CancellationToken ct = default)
     {
-        var (text, errors) = AplDocument.Write(actions);
-        return Task.FromResult(new AplDocumentText(text, errors));
+        return Task.FromResult(AplDocument.Write(actions));
     }
 
     public async Task<ReviewArtifacts> ReviewAsync(Stream rawFight, int playerId, IProgress<string>? progress = null,
@@ -61,9 +60,9 @@ public sealed class LocalSimEngine : ISimEngine
         {
             return await Task.Run(() => ReplayReview.Run(rawFight, playerId, progress: progress, cancellationToken: ct), ct);
         }
-        catch (Exception e) when (e is NotSupportedException or ArgumentException)
+        catch (Exception exception) when (exception is NotSupportedException or ArgumentException)
         {
-            throw new SimEngineException(e.Message, e);
+            throw new SimEngineException(exception.Message, exception);
         }
     }
 

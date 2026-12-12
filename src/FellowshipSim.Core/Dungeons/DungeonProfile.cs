@@ -8,7 +8,12 @@ namespace FellowshipSim.Core.Dungeons;
 public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadOnlyList<DungeonPull> Pulls,
     int Difficulty = DungeonProfile.DefaultDifficulty, string? Comment = null, IReadOnlyList<string>? Affixes = null)
 {
-    public IReadOnlyList<string> Affixes { get; init; } = Affixes ?? [];
+    public IReadOnlyList<string> Affixes { get; init { field = value; DungeonAffixes = AffixesOf(value); } } = Affixes ?? [];
+
+    internal IReadOnlyList<DungeonAffix> DungeonAffixes { get; private init; } = AffixesOf(Affixes);
+
+    private static IReadOnlyList<DungeonAffix> AffixesOf(IReadOnlyList<string>? keys) =>
+        keys is not { Count: > 0 } ? [] : [.. keys.Select(DungeonAffix.ByKey).OfType<DungeonAffix>()];
 
     public const string AffixesKey = "affixes";
 
@@ -20,15 +25,24 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
 
     public const string BossPrefix = "boss.";
 
-    public const string CountKey = "count", ChainWithKey = "chain_with", PullWithKey = "pull_with";
+    public const string DungeonKey = "dungeon", DifficultyKey = "difficulty", TimeLimitKey = "time_limit";
 
-    public static IReadOnlyList<string> Keys { get; } = ["dungeon", "difficulty", "time_limit", AffixesKey];
+    public const string CountKey = "count", NameKey = "name", CreatureKey = "creature", SpiritPointsKey = "spirit_points", PriorityKey = "priority",
+        HitPointsKey = "hit_points", InterruptAbilityKey = "interrupt_ability", CooldownKey = "cooldown", CastTimeKey = "cast_time",
+        FirstSeenKey = "first_seen", DiesKey = "dies";
+
+    public const string DurationKey = "duration", DowntimeKey = "downtime", FinalKey = "final", ChainWithKey = "chain_with", PullWithKey = "pull_with",
+        OffsetMsKey = "offset_ms", OffsetPctKey = "offset_pct", AfterDeathsKey = "after_deaths", AfterDeathsTotalKey = "after_deaths_total";
+
+    private const int QuotedMinimumLength = 2;
+
+    public static IReadOnlyList<string> Keys { get; } = [DungeonKey, DifficultyKey, TimeLimitKey, AffixesKey];
 
     public static IReadOnlyList<string> GroupKeys { get; } =
-        ["count", "name", "creature", "spirit_points", "priority", "hit_points", "interrupt_ability", "cooldown", "cast_time", "first_seen", "dies"];
+        [CountKey, NameKey, CreatureKey, SpiritPointsKey, PriorityKey, HitPointsKey, InterruptAbilityKey, CooldownKey, CastTimeKey, FirstSeenKey, DiesKey];
 
     public static IReadOnlyList<string> PullKeys { get; } =
-        ["duration", "downtime", "final", "chain_with", "pull_with", "offset_ms", "offset_pct", "after_deaths", "after_deaths_total"];
+        [DurationKey, DowntimeKey, FinalKey, ChainWithKey, PullWithKey, OffsetMsKey, OffsetPctKey, AfterDeathsKey, AfterDeathsTotalKey];
 
     public DifficultyLevel? Level => DifficultyScaling.At(Difficulty);
 
@@ -53,7 +67,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
             var members = RunMembers(root);
             foreach (var chained in roots)
             {
-                if (chained.ChainWith is { } x && !emitted.Contains(chained.Name) && members.Any(m => m.Name == x)) Emit(chained);
+                if (chained.ChainWith is { } chainTarget && !emitted.Contains(chained.Name) && members.Any(m => m.Name == chainTarget)) Emit(chained);
             }
         }
 
@@ -97,9 +111,9 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         }
         foreach (var pull in Pulls)
         {
-            if (pull.Join is { } join && ReferenceProblem(pull, join.Pull, "pull_with") is { } joinProblem) return joinProblem;
-            if (pull.ChainWith is { } chain && ReferenceProblem(pull, chain, "chain_with") is { } chainProblem) return chainProblem;
-            int takers = Pulls.Count(p => p.Join?.Pull == pull.Name);
+            if (pull.Join is { } join && ReferenceProblem(pull, join.Pull, PullWithKey) is { } joinProblem) return joinProblem;
+            if (pull.ChainWith is { } chain && ReferenceProblem(pull, chain, ChainWithKey) is { } chainProblem) return chainProblem;
+            var takers = Pulls.Count(p => p.Join?.Pull == pull.Name);
             if (takers > 1) return $"Pull {pull.Name}: two pulls take it in with pull_with.";
             if (takers == 1 && pull.ChainWith != null) return $"Pull {pull.Name}: a pull taken in with pull_with has no chain_with.";
             if (pull.Join is { AfterDeaths: { Percent: false } deaths } && deaths.Value > pull.EnemyCount)
@@ -119,39 +133,39 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     public static DungeonProfile Parse(string text)
     {
         string? name = null;
-        double timeLimit = DefaultTimeLimitSeconds;
-        int difficulty = DefaultDifficulty;
+        var timeLimit = DefaultTimeLimitSeconds;
+        var difficulty = DefaultDifficulty;
         var affixes = new List<string>();
         var pulls = new OrderedDictionary<string, PullText>();
         var dungeonComment = new List<string>();
         var comment = new List<string>();
         PullText? lastPull = null;
-        int lineNumber = 0;
-        foreach (string raw in text.Split('\n'))
+        var lineNumber = 0;
+        foreach (var raw in text.Split('\n'))
         {
             lineNumber++;
-            string line = raw.Trim();
+            var line = raw.Trim();
             if (line.Length == 0) continue;
             if (line.StartsWith('#'))
             {
                 comment.Add(line[1..].TrimStart());
                 continue;
             }
-            int eq = line.IndexOf('=');
-            if (eq <= 0) throw Error(lineNumber, line, "expected key=value");
-            string key = line[..eq].Trim();
-            string value = line[(eq + 1)..].Trim();
+            var equalsIndex = line.IndexOf('=');
+            if (equalsIndex <= 0) throw Error(lineNumber, line, "expected key=value");
+            var key = line[..equalsIndex].Trim();
+            var value = line[(equalsIndex + 1)..].Trim();
             try
             {
                 switch (key)
                 {
-                    case "dungeon":
+                    case DungeonKey:
                         name = Unquote(value);
                         break;
-                    case "time_limit":
+                    case TimeLimitKey:
                         timeLimit = Number(key, value);
                         break;
-                    case "difficulty":
+                    case DifficultyKey:
                         difficulty = Integer(key, value);
                         break;
                     case AffixesKey:
@@ -160,13 +174,13 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
                     default:
                         if (!key.StartsWith(PullPrefix, StringComparison.Ordinal))
                             throw new FormatException($"'{key}' is not a dungeon option ({string.Join(", ", Keys)}, {PullPrefix}X)");
-                        bool append = key.EndsWith('+');
-                        string pullName = PullName(key[PullPrefix.Length..(append ? ^1 : ^0)]);
+                        var append = key.EndsWith('+');
+                        var pullName = PullName(key[PullPrefix.Length..(append ? ^1 : ^0)]);
                         if (append && !pulls.ContainsKey(pullName)) throw new FormatException($"pull {pullName} has no pull.{pullName}= line before this one");
                         if (!append && pulls.ContainsKey(pullName)) throw new FormatException($"pull {pullName} starts twice");
                         if (!append) pulls[pullName] = new PullText();
                         lastPull = pulls[pullName];
-                        int groups = lastPull.Groups.Count;
+                        var groups = lastPull.Groups.Count;
                         ParsePullLine(lastPull, value.StartsWith('/') ? value[1..] : value);
                         if (append && lastPull.Groups.Count > groups && comment.Count > 0)
                             lastPull.Groups[^1] = lastPull.Groups[^1] with { Comment = JoinComment(comment) };
@@ -175,9 +189,9 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
                         break;
                 }
             }
-            catch (FormatException e)
+            catch (FormatException exception)
             {
-                throw Error(lineNumber, line, e.Message);
+                throw Error(lineNumber, line, exception.Message);
             }
             dungeonComment.AddRange(comment);
             comment.Clear();
@@ -221,7 +235,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
 
     private static void AppendComment(StringBuilder text, string? comment)
     {
-        foreach (string line in (comment ?? "").Split('\n').Select(c => c.TrimEnd()).Where(c => c.Length > 0))
+        foreach (var line in (comment ?? "").Split('\n').Select(c => c.TrimEnd()).Where(c => c.Length > 0))
         {
             text.Append("# ").Append(line).Append('\n');
         }
@@ -231,7 +245,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     {
         if (value.Trim().Length == 0) return;
         var parts = SplitOptions(value);
-        bool boss = parts[0].StartsWith(BossPrefix, StringComparison.Ordinal);
+        var boss = parts[0].StartsWith(BossPrefix, StringComparison.Ordinal);
         if (boss)
         {
             if (!int.TryParse(parts[0][BossPrefix.Length..], NumberStyles.None, CultureInfo.InvariantCulture, out _))
@@ -240,53 +254,57 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
         }
         int? count = boss ? 1 : null;
         string? name = null;
-        double cooldown = 0, castTime = EnemyCast.DefaultCastSeconds;
-        double? hitPoints = null, spirit = null, dies = null;
+        var cooldown = 0.0;
+        var castTime = EnemyCast.DefaultCastSeconds;
+        double? hitPoints = null;
+        double? spirit = null;
+        double? dies = null;
         int? creature = null;
-        double firstSeen = 0;
-        bool priority = false, groupValues = false;
+        var firstSeen = 0.0;
+        var priority = false;
+        var groupValues = false;
         string? ability = null;
-        foreach (string option in parts)
+        foreach (var option in parts)
         {
-            int eq = option.IndexOf('=');
-            if (eq <= 0) throw new FormatException($"expected option=value, not '{option}'");
-            string key = option[..eq].Trim();
-            string v = option[(eq + 1)..].Trim();
+            var equalsIndex = option.IndexOf('=');
+            if (equalsIndex <= 0) throw new FormatException($"expected option=value, not '{option}'");
+            var key = option[..equalsIndex].Trim();
+            var optionValue = option[(equalsIndex + 1)..].Trim();
             switch (key)
             {
-                case "count" when boss: throw new FormatException("a boss line is one boss, with no count");
-                case "count": count = Integer(key, v); break;
-                case "name": name = Unquote(v); groupValues = true; break;
-                case "creature": creature = Integer(key, v); groupValues = true; break;
-                case "spirit_points": spirit = Number(key, v); groupValues = true; break;
-                case "priority": priority = Integer(key, v) != 0; groupValues = true; break;
-                case "hit_points": hitPoints = Number(key, v); groupValues = true; break;
-                case "interrupt_ability": ability = Unquote(v); groupValues = true; break;
-                case "cooldown": cooldown = Number(key, v); groupValues = true; break;
-                case "cast_time": castTime = Number(key, v); groupValues = true; break;
-                case "first_seen": firstSeen = Number(key, v); groupValues = true; break;
-                case "dies": dies = Number(key, v); groupValues = true; break;
-                case "duration": pull.Duration = Number(key, v); break;
-                case "downtime": pull.Downtime = Number(key, v); break;
-                case "final": pull.Final = Integer(key, v) != 0; break;
-                case "chain_with": pull.ChainWith = PullName(v); break;
-                case "pull_with": pull.PullWith = PullName(v); break;
-                case "offset_ms": pull.OffsetMs = Number(key, v); break;
-                case "offset_pct": pull.OffsetPct = Number(key, v); break;
-                case "after_deaths": pull.AfterDeaths = DeathCount.Parse(key, v); break;
-                case "after_deaths_total": pull.AfterDeathsTotal = DeathCount.Parse(key, v); break;
+                case CountKey when boss: throw new FormatException("a boss line is one boss, with no count");
+                case CountKey: count = Integer(key, optionValue); break;
+                case NameKey: name = Unquote(optionValue); groupValues = true; break;
+                case CreatureKey: creature = Integer(key, optionValue); groupValues = true; break;
+                case SpiritPointsKey: spirit = Number(key, optionValue); groupValues = true; break;
+                case PriorityKey: priority = Integer(key, optionValue) != 0; groupValues = true; break;
+                case HitPointsKey: hitPoints = Number(key, optionValue); groupValues = true; break;
+                case InterruptAbilityKey: ability = Unquote(optionValue); groupValues = true; break;
+                case CooldownKey: cooldown = Number(key, optionValue); groupValues = true; break;
+                case CastTimeKey: castTime = Number(key, optionValue); groupValues = true; break;
+                case FirstSeenKey: firstSeen = Number(key, optionValue); groupValues = true; break;
+                case DiesKey: dies = Number(key, optionValue); groupValues = true; break;
+                case DurationKey: pull.Duration = Number(key, optionValue); break;
+                case DowntimeKey: pull.Downtime = Number(key, optionValue); break;
+                case FinalKey: pull.Final = Integer(key, optionValue) != 0; break;
+                case ChainWithKey: pull.ChainWith = PullName(optionValue); break;
+                case PullWithKey: pull.PullWith = PullName(optionValue); break;
+                case OffsetMsKey: pull.OffsetMs = Number(key, optionValue); break;
+                case OffsetPctKey: pull.OffsetPct = Number(key, optionValue); break;
+                case AfterDeathsKey: pull.AfterDeaths = DeathCount.Parse(key, optionValue); break;
+                case AfterDeathsTotalKey: pull.AfterDeathsTotal = DeathCount.Parse(key, optionValue); break;
                 default:
                     throw new FormatException($"'{key}' is not a pull option ({string.Join(", ", GroupKeys.Concat(PullKeys))})");
             }
         }
-        if (count is not { } n)
+        if (count is not { } groupCount)
         {
             if (groupValues) throw new FormatException("an enemy group line starts with count= or boss.N");
             return;
         }
         if ((cooldown > 0 || castTime != EnemyCast.DefaultCastSeconds) && ability == null)
             throw new FormatException("cooldown and cast_time need interrupt_ability");
-        pull.Groups.Add(new EnemyGroup(n, name ?? "", spirit, priority, hitPoints, boss,
+        pull.Groups.Add(new EnemyGroup(groupCount, name ?? "", spirit, priority, hitPoints, boss,
             ability != null ? new EnemyCast(ability, cooldown, castTime) : null, FirstSeenSeconds: firstSeen, DiesSeconds: dies, CreatureId: creature));
     }
 
@@ -294,41 +312,41 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     {
         var text = new StringBuilder();
         AppendComment(text, Comment);
-        text.Append("dungeon=").Append(Quote(Name)).Append('\n');
-        text.Append("difficulty=").Append(N(Difficulty)).Append('\n');
-        text.Append("time_limit=").Append(N(TimeLimitSeconds)).Append('\n');
+        text.Append(DungeonKey).Append('=').Append(Quote(Name)).Append('\n');
+        text.Append(DifficultyKey).Append('=').Append(Invariant(Difficulty)).Append('\n');
+        text.Append(TimeLimitKey).Append('=').Append(Invariant(TimeLimitSeconds)).Append('\n');
         if (Affixes.Count > 0) text.Append(AffixesKey).Append('=').Append(string.Join(',', Affixes)).Append('\n');
         foreach (var pull in Pulls)
         {
             AppendComment(text, pull.Comment);
             var options = PullOptions(pull);
-            bool first = true;
-            if (options.Count > 0 || pull.Groups is [{ Comment: { } c }, ..] && !string.IsNullOrWhiteSpace(c))
+            var first = true;
+            if (options.Count > 0 || pull.Groups is [{ Comment: { } firstComment }, ..] && !string.IsNullOrWhiteSpace(firstComment))
             {
-                text.Append("pull.").Append(pull.Name).Append("=/").Append(string.Join(',', options)).Append('\n');
+                text.Append(PullPrefix).Append(pull.Name).Append("=/").Append(string.Join(',', options)).Append('\n');
                 first = false;
             }
-            int boss = 0;
-            foreach (var g in pull.Groups)
+            var boss = 0;
+            foreach (var enemyGroup in pull.Groups)
             {
-                if (!first) AppendComment(text, g.Comment);
-                text.Append("pull.").Append(pull.Name).Append(first ? "=/" : "+=/");
+                if (!first) AppendComment(text, enemyGroup.Comment);
+                text.Append(PullPrefix).Append(pull.Name).Append(first ? "=/" : "+=/");
                 first = false;
-                if (g.Boss) text.Append("boss.").Append(N(++boss));
-                else text.Append("count=").Append(N(g.Count));
-                text.Append(",name=").Append(Quote(g.Name));
-                if (g.CreatureId is { } creature) text.Append(",creature=").Append(N(creature));
-                if (g.SpiritPoints is { } spirit) text.Append(",spirit_points=").Append(N(spirit));
-                if (g.Priority) text.Append(",priority=1");
-                if (g.HitPoints is { } hp) text.Append(",hit_points=").Append(N(hp));
-                if (g.Cast is { } cast)
+                if (enemyGroup.Boss) text.Append(BossPrefix).Append(Invariant(++boss));
+                else text.Append(CountKey).Append('=').Append(Invariant(enemyGroup.Count));
+                text.Append(',').Append(NameKey).Append('=').Append(Quote(enemyGroup.Name));
+                if (enemyGroup.CreatureId is { } creature) text.Append(',').Append(CreatureKey).Append('=').Append(Invariant(creature));
+                if (enemyGroup.SpiritPoints is { } spirit) text.Append(',').Append(SpiritPointsKey).Append('=').Append(Invariant(spirit));
+                if (enemyGroup.Priority) text.Append(',').Append(PriorityKey).Append("=1");
+                if (enemyGroup.HitPoints is { } hp) text.Append(',').Append(HitPointsKey).Append('=').Append(Invariant(hp));
+                if (enemyGroup.Cast is { } cast)
                 {
-                    text.Append(",interrupt_ability=").Append(Quote(cast.Ability))
-                        .Append(",cooldown=").Append(N(cast.CooldownSeconds))
-                        .Append(",cast_time=").Append(N(cast.CastSeconds));
+                    text.Append(',').Append(InterruptAbilityKey).Append('=').Append(Quote(cast.Ability))
+                        .Append(',').Append(CooldownKey).Append('=').Append(Invariant(cast.CooldownSeconds))
+                        .Append(',').Append(CastTimeKey).Append('=').Append(Invariant(cast.CastSeconds));
                 }
-                if (g.FirstSeenSeconds != 0) text.Append(",first_seen=").Append(N(g.FirstSeenSeconds));
-                if (g.DiesSeconds is { } dies) text.Append(",dies=").Append(N(dies));
+                if (enemyGroup.FirstSeenSeconds != 0) text.Append(',').Append(FirstSeenKey).Append('=').Append(Invariant(enemyGroup.FirstSeenSeconds));
+                if (enemyGroup.DiesSeconds is { } dies) text.Append(',').Append(DiesKey).Append('=').Append(Invariant(dies));
                 text.Append('\n');
             }
         }
@@ -338,17 +356,17 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     private static List<string> PullOptions(DungeonPull pull)
     {
         var options = new List<string>();
-        options.Add($"duration={N(pull.DurationSeconds)}");
-        if (pull.DowntimeSeconds != 0) options.Add($"downtime={N(pull.DowntimeSeconds)}");
-        if (pull.ChainWith is { } chain) options.Add($"chain_with={chain}");
-        if (pull.Final) options.Add("final=1");
+        options.Add($"{DurationKey}={Invariant(pull.DurationSeconds)}");
+        if (pull.DowntimeSeconds != 0) options.Add($"{DowntimeKey}={Invariant(pull.DowntimeSeconds)}");
+        if (pull.ChainWith is { } chain) options.Add($"{ChainWithKey}={chain}");
+        if (pull.Final) options.Add($"{FinalKey}=1");
         if (pull.Join is { } join)
         {
-            options.Add($"pull_with={join.Pull}");
-            if (join.OffsetMs is { } ms) options.Add($"offset_ms={N(ms)}");
-            if (join.OffsetPct is { } pct) options.Add($"offset_pct={N(pct)}");
-            if (join.AfterDeaths is { } deaths) options.Add($"after_deaths={deaths}");
-            if (join.AfterDeathsTotal is { } total) options.Add($"after_deaths_total={total}");
+            options.Add($"{PullWithKey}={join.Pull}");
+            if (join.OffsetMs is { } offset) options.Add($"{OffsetMsKey}={Invariant(offset)}");
+            if (join.OffsetPct is { } pct) options.Add($"{OffsetPctKey}={Invariant(pct)}");
+            if (join.AfterDeaths is { } deaths) options.Add($"{AfterDeathsKey}={deaths}");
+            if (join.AfterDeathsTotal is { } total) options.Add($"{AfterDeathsTotalKey}={total}");
         }
         return options;
     }
@@ -357,36 +375,36 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     {
         var parts = new List<string>();
         var part = new StringBuilder();
-        bool quoted = false;
-        foreach (char c in value)
+        var quoted = false;
+        foreach (var character in value)
         {
-            if (c == '"') quoted = !quoted;
-            if (c == ',' && !quoted)
+            if (character == '"') quoted = !quoted;
+            if (character == ',' && !quoted)
             {
                 parts.Add(part.ToString().Trim());
                 part.Clear();
             }
-            else part.Append(c);
+            else part.Append(character);
         }
         if (quoted) throw new FormatException("a quote has no closing quote");
         parts.Add(part.ToString().Trim());
         return parts;
     }
 
-    private static string N(double value) => value.ToString(CultureInfo.InvariantCulture);
+    private static string Invariant(double value) => value.ToString(CultureInfo.InvariantCulture);
 
     private static double Number(string key, string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n)
-            ? n : throw new FormatException($"{key} is a number, not '{value}'");
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : throw new FormatException($"{key} is a number, not '{value}'");
 
     private static int Integer(string key, string value) =>
-        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int n)
-            ? n : throw new FormatException($"{key} is a whole number, not '{value}'");
+        int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed)
+            ? parsed : throw new FormatException($"{key} is a whole number, not '{value}'");
 
     private static List<string> AffixList(string value)
     {
         var keys = value.Split(',').Select(k => k.Trim()).Where(k => k.Length > 0).ToList();
-        foreach (string key in keys)
+        foreach (var key in keys)
         {
             if (DungeonAffix.ByKey(key) == null)
                 throw new FormatException($"'{key}' is not a dungeon affix ({string.Join(", ", DungeonAffix.All.Select(a => a.Key))})");
@@ -398,7 +416,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
     private static string PullName(string value) =>
         DungeonPull.IsName(value) ? value : throw new FormatException($"'{value}' is not a pull name (letters, digits and '_')");
 
-    private static string Unquote(string value) => value.Length >= 2 && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
+    private static string Unquote(string value) => value.Length >= QuotedMinimumLength && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
 
     private static string Quote(string value) => value.Contains(',') || value.Contains('"') || value != value.Trim() ? $"\"{value}\"" : value;
 

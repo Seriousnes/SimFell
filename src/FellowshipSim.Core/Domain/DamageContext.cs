@@ -5,12 +5,13 @@ public readonly record struct DamageContext(
     EnemyTarget? Target,
     int AbilityId,
     string AbilityName,
+    TallyName AbilityTallyName,
     double Amount,
     bool IsCrit,
     SimTime Timestamp,
     SimulationContext? SimContext = null,
     double CritChance = -1,
-    string? AbilityGroup = null
+    TallyName? AbilityGroup = null
 );
 
 public delegate void DamageDealtHandler(in DamageContext hit);

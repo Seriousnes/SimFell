@@ -47,7 +47,7 @@ public class PartyTextTests(ITestOutputHelper output)
             new PartyMemberLine("Ada", Hero: "Rime", Armor: 0),
         ], read.Settings.Party);
         Assert.Contains(SimProfile.Party, read.SettingKeys);
-        string text = read.Format();
+        var text = read.Format();
         Assert.Contains(Lines.ReplaceLineEndings("\n"), text.ReplaceLineEndings("\n"));
         Assert.Equal(text, SimProfile.Parse(text).Format());
         Assert.Equal(read.Settings.Party, SimProfile.Parse(text).Settings.Party);
@@ -56,7 +56,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void A_Members_Keys_Are_Its_Up_To_The_Next_Member_Among_The_Settings_And_The_Dungeon()
     {
-        string text = "rime=\"x\"\nstamina=300\nparty_member=A\nrole=tank\ndungeon=Default\nstamina=900\nparty_member=B\niterations=5\npull.1=/duration=10\npull.1+=/count=1,name=Imp,hit_points=10,spirit_points=1\nparty_member=C\nrole=healer\ncrit_rating=50\n";
+        var text = "rime=\"x\"\nstamina=300\nparty_member=A\nrole=tank\ndungeon=Default\nstamina=900\nparty_member=B\niterations=5\npull.1=/duration=10\npull.1+=/count=1,name=Imp,hit_points=10,spirit_points=1\nparty_member=C\nrole=healer\ncrit_rating=50\n";
         var read = SimProfile.Parse(text);
 
         Assert.Equal([new PartyMemberLine("A", Role.Tank, Stamina: 900), new PartyMemberLine("B"), new PartyMemberLine("C", Role.Healer, CritRating: 50)],
@@ -149,7 +149,7 @@ public class PartyTextTests(ITestOutputHelper output)
     {
         Assert.Equal(["role", "hero", .. SimcProfile.StatKeys, "damage_taken", "sustain"], PartyMemberLine.Keys);
         Assert.Equal(["role", "hero", "damage_taken", "sustain"], PartyMemberLine.MemberOnlyKeys);
-        foreach (string key in PartyMemberLine.Keys)
+        foreach (var key in PartyMemberLine.Keys)
         {
             Assert.DoesNotContain(SimProfile.Problems($"rime=\"x\"\nparty_member=A\n{key}=1"), p => p.Problem.Contains("is not a party member key", StringComparison.Ordinal));
         }
@@ -162,10 +162,22 @@ public class PartyTextTests(ITestOutputHelper output)
         var given = new PartyMemberLine("G", Role.Dps, "Rime", PrimaryStat: 1500, CritRating: 1, HasteRating: 2, ExpertiseRating: 3, SpiritRating: 4).Resolve(1000, 800, hero);
         var defaulted = new PartyMemberLine("D", Role.Dps, "Rime").Resolve(1000, 800, hero);
 
-        Assert.Equal((1500.0, 1.0, 2.0, 3.0, 4.0), (given.PrimaryStat, given.CritRating, given.HasteRating, given.ExpertiseRating, given.SpiritRating));
-        Assert.Equal((900.0, 10.0, 20.0, 30.0, 40.0), (defaulted.PrimaryStat, defaulted.CritRating, defaulted.HasteRating, defaulted.ExpertiseRating, defaulted.SpiritRating));
+        Assert.Equal(1500.0, given.PrimaryStat);
+        Assert.Equal(1.0, given.CritRating);
+        Assert.Equal(2.0, given.HasteRating);
+        Assert.Equal(3.0, given.ExpertiseRating);
+        Assert.Equal(4.0, given.SpiritRating);
+        Assert.Equal(900.0, defaulted.PrimaryStat);
+        Assert.Equal(10.0, defaulted.CritRating);
+        Assert.Equal(20.0, defaulted.HasteRating);
+        Assert.Equal(30.0, defaulted.ExpertiseRating);
+        Assert.Equal(40.0, defaulted.SpiritRating);
         var actor = new PartyActor(given, GameHeroData.ByName("Rime")!);
-        Assert.Equal((1500.0, 1.0, 2.0, 3.0, 4.0), (actor.Stats.PrimaryStat, actor.Stats.CritRating, actor.Stats.HasteRating, actor.Stats.ExpertiseRating, actor.Stats.SpiritRating));
+        Assert.Equal(1500.0, actor.Stats.PrimaryStat);
+        Assert.Equal(1.0, actor.Stats.CritRating);
+        Assert.Equal(2.0, actor.Stats.HasteRating);
+        Assert.Equal(3.0, actor.Stats.ExpertiseRating);
+        Assert.Equal(4.0, actor.Stats.SpiritRating);
     }
 
     [Fact]
@@ -175,11 +187,11 @@ public class PartyTextTests(ITestOutputHelper output)
 
         Assert.Equal(new PartyMemberSpec("T", Role.Tank, "Helena", 1000, 800, TankMemberShares.Helena, Sustain: TankMemberShares.HelenaSustain), Resolve("party_member=T,role=tank"));
         Assert.Equal(new PartyMemberSpec("H", Role.Healer, "Vigour", 1000, 800), Resolve("party_member=H,role=healer"));
-        Assert.Equal(new PartyMemberSpec("D", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=D,role=dps"));
+        Assert.Equal(new PartyMemberSpec("D", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion")), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=D,role=dps"));
         Assert.Equal(new PartyMemberSpec("X", Role.Tank, "Xavian", 1000, 800, TankMemberShares.Xavian, Sustain: TankMemberShares.XavianSustain), Resolve("party_member=X,hero=xavian"));
         Assert.Equal(new PartyMemberSpec("A", Role.Healer, "Aeona", 1000, 800), Resolve("party_member=A,hero=Aeona"));
-        Assert.Equal(new PartyMemberSpec("N", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For("Elarion"), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=N"));
-        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0, OwnDamageTaken: DpsMemberDamageTaken.For("Rime"), Sustain: DpsMemberDamageTaken.RimeSustain), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
+        Assert.Equal(new PartyMemberSpec("N", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion")), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=N"));
+        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Rime")), Sustain: DpsMemberDamageTaken.RimeSustain), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
         Assert.Equal(new PartyMemberSpec("O", Role.Tank, "Rime", 1000, 800), Resolve("party_member=O,role=tank,hero=Rime"));
     }
 
@@ -320,7 +332,7 @@ public class PartyTextTests(ITestOutputHelper output)
     public void A_Sim_Of_A_Hero_Runs_With_Each_Party()
     {
         var engine = new LocalSimEngine();
-        foreach (string party in new[] { "party_member=none", "party_member=T,role=tank,stamina=900\nparty_member=H,role=healer,armor=0", "" })
+        foreach (var party in new[] { "party_member=none", "party_member=T,role=tank,stamina=900\nparty_member=H,role=healer,armor=0", "" })
         {
             var read = Profile(party);
             var settings = read.Settings with { Iterations = 3, DegreeOfParallelism = 1 };
@@ -332,14 +344,14 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Party_Of_1cAfr4DvZKzMqV76_Fight_10_For_Rime_Is_The_Other_Three_Players()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(path);
-        int rime = FightParty.Read(raw).Members.Single(m => m.Hero == "Rime").ActorId;
+        var raw = File.ReadAllBytes(path);
+        var rime = FightParty.Read(raw).Members.Single(m => m.Hero == "Rime").ActorId;
 
         var byId = PartyReader.FromFight(raw, rime);
         var byName = PartyReader.FromFight(raw, "SWW");
@@ -365,19 +377,19 @@ public class PartyTextTests(ITestOutputHelper output)
     [InlineData("xkGbdm8aNDwTcgjF_fight17.raw.json", "Kerdead", 53717)]
     public void A_Members_Line_Has_The_Stamina_Of_Its_Combatantinfo_Health(string file, string name, double health)
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
         var members = FightParty.Read(raw).Members;
         var other = members.First(m => m.Name != name);
         var line = PartyReader.FromFight(raw, other.ActorId).Single(l => l.Name == name);
         var spec = line.Resolve(0, 0);
         var record = GameHeroData.ByName(spec.Hero)!;
-        double max = new PartyActor(spec, record).Stats.MaxHealth;
+        var max = new PartyActor(spec, record).Stats.MaxHealth;
 
         Assert.Equal(health, members.Single(m => m.Name == name).MaxHealth);
         Assert.InRange(max, health - record.StaminaToMaxHealthMultiplier, health + record.StaminaToMaxHealthMultiplier);
@@ -388,10 +400,12 @@ public class PartyTextTests(ITestOutputHelper output)
     {
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        int within = 0, outside = 0, noHealth = 0;
-        foreach (string path in files)
+        var within = 0;
+        var outside = 0;
+        var noHealth = 0;
+        foreach (var path in files)
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             var members = FightParty.Read(raw).Members;
             if (members.Count < 2) continue;
             foreach (var member in members)
@@ -403,7 +417,7 @@ public class PartyTextTests(ITestOutputHelper output)
                     noHealth++;
                     continue;
                 }
-                double max = new PartyActor(spec, GameHeroData.ByName(spec.Hero)!).Stats.MaxHealth;
+                var max = new PartyActor(spec, GameHeroData.ByName(spec.Hero)!).Stats.MaxHealth;
                 if (Math.Abs(max / member.MaxHealth - 1) <= 0.01) within++;
                 else
                 {
@@ -419,13 +433,13 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_Profile_Of_An_Imported_Fight_Has_The_Dungeon_And_The_Party()
     {
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "6MzG2Ffjq1Hb7ZcL_fight6.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "6MzG2Ffjq1Hb7ZcL_fight6.raw.json");
         if (!File.Exists(path))
         {
             output.WriteLine($"No {path}.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(path);
+        var raw = File.ReadAllBytes(path);
 
         var imported = SimProfile.FromFight(Character(), new SimSettings(100, 300), raw, playerId: 1);
         var read = SimProfile.Parse(imported.Format());
@@ -442,9 +456,9 @@ public class PartyTextTests(ITestOutputHelper output)
     {
         var files = WholeFightFiles.All();
         if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        foreach (string path in files)
+        foreach (var path in files)
         {
-            byte[] raw = File.ReadAllBytes(path);
+            var raw = File.ReadAllBytes(path);
             var members = FightParty.Read(raw).Members;
             foreach (var player in members)
             {
@@ -455,8 +469,10 @@ public class PartyTextTests(ITestOutputHelper output)
                 {
                     if (!logged.HasCombatantInfo) continue;
                     Assert.True(line.PrimaryStat > 0, $"{line.Name} has no primary stat");
-                    Assert.Equal((logged.CritRating, logged.HasteRating, logged.ExpertiseRating, logged.SpiritRating),
-                        (line.CritRating, line.HasteRating, line.ExpertiseRating, line.SpiritRating));
+                    Assert.Equal(logged.CritRating, line.CritRating);
+                    Assert.Equal(logged.HasteRating, line.HasteRating);
+                    Assert.Equal(logged.ExpertiseRating, line.ExpertiseRating);
+                    Assert.Equal(logged.SpiritRating, line.SpiritRating);
                 }
             }
         }

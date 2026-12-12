@@ -8,6 +8,22 @@ namespace FellowshipSim.Benchmarks;
 
 public static class Fight
 {
+    public const string SingleTargetWorkload = "mc";
+    public const string MultiTargetWorkload = "mc8";
+    public const string SingleTargetIdleWorkload = "mc-idle";
+    public const string MultiTargetIdleWorkload = "mc8-idle";
+    public const string FreeDiceWorkload = "freedice";
+    public const int MultiTargetCount = 8;
+    private const string FrostBoltActionName = "frost_bolt";
+    private const int EnemyIdOffset = 100;
+    private const int TrainingDummyMaxHealth = 100_000_000;
+    private const string FixturesFolder = "Fixtures";
+    private const string SolutionFile = "FellowshipSim.slnx";
+    private const string BenchmarksFolder = "benchmarks";
+    private const string BenchmarksProject = "FellowshipSim.Benchmarks";
+    private const string TestsFolder = "tests";
+    private const string TestsProject = "FellowshipSim.Tests";
+
     public static readonly SimTime Duration = SimTime.FromSeconds(300);
 
     public static readonly SimTime MidFight = SimTime.FromSeconds(60);
@@ -20,18 +36,18 @@ public static class Fight
     public static AplActionLists Actions() => AplParser.ParseScript(AplText);
 
     public static string IdleAplText { get; } = string.Join('\n', AplText.Split('\n').Where(line =>
-        line.Trim() is not { Length: > 0 } action || action.StartsWith('#') || AplParser.ParseActionLine(action) is not { AbilityName: "frost_bolt" }));
+        line.Trim() is not { Length: > 0 } action || action.StartsWith('#') || AplParser.ParseActionLine(action) is not { AbilityName: FrostBoltActionName }));
 
     public static AplActionLists IdleActions() => AplParser.ParseScript(IdleAplText);
 
     public static AplActionLists Actions(bool idle) => idle ? IdleActions() : Actions();
 
-    public static (int Targets, bool Idle)? MonteCarloWorkload(string workload) => workload switch
+    public static MonteCarloWorkloadSetup? MonteCarloWorkload(string workload) => workload switch
     {
-        "mc" => (1, false),
-        "mc8" => (8, false),
-        "mc-idle" => (1, true),
-        "mc8-idle" => (8, true),
+        SingleTargetWorkload => new MonteCarloWorkloadSetup(1, false),
+        MultiTargetWorkload => new MonteCarloWorkloadSetup(MultiTargetCount, false),
+        SingleTargetIdleWorkload => new MonteCarloWorkloadSetup(1, true),
+        MultiTargetIdleWorkload => new MonteCarloWorkloadSetup(MultiTargetCount, true),
         _ => null,
     };
 
@@ -42,9 +58,9 @@ public static class Fight
         var ctx = new SimulationContext(hero);
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        for (int i = 1; i <= targets; i++)
+        for (var i = 1; i <= targets; i++)
         {
-            ctx.AddEnemy(100 + i, i, $"Training Dummy {i}", maxHealth: 100_000_000);
+            ctx.AddEnemy(EnemyIdOffset + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyMaxHealth);
         }
         ctx.Player.CurrentTarget = ctx.AllEnemies.First();
         return ctx;
@@ -54,8 +70,8 @@ public static class Fight
     {
         while (ctx.CurrentTime < until)
         {
-            bool free = hero.CurrentCast == null && hero.CurrentChannel == null && ctx.CurrentTime >= hero.GlobalCooldownEndTime;
-            bool acted = free && actions.TryAct(hero, ctx);
+            var free = hero.CurrentCast == null && hero.CurrentChannel == null && ctx.CurrentTime >= hero.GlobalCooldownEndTime;
+            var acted = free && actions.TryAct(hero, ctx);
             if (counts != null)
             {
                 counts.Passes++;
@@ -75,27 +91,27 @@ public static class Fight
         }
     }
 
-    public static (Hero Hero, SimulationContext Context, AplActionLists Actions) AtMidFight(int targets)
+    public static MidFightState AtMidFight(int targets)
     {
         var hero = NewHero();
         var ctx = Start(hero, targets);
         var actions = Actions();
         RunTo(hero, ctx, actions, MidFight);
-        return (hero, ctx, actions);
+        return new MidFightState(hero, ctx, actions);
     }
 
     private static string FixturePath(string name)
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
         {
-            string local = Path.Combine(dir.FullName, "Fixtures", name);
+            var local = Path.Combine(dir.FullName, FixturesFolder, name);
             if (File.Exists(local)) return local;
-            if (File.Exists(Path.Combine(dir.FullName, "FellowshipSim.slnx")))
+            if (File.Exists(Path.Combine(dir.FullName, SolutionFile)))
             {
-                foreach (string path in new[]
+                foreach (var path in new[]
                          {
-                             Path.Combine(dir.FullName, "benchmarks", "FellowshipSim.Benchmarks", "Fixtures", name),
-                             Path.Combine(dir.FullName, "tests", "FellowshipSim.Tests", "Fixtures", name),
+                             Path.Combine(dir.FullName, BenchmarksFolder, BenchmarksProject, FixturesFolder, name),
+                             Path.Combine(dir.FullName, TestsFolder, TestsProject, FixturesFolder, name),
                          })
                 {
                     if (File.Exists(path)) return path;

@@ -2,6 +2,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.Json.Serialization;
 
 namespace FellowshipSim.Logs;
 
@@ -11,6 +12,12 @@ public sealed class FellowshipLogsClient
     public const string ApiUrl = "https://www.fellowshiplogs.com/api/v2/client";
 
     public const string UserApiUrl = "https://www.fellowshiplogs.com/api/v2/user";
+
+    public const string AccessTokenField = "access_token";
+    public const string ExpiresInField = "expires_in";
+    public const double DefaultTokenLifetimeSeconds = 3600;
+    private const double TokenExpiryMarginSeconds = 60;
+    private const int ErrorBodyLength = 500;
 
     private readonly HttpClient _http;
     private readonly string _clientId;
@@ -38,19 +45,19 @@ public sealed class FellowshipLogsClient
     }
 
     public async Task<JsonNode> QueryAsync(string query, object? variables = null, CancellationToken ct = default) =>
-        JsonNode.Parse(await QueryUtf8Async(query, variables, ct))!["data"]!;
+        JsonNode.Parse(await QueryUtf8Async(query, variables, ct))![FellowshipLogsFields.Data]!;
 
     public async Task<byte[]> QueryUtf8Async(string query, object? variables = null, CancellationToken ct = default)
     {
         var token = await GetTokenAsync(ct);
         using var request = new HttpRequestMessage(HttpMethod.Post, _apiUrl)
         {
-            Content = new StringContent(JsonSerializer.Serialize(new { query, variables }), Encoding.UTF8, "application/json")
+            Content = new StringContent(JsonSerializer.Serialize(new GraphQlRequest(query, variables)), Encoding.UTF8, "application/json")
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         request.Headers.UserAgent.ParseAdd("FellowshipSim/1.0");
         using var response = await _http.SendAsync(request, ct);
-        byte[] body = await response.Content.ReadAsByteArrayAsync(ct);
+        var body = await response.Content.ReadAsByteArrayAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
             throw new FellowshipLogsException($"FellowshipLogs API returned {(int)response.StatusCode}: {Truncate(Encoding.UTF8.GetString(body))}");
@@ -66,15 +73,16 @@ public sealed class FellowshipLogsClient
         {
             throw new FellowshipLogsException("FellowshipLogs API returned an empty response.");
         }
-        bool hasData = false;
+        var hasData = false;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool errors = reader.ValueTextEquals("errors"u8), data = reader.ValueTextEquals("data"u8);
+            var errors = reader.ValueTextEquals(FellowshipLogsFields.Errors);
+            var data = reader.ValueTextEquals(FellowshipLogsFields.Data);
             reader.Read();
-            int start = (int)reader.TokenStartIndex;
+            var start = (int)reader.TokenStartIndex;
             if (data) hasData = reader.TokenType != JsonTokenType.Null;
             var first = reader;
-            bool nonEmptyArray = reader.TokenType == JsonTokenType.StartArray && first.Read() && first.TokenType != JsonTokenType.EndArray;
+            var nonEmptyArray = reader.TokenType == JsonTokenType.StartArray && first.Read() && first.TokenType != JsonTokenType.EndArray;
             reader.Skip();
             if (errors && nonEmptyArray)
             {
@@ -95,20 +103,24 @@ public sealed class FellowshipLogsClient
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic",
             Convert.ToBase64String(Encoding.UTF8.GetBytes($"{_clientId}:{_clientSecret}")));
         using var response = await _http.SendAsync(request, ct);
-        string body = await response.Content.ReadAsStringAsync(ct);
+        var body = await response.Content.ReadAsStringAsync(ct);
         if (!response.IsSuccessStatusCode)
         {
             throw new FellowshipLogsException(
                 $"Could not sign in to FellowshipLogs ({(int)response.StatusCode}). Check the API client ID and secret.");
         }
         var json = JsonNode.Parse(body);
-        _token = json?["access_token"]?.GetValue<string>() ?? throw new FellowshipLogsException("FellowshipLogs returned no access token.");
-        double lifetime = json["expires_in"]?.GetValue<double>() ?? 3600;
-        _tokenExpires = DateTime.UtcNow.AddSeconds(Math.Max(60, lifetime - 60));
+        _token = json?[AccessTokenField]?.GetValue<string>() ?? throw new FellowshipLogsException("FellowshipLogs returned no access token.");
+        var lifetime = json[ExpiresInField]?.GetValue<double>() ?? DefaultTokenLifetimeSeconds;
+        _tokenExpires = DateTime.UtcNow.AddSeconds(Math.Max(TokenExpiryMarginSeconds, lifetime - TokenExpiryMarginSeconds));
         return _token;
     }
 
-    private static string Truncate(string s) => s.Length > 500 ? s[..500] + "..." : s;
+    private static string Truncate(string text) => text.Length > ErrorBodyLength ? text[..ErrorBodyLength] + "..." : text;
+
+    private sealed record GraphQlRequest(
+        [property: JsonPropertyName("query")] string Query,
+        [property: JsonPropertyName("variables")] object? Variables);
 }
 
 public sealed class FellowshipLogsException(string message) : Exception(message);

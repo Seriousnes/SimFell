@@ -12,7 +12,9 @@ public class HelenaDefensiveTests
 {
     private const double Passive = 0.9;
 
-    private static (SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits) Fight(params int[] talents)
+    private readonly record struct FightSetup(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits);
+
+    private static FightSetup Fight(params int[] talents)
     {
         var build = new CharacterBuild { Hero = "Helena", Stamina = 500, PrimaryStat = 200, Talents = [.. talents] };
         var hero = (Helena)HeroImporter.Import(build);
@@ -21,7 +23,7 @@ public class HelenaDefensiveTests
         var hits = new ScriptedIncomingHits(ctx.Outcomes);
         ctx.Outcomes = hits;
         hero.BeginFight(ctx);
-        return (ctx, hero, ctx.AddEnemy(1, 1, "Enemy"), hits);
+        return new(ctx, hero, ctx.AddEnemy(1, 1, "Enemy"), hits);
     }
 
     private static IncomingHit Magic(EnemyTarget enemy, double amount) => new(enemy, 1, "Bolt", amount, DamageSchool.Magic, TestFlags.NoRoll);
@@ -46,8 +48,8 @@ public class HelenaDefensiveTests
         SetToughness(hero, share);
         var taken = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
         Assert.Equal(1000 * Passive * multiplier, taken.Amount, 6);
-        double r = 1 - multiplier;
-        double cost = taken.Amount * (r == 0 ? 0 : r / (1 - r));
+        var reduction = 1 - multiplier;
+        var cost = taken.Amount * (reduction == 0 ? 0 : reduction / (1 - reduction));
         Assert.Equal(Math.Max(0, share - cost / hero.ToughnessMaximum(ctx.CurrentTime)), hero.ToughnessShare, 9);
     }
 
@@ -109,12 +111,12 @@ public class HelenaDefensiveTests
     {
         var (ctx, hero, _, _) = Fight();
         var barrier = hero.GetAbility<HoldTheLine>()!.ApplyBarrier(ctx)!;
-        double expected = 17.43 * hero.PrimaryAttribute(ctx.CurrentTime) * (1 + hero.Expertise(ctx.CurrentTime));
+        var expected = 17.43 * hero.PrimaryAttribute(ctx.CurrentTime) * (1 + hero.Expertise(ctx.CurrentTime));
         Assert.Equal(expected, barrier.Amount, 6);
         Assert.Equal(12.0, (barrier.EndTime - ctx.CurrentTime).TotalSeconds, 6);
         Assert.Equal(1.0, barrier.ConsumptionScaler);
-        var (ctx2, hero2, _, _) = Fight(UnscarredSoul.TalentId);
-        Assert.Equal(0.8, hero2.GetAbility<HoldTheLine>()!.ApplyBarrier(ctx2)!.ConsumptionScaler, 9);
+        var (secondContext, secondHero, _, _) = Fight(UnscarredSoul.TalentId);
+        Assert.Equal(0.8, secondHero.GetAbility<HoldTheLine>()!.ApplyBarrier(secondContext)!.ConsumptionScaler, 9);
     }
 
     [Theory]
@@ -123,7 +125,7 @@ public class HelenaDefensiveTests
     public void Blood_Rally_Heals_A_Share_Of_Max_Health_Each_Second(bool lingeringRush, int ticks, double share)
     {
         var (ctx, hero, enemy, _) = lingeringRush ? Fight(LingeringRush.TalentId) : Fight();
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
         ctx.HeroMember.Health.Lose(0.9 * max, ctx);
         var heals = new List<double>();
         hero.OnHealingDone += (done, ability, _, _) => { if (ability?.Id == 1003098) heals.Add(done.Amount); };
@@ -137,7 +139,7 @@ public class HelenaDefensiveTests
     public void Defiance_Is_Up_Under_80_Percent_Health_With_Block_And_Healing_Taken()
     {
         var (ctx, hero, _, _) = Fight(Defiance.TalentId);
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
         ctx.HeroMember.Health.Lose(0.1 * max, ctx);
         Assert.False(hero.Auras.HasAura(Defiance.Buff, ctx.CurrentTime));
         ctx.HeroMember.Health.Lose(0.15 * max, ctx);
@@ -149,7 +151,7 @@ public class HelenaDefensiveTests
     [Fact]
     public void Gleaming_Shield_Adds_3_Percent_Of_The_Base_Armor_A_Stack_Before_The_Oak()
     {
-        foreach (bool oak in new[] { false, true })
+        foreach (var oak in new[] { false, true })
         {
             var build = new CharacterBuild { Hero = "Helena", Stamina = 500, PrimaryStat = 200, Armor = 1705, Talents = [GleamingShield.TalentId] };
             if (oak) build.Augmentations.Add(new BuildEntry(Core.Customization.ProtectiveEnchants.TheOak.ProtectiveEnchantId, 1, "The Oak"));
@@ -158,9 +160,9 @@ public class HelenaDefensiveTests
             var ctx = new SimulationContext(hero);
             hero.BeginFight(ctx);
             var buff = hero.Talents.OfType<GleamingShield>().Single().Buff;
-            double baseArmor = oak ? 1364 : 1705;
+            var baseArmor = oak ? 1364.0 : 1705.0;
             Assert.Equal(0.03 * baseArmor, buff.Modifiers.Single().Value, 9);
-            for (int i = 0; i < 10; i++) hero.Auras.Apply(buff, ctx.CurrentTime);
+            for (var i = 0; i < 10; i++) hero.Auras.Apply(buff, ctx.CurrentTime);
             Assert.Equal(1705 * 1.3, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
             Assert.Equal(1705 * 1.3, hero.Armor(ctx.CurrentTime), 6);
         }
@@ -174,7 +176,7 @@ public class HelenaDefensiveTests
         helena.BeginFight(fight);
         var gleaming = helena.Talents.OfType<GleamingShield>().Single().Buff;
         Assert.Equal(0.03 * 1364, gleaming.Modifiers.Single().Value, 9);
-        for (int i = 0; i < 10; i++) helena.Auras.Apply(gleaming, fight.CurrentTime);
+        for (var i = 0; i < 10; i++) helena.Auras.Apply(gleaming, fight.CurrentTime);
         Assert.Equal((1364 + 409.2 + 120) * 1.25, fight.MemberStat(fight.HeroMember, StatType.Armor), 6);
     }
 
@@ -182,10 +184,10 @@ public class HelenaDefensiveTests
     public void Second_Wind_Comes_At_30_Percent_Of_Max_Health_Prevented()
     {
         var (ctx, hero, enemy, _) = Fight(SecondWind.TalentId);
-        double max = ctx.HeroMember.Health.Max;
-        double perHit = 1000 * Passive * 0.65 * 0.35 / 0.65;
-        int needed = (int)Math.Ceiling(0.3 * max / perHit);
-        for (int i = 0; i < needed - 1; i++)
+        var max = ctx.HeroMember.Health.Max;
+        var perHit = 1000 * Passive * 0.65 * 0.35 / 0.65;
+        var needed = (int)Math.Ceiling(0.3 * max / perHit);
+        for (var i = 0; i < needed - 1; i++)
         {
             SetToughness(hero, 1.0);
             ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));

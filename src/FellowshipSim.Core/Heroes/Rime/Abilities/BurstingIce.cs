@@ -46,24 +46,24 @@ public partial class BurstingIce : RimeAbility
     public void DealPulse(SimulationContext ctx, EnemyTarget? target, double fraction = 1.0)
     {
         var hero = Rime;
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && target != null ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && target != null ? [target] : ctx.ActiveEnemies;
 
-        double multiplier = fraction;
+        var multiplier = fraction;
         foreach (var pulseMultiplier in PulseDamageMultipliers) multiplier *= pulseMultiplier(ctx);
-        double dealt = DealAoeDamage(ctx, enemies, damageMultiplier: multiplier);
+        var dealt = DealAoeDamage(ctx, enemies, damageMultiplier: multiplier);
         if (dealt > 0) hero.AddAnima(Constants.ResourceGainPerHit, ctx, target);
         Pulsed?.Invoke(ctx);
     }
 
     protected override double DamageScaleFor(SimulationContext ctx)
     {
-        double scale = Owner.DamageScale(ctx.CurrentTime);
+        var scale = Owner.DamageScale(ctx.CurrentTime);
         if (Rime.Auras.HasAura(WintersEmbrace, ctx.CurrentTime))
         {
             var mods = WintersEmbrace.Modifiers;
-            for (int i = 0; i < mods.Count; i++)
+            for (var i = 0; i < mods.Count; i++)
             {
-                if (mods[i].Type == StatType.DamageScale && mods[i].Op == ModifierOp.MultiplyCompound) scale /= mods[i].Value;
+                if (mods[i].Type == StatType.DamageScale && mods[i].Operation == ModifierOp.MultiplyCompound) scale /= mods[i].Value;
             }
         }
         return scale;
@@ -96,7 +96,7 @@ public partial class BurstingIce : RimeAbility
             onTick: (c, fraction) =>
             {
                 DealPulse(c, target, fraction);
-                if (debuff?.PeriodTimer is { IsActive: true } timer) hero.QueueFlushingTick = (DamageLogId, timer);
+                if (debuff?.PeriodTimer is { IsActive: true } timer) hero.QueueFlushingTick = new FlushingTick(DamageLogId, timer);
             },
             onEnd: (c, _) =>
             {

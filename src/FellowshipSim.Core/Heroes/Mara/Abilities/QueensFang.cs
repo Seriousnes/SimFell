@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public partial class QueensFang : Finisher
 {
+    private static readonly TallyName CloneTallyName = TallyName.Of(MatriarchMacabre.CloneHitName(AbilityName));
+
     public QueensFang(Mara owner) : base(owner, AbilityId, AbilityName)
     {
         TargetedOffensive = true;
@@ -13,17 +15,17 @@ public partial class QueensFang : Finisher
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target, int points)
     {
-        double multiplier = ComboPointMultiplier(points);
+        var multiplier = ComboPointMultiplier(points);
         var clones = Mara.Matriarch.KeepCast(this, ctx, multiplier * CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
-        double own = 1.0;
-        foreach (var m in OwnHitMultipliers) own *= m(ctx);
+        var own = 1.0;
+        foreach (var hitMultiplier in OwnHitMultipliers) own *= hitMultiplier(ctx);
         DealDamage(ctx, target, damageMultiplier: multiplier * own);
         Mara.Matriarch.Imitate(ctx, 1, (c, _) =>
         {
-            if (!target.IsSleeping) DealKeptHit(c, target, Mara.Matriarch.StrikeNumbers(c, clones, target), MatriarchMacabre.CloneHitName(Name));
+            if (!target.IsSleeping) DealKeptHit(c, target, Mara.Matriarch.StrikeNumbers(c, clones, target), CloneTallyName);
         });
     }
 
     public void CloneStrike(SimulationContext ctx, EnemyTarget target, int points, double power) =>
-        DealDamage(ctx, target, damageMultiplier: ComboPointMultiplier(points) * power, overrideName: MatriarchMacabre.CloneHitName(Name));
+        DealDamage(ctx, target, damageMultiplier: ComboPointMultiplier(points) * power, overrideName: CloneTallyName);
 }

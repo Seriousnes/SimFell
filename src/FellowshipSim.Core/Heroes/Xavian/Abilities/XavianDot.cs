@@ -4,6 +4,7 @@ public sealed class XavianDot(Xavian owner, int effectId, string name, double pe
 {
     public int DamageLogId { get; } = LogIds.Effect(effectId);
     public string Name { get; } = name;
+    public TallyName TallyName { get; } = TallyName.Of(name);
     public double PeriodSeconds { get; } = periodSeconds;
     public double DurationSeconds { get; } = durationSeconds;
 
@@ -33,8 +34,8 @@ public sealed class XavianDot(Xavian owner, int effectId, string name, double pe
         if (damage <= 0) return;
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        double ticksPerDuration = DurationSeconds / PeriodSeconds;
-        double left = 0.0;
+        var ticksPerDuration = DurationSeconds / PeriodSeconds;
+        var left = 0.0;
         if (_active.TryGetValue(target, out var old))
         {
             left = Math.Max(0.0, (old.End - now).TotalSeconds) / PeriodSeconds * old.PerTick;
@@ -59,7 +60,7 @@ public sealed class XavianDot(Xavian owner, int effectId, string name, double pe
             onTick: (c, fraction) =>
             {
                 if (dot.Target.IsSleeping) return;
-                c.ApplyDamage(owner, dot.Target, dot.PerTick * fraction, DamageLogId, Name, canCrit: false, 0.0, 1.0, forcedCrit: false);
+                c.ApplyDamage(owner, dot.Target, dot.PerTick * fraction, DamageLogId, TallyName, canCrit: false, 0.0, 1.0, forcedCrit: false);
             },
             onEnd: (c, _) =>
             {

@@ -20,7 +20,7 @@ public class DamagePatternTextTests
     [InlineData("incoming_hit=bolt,target=not_tank,school=magic,preset=EnemyMagicalDirect,amount=230.6,interval=19.1,phase=boss,spread=1.71,interval_sigma=1.27")]
     public void Each_Line_Round_Trips_Through_Its_Text(string line)
     {
-        string text = $"helena=\"h\"\nincoming_damage=true\n{line}\n";
+        var text = $"helena=\"h\"\nincoming_damage=true\n{line}\n";
         var profile = SimProfile.Parse(text);
 
         Assert.Contains(SimProfile.IncomingHit, profile.SettingKeys);
@@ -41,7 +41,8 @@ public class DamagePatternTextTests
         Assert.Equal(EffectCalculationPresets.EnemyMagicalOT.Flags, kind.Flags);
         Assert.Null(kind.IntervalSigma);
         var clustered = IncomingHitLine.Parse("bolt,target=tank,school=magic,preset=EnemyMagicalDirect,amount=80,interval=20,interval_sigma=1.4");
-        Assert.Equal((1.4, (double?)null), (clustered.IntervalSigma!.Value, clustered.IntervalSpread));
+        Assert.Equal(1.4, clustered.IntervalSigma!.Value);
+        Assert.Null(clustered.IntervalSpread);
         Assert.Equal(9, kind.HitsAnEvent);
         Assert.Equal(["tank", "all", "random", "not_tank"], IncomingHitLine.TargetNames);
         Assert.Equal(["any", "boss", "trash"], IncomingHitLine.PhaseNames);
@@ -51,7 +52,7 @@ public class DamagePatternTextTests
     [Fact]
     public void Several_Lines_Keep_Their_Order_And_None_Is_A_Pattern_Of_No_Hit()
     {
-        string two = $"{Line}\nincoming_hit=pulse,target=all,school=magic,preset=EnemyMagicalArea,amount=60,interval=3\n";
+        var two = $"{Line}\nincoming_hit=pulse,target=all,school=magic,preset=EnemyMagicalArea,amount=60,interval=3\n";
         var profile = SimProfile.Parse("vigour=\"h\"\nincoming_damage=true\n" + two);
         Assert.Equal(["spike", "pulse"], profile.Settings.Pattern!.Hits!.Select(k => k.Name));
 
@@ -79,7 +80,7 @@ public class DamagePatternTextTests
     [InlineData("damage_scale", "1.5")]
     public void Each_Setting_Round_Trips_Through_Its_Text(string key, string value)
     {
-        string text = $"vigour=\"h\"\nincoming_damage=true\n{key}={value}\n";
+        var text = $"vigour=\"h\"\nincoming_damage=true\n{key}={value}\n";
         var profile = SimProfile.Parse(text);
 
         Assert.Contains(key, SimProfile.SettingNames);
@@ -87,10 +88,10 @@ public class DamagePatternTextTests
         Assert.Contains($"{key}={value}", profile.Format());
         Assert.Equal(profile.Settings, SimProfile.Parse(profile.Format()).Settings);
         Assert.Empty(SimProfile.Problems(text));
-        var p = profile.Settings.Fight.Pattern;
-        double read = key switch { "damage_spread" => p.Spread, "damage_interval_spread" => p.IntervalSpread, _ => p.Scale };
+        var pattern = profile.Settings.Fight.Pattern;
+        var read = key switch { "damage_spread" => pattern.Spread, "damage_interval_spread" => pattern.IntervalSpread, _ => pattern.Scale };
         Assert.Equal(double.Parse(value, System.Globalization.CultureInfo.InvariantCulture), read);
-        Assert.Null(p.Hits);
+        Assert.Null(pattern.Hits);
     }
 
     [Theory]
@@ -114,7 +115,8 @@ public class DamagePatternTextTests
     public void A_Bad_Line_Is_A_Problem_Of_Its_Line(string line, string problem)
     {
         var found = Assert.Single(SimProfile.Problems($"vigour=\"h\"\nincoming_damage=true\n{line}\n"));
-        Assert.Equal((3, problem), (found.Line, found.Problem));
+        Assert.Equal(3, found.Line);
+        Assert.Equal(problem, found.Problem);
     }
 
     [Fact]
@@ -131,7 +133,8 @@ public class DamagePatternTextTests
         var problems = SimProfile.Problems($"vigour=\"h\"\nincoming_hit=a,target=x\n{Line}\nincoming_hit=b\n");
         Assert.Equal([2, 4], problems.Select(p => p.Line));
         var none = Assert.Single(SimProfile.Problems($"vigour=\"h\"\n{Line}\nincoming_hit=none\n"));
-        Assert.Equal((3, "'none' is a pattern of no hit and has no other kinds"), (none.Line, none.Problem));
+        Assert.Equal(3, none.Line);
+        Assert.Equal("'none' is a pattern of no hit and has no other kinds", none.Problem);
     }
 
     [Fact]
@@ -148,7 +151,7 @@ public class DamagePatternTextTests
     [Fact]
     public void A_Line_In_A_Dungeon_Fight_Has_No_Problem()
     {
-        string text = $"vigour=\"h\"\nincoming_damage=true\n{Line}\ndamage_scale=2\ndungeon=Test\npull.1=/duration=30,count=1,name=Imp,hit_points=900\n";
+        var text = $"vigour=\"h\"\nincoming_damage=true\n{Line}\ndamage_scale=2\ndungeon=Test\npull.1=/duration=30,count=1,name=Imp,hit_points=900\n";
         Assert.Empty(SimProfile.Problems(text));
         Assert.Single(SimProfile.Parse(text).Settings.Fight.Pattern.Kinds);
     }

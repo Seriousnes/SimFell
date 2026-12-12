@@ -9,7 +9,7 @@ namespace FellowshipSim.Tests;
 
 public class GemPowerTests
 {
-    private static (SimulationContext Ctx, EnemyTarget Enemy) Fight(CharacterBuild build, bool deaths = true)
+    private static EnemyFightSetup Fight(CharacterBuild build, bool deaths = true)
     {
         build.Hero = "Rime";
         build.Stamina = 500;
@@ -20,7 +20,7 @@ public class GemPowerTests
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
         hero.ResetForIteration();
         hero.BeginFight(ctx);
-        return (ctx, enemy);
+        return new EnemyFightSetup(ctx, enemy);
     }
 
     private static CharacterBuild Gem(GemColor color, double power)
@@ -78,7 +78,7 @@ public class GemPowerTests
         var record = ctx.Player.Record;
         Assert.Equal(record.BaseMaxHealth(ctx.Player.Stats.Stamina * multiplier), ctx.HeroMember.Health.Max, 6);
         Assert.Equal(ctx.Player.Stats.Stamina * multiplier, ctx.Player.Stats.TotalStamina, 6);
-        Assert.True(ctx.HeroMember.Health.Max > plain.Ctx.HeroMember.Health.Max);
+        Assert.True(ctx.HeroMember.Health.Max > plain.Context.HeroMember.Health.Max);
     }
 
     [Theory]
@@ -87,7 +87,7 @@ public class GemPowerTests
     public void Tranquil_Resolve_Reduces_Magic_Damage_After_A_Magic_Hit_For_6_Seconds_And_Locks_For_20(double power, double multiplier)
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Diamond, power), deaths: false);
-        double magic = ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier);
+        var magic = ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier);
         Assert.Equal(1.0, magic);
 
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000)).Amount, 6);
@@ -124,11 +124,11 @@ public class GemPowerTests
     public void Resonating_Soul_Reduces_Damage_By_Each_10_Percent_Of_Missing_Health(double power, double missing, double multiplier)
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Sapphire, power), deaths: false);
-        double baseMultiplier = ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier);
+        var baseMultiplier = ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier);
         Lose(ctx, missing);
 
         Assert.Equal(baseMultiplier * multiplier, ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier), 9);
-        double hit = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000)).Amount;
+        var hit = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000)).Amount;
         Assert.Equal(1000 * baseMultiplier * multiplier, hit, 6);
     }
 
@@ -136,7 +136,7 @@ public class GemPowerTests
     public void Resonating_Soul_Follows_Every_Health_Change_Up_And_Down()
     {
         var (ctx, _) = Fight(Gem(GemColor.Sapphire, 1000), deaths: false);
-        double baseMultiplier = ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier);
+        var baseMultiplier = ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier);
         Lose(ctx, 0.5);
         Assert.Equal(baseMultiplier * 0.85, ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier), 9);
         ctx.HeroMember.Health.Restore(0.3 * ctx.HeroMember.Health.Max, ctx);
@@ -152,7 +152,8 @@ public class GemPowerTests
     {
         var (ctx, _) = Fight(Gem(GemColor.Ruby, power));
         Lose(ctx, 0.5);
-        double max = ctx.HeroMember.Health.Max, healed = 0;
+        var max = ctx.HeroMember.Health.Max;
+        var healed = 0.0;
         ctx.Player.OnHealingDone += (done, _, _, _) => healed += done.Amount;
 
         ctx.RunUntil(SimTime.FromSeconds(1.9));
@@ -170,8 +171,9 @@ public class GemPowerTests
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Amethyst, power));
         Lose(ctx, 0.9);
-        double max = ctx.HeroMember.Health.Max, healed = 0;
-        int ticks = 0;
+        var max = ctx.HeroMember.Health.Max;
+        var healed = 0.0;
+        var ticks = 0;
         ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
 
         ctx.RemoveEnemy(enemy, defeated: true);
@@ -190,8 +192,9 @@ public class GemPowerTests
         var (ctx, enemy) = Fight(Gem(GemColor.Amethyst, 220));
         ctx.RemoveEnemy(enemy, defeated: true);
         ctx.RunUntil(SimTime.FromSeconds(5.0));
-        double max = ctx.HeroMember.Health.Max, healed = 0;
-        int ticks = 0;
+        var max = ctx.HeroMember.Health.Max;
+        var healed = 0.0;
+        var ticks = 0;
         ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
 
         Lose(ctx, 0.5);
@@ -206,7 +209,7 @@ public class GemPowerTests
     public void Rogues_Resurgence_Heals_Under_Half_Health_Once_Every_20_Seconds(double power, double share)
     {
         var (ctx, _) = Fight(Gem(GemColor.Topaz, power));
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
 
         Lose(ctx, 0.4);
         Assert.Equal(0.6, Share(ctx), 9);
@@ -215,7 +218,7 @@ public class GemPowerTests
         Lose(ctx, 0.1);
         Assert.Equal(0.3 + share, Share(ctx), 9);
         ctx.RunUntil(SimTime.FromSeconds(20.5));
-        double before = Share(ctx);
+        var before = Share(ctx);
         Lose(ctx, 0.1);
         Assert.Equal(before - 0.1 + share, Share(ctx), 9);
         Assert.Equal(max, ctx.HeroMember.Health.Max);
@@ -227,7 +230,7 @@ public class GemPowerTests
     public void Sentinels_Bastion_Absorbs_A_Share_Of_Max_Health_At_Half_Damage_Every_60_Seconds(double power, double share)
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Emerald, power));
-        double max = ctx.HeroMember.Health.Max;
+        var max = ctx.HeroMember.Health.Max;
 
         Assert.Empty(ctx.HeroMember.Absorbs);
         ctx.RunUntil(SimTime.FromSeconds(0.001));

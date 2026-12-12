@@ -22,23 +22,23 @@ public sealed class GridChain
     {
         if (ReferenceEquals(_started, ctx)) return;
         _started = ctx;
-        long period = SimTime.FromSeconds(Period).Milliseconds;
-        long now = ctx.CurrentTime.Milliseconds;
-        long window = now / period * period;
+        var period = SimTime.FromSeconds(Period).Milliseconds;
+        var now = ctx.CurrentTime.Milliseconds;
+        var window = now / period * period;
         long next;
         if (_runsAtWindowStart)
         {
-            _run(ctx, (now - window) / 1000.0);
+            _run(ctx, (now - window) / SimTime.MillisecondsPerSecond);
             next = window + period;
         }
         else next = now == window && now > 0 ? now : window + period;
         ctx.ScheduleAt(SimTime.FromMilliseconds(next), c => Run(c, ctx), _name);
     }
 
-    private void Run(SimulationContext c, SimulationContext fight)
+    private void Run(SimulationContext ctx, SimulationContext fight)
     {
         if (!ReferenceEquals(_started, fight)) return;
-        _run(c, 0.0);
-        c.ScheduleAt(c.CurrentTime + SimTime.FromSeconds(Period), x => Run(x, fight), _name);
+        _run(ctx, 0.0);
+        ctx.ScheduleAt(ctx.CurrentTime + SimTime.FromSeconds(Period), x => Run(x, fight), _name);
     }
 }

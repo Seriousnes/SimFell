@@ -2,6 +2,10 @@ namespace FellowshipSim.Core.Engine;
 
 public sealed class PeriodicEffect
 {
+    private const int EndEvents = 2;
+
+    private const double LeastPartialTickSeconds = 1e-6;
+
     private readonly List<ScheduledEvent> _events;
     private readonly Action<SimulationContext, double> _onTick;
     private readonly Action<SimulationContext, bool>? _onEnd;
@@ -61,10 +65,10 @@ public sealed class PeriodicEffect
 
     private ScheduledEvent? _movedTick;
 
-    private void Track(ScheduledEvent ev)
+    private void Track(ScheduledEvent scheduledEvent)
     {
         if (_fireSlot == null && _events.Count == _events.Capacity) _events.RemoveAll(static e => !e.IsPending);
-        _events.Add(ev);
+        _events.Add(scheduledEvent);
     }
 
     private void AddMovedTick(ScheduledEvent tick)
@@ -91,12 +95,12 @@ public sealed class PeriodicEffect
 
         var start = ctx.CurrentTime;
         var end = start + SimTime.FromSeconds(durationSeconds);
-        int fullTicks = (int)Math.Floor((durationSeconds + 1e-6) / periodSeconds);
-        int firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
-        double remainder = durationSeconds - fullTicks * periodSeconds;
-        bool partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, 1e-6);
-        bool tickNow = tickOnStart && tickDelaySeconds <= 0;
-        int events = Math.Max(0, fullTicks - firstTick + 1) + (partial ? 1 : 0) + 1 + (damageLogId != 0 ? 1 : 0);
+        var fullTicks = (int)Math.Floor((durationSeconds + Tolerance.Rounding) / periodSeconds);
+        var firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
+        var remainder = durationSeconds - fullTicks * periodSeconds;
+        var partial = partialFinalTick && remainder >= Math.Max(minPartialSeconds, LeastPartialTickSeconds);
+        var tickNow = tickOnStart && tickDelaySeconds <= 0;
+        var events = Math.Max(0, fullTicks - firstTick + 1) + (partial ? 1 : 0) + 1 + (damageLogId != 0 ? 1 : 0);
         var effect = new PeriodicEffect(name, start, end, periodSeconds, onTick, onEnd, ctx.Player, damageLogId, target, hastedBy: null,
             events);
         if (damageLogId != 0)
@@ -106,7 +110,7 @@ public sealed class PeriodicEffect
         }
 
         Action<SimulationContext> fullTick = c => effect.Tick(c, 1.0);
-        for (int k = firstTick; k <= fullTicks; k++)
+        for (var k = firstTick; k <= fullTicks; k++)
         {
             var at = start + SimTime.FromSeconds(Math.Min(k * periodSeconds + tickDelaySeconds, durationSeconds));
             effect._events.Add(ctx.Kernel.ScheduleAt(at, fullTick, name));
@@ -114,7 +118,7 @@ public sealed class PeriodicEffect
 
         if (partial)
         {
-            double fraction = remainder / periodSeconds;
+            var fraction = remainder / periodSeconds;
             effect._events.Add(ctx.Kernel.ScheduleAt(end, c => effect.Tick(c, fraction), name));
         }
 
@@ -136,7 +140,7 @@ public sealed class PeriodicEffect
         _partialFraction = partial ? remainder / Period : 0.0;
         _lastScheduled = Start;
         _fireSlot = FireSlot;
-        for (int k = firstTick; k <= fullTicks; k++)
+        for (var k = firstTick; k <= fullTicks; k++)
         {
             var at = Start + SimTime.FromSeconds(Math.Min(k * Period + tickDelaySeconds, durationSeconds));
             _events.Add(ctx.Kernel.ScheduleAt(at, _fireSlot, Name));
@@ -153,7 +157,7 @@ public sealed class PeriodicEffect
     private void AskSlot(SimulationContext ctx, int slot)
     {
         var scheduled = SlotTime(slot);
-        double fraction = slot == _slotCount - 1 && _partialFraction > 0 ? _partialFraction : 1.0;
+        var fraction = slot == _slotCount - 1 && _partialFraction > 0 ? _partialFraction : 1.0;
         var at = AskTick(ctx, scheduled, fraction);
         TickPredicted?.Invoke(ctx, this, SimTime.FromMilliseconds(scheduled.Milliseconds + LastTickTime.Milliseconds - _lastScheduled.Milliseconds));
         if (slot + 1 < _slotCount && at >= SlotTime(slot + 1)) at = scheduled;
@@ -170,7 +174,7 @@ public sealed class PeriodicEffect
     private void FireSlot(SimulationContext ctx)
     {
         if (!IsActive) return;
-        int slot = _nextSlot++;
+        var slot = _nextSlot++;
         LastTickTime = ctx.CurrentTime;
         _lastScheduled = SlotTime(slot);
         Tick(ctx, slot == _slotCount - 1 && _partialFraction > 0 ? _partialFraction : 1.0);
@@ -216,7 +220,7 @@ public sealed class PeriodicEffect
         var start = ctx.CurrentTime;
         var nominalEnd = start + SimTime.FromSeconds(durationSeconds);
         var end = nominalEnd + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
-        int events = 2 + (retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
+        var events = EndEvents + (retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
         var effect = new PeriodicEffect(name, start, end, basePeriodSeconds, onTick, onEnd, hero, damageLogId, target, hastedBy: hero,
             events);
         var lastTick = start;
@@ -226,127 +230,128 @@ public sealed class PeriodicEffect
         Action<SimulationContext>? periodTick = null;
         Action<SimulationContext>? askPeriodTick = null;
 
-        void Fire(SimulationContext cc)
+        void Fire(SimulationContext context)
         {
-            if (cc.CurrentTime > nominalEnd || !effect.IsActive) return;
-            effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
-            FireTick(cc);
+            if (context.CurrentTime > nominalEnd || !effect.IsActive) return;
+            effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
+            FireTick(context);
         }
 
-        void FireTick(SimulationContext cc)
+        void FireTick(SimulationContext context)
         {
-            if (cc.CurrentTime > nominalEnd || !effect.IsActive) return;
-            lastTick = cc.CurrentTime;
+            if (context.CurrentTime > nominalEnd || !effect.IsActive) return;
+            lastTick = context.CurrentTime;
             effect.LastTickTime = lastTick;
-            effect.Tick(cc, 1.0);
-            if (effect.IsActive) ScheduleNext(cc);
+            effect.Tick(context, 1.0);
+            if (effect.IsActive) ScheduleNext(context);
         }
 
-        void Predict(SimulationContext cc)
+        void Predict(SimulationContext context)
         {
-            if (effect.IsActive) effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
+            if (effect.IsActive) effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
         }
 
-        bool tickMoved = false;
+        var tickMoved = false;
         HastedTimer? predictor = null;
-        void PeriodTick(SimulationContext cc)
+        void PeriodTick(SimulationContext context)
         {
-            if (cc.CurrentTime > nominalEnd || !effect.IsActive) return;
-            if (!tickMoved) effect.TickPredicted?.Invoke(cc, effect, cc.CurrentTime);
+            if (context.CurrentTime > nominalEnd || !effect.IsActive) return;
+            if (!tickMoved) effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
             tickMoved = false;
-            lastTick = cc.CurrentTime;
+            lastTick = context.CurrentTime;
             effect.LastTickTime = lastTick;
-            effect.Tick(cc, 1.0);
+            effect.Tick(context, 1.0);
         }
 
-        void AskPeriodTick(SimulationContext c)
+        void AskPeriodTick(SimulationContext context)
         {
             if (!effect.IsActive || effect._nextHastedTick is not { IsActive: true } timer) return;
             var due = timer.DueTime;
-            var at = effect.AskTick(c, due, 1.0);
+            var at = effect.AskTick(context, due, 1.0);
             if (at == due) return;
             tickMoved = true;
-            if (timer.RepeatPending) effect.TickPredicted?.Invoke(c, effect, due);
-            else predictor = HastedTimer.Start(c, hero, basePeriodSeconds, predict ??= Predict, name);
+            if (timer.RepeatPending) effect.TickPredicted?.Invoke(context, effect, due);
+            else predictor = HastedTimer.Start(context, hero, basePeriodSeconds, predict ??= Predict, name);
             timer.MoveNextTick(at);
         }
 
-        void ScheduleNext(SimulationContext c)
+        void ScheduleNext(SimulationContext context)
         {
             fire ??= Fire;
             if (damageOverTime)
             {
                 if (effect._nextHastedTick is { IsActive: true }) return;
-                effect._nextHastedTick = HastedTimer.StartPeriod(c, hero, basePeriodSeconds, periodTick ??= PeriodTick, name, damageLogId,
+                effect._nextHastedTick = HastedTimer.StartPeriod(context, hero, basePeriodSeconds, periodTick ??= PeriodTick, name, damageLogId,
                     askPeriodTick ??= AskPeriodTick);
-                AskPeriodTick(c);
+                AskPeriodTick(context);
                 return;
             }
             if (retimeOnHasteChange)
             {
-                var timer = HastedTimer.Start(c, hero, basePeriodSeconds, fire, name);
+                var timer = HastedTimer.Start(context, hero, basePeriodSeconds, fire, name);
                 effect._nextHastedTick = timer;
                 if (damageLogId == 0) return;
                 var due = timer.DueTime;
-                var at = effect.AskTick(c, due, 1.0);
+                var at = effect.AskTick(context, due, 1.0);
                 if (at == due) return;
                 timer.Cancel();
-                effect._nextHastedTick = HastedTimer.Start(c, hero, basePeriodSeconds, predict ??= Predict, name);
-                effect.AddMovedTick(c.ScheduleAt(at, fireMoved ??= FireTick, name));
+                effect._nextHastedTick = HastedTimer.Start(context, hero, basePeriodSeconds, predict ??= Predict, name);
+                effect.AddMovedTick(context.ScheduleAt(at, fireMoved ??= FireTick, name));
                 return;
             }
-            var next = c.CurrentTime + SimTime.FromSeconds(basePeriodSeconds / (1.0 + hero.GetHaste(c.CurrentTime)));
+            var next = context.CurrentTime + SimTime.FromSeconds(basePeriodSeconds / (1.0 + hero.GetHaste(context.CurrentTime)));
             if (damageLogId != 0)
             {
-                var at = effect.AskTick(c, next, 1.0);
+                var at = effect.AskTick(context, next, 1.0);
                 if (at != next)
                 {
-                    effect.Track(c.Kernel.ScheduleAt(next, predict ??= Predict, name));
-                    effect.AddMovedTick(c.ScheduleAt(at, fireMoved ??= FireTick, name));
+                    effect.Track(context.Kernel.ScheduleAt(next, predict ??= Predict, name));
+                    effect.AddMovedTick(context.ScheduleAt(at, fireMoved ??= FireTick, name));
                     return;
                 }
             }
-            effect.Track(c.Kernel.ScheduleAt(next, fire, name));
+            effect.Track(context.Kernel.ScheduleAt(next, fire, name));
         }
 
-        double partial = 0.0;
-        bool deferred = false;
-        ScheduledEvent? durationEvent = null, endEvent = null;
-        void DurationRunsOut(SimulationContext c)
+        var partial = 0.0;
+        var deferred = false;
+        ScheduledEvent? durationEvent = null;
+        ScheduledEvent? endEvent = null;
+        void DurationRunsOut(SimulationContext context)
         {
             if (!effect.IsActive) return;
             var timer = effect._nextHastedTick;
-            if (!deferred && timer is { IsActive: true } && timer.DueTime <= c.CurrentTime)
+            if (!deferred && timer is { IsActive: true } && timer.DueTime <= context.CurrentTime)
             {
                 deferred = true;
-                durationEvent = c.Kernel.ScheduleAt(c.CurrentTime, DurationRunsOut, name);
+                durationEvent = context.Kernel.ScheduleAt(context.CurrentTime, DurationRunsOut, name);
                 effect.Track(durationEvent.Value);
                 return;
             }
             deferred = false;
-            double fraction = timer is { IsActive: true } ? timer.ElapsedBaseSeconds / basePeriodSeconds : 0.0;
-            double elapsed = damageOverTime && timer is { IsActive: true }
-                ? timer.ElapsedBaseSeconds / (1.0 + hero.GetHaste(c.CurrentTime))
-                : (c.CurrentTime - lastTick).TotalSeconds;
+            var fraction = timer is { IsActive: true } ? timer.ElapsedBaseSeconds / basePeriodSeconds : 0.0;
+            var elapsed = damageOverTime && timer is { IsActive: true }
+                ? timer.ElapsedBaseSeconds / (1.0 + hero.GetHaste(context.CurrentTime))
+                : (context.CurrentTime - lastTick).TotalSeconds;
             timer?.Cancel();
-            if (partialFinalTick && fraction > 0 && elapsed >= MinHastedPartialTickSeconds - 1e-9)
+            if (partialFinalTick && fraction > 0 && elapsed >= MinHastedPartialTickSeconds - Tolerance.Comparison)
             {
                 partial = Math.Min(fraction, 1.0);
             }
         }
         Action<SimulationContext>? finishAfterPartial = null;
-        void EndFrame(SimulationContext c)
+        void EndFrame(SimulationContext context)
         {
             if (!effect.IsActive) return;
             if (partial > 0)
             {
-                double fraction = partial;
+                var fraction = partial;
                 partial = 0.0;
                 if (damageLogId != 0)
                 {
-                    var at = effect.AskTick(c, c.CurrentTime, fraction);
-                    effect.TickPredicted?.Invoke(c, effect, c.CurrentTime);
-                    if (at != c.CurrentTime)
+                    var at = effect.AskTick(context, context.CurrentTime, fraction);
+                    effect.TickPredicted?.Invoke(context, effect, context.CurrentTime);
+                    if (at != context.CurrentTime)
                     {
                         finishAfterPartial = cc =>
                         {
@@ -355,28 +360,28 @@ public sealed class PeriodicEffect
                             effect.Tick(cc, fraction);
                             effect.Finish(cc, clipped: false);
                         };
-                        effect.Track(c.ScheduleAt(at, finishAfterPartial, name));
+                        effect.Track(context.ScheduleAt(at, finishAfterPartial, name));
                         return;
                     }
                 }
-                effect.LastTickTime = c.CurrentTime;
-                effect.Tick(c, fraction);
+                effect.LastTickTime = context.CurrentTime;
+                effect.Tick(context, fraction);
             }
-            if (effect._movedTick is { IsPending: true } moved && moved.Time >= c.CurrentTime)
+            if (effect._movedTick is { IsPending: true } moved && moved.Time >= context.CurrentTime)
             {
-                effect.Track(c.ScheduleAt(moved.Time, cc => effect.Finish(cc, clipped: false), name));
+                effect.Track(context.ScheduleAt(moved.Time, cc => effect.Finish(cc, clipped: false), name));
                 return;
             }
-            effect.Finish(c, clipped: false);
+            effect.Finish(context, clipped: false);
         }
-        void ScheduleEnd(SimulationContext c)
+        void ScheduleEnd(SimulationContext context)
         {
             durationEvent?.Cancel();
             endEvent?.Cancel();
             deferred = false;
-            durationEvent = c.Kernel.ScheduleAt(nominalEnd, DurationRunsOut, name);
+            durationEvent = context.Kernel.ScheduleAt(nominalEnd, DurationRunsOut, name);
             effect.Track(durationEvent.Value);
-            endEvent = c.Kernel.ScheduleAt(end, EndFrame, name);
+            endEvent = context.Kernel.ScheduleAt(end, EndFrame, name);
             effect.Track(endEvent.Value);
         }
         ScheduleEnd(ctx);
@@ -452,7 +457,7 @@ public sealed class PeriodicEffect
         if (!IsActive) return;
         IsActive = false;
         _nextHastedTick?.Cancel();
-        foreach (var ev in _events) ev.Cancel();
+        foreach (var scheduledEvent in _events) scheduledEvent.Cancel();
         _onEnd?.Invoke(ctx, clipped);
         Ended?.Invoke(ctx, this);
     }

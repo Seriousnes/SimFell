@@ -46,11 +46,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public const double DefaultDurationSeconds = 300;
 
-    private static readonly (string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)[] PatternSettings =
+    private static readonly PatternSetting[] PatternSettings =
     [
-        (DamageSpread, p => p.Spread, (p, v) => p with { Spread = v }, Spread),
-        (DamageIntervalSpread, p => p.IntervalSpread, (p, v) => p with { IntervalSpread = v }, Spread),
-        (DamageScale, p => p.Scale, (p, v) => p with { Scale = v }, NonNegative),
+        new(DamageSpread, p => p.Spread, (p, v) => p with { Spread = v }, Spread),
+        new(DamageIntervalSpread, p => p.IntervalSpread, (p, v) => p with { IntervalSpread = v }, Spread),
+        new(DamageScale, p => p.Scale, (p, v) => p with { Scale = v }, NonNegative),
     ];
 
     public static IReadOnlyList<string> PatternSettingNames { get; } = [.. PatternSettings.Select(s => s.Key)];
@@ -82,25 +82,25 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static SimProfile Parse(string text, bool checkHeroRole)
     {
-        string[] lines = text.Split('\n');
+        var lines = text.Split('\n');
         var character = new string[lines.Length];
         var dungeon = new string[lines.Length];
         Array.Fill(character, "");
         Array.Fill(dungeon, "");
         var keys = new HashSet<string>();
-        var values = new Dictionary<string, (int Line, string Text, string Value)>();
+        var values = new Dictionary<string, SettingLine>();
         var party = new List<PartyBlock>();
-        var hits = new List<(int Line, string Text, string Value)>();
+        var hits = new List<SettingLine>();
         var comments = new List<int>();
         string[]? last = null;
-        for (int i = 0; i < lines.Length; i++)
+        for (var i = 0; i < lines.Length; i++)
         {
-            string line = lines[i].Trim();
+            var line = lines[i].Trim();
             if (line.Length == 0)
             {
                 if (last != null)
                 {
-                    foreach (int c in comments) last[c] = lines[c];
+                    foreach (var comment in comments) last[comment] = lines[comment];
                     comments.Clear();
                 }
                 continue;
@@ -110,19 +110,19 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 comments.Add(i);
                 continue;
             }
-            int eq = line.IndexOf('=');
-            string key = eq > 0 ? line[..eq].Trim().TrimEnd('+') : "";
+            var assignAt = line.IndexOf('=');
+            var key = assignAt > 0 ? line[..assignAt].Trim().TrimEnd('+') : "";
             string[] part;
             if (key == Party)
             {
                 keys.Add(Party);
-                party.Add(new PartyBlock(i + 1, line, line[(eq + 1)..].Trim(), []));
+                party.Add(new PartyBlock(i + 1, line, line[(assignAt + 1)..].Trim(), []));
                 comments.Clear();
                 continue;
             }
             if (party.Count > 0 && PartyMemberLine.Keys.Contains(key))
             {
-                party[^1].Lines.Add((i + 1, line, key, line[(eq + 1)..].Trim()));
+                party[^1].Lines.Add(new MemberKeyLine(i + 1, line, key, line[(assignAt + 1)..].Trim()));
                 comments.Clear();
                 continue;
             }
@@ -131,7 +131,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             if (key == IncomingHit)
             {
                 keys.Add(IncomingHit);
-                hits.Add((i + 1, line, line[(eq + 1)..].Trim()));
+                hits.Add(new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim()));
                 comments.Clear();
                 continue;
             }
@@ -144,7 +144,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             else if (IsSettingKey(key))
             {
                 keys.Add(key);
-                values[key] = (i + 1, line, line[(eq + 1)..].Trim());
+                values[key] = new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim());
                 comments.Clear();
                 continue;
             }
@@ -152,28 +152,28 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             {
                 part = character;
             }
-            foreach (int c in comments) part[c] = lines[c];
+            foreach (var comment in comments) part[comment] = lines[comment];
             comments.Clear();
             part[i] = lines[i];
             last = part;
         }
-        foreach (int c in comments) (last ?? character)[c] = lines[c];
+        foreach (var comment in comments) (last ?? character)[comment] = lines[comment];
 
         var profile = SimcProfile.Parse(string.Join('\n', character));
         var fight = keys.Contains(Dungeon) ? DungeonProfile.Parse(string.Join('\n', dungeon)) : null;
         T Read<T>(string key, T missing, Func<string, T> read)
         {
-            if (!values.TryGetValue(key, out var v)) return missing;
+            if (!values.TryGetValue(key, out var setting)) return missing;
             try
             {
-                return read(v.Value);
+                return read(setting.Value);
             }
-            catch (FormatException e)
+            catch (FormatException exception)
             {
-                throw Error(v.Line, v.Text, e.Message);
+                throw Error(setting.Line, setting.Text, exception.Message);
             }
         }
-        double targetError = Read(TargetError, 0.0, NonNegative);
+        var targetError = Read(TargetError, 0.0, NonNegative);
         var settings = new SimSettings(
             Read(Iterations, targetError > 0 ? DefaultTargetErrorIterations : DefaultIterations, v => Integer(v, min: 1)),
             fight?.TimeLimitSeconds ?? Read(Duration, DefaultDurationSeconds, Seconds),
@@ -201,24 +201,24 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static DamagePattern? ReadPattern(Func<string, double, Func<string, double>, double> read, IReadOnlyList<IncomingHitKind>? hits)
     {
-        DamagePattern? pattern = hits == null ? null : DamagePattern.Default with { Hits = hits };
+        var pattern = hits == null ? null : DamagePattern.Default with { Hits = hits };
         foreach (var setting in PatternSettings)
         {
-            double given = read(setting.Key, double.NaN, setting.Read);
+            var given = read(setting.Key, double.NaN, setting.Read);
             if (!double.IsNaN(given)) pattern = setting.With(pattern ?? DamagePattern.Default, given);
         }
         return pattern;
     }
 
-    private static IEnumerable<(string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read)>
+    private static IEnumerable<PatternSetting>
         GivenPatternSettings(SimSettings settings) =>
         settings.Pattern is { } pattern ? PatternSettings.Where(s => s.Get(pattern) != s.Get(DamagePattern.Default)) : [];
 
-    private static IReadOnlyList<IncomingHitKind>? ReadHits(List<(int Line, string Text, string Value)> lines)
+    private static IReadOnlyList<IncomingHitKind>? ReadHits(List<SettingLine> lines)
     {
         if (lines.Count == 0) return null;
         var kinds = new List<IncomingHitKind>();
-        bool none = false;
+        var none = false;
         foreach (var (line, text, value) in lines)
         {
             try
@@ -227,15 +227,15 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 else kinds.Add(IncomingHitLine.Parse(value));
                 if (none && kinds.Count > 0) throw new FormatException($"'{IncomingHitLine.None}' is a pattern of no hit and has no other kinds");
             }
-            catch (FormatException e)
+            catch (FormatException exception)
             {
-                throw Error(line, text, e.Message);
+                throw Error(line, text, exception.Message);
             }
         }
         return kinds;
     }
 
-    private sealed record PartyBlock(int Line, string Text, string Value, List<(int Line, string Text, string Key, string Value)> Lines);
+    private sealed record PartyBlock(int Line, string Text, string Value, List<MemberKeyLine> Lines);
 
     public const string MemberKeyProblem = "a party member's key goes under its party_member line";
 
@@ -245,7 +245,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         if (blocks.Count == 0) return null;
         var members = new List<PartyMemberLine>();
-        bool none = false;
+        var none = false;
         foreach (var block in blocks)
         {
             try
@@ -266,9 +266,9 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                     {
                         member = member.With(key, value, seen);
                     }
-                    catch (FormatException e)
+                    catch (FormatException exception)
                     {
-                        throw Error(line, text, e.Message);
+                        throw Error(line, text, exception.Message);
                     }
                 }
                 var shares = block.Lines.LastOrDefault(l => l.Key == PartyMemberLine.DamageTakenKey);
@@ -276,15 +276,15 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 {
                     members.Add(member.Checked());
                 }
-                catch (FormatException e) when (shares.Text != null)
+                catch (FormatException exception) when (shares.Text != null)
                 {
-                    throw Error(shares.Line, shares.Text, e.Message);
+                    throw Error(shares.Line, shares.Text, exception.Message);
                 }
                 if (members.Count > PartyMemberLine.MaxMembers) throw new FormatException($"a party has at most {PartyMemberLine.MaxMembers} members besides the hero");
             }
-            catch (FormatException e) when (e is not SimcLineException)
+            catch (FormatException exception) when (exception is not SimcLineException)
             {
-                throw Error(block.Line, block.Text, e.Message);
+                throw Error(block.Line, block.Text, exception.Message);
             }
         }
         return members;
@@ -292,59 +292,59 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public string Format()
     {
-        var s = new StringBuilder(new SimcProfile(Profile.Build, "").Format());
-        s.AppendLine();
-        s.AppendLine($"{Iterations}={Text(Settings.Iterations)}");
-        if (Settings.TargetError > 0) s.AppendLine($"{TargetError}={Text(Settings.TargetError)}");
-        if (Settings.DegreeOfParallelism is { } threads) s.AppendLine($"{Threads}={Text(threads)}");
-        s.AppendLine($"{Seed}={Text(Settings.FirstSeed)}");
+        var text = new StringBuilder(new SimcProfile(Profile.Build, "").Format());
+        text.AppendLine();
+        text.AppendLine($"{Iterations}={Text(Settings.Iterations)}");
+        if (Settings.TargetError > 0) text.AppendLine($"{TargetError}={Text(Settings.TargetError)}");
+        if (Settings.DegreeOfParallelism is { } threads) text.AppendLine($"{Threads}={Text(threads)}");
+        text.AppendLine($"{Seed}={Text(Settings.FirstSeed)}");
         if (Settings.Dungeon == null)
         {
-            s.AppendLine($"{Duration}={Text(Settings.DurationSeconds)}");
-            s.AppendLine($"{Targets}={Text(Settings.TargetCount)}");
+            text.AppendLine($"{Duration}={Text(Settings.DurationSeconds)}");
+            text.AppendLine($"{Targets}={Text(Settings.TargetCount)}");
         }
-        s.AppendLine($"{LengthVariance}={Text(Settings.LengthVariance)}");
-        s.AppendLine($"{HealthFollowsTime}={Text(Settings.HealthFollowsTime)}");
-        s.AppendLine($"{Boss}={Text(Settings.Boss)}");
-        s.AppendLine($"{StartingSpirit}={Text(Settings.StartingSpirit)}");
-        s.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
-        s.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
-        if (!Settings.Deaths) s.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
-        if (!Settings.IncomingDamage) s.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
-        if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) s.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
-        if (Settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) s.AppendLine($"{ExternalHealingInterval}={Text(Settings.ExternalHealingInterval)}");
-        foreach (var setting in GivenPatternSettings(Settings)) s.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
+        text.AppendLine($"{LengthVariance}={Text(Settings.LengthVariance)}");
+        text.AppendLine($"{HealthFollowsTime}={Text(Settings.HealthFollowsTime)}");
+        text.AppendLine($"{Boss}={Text(Settings.Boss)}");
+        text.AppendLine($"{StartingSpirit}={Text(Settings.StartingSpirit)}");
+        text.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
+        text.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
+        if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
+        if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
+        if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
+        if (Settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) text.AppendLine($"{ExternalHealingInterval}={Text(Settings.ExternalHealingInterval)}");
+        foreach (var setting in GivenPatternSettings(Settings)) text.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
         if (Settings.Party is { } members)
         {
-            s.AppendLine();
-            s.Append(FormatParty(members));
+            text.AppendLine();
+            text.Append(FormatParty(members));
         }
         if (Settings.Pattern?.Hits is { } kinds)
         {
-            s.AppendLine();
-            if (kinds.Count == 0) s.AppendLine($"{IncomingHit}={IncomingHitLine.None}");
-            foreach (var kind in kinds) s.AppendLine(IncomingHitLine.Format(kind));
+            text.AppendLine();
+            if (kinds.Count == 0) text.AppendLine($"{IncomingHit}={IncomingHitLine.None}");
+            foreach (var kind in kinds) text.AppendLine(IncomingHitLine.Format(kind));
         }
         if (Settings.Dungeon is { } fight)
         {
-            s.AppendLine();
-            s.Append(fight.Format());
+            text.AppendLine();
+            text.Append(fight.Format());
         }
         if (Profile.ActionList.Length > 0)
         {
-            s.AppendLine();
-            s.Append(Profile.ActionList);
+            text.AppendLine();
+            text.Append(Profile.ActionList);
         }
-        return s.ToString();
+        return text.ToString();
     }
 
     public static IReadOnlyList<SimProfileProblem> Problems(string text)
     {
-        string[] textLines = text.Split('\n');
+        var textLines = text.Split('\n');
         string[] lines = [.. textLines];
-        bool standIn = !HasHeroLines(lines);
-        string heroLine = standIn ? $"{AplNames.Slug(BuildHeroes.Names[0])}=\"\"\n" : "";
-        int offset = standIn ? 1 : 0;
+        var standIn = !HasHeroLines(lines);
+        var heroLine = standIn ? $"{AplNames.Slug(BuildHeroes.Names[0])}=\"\"\n" : "";
+        var offset = standIn ? 1 : 0;
         var problems = new List<SimProfileProblem>();
         while (true)
         {
@@ -353,27 +353,27 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 Parse(heroLine + string.Join('\n', lines), checkHeroRole: !standIn);
                 return problems;
             }
-            catch (SimcLineException e)
+            catch (SimcLineException exception)
             {
-                problems.Add(new SimProfileProblem(e.Line - offset, e.Problem));
-                if (e.Problem == SimcProfile.NoHeroProblem) return problems;
-                lines[e.Line - offset - 1] = "";
+                problems.Add(new SimProfileProblem(exception.Line - offset, exception.Problem));
+                if (exception.Problem == SimcProfile.NoHeroProblem) return problems;
+                lines[exception.Line - offset - 1] = "";
             }
-            catch (FormatException e)
+            catch (FormatException exception)
             {
-                if (!problems.Any(p => p.Line is { } line && IsDungeonLine(textLines[line - 1]))) problems.Add(new SimProfileProblem(null, e.Message));
+                if (!problems.Any(p => p.Line is { } line && IsDungeonLine(textLines[line - 1]))) problems.Add(new SimProfileProblem(null, exception.Message));
                 if (!lines.Any(IsDungeonLine)) return problems;
                 lines = lines.Select(l => IsDungeonLine(l) ? "" : l).ToArray();
             }
         }
     }
 
-    public static string KeyOf(string line) => line.IndexOf('=') is > 0 and var eq ? line[..eq].Trim().TrimEnd('+') : "";
+    public static string KeyOf(string line) => line.IndexOf('=') is > 0 and var assignAt ? line[..assignAt].Trim().TrimEnd('+') : "";
 
     public static bool IsCharacterLine(string line)
     {
-        string trimmed = line.Trim();
-        string key = KeyOf(trimmed);
+        var trimmed = line.Trim();
+        var key = KeyOf(trimmed);
         return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party
             && key != IncomingHit;
     }
@@ -383,10 +383,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static bool HasHeroLines(IEnumerable<string> lines)
     {
-        bool party = false;
-        foreach (string line in lines)
+        var party = false;
+        foreach (var line in lines)
         {
-            string key = KeyOf(line.Trim());
+            var key = KeyOf(line.Trim());
             if (key == Party) party = true;
             else if (IsCharacterLine(line) && !(party && PartyMemberLine.Keys.Contains(key)) && !PartyMemberLine.MemberOnlyKeys.Contains(key)) return true;
         }
@@ -424,30 +424,30 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         new("Profile", lineNumber, line, problem);
 
     private static int Integer(string value, int min) =>
-        int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n >= min
-            ? n
+        int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer) && integer >= min
+            ? integer
             : throw new FormatException(min == int.MinValue ? $"'{value}' is not a whole number" : $"'{value}' is not a whole number of at least {min}");
 
     private static double Number(string value) =>
-        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n)
-            ? n
+        double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number)
+            ? number
             : throw new FormatException($"'{value}' is not a number");
 
-    private static double Seconds(string value) => Number(value) is > 0 and var s ? s : throw new FormatException($"'{value}' is not a number of seconds above 0");
+    private static double Seconds(string value) => Number(value) is > 0 and var seconds ? seconds : throw new FormatException($"'{value}' is not a number of seconds above 0");
 
-    private static double NonNegative(string value) => Number(value) is >= 0 and var n ? n : throw new FormatException($"'{value}' is below 0");
+    private static double NonNegative(string value) => Number(value) is >= 0 and var number ? number : throw new FormatException($"'{value}' is below 0");
 
-    private static double Spread(string value) => Number(value) is >= 0 and <= 2 and var n ? n : throw new FormatException($"'{value}' is not a spread from 0 to 2");
+    private static double Spread(string value) => Number(value) is >= 0 and <= IncomingHitLine.MaxSpread and var spread ? spread : throw new FormatException($"'{value}' is not a spread from 0 to {Text(IncomingHitLine.MaxSpread)}");
 
     private static int Difficulty(string value) =>
-        Integer(value, min: 1) is var n && DifficultyScaling.WithDifficulty(n) != null
-            ? n
+        Integer(value, min: 1) is var difficulty && DifficultyScaling.WithDifficulty(difficulty) != null
+            ? difficulty
             : throw new FormatException($"'{value}' is no difficulty of the game data ({string.Join(", ", DifficultyScaling.Levels.Select(l => l.Difficulty))})");
 
     private static bool Bool(string value) => value switch
     {
-        "true" => true,
-        "false" => false,
+        SimcProfile.TrueText => true,
+        SimcProfile.FalseText => false,
         _ => throw new FormatException($"'{value}' is not true or false"),
     };
 
@@ -455,5 +455,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static string Text(int value) => value.ToString(CultureInfo.InvariantCulture);
 
-    private static string Text(bool value) => value ? "true" : "false";
+    private static string Text(bool value) => value ? SimcProfile.TrueText : SimcProfile.FalseText;
+
+    private readonly record struct PatternSetting(string Key, Func<DamagePattern, double> Get, Func<DamagePattern, double, DamagePattern> With, Func<string, double> Read);
+
+    private readonly record struct SettingLine(int Line, string Text, string Value);
+
+    private readonly record struct MemberKeyLine(int Line, string Text, string Key, string Value);
 }

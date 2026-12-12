@@ -41,7 +41,7 @@ public class SweepingStrikeBleed : HelenaAbility
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
-        double duration = DurationSeconds;
+        var duration = DurationSeconds;
         if (_active.Remove(target, out var old))
         {
             if (old.IsActive) duration += Math.Max(0.0, (old.End - now).TotalSeconds);
@@ -64,9 +64,9 @@ public class SweepingStrikeBleed : HelenaAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        reason = explain ? $"{Name} is applied by Sweeping Strike" : null;
+        refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is applied by Sweeping Strike" : null);
         return false;
     }
 }

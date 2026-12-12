@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Vigour.Talents;
 
 public partial class ExpansiveMind : Talent
 {
-    public const string ProcKey = "expansive_mind";
+    public static readonly ProcKey ProcKey = ProcKey.Of("expansive_mind");
     public const int BuffEffectId = 1294;
 
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId, Constants.ManaRegenBuffDuration,
@@ -15,13 +15,13 @@ public partial class ExpansiveMind : Talent
     {
         var vigour = (Vigour)hero;
         var ppm = new RealPpm(ProcKey, Constants.ManaRegenBuffPPM);
-        int application = 0;
+        var application = 0;
         vigour.Dawnflare.Cast += ctx =>
         {
             if (!ppm.Roll(hero, ctx)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime);
-            int mine = ++application;
-            for (double t = Constants.ManaRegenBuffTickInterval; t <= Constants.ManaRegenBuffDuration + 1e-9; t += Constants.ManaRegenBuffTickInterval)
+            var mine = ++application;
+            for (double t = Constants.ManaRegenBuffTickInterval; t <= Constants.ManaRegenBuffDuration + Tolerance.Comparison; t += Constants.ManaRegenBuffTickInterval)
             {
                 ctx.Schedule(SimTime.FromSeconds(t), c =>
                 {

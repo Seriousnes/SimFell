@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 public partial class SolarGlare : Legendary
 {
-    public const string ProcKey = "solar_glare";
+    public static readonly ProcKey ProcKey = ProcKey.Of("solar_glare");
     public const int DebuffEffectId = 2727;
 
     public static readonly AuraDef Debuff = AuraDef.Effect("Blinding Horizon", DebuffEffectId, Constants.DamageReductionDuration);
@@ -16,7 +16,7 @@ public partial class SolarGlare : Legendary
     {
         if (hero is not Xavian xavian) return;
         var solarBlades = xavian.SolarBlades;
-        xavian.EnemyAuraDependencies.Add((Debuff, SelfReduction));
+        xavian.EnemyAuraDependencies.Add(new(Debuff, SelfReduction));
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != solarBlades || hero.SimContext is not { } ctx) return;
@@ -24,7 +24,7 @@ public partial class SolarGlare : Legendary
         };
         solarBlades.Struck += (ctx, struck) =>
         {
-            for (int i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Debuff, ctx.CurrentTime);
+            for (var i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Debuff, ctx.CurrentTime);
         };
     }
 }

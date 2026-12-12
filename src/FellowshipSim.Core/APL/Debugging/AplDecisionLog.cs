@@ -49,7 +49,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
     {
         var pick = step.Pick(ctx);
         var targetIf = TargetIf(step, ctx, step.TargetSelection, pick);
-        var condition = pick != null && step.ConditionProbe is { } c ? AtTarget(ctx, pick, c) : null;
+        var condition = pick != null && step.ConditionProbe is { } conditionProbe ? AtTarget(ctx, pick, conditionProbe) : null;
         var outcome = pick == null ? AplStepOutcome.NoTarget
             : condition is { Value: 0.0 } ? AplStepOutcome.ConditionFalse
             : pick == ctx.Player.CurrentTarget ? AplStepOutcome.TargetKept
@@ -72,10 +72,10 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             MemberAction(step, ctx, canExecute);
             return;
         }
-        bool found = step.TrySelectTarget(ctx, out var target);
+        var found = step.TrySelectTarget(ctx, out var target);
         var targetIf = step.TargetSelection is { } selection ? TargetIf(step, ctx, selection, found ? target : null) : null;
-        var condition = found && step.ConditionProbe is { } c ? AtTarget(ctx, target, c) : null;
-        string? procRefusal = canExecute ? null : ProcReactionRefusal(step, ctx);
+        var condition = found && step.ConditionProbe is { } conditionProbe ? AtTarget(ctx, target, conditionProbe) : null;
+        var procRefusal = canExecute ? null : ProcReactionRefusal(step, ctx);
         var outcome = procRefusal != null ? AplStepOutcome.CastRefused
             : !found ? AplStepOutcome.NoTarget
             : condition is { Value: 0.0 } ? AplStepOutcome.ConditionFalse
@@ -86,15 +86,15 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
 
     private void MemberAction(BoundAplAction step, SimulationContext ctx, bool canExecute)
     {
-        bool found = step.TrySelectMember(ctx, out var member);
+        var found = step.TrySelectMember(ctx, out var member);
         AplTargetIfTrace? targetIf = null;
         if (step.TargetSelection is { } selection && step.TargetIfProbe is { } probe)
         {
             var candidates = step.MemberCandidates(ctx).Select(m => new AplCandidateTrace(m.Spec.Name, AtMember(ctx, m, probe))).ToList();
             targetIf = new AplTargetIfTrace(selection, candidates, found ? member!.Spec.Name : null);
         }
-        var condition = found && step.ConditionProbe is { } c ? AtMember(ctx, member, c) : null;
-        string? procRefusal = canExecute ? null : ProcReactionRefusal(step, ctx);
+        var condition = found && step.ConditionProbe is { } conditionProbe ? AtMember(ctx, member, conditionProbe) : null;
+        var procRefusal = canExecute ? null : ProcReactionRefusal(step, ctx);
         var outcome = procRefusal != null ? AplStepOutcome.CastRefused
             : !found ? AplStepOutcome.NoTarget
             : condition is { Value: 0.0 } ? AplStepOutcome.ConditionFalse
@@ -188,15 +188,15 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         var cooldowns = new List<AplCooldownValue>();
         foreach (var ability in hero.Abilities)
         {
-            if (!hero.Cooldowns.TryGetValue(ability.Name, out var cooldown)) continue;
-            int charges = cooldown.ChargesAt(now);
-            double remains = charges < cooldown.MaxCharges ? Math.Max(0.0, (cooldown.NextChargeAt - now).TotalSeconds) : 0.0;
+            if (hero.FindCooldown(ability) is not { } cooldown) continue;
+            var charges = cooldown.ChargesAt(now);
+            var remains = charges < cooldown.MaxCharges ? Math.Max(0.0, (cooldown.NextChargeAt - now).TotalSeconds) : 0.0;
             cooldowns.Add(new AplCooldownValue(ability.Name, charges, cooldown.MaxCharges, remains));
         }
         var values = variables.Slots.Select(slot => new AplVariableValue(slot.Key, slot.Value.Read(ctx))).ToList();
         var enemies = ctx.ActiveEnemies.Select(enemy => new AplEnemyValue(Label(ctx, enemy), enemy.HealthFollowsTime ? null : enemy.HealthPercent,
             enemy == ctx.Player.CurrentTarget, Debuffs(ctx, enemy, now))).ToList();
-        double globalCooldown = Math.Max(0.0, (hero.GlobalCooldownEndTime - now).TotalSeconds);
+        var globalCooldown = Math.Max(0.0, (hero.GlobalCooldownEndTime - now).TotalSeconds);
         var self = ctx.HeroMember;
         var members = ctx.Party.Select(member => new AplMemberValue(member.Spec.Name, member.Spec.Role, member.IsHero,
             PropertyExpression.HealthPercent(member), PropertyExpression.Deficit(member), member.AbsorbAmount(now), member.Health.IsDead,
@@ -213,12 +213,12 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
         var debuffs = Auras(enemy.Auras.Active(now), now);
         if (hero is ITargetEffects effects)
         {
-            foreach (string name in effects.TargetEffectNames)
+            foreach (var aura in effects.TargetEffectAuras)
             {
-                if (debuffs.Any(d => d.Name == name)) continue;
-                if (effects.FindOn(enemy, AplNames.Slug(name), now) is { } effect)
+                if (debuffs.Any(d => d.Name == aura.Name)) continue;
+                if (effects.FindOn(enemy, aura.AplName, now) is { } effect)
                 {
-                    debuffs.Add(new AplAuraValue(name, effect.Stacks, Remains(effect.ExpiresAt, now)));
+                    debuffs.Add(new AplAuraValue(aura.Name, effect.Stacks, Remains(effect.ExpiresAt, now)));
                 }
             }
         }

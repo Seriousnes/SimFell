@@ -10,16 +10,20 @@ namespace FellowshipSim.Tests;
 
 public class MaraEnergyEvidenceTests
 {
-    private static LogResourceSnapshot Reading(double time, double energy, string kind = "damage", int? abilityId = null) => new()
+    private static LogResourceSnapshot Reading(double time, double energy, LogEventType kind = LogEventType.Damage, int? abilityId = null) => new()
     {
         Time = time,
         Event = kind,
         AbilityId = abilityId,
-        Activation = kind == "cast",
+        Activation = kind == LogEventType.Cast,
         Resources = new() { ["2"] = new LogResourceValue { Amount = energy * 100, Max = 20000 } },
     };
 
-    private static (LogOutcomeSource Log, SimulationContext Ctx) Replay(params LogResourceSnapshot[] readings)
+    private readonly record struct ReplaySetup(LogOutcomeSource Log, SimulationContext Ctx);
+
+    private readonly record struct EnergyReading(double Energy, double Rate);
+
+    private static ReplaySetup Replay(params LogResourceSnapshot[] readings)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -28,7 +32,7 @@ public class MaraEnergyEvidenceTests
         var script = new ReplayScript { Player = new ReplayPlayer { Id = 1, Hero = "Mara" } };
         script.Observations.Resources.AddRange(readings);
         var options = new ReplayOptions();
-        return (new LogOutcomeSource(script, options, new HitLedger([]), new ReplayVerifier(script, options, hero)), ctx);
+        return new(new LogOutcomeSource(script, options, new HitLedger([]), new ReplayVerifier(script, options, hero)), ctx);
     }
 
     private static bool Roll(LogOutcomeSource log, SimulationContext ctx) => log.RollProc(VenomousDelight.ProcKey, VenomousDelight.Constants.Chance, ctx);
@@ -87,8 +91,8 @@ public class MaraEnergyEvidenceTests
     [Fact]
     public void A_Rise_From_A_Cast_Counts_Its_Cost_Back()
     {
-        double after = 150 - 40 + Regenerated(0.2) + 10;
-        var (log, ctx) = Replay(Reading(1.0, 150, "cast", QueensFang.AbilityId), Reading(1.2, after));
+        var after = 150 - 40 + Regenerated(0.2) + 10;
+        var (log, ctx) = Replay(Reading(1.0, 150, LogEventType.Cast, QueensFang.AbilityId), Reading(1.2, after));
         ctx.RunUntil(SimTime.FromSeconds(1.1));
 
         Assert.True(Roll(log, ctx));
@@ -97,8 +101,8 @@ public class MaraEnergyEvidenceTests
     [Fact]
     public void A_Rise_From_A_Casts_Reading_Proves_No_Proc_Before_The_Cast()
     {
-        double after = 150 - 40 + Regenerated(0.05) + 10;
-        var (log, ctx) = Replay(Reading(1.0, 150, "cast", QueensFang.AbilityId), Reading(1.05, after));
+        var after = 150 - 40 + Regenerated(0.05) + 10;
+        var (log, ctx) = Replay(Reading(1.0, 150, LogEventType.Cast, QueensFang.AbilityId), Reading(1.05, after));
         ctx.RunUntil(SimTime.FromSeconds(0.98));
 
         Assert.False(Roll(log, ctx));
@@ -129,7 +133,7 @@ public class MaraEnergyEvidenceTests
         Assert.Equal(100 + hero.EnergyRate(ctx.CurrentTime) * 0.25, hero.ResourceAmount(Mara.Energy), 6);
     }
 
-    private static (double Energy, double Rate) EnergyAfter(Action<Mara, SimulationContext> change)
+    private static EnergyReading EnergyAfter(Action<Mara, SimulationContext> change)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -137,9 +141,9 @@ public class MaraEnergyEvidenceTests
         hero.BeginFight(ctx);
         hero.SpendEnergy(100, ctx);
         change(hero, ctx);
-        double rate = hero.EnergyRate(ctx.CurrentTime);
+        var rate = hero.EnergyRate(ctx.CurrentTime);
         ctx.RunUntil(SimTime.FromSeconds(0.5));
-        return (hero.EnergyAt(ctx.CurrentTime), rate);
+        return new(hero.EnergyAt(ctx.CurrentTime), rate);
     }
 
     [Fact]
@@ -182,7 +186,7 @@ public class MaraEnergyEvidenceTests
         EnergyAfter((hero, ctx) =>
         {
             hero.Auras.Apply(MaidenOfDeath.Buff, ctx.CurrentTime);
-            double before = hero.EnergyAt(ctx.CurrentTime);
+            var before = hero.EnergyAt(ctx.CurrentTime);
             hero.GainEnergyWithMaiden(Hemorrhage.EnergyPerTick, ctx);
             scaled = hero.EnergyAt(ctx.CurrentTime) - before;
             hero.GainEnergy(VenomousDelight.Constants.EnergyAdded, ctx);

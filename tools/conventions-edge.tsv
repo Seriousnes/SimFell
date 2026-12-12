@@ -1,0 +1,54 @@
+src/FellowshipSim.Core/APL/AplParser.cs	The action-list parser: names in an action list's text.
+src/FellowshipSim.Core/APL/AplDocument.cs	An action list's text, its lines and their names.
+src/FellowshipSim.Core/APL/AplVocabulary.cs	A hero's action-list names, for the editor's completions and the check.
+src/FellowshipSim.Core/APL/AplListCheck.cs	The check's problems of an action list's lines, by name.
+src/FellowshipSim.Core/APL/Editing/CodeEdits.cs	The editor's completion list at a place in an action list's text, with the variable names of that text.
+src/FellowshipSim.Core/APL/Editing/CompletionNode.cs	The editor's completion tree, its children by the words of an action list's text.
+src/FellowshipSim.Core/APL/Editing/Completions.cs	The editor's completions of a word of an action list's text, from the vocabulary's names and the text's variable names.
+src/FellowshipSim.Core/APL/Editing/ListEdits.cs	The editor's edits of an action list's text: the keys and variable names of its lines.
+src/FellowshipSim.Core/Import/SimcProfile.cs	A .simc profile's lines and their keys.
+src/FellowshipSim.Core/Dungeons/DungeonProfile.cs	A .simc profile's dungeon lines and their keys.
+src/FellowshipSim.Engine/Replay/CharacterReader.cs	A player's character read from a log's combatant info: gear attributes by the log's names.
+src/FellowshipSim.Engine/Replay/DungeonReader.cs	A dungeon profile read from a dungeon fight file: left-out enemies and spawn groups by the log's names.
+src/FellowshipSim.Engine/Replay/Finding.cs	A review finding: its facts, text of the findings JSON a review page downloads.
+src/FellowshipSim.Engine/Replay/HealthMeasure.cs	The health tables of a review page and its findings JSON, with the outcome names as their row labels.
+src/FellowshipSim.Engine/Replay/LogAuraTimeline.cs	The log's auras on the player, with the log's names of the auras the engine does not track, for a step of a review page.
+src/FellowshipSim.Engine/Replay/LogCastCounts.cs	The log's casts counted by the log's ability names, for a review page's cast columns.
+src/FellowshipSim.Engine/Replay/PatternGroup.cs	A damage pattern group read from whole-fight files: presets by the log's preset names and its fights by name.
+src/FellowshipSim.Engine/Replay/PatternReader.cs	A whole-fight file's incoming hits, and the kind names of a profile's incoming_hit lines.
+src/FellowshipSim.Engine/Replay/PatternReading.cs	A damage pattern read from whole-fight files, each kind's preset chosen by the log's preset names.
+src/FellowshipSim.Engine/Replay/RawFightHead.cs	A whole-fight file's head: its JSON property names.
+src/FellowshipSim.Engine/Replay/ReplayFindings.cs	A review's findings: facts and headlines as text, grouped by each issue's entity key, for the findings JSON.
+src/FellowshipSim.Engine/Replay/ReplayFindingsDocument.cs	The findings JSON a review page downloads.
+src/FellowshipSim.Engine/Replay/ReplayModel.cs	A replay's result: the log's names and counts a review page and its summary JSON show.
+src/FellowshipSim.Engine/Replay/ReplayReportWriter.cs	A review page's HTML.
+src/FellowshipSim.Engine/Replay/ReplayScript.cs	A replay script's JSON: players, traits and resources by the log's keys.
+src/FellowshipSim.Engine/Replay/ReplayScriptBuilder.cs	A replay script's JSON, built from a combat log's JSON.
+src/FellowshipSim.Engine/Simc/SimcLanguage.cs	A .simc file's check and completions of its lines, by the line keys of the text.
+src/FellowshipSim.Engine/Simc/SimcProfileEdits.cs	A .simc file's completions: the keys of a line block and the names of the text.
+src/FellowshipSim.Engine/SimProfile.cs	A sim profile's lines and setting names.
+src/FellowshipSim.Engine/IncomingHitLine.cs	A profile's incoming_hit line.
+src/FellowshipSim.Engine/PartyMemberLine.cs	A profile's party member line.
+src/FellowshipSim.Core/Engine/TallyName.cs	The one table from a tally row's name to its TallyName, the key of every tally a fight writes.
+src/FellowshipSim.Core/Engine/ProcKey.cs	The one table from a proc key's text to its ProcKey, read once at each key's declaration.
+src/FellowshipSim.Core/Engine/MonteCarloChunk.cs	A chunk's totals by name: JSON between the browser app's workers.
+src/FellowshipSim.Core/Engine/MonteCarloResult.cs	A run's result by name, for SimResult and its JSON.
+src/FellowshipSim.Engine/SimResult.cs	A sim's result: JSON between processes and browser workers.
+src/FellowshipSim.Engine/SimProfileReportHead.cs	A report's head, read from its rows' profile texts: JSON and the report page.
+src/FellowshipSim.Engine/SimProfileReportRow.cs	A report's row of one profile: JSON and the report page.
+src/FellowshipSim.Core/APL/AplActionLists.cs	An action list's named lists, by the names of its text. The binder resolves each run_action_list and call_action_list name to its list once.
+src/FellowshipSim.Core/APL/AplNames.cs	The slugs of the hero, ability and customization names of a profile's and an action list's text, for the parser, the binder and the importer.
+src/FellowshipSim.Core/APL/DefaultActionLists.cs	The built-in action lists, by the hero and list names of a profile's text.
+src/FellowshipSim.Core/APL/Expressions/AplEnemyAggregate.cs	The parser's table from an enemy aggregate's prefix in an action list's text to its AplEnemyAggregate.
+src/FellowshipSim.Core/APL/Expressions/AplFunction.cs	The parser's table from a function's name in an action list's text to its AplFunction.
+src/FellowshipSim.Core/APL/Expressions/BoundVariables.cs	An action list's variable names. The binder gives each name its slot once.
+src/FellowshipSim.Core/APL/Expressions/PropertyExpression.Names.cs	The parse tree of an action list's text and the name tables of its scopes, properties and values. The binder resolves each name once.
+src/FellowshipSim.Core/Catalog.cs	Hero classes and glyph IDs by the names of a profile's text, resolved at import.
+src/FellowshipSim.Core/Domain/AuraSlots.cs	The one table from an aura's key and slug to its AuraId and AuraName, read at an AuraDef's construction and a program's bind.
+src/FellowshipSim.Core/Domain/ResourceDef.cs	A resource's names in an action list's text. Hero.FindResource resolves a name to its ResourceDef once.
+src/FellowshipSim.Core/Domain/UnmodeledFeatureList.cs	Display text of the customizations of a hero the engine has no model of.
+src/FellowshipSim.Core/Dungeons/DefaultDungeons.cs	The built-in dungeons, by the dungeon names of a profile's text.
+src/FellowshipSim.Core/Import/BuildHeroes.cs	Hero names for the UI's lists and a profile's hero line.
+src/FellowshipSim.Engine/ISimEngine.cs	Every call a frontend makes. Each argument and result round-trips through JSON.
+src/FellowshipSim.Engine/LocalSimEngine.cs	ISimEngine in-process: the JSON arguments and results of a frontend's calls.
+src/FellowshipSim.Engine/Services/Vocabularies.cs	Action-list vocabularies by the hero name of a profile or the UI, for the editor and the language server.

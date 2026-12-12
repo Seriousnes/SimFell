@@ -18,7 +18,7 @@ public abstract class AeonaAbility : Ability
 
     protected void DealReported(SimulationContext ctx, EnemyTarget target, SimulationContext.HitNumbers numbers)
     {
-        var hit = ctx.RentHit(Owner, target, DamageLogId, Name, canCrit: true, forcedCrit: null,
+        var hit = ctx.RentHit(Owner, target, DamageLogId, TallyName, canCrit: true, forcedCrit: null,
             onLanded: (c, dealt) => { if (dealt > 0) Dealt?.Invoke(c, target, dealt, _landingCrit); }, snapshot: true);
         hit.FromAbility(this, 1.0, 0.0, 0.0);
         hit.KeepNumbers(numbers);
@@ -35,44 +35,45 @@ public abstract class AeonaAbility : Ability
 
     public double ManaCostAt(SimTime now)
     {
-        double cost = ManaCost;
+        var cost = ManaCost;
         foreach (var multiplier in ManaCostMultipliers) cost *= multiplier(now);
         return cost;
     }
 
     public bool IsChronaSpender => ChronaCost > 0;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (!Aeona.CastsAreFree(now))
         {
-            double mana = Aeona.ManaHeld, manaCost = ManaCostAt(now);
+            var mana = Aeona.ManaHeld;
+            var manaCost = ManaCostAt(now);
             if (mana < manaCost)
             {
-                reason = explain ? $"{Name} needs {manaCost:0.#} Mana (have {mana:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {manaCost:0.#} Mana (have {mana:0.#})" : null);
                 return false;
             }
-            double chrona = Aeona.ChronaHeld;
+            var chrona = Aeona.ChronaHeld;
             if (IsChronaSpender && chrona < ChronaCost && !Aeona.ChronaSpenderIsFree(ctx, spend: false))
             {
-                reason = explain ? $"{Name} needs {ChronaCost:0.#} Chrona (have {chrona:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {ChronaCost:0.#} Chrona (have {chrona:0.#})" : null);
                 return false;
             }
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void PayCosts(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        bool free = Aeona.CastsAreFree(now);
+        var free = Aeona.CastsAreFree(now);
         if (IsChronaSpender)
         {
             if (!free && !Aeona.ChronaSpenderIsFree(ctx, spend: true)) Aeona.SpendResource(Aeona.Chrona, ChronaCost, ctx);
             Aeona.RaiseChronaSpent(ctx, this);
         }
-        double manaCost = ManaCostAt(now);
+        var manaCost = ManaCostAt(now);
         if (!free && manaCost > 0) Aeona.SpendResource(Aeona.Mana, manaCost, ctx);
     }
 

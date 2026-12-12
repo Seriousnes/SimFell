@@ -9,6 +9,8 @@ namespace FellowshipSim.Core.Domain;
 
 public abstract class Hero : Actor
 {
+    public const double BaseGlobalCooldownSeconds = 1.5;
+
     protected Hero()
     {
         Stats.BaseHealth = Record.BaseHealth;
@@ -21,7 +23,7 @@ public abstract class Hero : Actor
         OnEnemyDefeated += (ctx, enemy) => EarnSpiritPoints(enemy, 0.0, ctx);
         OnEnemyDefeated += (ctx, enemy) =>
         {
-            if (enemy.Name == BreakerOfChains.CreatureName) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
+            if (enemy.TallyName == BreakerOfChains.CreatureTallyName) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
         };
         Auras.OnGained += (aura, _, now) => AuraChanged(aura, now);
         Auras.OnRemoved += (aura, now) => AuraChanged(aura, now);
@@ -32,7 +34,7 @@ public abstract class Hero : Actor
 
     private void AuraChanged(Aura aura, SimTime now)
     {
-        bool acceleration = CooldownAccelerationAuraKeys.Count > 0 && CooldownAccelerationAuraKeys.Contains(aura.Key);
+        var acceleration = CooldownAccelerationAuraIds.Count > 0 && CooldownAccelerationAuraIds.Contains(aura.Id);
         if (acceleration) _accelerationAuraChanges++;
         if (!acceleration && !aura.Def.Changes(CooldownRateStats)) return;
         foreach (var state in Cooldowns.Values) state.Advance(now);
@@ -46,8 +48,9 @@ public abstract class Hero : Actor
     internal long CooldownRateInputs(SimTime now)
     {
         Auras.CleanExpired(now);
-        int recovery = Auras.StatVersion(StatType.CooldownRecovery), haste = Auras.StatVersion(StatType.Haste),
-            hasteRating = Auras.StatVersion(StatType.HasteRating);
+        var recovery = Auras.StatVersion(StatType.CooldownRecovery);
+        var haste = Auras.StatVersion(StatType.Haste);
+        var hasteRating = Auras.StatVersion(StatType.HasteRating);
         var stats = Stats;
         if (recovery != _rateRecovery || haste != _rateHaste || hasteRating != _rateHasteRating
             || CooldownAccelerations.Count != _rateAccelerations || CooldownRecoveryBonuses.Count != _rateBonuses
@@ -82,15 +85,15 @@ public abstract class Hero : Actor
     public RelicPassive? Relic2 { get; set; }
     public IEnumerable<RelicPassive> RelicPassives => new[] { Relic1, Relic2 }.OfType<RelicPassive>();
 
-    public Dictionary<string, CooldownState> Cooldowns { get; } = new(StringComparer.OrdinalIgnoreCase);
+    public Dictionary<CooldownId, CooldownState> Cooldowns { get; } = new();
     public int CooldownsVersion { get; private set; }
     public SimTime GlobalCooldownEndTime { get; set; } = SimTime.Zero;
 
-    public double GlobalCooldownSeconds { get; set; } = 1.5;
+    public double GlobalCooldownSeconds { get; set; } = BaseGlobalCooldownSeconds;
 
     public bool GlobalCooldownScalesWithHaste { get; protected set; } = true;
 
-    public List<string> UnmodeledFeatures { get; } = new();
+    public UnmodeledFeatureList UnmodeledFeatures { get; } = new();
 
     public List<AuraDef> PassiveAuras { get; } = new();
 
@@ -102,10 +105,10 @@ public abstract class Hero : Actor
 
     public IReadOnlyList<DefensiveProc> DefensiveProcs => _defensiveProcs;
 
-    public void AddDefensiveProc(string procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
+    public void AddDefensiveProc(ProcKey procKey, Action<SimulationContext, EnemyTarget?> fire, bool simTriggered = false) =>
         _defensiveProcs.Add(new DefensiveProc(procKey, fire, simTriggered));
 
-    public double DealDefensiveProcHit(SimulationContext ctx, EnemyTarget enemy, int damageLogId, string abilityName) =>
+    public double DealDefensiveProcHit(SimulationContext ctx, EnemyTarget enemy, int damageLogId, TallyName abilityName) =>
         ctx.ApplyDamage(this, enemy, ctx.Outcomes.LoggedHitAmount(damageLogId, enemy, ctx), damageLogId, abilityName, canCrit: false, 0.0, 1.0);
 
     public bool PulsesFollowLog { get; set; }
@@ -132,7 +135,7 @@ public abstract class Hero : Actor
     public void RaiseMemberEffect(int logId, PartyMember member, double amount, SimulationContext ctx) =>
         OnMemberEffect?.Invoke(logId, member, amount, ctx);
 
-    public void AddLoggedPulse(string procKey, Action<SimulationContext, EnemyTarget?> pulse) => AddDefensiveProc(procKey, pulse);
+    public void AddLoggedPulse(ProcKey procKey, Action<SimulationContext, EnemyTarget?> pulse) => AddDefensiveProc(procKey, pulse);
 
     public List<AuraDef> BossAuras { get; } = new();
 
@@ -152,7 +155,7 @@ public abstract class Hero : Actor
 
     public HashSet<int> DotDamageIds { get; } = new();
 
-    public (int DamageLogId, HastedTimer Timer)? QueueFlushingTick { get; set; }
+    public FlushingTick? QueueFlushingTick { get; set; }
 
     public List<Func<EnemyTarget, SimTime, double>> TargetCritChanceBonuses { get; } = new();
 
@@ -168,7 +171,7 @@ public abstract class Hero : Actor
 
     public List<Func<SimTime, double>> CooldownRecoveryCompounds { get; } = new();
 
-    public HashSet<string> CooldownAccelerationAuraKeys { get; } = new(StringComparer.Ordinal);
+    public HashSet<AuraId> CooldownAccelerationAuraIds { get; } = new();
 
     public double SpiritOfHeroismDurationBonus { get; set; }
 
@@ -188,9 +191,9 @@ public abstract class Hero : Actor
         add { if (value != null) Subscribe(new DamageDealtSubscriber(null, null, value)); }
         remove
         {
-            int i = _damageDealt.FindLastIndex(s => s.Ability == null && s.DamageId == null && s.Handler == value);
-            if (i < 0) return;
-            _damageDealt.RemoveAt(i);
+            var index = _damageDealt.FindLastIndex(s => s.Ability == null && s.DamageId == null && s.Handler == value);
+            if (index < 0) return;
+            _damageDealt.RemoveAt(index);
             ForgetDamageDealtTables();
         }
     }
@@ -300,8 +303,8 @@ public abstract class Hero : Actor
 
     public void TriggerDamageDealt(in DamageContext hit)
     {
-        int id = hit.AbilityId;
-        int recent = id & (RecentDamageIds - 1);
+        var id = hit.AbilityId;
+        var recent = id & (RecentDamageIds - 1);
         DamageDealtSubscriber[] subscribers;
         if (_recentDamageIds[recent] == id) subscribers = _recentSubscribers[recent];
         else
@@ -323,11 +326,11 @@ public abstract class Hero : Actor
         return subscribers;
     }
 
-    public void TriggerCastStarted(Ability a, EnemyTarget? t, SimTime now = default) => OnCastStarted?.Invoke(a, t, now);
-    public void TriggerCastCompleted(Ability a, EnemyTarget? t, SimTime now = default) => OnCastCompleted?.Invoke(a, t, now);
-    public void TriggerCastCancelled(Ability a, EnemyTarget? t, SimTime now = default) => OnCastCancelled?.Invoke(a, t, now);
-    public void TriggerChannelEnded(Ability a, EnemyTarget? t, SimTime now, bool clipped) => OnChannelEnded?.Invoke(a, t, now, clipped);
-    public void TriggerChannelTick(Ability a, EnemyTarget? t, double fraction, SimulationContext ctx) => OnChannelTick?.Invoke(a, t, fraction, ctx);
+    public void TriggerCastStarted(Ability ability, EnemyTarget? target, SimTime now = default) => OnCastStarted?.Invoke(ability, target, now);
+    public void TriggerCastCompleted(Ability ability, EnemyTarget? target, SimTime now = default) => OnCastCompleted?.Invoke(ability, target, now);
+    public void TriggerCastCancelled(Ability ability, EnemyTarget? target, SimTime now = default) => OnCastCancelled?.Invoke(ability, target, now);
+    public void TriggerChannelEnded(Ability ability, EnemyTarget? target, SimTime now, bool clipped) => OnChannelEnded?.Invoke(ability, target, now, clipped);
+    public void TriggerChannelTick(Ability ability, EnemyTarget? target, double fraction, SimulationContext ctx) => OnChannelTick?.Invoke(ability, target, fraction, ctx);
 
     public static readonly ResourceDef SpiritPoints = new("Spirit", Max: 100);
     public const double SpiritPointRegenSeconds = 3.0;
@@ -339,9 +342,9 @@ public abstract class Hero : Actor
     public void EarnSpiritPoints(EnemyTarget enemy, double healthFraction, SimulationContext ctx)
     {
         if (enemy.SpiritPointValue <= 0 || healthFraction >= enemy.SpiritHealthFraction) return;
-        double lost = enemy.SpiritHealthFraction - healthFraction;
+        var lost = enemy.SpiritHealthFraction - healthFraction;
         enemy.SpiritHealthFraction = healthFraction;
-        double gained = lost * enemy.SpiritPointValue * SpiritFromDamageScaler;
+        var gained = lost * enemy.SpiritPointValue * SpiritFromDamageScaler;
         GainResource(SpiritPoints, gained * Auras.Fold(StatType.SpiritGenerationDamage, 1.0), ctx);
     }
 
@@ -372,7 +375,7 @@ public abstract class Hero : Actor
 
     private void ScheduleSpiritRegeneration(SimulationContext ctx)
     {
-        double seconds = SpiritPointRegenSeconds * Auras.Fold(StatType.SpiritRegenPeriod, 1.0, ctx.CurrentTime);
+        var seconds = SpiritPointRegenSeconds * Auras.Fold(StatType.SpiritRegenPeriod, 1.0, ctx.CurrentTime);
         _spiritRegeneration = ctx.Schedule(SimTime.FromSeconds(seconds), _regenerateSpirit!, "Spirit Point regeneration");
     }
 
@@ -408,7 +411,7 @@ public abstract class Hero : Actor
     private double AddToResource(ResourceDef resource, double amount, SimulationContext? ctx, EnemyTarget? from, bool isGain)
     {
         var state = Resources.Get(resource);
-        double added = Math.Min(amount, Math.Max(0.0, state.Max - state.Current));
+        var added = Math.Min(amount, Math.Max(0.0, state.Max - state.Current));
         state.Current += added;
         if (amount - added > 0) OnResourceOverflow?.Invoke(resource, amount - added, ctx?.CurrentTime ?? default);
         if (isGain && added > 0 && ctx != null) OnResourceGained?.Invoke(resource, added, from, ctx);
@@ -449,7 +452,7 @@ public abstract class Hero : Actor
 
     public ResourceDef? SpiritRefundResource { get; protected set; }
 
-    public const string SpiritRefundProc = "spirit_refund";
+    public static readonly ProcKey SpiritRefundProc = ProcKey.Of("spirit_refund");
     public const double SpiritRefundDelaySeconds = 0.2;
 
     public const int RisingSpiritEffectId = 3115;
@@ -471,7 +474,7 @@ public abstract class Hero : Actor
         {
             if (guaranteed(ctx.CurrentTime)) return true;
         }
-        double spirit = SpiritPercent(ctx.CurrentTime);
+        var spirit = SpiritPercent(ctx.CurrentTime);
         return ctx.Outcomes.RollProc(SpiritRefundProc, spirit / (1.0 + spirit), ctx);
     }
 
@@ -497,27 +500,27 @@ public abstract class Hero : Actor
 
     public double AbilityDamageMultiplier(Ability ability, SimTime now)
     {
-        double mult = 1.0;
-        foreach (var m in AbilityDamageMultipliers) mult *= m(ability, now);
+        var mult = 1.0;
+        foreach (var multiplier in AbilityDamageMultipliers) mult *= multiplier(ability, now);
         return mult;
     }
 
     public double AbilityHealMultiplier(Ability ability, SimTime now)
     {
-        double mult = 1.0;
-        foreach (var m in AbilityHealMultipliers) mult *= m(ability, now);
+        var mult = 1.0;
+        foreach (var multiplier in AbilityHealMultipliers) mult *= multiplier(ability, now);
         return mult;
     }
 
     public double CooldownRate(Ability ability, SimTime now)
     {
-        double rate = (ability.IgnoresCooldownRecovery ? 1.0 : CooldownRecovery(now)) + CooldownAcceleration(ability, now);
+        var rate = (ability.IgnoresCooldownRecovery ? 1.0 : CooldownRecovery(now)) + CooldownAcceleration(ability, now);
         return ability.ChargesRechargeWithHaste ? rate + GetHaste(now) : rate;
     }
 
     public double CooldownRecovery(SimTime now)
     {
-        double recovery = 1.0 + Auras.SumBonuses(StatType.CooldownRecovery, now);
+        var recovery = 1.0 + Auras.SumBonuses(StatType.CooldownRecovery, now);
         foreach (var bonus in CooldownRecoveryBonuses) recovery += bonus(now);
         foreach (var compound in CooldownRecoveryCompounds) recovery *= compound(now);
         return recovery;
@@ -525,15 +528,15 @@ public abstract class Hero : Actor
 
     public double CooldownAcceleration(Ability ability, SimTime now)
     {
-        double accel = 0.0;
-        foreach (var a in CooldownAccelerations) accel += a(ability, now);
+        var accel = 0.0;
+        foreach (var acceleration in CooldownAccelerations) accel += acceleration(ability, now);
         return accel;
     }
 
     public double PrimaryAttribute(SimTime now)
     {
         if (IsCurrent(ref _primaryAttribute, StatType.PrimaryAttribute, StatType.PrimaryAttributeMultiplier, now)) return _primaryAttribute.Value;
-        double value = Auras.Fold(StatType.PrimaryAttribute, Stats.PrimaryStat, now);
+        var value = Auras.Fold(StatType.PrimaryAttribute, Stats.PrimaryStat, now);
         return _primaryAttribute.Value = value * Auras.Fold(StatType.PrimaryAttributeMultiplier, 1.0, now);
     }
 
@@ -545,7 +548,7 @@ public abstract class Hero : Actor
 
     public double CritChanceAgainst(EnemyTarget? target, SimTime now)
     {
-        double chance = CritChance(now);
+        var chance = CritChance(now);
         if (target != null)
         {
             foreach (var bonus in TargetCritChanceBonuses) chance += bonus(target, now);
@@ -602,10 +605,10 @@ public abstract class Hero : Actor
 
     public double DamageMultiplierAgainst(EnemyTarget? target, SimTime now, bool incoming = true)
     {
-        double mult = 1.0;
+        var mult = 1.0;
         if (target != null)
         {
-            foreach (var m in TargetDamageMultipliers) mult *= m(target, now);
+            foreach (var multiplier in TargetDamageMultipliers) mult *= multiplier(target, now);
             if (incoming) mult *= target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now);
         }
         return mult;
@@ -614,10 +617,11 @@ public abstract class Hero : Actor
     public CooldownState CooldownOf(Ability ability)
     {
         if (ability.KnownCooldownVersion == CooldownsVersion && ReferenceEquals(ability.Owner, this) && ability.KnownCooldown is { } known) return known;
-        if (!Cooldowns.TryGetValue(ability.Name, out var state))
+        var id = CooldownKeyOf(ability);
+        if (!Cooldowns.TryGetValue(id, out var state))
         {
             state = NewCooldownState(ability);
-            Cooldowns[ability.Name] = state;
+            Cooldowns[id] = state;
             CooldownsVersion++;
         }
         (ability.KnownCooldown, ability.KnownCooldownVersion) = (state, CooldownsVersion);
@@ -626,35 +630,48 @@ public abstract class Hero : Actor
 
     private CooldownState NewCooldownState(Ability ability) => new(ability.MaxCharges, this, ability);
 
-    public bool IsCooldownReady(string name, SimTime now) =>
-        !Cooldowns.TryGetValue(name, out var state) || state.ChargesAt(now) > 0;
+    private readonly List<Ability> _cooldownAbilities = new();
 
-    public double GetCooldownRemains(string name, SimTime now) =>
-        Cooldowns.TryGetValue(name, out var state) && state.ChargesAt(now) == 0
+    internal CooldownId CooldownIdOf(Ability ability)
+    {
+        for (var index = 0; index < _cooldownAbilities.Count; index++)
+        {
+            if (_cooldownAbilities[index].TallyName.Folded == ability.TallyName.Folded) return new CooldownId(index);
+        }
+        _cooldownAbilities.Add(ability);
+        return new CooldownId(_cooldownAbilities.Count - 1);
+    }
+
+    private CooldownId CooldownKeyOf(Ability ability) => ReferenceEquals(ability.Owner, this) ? ability.CooldownId : CooldownIdOf(ability);
+
+    public CooldownState? FindCooldown(Ability ability) => Cooldowns.GetValueOrDefault(CooldownKeyOf(ability));
+
+    public bool IsCooldownReady(Ability ability, SimTime now) =>
+        FindCooldown(ability) is not { } state || state.ChargesAt(now) > 0;
+
+    public double GetCooldownRemains(Ability ability, SimTime now) =>
+        FindCooldown(ability) is { } state && state.ChargesAt(now) == 0
             ? Math.Max(0.0, (state.NextChargeAt - now).TotalSeconds)
             : 0.0;
 
-    public void ReduceCooldown(string name, SimTime amount, SimTime now = default)
-    {
-        if (Cooldowns.TryGetValue(name, out var state)) state.Reduce(amount, now);
-    }
+    public void ReduceCooldown(Ability ability, SimTime amount, SimTime now = default) => FindCooldown(ability)?.Reduce(amount, now);
 
     public void ReduceCooldown<T>(SimTime amount, SimTime now = default) where T : Ability
     {
         var ability = GetAbility<T>();
-        if (ability != null) ReduceCooldown(ability.Name, amount, now);
+        if (ability != null) ReduceCooldown(ability, amount, now);
     }
 
     public bool IsCooldownReady<T>(SimTime now) where T : Ability
     {
         var ability = GetAbility<T>();
-        return ability == null || IsCooldownReady(ability.Name, now);
+        return ability == null || IsCooldownReady(ability, now);
     }
 
     public double GetCooldownRemains<T>(SimTime now) where T : Ability
     {
         var ability = GetAbility<T>();
-        return ability != null ? GetCooldownRemains(ability.Name, now) : 0.0;
+        return ability != null ? GetCooldownRemains(ability, now) : 0.0;
     }
 
     public abstract void Initialize();
@@ -674,13 +691,13 @@ public abstract class Hero : Actor
         Talents.OfType<T>().FirstOrDefault();
 
 
-    private readonly Dictionary<string, int> _badLuckMisses = new(StringComparer.Ordinal);
+    private readonly Dictionary<BadLuckProc, int> _badLuckMisses = new();
 
-    public bool RollBadLuckProc(SimulationContext ctx, string procKey, double step, EnemyTarget? target = null)
+    public bool RollBadLuckProc(SimulationContext ctx, BadLuckProc proc, double step, EnemyTarget? target = null)
     {
-        int misses = _badLuckMisses.GetValueOrDefault(procKey);
-        bool procced = ctx.Outcomes.RollProc(procKey, Math.Min(1.0, (misses + 1) * step), ctx, target);
-        _badLuckMisses[procKey] = procced ? 0 : misses + 1;
+        var misses = _badLuckMisses.GetValueOrDefault(proc);
+        var procced = ctx.Outcomes.RollProc(proc.ProcKey, Math.Min(1.0, (misses + 1) * step), ctx, target);
+        _badLuckMisses[proc] = procced ? 0 : misses + 1;
         return procced;
     }
 
@@ -709,6 +726,8 @@ public abstract class Hero : Actor
 
 public sealed class CooldownState
 {
+    private const double LeastRechargeRate = 1e-9;
+
     private readonly Hero? _hero;
     private readonly Ability? _ability;
     private int _charges;
@@ -731,7 +750,7 @@ public sealed class CooldownState
     private void ReadRate(SimTime now)
     {
         if (_hero == null) return;
-        long inputs = _hero.CooldownRateInputs(now);
+        var inputs = _hero.CooldownRateInputs(now);
         if (inputs == _rateReadAt) return;
         _rateReadAt = inputs;
         _rate = _hero.CooldownRate(_ability!, now);
@@ -740,7 +759,7 @@ public sealed class CooldownState
     public int MaxCharges { get; }
     private bool Recharging => _charges < MaxCharges;
 
-    public SimTime NextChargeAt => _last + SimTime.FromSeconds(_remaining / Math.Max(1e-9, _rate));
+    public SimTime NextChargeAt => _last + SimTime.FromSeconds(_remaining / Math.Max(LeastRechargeRate, _rate));
 
     public int ChargesAt(SimTime now)
     {
@@ -765,7 +784,7 @@ public sealed class CooldownState
     {
         Advance(now);
         if (_charges <= 0) return;
-        bool wasFull = _charges == MaxCharges;
+        var wasFull = _charges == MaxCharges;
         _charges--;
         if (wasFull)
         {
@@ -815,18 +834,18 @@ public sealed class CooldownState
         _advancing = true;
         try
         {
-            var t = _last;
-            while (t < now && Recharging)
+            var time = _last;
+            while (time < now && Recharging)
             {
-                double span = (now - t).TotalSeconds;
-                double rate = Math.Max(1e-9, _rate);
-                var charged = t + SimTime.FromSeconds(_remaining / rate);
+                var span = (now - time).TotalSeconds;
+                var rate = Math.Max(LeastRechargeRate, _rate);
+                var charged = time + SimTime.FromSeconds(_remaining / rate);
                 if (charged > now)
                 {
                     _remaining -= span * rate;
                     break;
                 }
-                t = charged;
+                time = charged;
                 _charges++;
                 _remaining = Recharging ? _rechargeBase : 0;
             }

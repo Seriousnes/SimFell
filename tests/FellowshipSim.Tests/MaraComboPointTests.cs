@@ -33,7 +33,9 @@ public class MaraComboPointTests
         Assert.Equal(MaidenOfDeath.ComboPointsPerGenerator, hero.ComboPointsHeld);
     }
 
-    private static (Mara Hero, SimulationContext Context) Cast(bool strikes, Action<Mara> beforeCast, Action<Mara>? afterCast = null)
+    private readonly record struct CastResult(Mara Hero, SimulationContext Context);
+
+    private static CastResult Cast(bool strikes, Action<Mara> beforeCast, Action<Mara>? afterCast = null)
     {
         var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -48,12 +50,12 @@ public class MaraComboPointTests
         Assert.True(ctx.BeginCast(hero, hero.GetAbility<SkitteringBlades>()!, enemy).Succeeded);
         afterCast?.Invoke(hero);
         ctx.RunUntil(SimTime.FromSeconds(0.2));
-        return (hero, ctx);
+        return new(hero, ctx);
     }
 
     private sealed class HitsLateOrNever(IOutcomeSource inner, bool strikes) : IOutcomeSource
     {
-        public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
+        public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
         public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => strikes ? candidates : [];
         public EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) => inner.ChooseTarget(damageLogId, candidates, ctx, preferred);
         public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) => inner.ResolveHit(hit, ctx) with { LandingDelay = SimTime.FromSeconds(0.001) };

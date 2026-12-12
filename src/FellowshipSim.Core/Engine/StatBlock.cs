@@ -46,7 +46,7 @@ public enum ModifierOp
     MultiplyCompound,
 }
 
-public readonly record struct StatModifier(StatType Type, double Value, ModifierOp Op = ModifierOp.Additive)
+public readonly record struct StatModifier(StatType Type, double Value, ModifierOp Operation = ModifierOp.Additive)
 {
     public static StatModifier Add(StatType type, double value) => new(type, value, ModifierOp.Additive);
     public static StatModifier Increased(StatType type, double multiplier) => new(type, multiplier, ModifierOp.MultiplyAdditive);
@@ -62,7 +62,7 @@ public struct ModifierFold
 
     public void Accept(in StatModifier mod, int stacks)
     {
-        switch (mod.Op)
+        switch (mod.Operation)
         {
             case ModifierOp.Additive:
                 _add += mod.Value * stacks;
@@ -98,15 +98,15 @@ public static class StatDiminishingReturns
         if (unmitigatedPercent <= Breakpoints[0])
             return unmitigatedPercent * Multipliers[0];
 
-        double output = Breakpoints[0] * Multipliers[0];
-        double remaining = unmitigatedPercent - output;
-        double currentBreakpoint = output;
+        var output = Breakpoints[0] * Multipliers[0];
+        var remaining = unmitigatedPercent - output;
+        var currentBreakpoint = output;
 
-        for (int i = 1; i < Breakpoints.Length; i++)
+        for (var i = 1; i < Breakpoints.Length; i++)
         {
-            double prevBreakpoint = currentBreakpoint;
+            var prevBreakpoint = currentBreakpoint;
             currentBreakpoint += (Breakpoints[i] - Breakpoints[i - 1]) / Multipliers[i];
-            double segment = currentBreakpoint - prevBreakpoint;
+            var segment = currentBreakpoint - prevBreakpoint;
 
             if (remaining <= segment)
             {
@@ -130,12 +130,12 @@ public static class StatDiminishingReturns
 
     public static double ToRating(double percent)
     {
-        double unmitigated = Math.Min(percent, Breakpoints[0]) / Multipliers[0];
-        double output = Breakpoints[0];
-        int i = 1;
+        var unmitigated = Math.Min(percent, Breakpoints[0]) / Multipliers[0];
+        var output = Breakpoints[0];
+        var i = 1;
         for (; i < Breakpoints.Length && percent > output; i++)
         {
-            double segment = Math.Min(percent, Breakpoints[i]) - output;
+            var segment = Math.Min(percent, Breakpoints[i]) - output;
             unmitigated += segment / Multipliers[i];
             output += segment;
         }
@@ -153,11 +153,13 @@ public class StatBlock
     public const double BaseStamina = 100;
     public const double BaseSpirit = 0.0;
     public const double BaseCritMultiplier = 2.0;
+    public const double DefaultStamina = 635;
+    public const double DefaultArmor = 539;
 
     public double PrimaryStat { get; set { field = value; Version++; } }
-    public double Stamina { get; set; } = 635;
+    public double Stamina { get; set; } = DefaultStamina;
     public double StaminaMultiplier { get; set; } = 1.0;
-    public double Armor { get; set; } = 539;
+    public double Armor { get; set; } = DefaultArmor;
 
     public double TotalStamina => Stamina * StaminaMultiplier;
 
@@ -178,7 +180,7 @@ public class StatBlock
         if (staminaFactor == 1.0 || StaminaToMaxHealth == 0.0) return MaxHealth;
         if (LoggedMaxHealth is { } logged)
         {
-            double fixedPart = LoggedBaseHealth ?? BaseHealth;
+            var fixedPart = LoggedBaseHealth ?? BaseHealth;
             return fixedPart + (logged - fixedPart) * staminaFactor;
         }
         return (BaseHealth + TotalStamina * staminaFactor * StaminaToMaxHealth) * InstanceMaxHealthMultiplier;

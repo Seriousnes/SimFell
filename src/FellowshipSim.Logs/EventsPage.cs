@@ -8,15 +8,17 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
     {
         var reader = new Utf8JsonReader(answer);
         reader.Read();
-        if (!Into(ref reader, "data"u8) || !Into(ref reader, "reportData"u8) || !Into(ref reader, "report"u8) || !Into(ref reader, "events"u8))
+        if (!Into(ref reader, FellowshipLogsFields.Data) || !Into(ref reader, FellowshipLogsFields.ReportData) || !Into(ref reader, FellowshipLogsFields.Report) || !Into(ref reader, FellowshipLogsFields.Events))
         {
             return null;
         }
-        int dataStart = -1, dataLength = 0;
+        var dataStart = -1;
+        var dataLength = 0;
         double? next = null;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool data = reader.ValueTextEquals("data"u8), nextPage = reader.ValueTextEquals("nextPageTimestamp"u8);
+            var data = reader.ValueTextEquals(FellowshipLogsFields.Data);
+            var nextPage = reader.ValueTextEquals(FellowshipLogsFields.NextPageTimestamp);
             reader.Read();
             if (data && reader.TokenType == JsonTokenType.StartArray)
             {
@@ -39,9 +41,9 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         var events = new List<PageEvent>();
         while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
         {
-            int start = (int)reader.TokenStartIndex;
+            var start = (int)reader.TokenStartIndex;
             reader.Skip();
-            int length = (int)reader.BytesConsumed - start;
+            var length = (int)reader.BytesConsumed - start;
             var (timestamp, source, target) = Actors(data.Slice(start, length));
             events.Add(new PageEvent(DataStart + start, length, timestamp, source, target));
         }
@@ -58,16 +60,18 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
         }
     }
 
-    private static (double? Timestamp, int? Source, int? Target) Actors(ReadOnlySpan<byte> value)
+    private static EventActors Actors(ReadOnlySpan<byte> value)
     {
         var reader = new Utf8JsonReader(value);
-        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return (null, null, null);
+        if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject) return new EventActors(null, null, null);
         double? timestamp = null;
-        int? source = null, target = null;
+        int? source = null;
+        int? target = null;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool isTimestamp = reader.ValueTextEquals("timestamp"u8), isSource = reader.ValueTextEquals("sourceID"u8),
-                isTarget = reader.ValueTextEquals("targetID"u8);
+            var isTimestamp = reader.ValueTextEquals(FellowshipLogsFields.Timestamp);
+            var isSource = reader.ValueTextEquals(RawFightFile.EventSourceId);
+            var isTarget = reader.ValueTextEquals(RawFightFile.EventTargetId);
             reader.Read();
             if (reader.TokenType == JsonTokenType.Number)
             {
@@ -77,19 +81,21 @@ internal readonly record struct EventsPage(int DataStart, int DataLength, double
             }
             reader.Skip();
         }
-        return (timestamp, source, target);
+        return new EventActors(timestamp, source, target);
     }
 
-    private static bool Into(ref Utf8JsonReader reader, ReadOnlySpan<byte> name)
+    private static bool Into(ref Utf8JsonReader reader, string name)
     {
         if (reader.TokenType != JsonTokenType.StartObject) return false;
         while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
         {
-            bool found = reader.ValueTextEquals(name);
+            var found = reader.ValueTextEquals(name);
             reader.Read();
             if (found) return reader.TokenType == JsonTokenType.StartObject;
             reader.Skip();
         }
         return false;
     }
+
+    private readonly record struct EventActors(double? Timestamp, int? Source, int? Target);
 }

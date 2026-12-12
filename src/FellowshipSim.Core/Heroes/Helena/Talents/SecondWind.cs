@@ -3,7 +3,7 @@ namespace FellowshipSim.Core.Heroes.Helena.Talents;
 public partial class SecondWind : Talent
 {
     public const int BuffEffectId = 1215;
-    public const string ProcKey = "second_wind";
+    public static readonly ProcKey ProcKey = ProcKey.Of("second_wind");
 
     public const double MaxHealthShare = 0.3;
 
@@ -17,13 +17,13 @@ public partial class SecondWind : Talent
     {
         hero.AddDefensiveProc(ProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime));
         if (hero is not Helena helena) return;
-        double reduced = 0.0;
+        var reduced = 0.0;
         hero.FightBegun += _ => reduced = 0.0;
         helena.ToughnessReduced += (amount, ctx) =>
         {
             if (hero.FollowsLog) return;
             reduced += amount;
-            double threshold = MaxHealthShare * ctx.HeroMember.Health.Max;
+            var threshold = MaxHealthShare * ctx.HeroMember.Health.Max;
             if (threshold <= 0 || reduced < threshold) return;
             reduced -= threshold;
             hero.Auras.Apply(Buff, ctx.CurrentTime);

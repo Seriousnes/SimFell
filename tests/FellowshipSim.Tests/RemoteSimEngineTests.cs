@@ -78,7 +78,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     [Fact]
     public async Task Parsed_Actions_And_Written_Text_Are_The_Engines()
     {
-        string actionList = SimcProfile.Parse(Profile).ActionList;
+        var actionList = SimcProfile.Parse(Profile).ActionList;
         var actions = await _engine.ParseActionListAsync(actionList);
         Assert.Equal(Json(await _local.ParseActionListAsync(actionList)), Json(actions));
         Assert.Equal(Json(await _local.WriteActionListAsync(actions.Actions)), Json(await _engine.WriteActionListAsync(actions.Actions)));
@@ -94,8 +94,8 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     public async Task A_Review_Of_A_Player_Missing_From_The_Fight_Is_Refused()
     {
         using var fight = new MemoryStream("""{"fight":{"id":7}}"""u8.ToArray());
-        var e = await Assert.ThrowsAsync<SimEngineException>(() => _engine.ReviewAsync(fight, 1));
-        Assert.Contains("Player 1", e.Message);
+        var exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.ReviewAsync(fight, 1));
+        Assert.Contains("Player 1", exception.Message);
     }
 
     [Fact]
@@ -108,7 +108,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
         Assert.Null(problem.Text);
         Assert.Equal(Json(await _local.ImportFightAsync("{}"u8.ToArray(), 1, profile, settings)), Json(problem));
 
-        string path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
+        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "HMmdAvYRP4fTXnk8_fight18.raw.json");
         if (!File.Exists(path)) return;
         await using var fight = File.OpenRead(path);
         var imported = await _engine.ImportFightAsync(fight, 107, profile, settings);
@@ -153,10 +153,10 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     public async Task An_Action_List_Naming_No_Ability_Of_The_Hero_Is_Refused()
     {
         var profile = SimcProfile.Parse(Profile) with { ActionList = "actions+=/not_an_ability\n" };
-        var e = await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(profile, new SimSettings(1, 10)));
-        Assert.Contains("not_an_ability", e.Message);
-        e = await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, new SimSettings(1, 10)));
-        Assert.Contains("not_an_ability", e.Message);
+        var exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(profile, new SimSettings(1, 10)));
+        Assert.Contains("not_an_ability", exception.Message);
+        exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, new SimSettings(1, 10)));
+        Assert.Contains("not_an_ability", exception.Message);
     }
 
     [Fact]
@@ -181,8 +181,8 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     [Fact]
     public async Task A_Request_Without_The_Key_Is_Refused()
     {
-        var e = await Assert.ThrowsAsync<HttpRequestException>(() => Remote("not-the-key").GetHeroesAsync());
-        Assert.Equal(HttpStatusCode.Unauthorized, e.StatusCode);
+        var exception = await Assert.ThrowsAsync<HttpRequestException>(() => Remote("not-the-key").GetHeroesAsync());
+        Assert.Equal(HttpStatusCode.Unauthorized, exception.StatusCode);
     }
 
     private RemoteSimEngine Remote(string key)

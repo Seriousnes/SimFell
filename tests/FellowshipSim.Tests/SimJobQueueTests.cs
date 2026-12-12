@@ -60,7 +60,7 @@ public class SimJobQueueTests
         var queue = new SimJobQueue(new SimJobQueueOptions { MaxConcurrentJobs = 1 });
         var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
         var first = queue.Enqueue("a", SimJobKind.Sim, "first", _ => gate.Task);
-        bool ran = false;
+        var ran = false;
         var second = queue.Enqueue("a", SimJobKind.Sim, "second", _ =>
         {
             ran = true;
@@ -127,11 +127,11 @@ public class SimJobQueueTests
         var start = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var latest = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        int events = 0;
+        var events = 0;
         var job = queue.Enqueue("a", SimJobKind.Sim, "sim", async c =>
         {
             await start.Task;
-            for (int i = 1; i <= 1000; i++) c.Report(i / 1000.0, $"step {i}");
+            for (var i = 1; i <= 1000; i++) c.Report(i / 1000.0, $"step {i}");
             return await release.Task;
         });
         queue.Changed += j =>
@@ -176,20 +176,20 @@ public class SimJobQueueTests
     {
         var queue = new SimJobQueue(new SimJobQueueOptions { MaxConcurrentJobs = 1 });
         var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var a = queue.Enqueue("a", SimJobKind.Sim, "a's sim", _ => gate.Task);
-        var b = queue.Enqueue("b", SimJobKind.Sim, "b's sim", _ => Task.FromResult(2));
+        var firstJob = queue.Enqueue("a", SimJobKind.Sim, "a's sim", _ => gate.Task);
+        var secondJob = queue.Enqueue("b", SimJobKind.Sim, "b's sim", _ => Task.FromResult(2));
 
-        Assert.Equal([a.Id], queue.List("a").Select(j => j.Id));
-        Assert.Equal([b.Id], queue.List("b").Select(j => j.Id));
-        Assert.Null(queue.Get("b", a.Id));
-        Assert.False(queue.Cancel("b", a.Id));
-        Assert.False(queue.Remove("b", a.Id));
-        Assert.Equal(SimJobStatus.Running, a.Status);
+        Assert.Equal([firstJob.Id], queue.List("a").Select(j => j.Id));
+        Assert.Equal([secondJob.Id], queue.List("b").Select(j => j.Id));
+        Assert.Null(queue.Get("b", firstJob.Id));
+        Assert.False(queue.Cancel("b", firstJob.Id));
+        Assert.False(queue.Remove("b", firstJob.Id));
+        Assert.Equal(SimJobStatus.Running, firstJob.Status);
 
         gate.SetResult(1);
-        await Until(queue, b, j => j.IsFinished);
-        Assert.Equal(SimJobStatus.Done, a.Status);
-        Assert.Equal(SimJobStatus.Done, b.Status);
+        await Until(queue, secondJob, j => j.IsFinished);
+        Assert.Equal(SimJobStatus.Done, firstJob.Status);
+        Assert.Equal(SimJobStatus.Done, secondJob.Status);
     }
 
     [Fact]
@@ -197,7 +197,7 @@ public class SimJobQueueTests
     {
         var queue = new SimJobQueue(new SimJobQueueOptions { MaxConcurrentJobs = 1 });
         var gate = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
-        int moved = 0;
+        var moved = 0;
         queue.QueueMoved += () => Interlocked.Increment(ref moved);
         var running = queue.Enqueue("a", SimJobKind.Sim, "running", _ => gate.Task);
         var first = queue.Enqueue("b", SimJobKind.Sim, "first", _ => gate.Task);
@@ -207,7 +207,7 @@ public class SimJobQueueTests
         Assert.Equal(0, queue.JobsAhead(first));
         Assert.Equal(1, queue.JobsAhead(second));
 
-        int before = moved;
+        var before = moved;
         Assert.True(queue.Cancel("b", first.Id));
         Assert.True(moved > before);
         Assert.Equal(0, queue.JobsAhead(second));

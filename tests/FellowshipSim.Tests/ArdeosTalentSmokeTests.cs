@@ -45,13 +45,13 @@ public class ArdeosTalentSmokeTests(ITestOutputHelper output)
     [InlineData(SpontaneousCombustion.TalentId, "damage:Engulfing Flames")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
     {
-        foreach (int targets in new[] { 1, 8 })
+        foreach (var targets in new[] { 1, 8 })
         {
             var (result, hero, gained) = Run([.. BaseTalents, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.True(result.MeanDps > 0);
-            string[] parts = evidence.Split(':', 2);
-            bool seen = parts[0] == "aura"
+            var parts = evidence.Split(':', 2);
+            var seen = parts[0] == "aura"
                 ? gained.GetValueOrDefault(parts[1]) > 0
                 : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]) > 0;
             output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {evidence} -> " +
@@ -82,19 +82,19 @@ public class ArdeosTalentSmokeTests(ITestOutputHelper output)
     [Fact]
     public void Fire_Toad_Raises_Fire_Frogs_Damage()
     {
-        foreach (int targets in new[] { 1, 8 })
+        foreach (var targets in new[] { 1, 8 })
         {
             var (without, _, _) = Run(BaseTalents, targets, legendaryItemIds: [Explosivo.ChestItemId]);
             var (with, hero, _) = Run(BaseTalents, targets, legendaryItemIds: [FireToad.HeadItemId]);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
-            double before = without.AbilityDpsBreakdown.GetValueOrDefault("Fire Frogs");
-            double after = with.AbilityDpsBreakdown.GetValueOrDefault("Fire Frogs");
+            var before = without.AbilityDpsBreakdown.GetValueOrDefault("Fire Frogs");
+            var after = with.AbilityDpsBreakdown.GetValueOrDefault("Fire Frogs");
             output.WriteLine($"Fire Toad on {targets} target(s): Fire Frogs {before:N0} -> {after:N0} DPS, total {without.MeanDps:N0} -> {with.MeanDps:N0}");
             Assert.True(after > before * 1.2, $"Fire Frogs {before:N0} -> {after:N0} DPS on {targets} target(s)");
         }
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
@@ -106,6 +106,6 @@ public class ArdeosTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new TalentSmokeRun(result, hero, gained);
     }
 }

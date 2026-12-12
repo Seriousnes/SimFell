@@ -30,7 +30,7 @@ public partial class HoldTheLine : HelenaAbility
     {
         var source = _barrierSource ??= new BarrierAbility(Helena);
         var now = ctx.CurrentTime;
-        double amount = BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
+        var amount = BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
         Helena.Auras.Apply(Barrier, now);
         return BarrierAbsorb = ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, amount, BarrierSeconds, BarrierConsumptionScaler, source);
     }
@@ -44,10 +44,10 @@ public partial class HoldTheLine : HelenaAbility
     {
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;
-        VeteranOfWarReductions.Add((typeof(ShieldSlam), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldThrow), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(ShieldsUp), ReductionSeconds));
-        VeteranOfWarReductions.Add((typeof(Shockwave), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldSlam), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldThrow), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldsUp), ReductionSeconds));
+        VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ReductionSeconds));
     }
 
     public void UseChargesWithHaste(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);

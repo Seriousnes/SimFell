@@ -12,11 +12,11 @@
         @if (!ReadOnly)
         {
             <button type="button" class="icon-button" data-tooltip="Move up" aria-label="Move @Kind.Name up" disabled="@(Index == 0)"
-                    @onclick="() => OnMove.InvokeAsync((Index, Index - 1))">
+                    @onclick="() => OnMove.InvokeAsync(new RowMove(Index, Index - 1))">
                 <Icon Shape="IconShape.Up" />
             </button>
             <button type="button" class="icon-button" data-tooltip="Move down" aria-label="Move @Kind.Name down" disabled="@(Index == Count - 1)"
-                    @onclick="() => OnMove.InvokeAsync((Index, Index + 1))">
+                    @onclick="() => OnMove.InvokeAsync(new RowMove(Index, Index + 1))">
                 <Icon Shape="IconShape.Down" />
             </button>
             <button type="button" class="icon-button danger-button" data-tooltip="Delete hit" aria-label="Delete hit @Kind.Name" @onclick="OnDelete">
@@ -37,7 +37,7 @@
                     Phase
                     <select @bind:get="Word(IncomingHitLine.PhaseNames, Kind.Phase)"
                             @bind:set="v => Set(Kind with { Phase = Enum.GetValues<IncomingHitPhase>()[At(IncomingHitLine.PhaseNames, v)] })">
-                        @foreach (string phase in IncomingHitLine.PhaseNames)
+                        @foreach (var phase in IncomingHitLine.PhaseNames)
                         {
                             <option @key="phase" value="@phase">@phase</option>
                         }
@@ -46,7 +46,7 @@
                 <label class="edit-field" data-tooltip="@TargetTip">
                     Target
                     <select @bind:get="Word(IncomingHitLine.TargetNames, Kind.Target)" @bind:set="SetTarget">
-                        @foreach (string target in IncomingHitLine.TargetNames)
+                        @foreach (var target in IncomingHitLine.TargetNames)
                         {
                             <option @key="target" value="@target">@target</option>
                         }
@@ -64,7 +64,7 @@
                     School
                     <select @bind:get="Word(IncomingHitLine.SchoolNames, Kind.School)"
                             @bind:set="v => Set(Kind with { School = Enum.GetValues<DamageSchool>()[At(IncomingHitLine.SchoolNames, v)] })">
-                        @foreach (string school in IncomingHitLine.SchoolNames)
+                        @foreach (var school in IncomingHitLine.SchoolNames)
                         {
                             <option @key="school" value="@school">@school</option>
                         }
@@ -73,7 +73,7 @@
                 <label class="edit-field wide" data-tooltip="The row of the game's EffectCalculationPresets with the flags of each member's damage-taken terms.">
                     Preset
                     <select @bind:get="Kind.Preset" @bind:set="v => Set(Kind with { Preset = v })">
-                        @foreach (string preset in IncomingHitLine.PresetNames)
+                        @foreach (var preset in IncomingHitLine.PresetNames)
                         {
                             <option @key="preset" value="@preset">@preset</option>
                         }
@@ -129,11 +129,11 @@
                     <div class="edit-fields">
                         <label class="edit-field" data-tooltip="The kind's hit spread, from 0 to 2; empty is the pattern's Hit spread.">
                             Hit
-                            <input type="number" min="0" max="2" step="any" placeholder="@N(PatternSpread)" @bind:get="Kind.Spread" @bind:set="v => Set(Kind with { Spread = v })" />
+                            <input type="number" min="0" max="2" step="any" placeholder="@FormatNumber(PatternSpread)" @bind:get="Kind.Spread" @bind:set="v => Set(Kind with { Spread = v })" />
                         </label>
                         <label class="edit-field" data-tooltip="The kind's interval spread, from 0 to 2; empty is the pattern's Interval spread.">
                             Interval
-                            <input type="number" min="0" max="2" step="any" placeholder="@N(PatternIntervalSpread)" @bind:get="Kind.IntervalSpread" @bind:set="v => Set(Kind with { IntervalSpread = v })" />
+                            <input type="number" min="0" max="2" step="any" placeholder="@FormatNumber(PatternIntervalSpread)" @bind:get="Kind.IntervalSpread" @bind:set="v => Set(Kind with { IntervalSpread = v })" />
                         </label>
                         <label class="edit-field" data-tooltip="The log-normal sigma of the kind's intervals, from 0 to 3: casts that come in clusters, with the interval as their mean gap. A line has this or an interval spread; empty is the interval spread.">
                             Interval sigma
@@ -170,7 +170,7 @@
 
     [Parameter] public EventCallback<IncomingHitKind> OnChange { get; set; }
 
-    [Parameter] public EventCallback<(int From, int To)> OnMove { get; set; }
+    [Parameter] public EventCallback<RowMove> OnMove { get; set; }
 
     [Parameter] public EventCallback OnDelete { get; set; }
 
@@ -188,11 +188,11 @@
     {
         get
         {
-            string target = Word(IncomingHitLine.TargetNames, Kind.Target) + (CountShown && Kind.Count > 1 ? $" ×{Kind.Count}" : "");
-            string school = Word(IncomingHitLine.SchoolNames, Kind.School);
-            string dot = Kind.Period > 0 ? $" · ticks every {N(Kind.Period)} s for {N(Kind.Duration)} s" : "";
-            string burst = Kind.Burst > 1 ? $" · bursts of {Kind.Burst}" : "";
-            return $"{target} · {school} · {Amount(Kind.Amount)} every {N(Kind.Interval)} s{burst}{dot}";
+            var target = Word(IncomingHitLine.TargetNames, Kind.Target) + (CountShown && Kind.Count > 1 ? $" ×{Kind.Count}" : "");
+            var school = Word(IncomingHitLine.SchoolNames, Kind.School);
+            var dot = Kind.Period > 0 ? $" · ticks every {FormatNumber(Kind.Period)} s for {FormatNumber(Kind.Duration)} s" : "";
+            var burst = Kind.Burst > 1 ? $" · bursts of {Kind.Burst}" : "";
+            return $"{target} · {school} · {Amount(Kind.Amount)} every {FormatNumber(Kind.Interval)} s{burst}{dot}";
         }
     }
 
@@ -224,7 +224,7 @@
 
     private static double? Zero(double value) => value == 0 ? null : value;
 
-    private static string N(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.###", CultureInfo.CurrentCulture);
 
     private static string Amount(double value) => value.ToString("#,0", CultureInfo.CurrentCulture);
 }

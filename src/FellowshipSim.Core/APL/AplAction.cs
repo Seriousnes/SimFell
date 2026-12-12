@@ -91,7 +91,7 @@ public class AplAction
 
     private bool TrySelectMember(Hero hero, SimulationContext ctx, Ability ability, out PartyMember? member)
     {
-        bool dead = ability.TargetKind == AbilityTargetKind.DeadMember;
+        var dead = ability.TargetKind == AbilityTargetKind.DeadMember;
         if (TargetIf == null && !dead)
         {
             member = ctx.HeroMember.Health.IsDead ? null : ctx.HeroMember;
@@ -146,7 +146,7 @@ public enum AplVariableOp
     Reset,
 }
 
-public sealed record AplVariable(string Name, AplVariableOp Op, IAplExpression? Value, double Default)
+public sealed record AplVariable(string Name, AplVariableOp Operation, IAplExpression? Value, double Default)
 {
     public const string ActionName = "variable";
     public const string NameKey = "name";
@@ -154,15 +154,15 @@ public sealed record AplVariable(string Name, AplVariableOp Op, IAplExpression? 
     public const string OpKey = "op";
     public const string DefaultKey = "default";
 
-    public static string Description(AplVariableOp op) => op switch
+    public static string Description(AplVariableOp variableOperation) => variableOperation switch
     {
         AplVariableOp.Set => "The variable becomes the value. A variable action with no op uses set.",
         AplVariableOp.Add => "Adds the value to the variable.",
         AplVariableOp.Sub => "Subtracts the value from the variable.",
         AplVariableOp.Reset => "Sets the variable back to its default. This op needs no value.",
-        _ => throw new ArgumentOutOfRangeException(nameof(op), op, null)
+        _ => throw new ArgumentOutOfRangeException(nameof(variableOperation), variableOperation, null)
     };
 
     public override string ToString() =>
-        $"{NameKey}={Name}" + (Value != null ? $",{ValueKey}={Value}" : "") + $",{OpKey}={Op.ToString().ToLowerInvariant()}";
+        $"{NameKey}={Name}" + (Value != null ? $",{ValueKey}={Value}" : "") + $",{OpKey}={Operation.ToString().ToLowerInvariant()}";
 }

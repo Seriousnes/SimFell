@@ -17,7 +17,7 @@ public partial class EventHorizon : ElarionAbility
         GlobalCooldownScalesWithHaste = true;
         owner.FocusCostMultipliers.Add(now => owner.Auras.HasAura(Buff, now) ? Constants.ResourceCostMultiplier : 1.0);
         owner.CooldownRecoveryCompounds.Add(now => owner.Auras.HasAura(Buff, now) ? 1.0 + owner.GetHaste(now) : 1.0);
-        owner.CooldownAccelerationAuraKeys.Add(Buff.Key);
+        owner.CooldownAccelerationAuraIds.Add(Buff.Id);
     }
 
     public override void Connect()
@@ -28,25 +28,25 @@ public partial class EventHorizon : ElarionAbility
         hero.GetAbility<HighwindArrow>()!.Hit += (in hit) =>
         {
             if (heartseeker != null && hit.SimContext is { } ctx && hero.Auras.HasAura(Buff, ctx.CurrentTime))
-                hero.ReduceCooldown(heartseeker.Name, SimTime.FromSeconds(HeartseekerReductionSeconds), ctx.CurrentTime);
+                hero.ReduceCooldown(heartseeker, SimTime.FromSeconds(HeartseekerReductionSeconds), ctx.CurrentTime);
         };
         if (heartseeker == null || starfall == null) return;
         heartseeker.ArrowLanded += ctx =>
         {
             if (hero.Auras.HasAura(Buff, ctx.CurrentTime))
-                hero.ReduceCooldown(starfall.Name, SimTime.FromSeconds(StarfallReductionSeconds), ctx.CurrentTime);
+                hero.ReduceCooldown(starfall, SimTime.FromSeconds(StarfallReductionSeconds), ctx.CurrentTime);
         };
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        double points = Owner.ResourceAmount(Hero.SpiritPoints);
+        var points = Owner.ResourceAmount(Hero.SpiritPoints);
         if (points < Owner.SpiritAbilityCost)
         {
-            reason = explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {Owner.SpiritAbilityCost:0} Spirit Points (have {points:0.#})" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

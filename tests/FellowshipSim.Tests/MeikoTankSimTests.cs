@@ -16,13 +16,17 @@ public class MeikoTankSimTests(ITestOutputHelper output)
     private const int Threads = 4;
 
 
-    private static readonly (int Id, string Name)[] Defensives =
+    private readonly record struct Defensive(int Id, string Name);
+
+    private readonly record struct ExternalHealing(double External, Dictionary<int, double> Casts);
+
+    private static readonly Defensive[] Defensives =
     [
-        (StoneShield.AbilityId, StoneShield.AbilityName),
-        (Serenity.AbilityId, Serenity.AbilityName),
-        (TwinSoulsBulwark.AbilityId, TwinSoulsBulwark.AbilityName),
-        (SpiritedVortex.AbilityId, SpiritedVortex.AbilityName),
-        (DoublePalmStrike.AbilityId, DoublePalmStrike.AbilityName),
+        new(StoneShield.AbilityId, StoneShield.AbilityName),
+        new(Serenity.AbilityId, Serenity.AbilityName),
+        new(TwinSoulsBulwark.AbilityId, TwinSoulsBulwark.AbilityName),
+        new(SpiritedVortex.AbilityId, SpiritedVortex.AbilityName),
+        new(DoublePalmStrike.AbilityId, DoublePalmStrike.AbilityName),
     ];
 
     private static readonly ConcurrentDictionary<int, string> AbilityNames = new();
@@ -33,32 +37,36 @@ public class MeikoTankSimTests(ITestOutputHelper output)
     public static TankNumbers LogNumbers(byte[] raw, int player)
     {
         var script = ReplayScript.FromJson(ReplayScriptBuilder.Build(raw, player));
-        double lost = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run()
+        var lost = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run()
             .HitsTaken.Sum(p => p.LogHealthLoss);
         using var doc = JsonDocument.Parse(raw);
         var root = doc.RootElement;
         var fight = root.GetProperty("fight");
-        double seconds = (fight.GetProperty("endTime").GetInt64() - fight.GetProperty("startTime").GetInt64()) / 1000.0;
+        var seconds = (fight.GetProperty("endTime").GetInt64() - fight.GetProperty("startTime").GetInt64()) / 1000.0;
         var players = fight.GetProperty("friendlyPlayers").EnumerateArray().Select(p => p.GetInt32()).ToHashSet();
         var pets = root.GetProperty("master_data").GetProperty("actors").EnumerateArray()
-            .Where(a => a.TryGetProperty("petOwner", out var o) && o.ValueKind == JsonValueKind.Number && o.GetInt32() == player)
+            .Where(a => a.TryGetProperty("petOwner", out var owner) && owner.ValueKind == JsonValueKind.Number && owner.GetInt32() == player)
             .Select(a => a.GetProperty("id").GetInt32()).ToHashSet();
-        double other = 0, own = 0, heal = 0, overheal = 0, damage = 0;
+        var other = 0.0;
+        var own = 0.0;
+        var heal = 0.0;
+        var overheal = 0.0;
+        var damage = 0.0;
         var casts = new Dictionary<int, int>();
-        foreach (var e in root.GetProperty("events").EnumerateArray())
+        foreach (var logEvent in root.GetProperty("events").EnumerateArray())
         {
-            string type = e.GetProperty("type").GetString()!;
-            int src = e.TryGetProperty("sourceID", out var s) ? s.GetInt32() : int.MinValue;
-            int tgt = e.TryGetProperty("targetID", out var t) ? t.GetInt32() : int.MinValue;
-            double value = e.TryGetProperty("amount", out var a) ? a.GetDouble() : 0;
+            var type = logEvent.GetProperty("type").GetString()!;
+            var src = logEvent.TryGetProperty("sourceID", out var sourceElement) ? sourceElement.GetInt32() : int.MinValue;
+            var tgt = logEvent.TryGetProperty("targetID", out var targetElement) ? targetElement.GetInt32() : int.MinValue;
+            var value = logEvent.TryGetProperty("amount", out var amountElement) ? amountElement.GetDouble() : 0;
             switch (type)
             {
                 case "damage":
-                    double absorbed = e.TryGetProperty("absorbed", out var b) ? b.GetDouble() : 0;
+                    var absorbed = logEvent.TryGetProperty("absorbed", out var absorbedElement) ? absorbedElement.GetDouble() : 0;
                     if ((src == player || pets.Contains(src)) && !players.Contains(tgt)) damage += value + absorbed;
                     break;
                 case "absorbed":
-                    if (tgt == player && e.TryGetProperty("attackerID", out var attacker) && !players.Contains(attacker.GetInt32()))
+                    if (tgt == player && logEvent.TryGetProperty("attackerID", out var attacker) && !players.Contains(attacker.GetInt32()))
                     {
                         if (src == player) own += value; else other += value;
                     }
@@ -67,11 +75,11 @@ public class MeikoTankSimTests(ITestOutputHelper output)
                     if (tgt == player && src == player)
                     {
                         heal += value;
-                        overheal += e.TryGetProperty("overheal", out var o) ? o.GetDouble() : 0;
+                        overheal += logEvent.TryGetProperty("overheal", out var overhealElement) ? overhealElement.GetDouble() : 0;
                     }
                     break;
                 case "cast":
-                    if (src == player) casts[e.GetProperty("abilityGameID").GetInt32()] = casts.GetValueOrDefault(e.GetProperty("abilityGameID").GetInt32()) + 1;
+                    if (src == player) casts[logEvent.GetProperty("abilityGameID").GetInt32()] = casts.GetValueOrDefault(logEvent.GetProperty("abilityGameID").GetInt32()) + 1;
                     break;
             }
         }
@@ -79,7 +87,9 @@ public class MeikoTankSimTests(ITestOutputHelper output)
             damage / seconds, casts.ToDictionary(c => c.Key, c => c.Value / (seconds / 60)));
     }
 
-    public static (MonteCarloResult Result, TankNumbers Numbers) Sim(byte[] raw, int player, string? actions = null, int fights = Fights)
+    public readonly record struct TankSim(MonteCarloResult Result, TankNumbers Numbers);
+
+    public static TankSim Sim(byte[] raw, int player, string? actions = null, int fights = Fights)
     {
         actions ??= DefaultActionLists.Read("Meiko", DefaultActionLists.DefaultName)!;
         using var doc = JsonDocument.Parse(raw);
@@ -101,12 +111,12 @@ public class MeikoTankSimTests(ITestOutputHelper output)
             return hero;
         }, AplParser.ParseScript(actions));
         var result = simulator.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), fights, 1, 1, Threads, fight: profile.Settings.FightFor(profile.Profile));
-        double seconds = result.DurationSeconds;
-        double heal = result.Healing?.Sum(h => h.HeroAmount + h.HeroOverheal) ?? 0;
-        double absorbed = result.Healing?.Sum(h => h.Absorbed) ?? 0;
+        var seconds = result.DurationSeconds;
+        var heal = result.Healing?.Sum(h => h.HeroAmount + h.HeroOverheal) ?? 0;
+        var absorbed = result.Healing?.Sum(h => h.Absorbed) ?? 0;
         var numbers = new TankNumbers(seconds, result.MeanDtps ?? 0, result.MeanExternalHealingRequired ?? 0, heal / seconds, absorbed / seconds,
             result.MeanDps, casts.ToDictionary(c => c.Key, c => c.Value / (double)result.Iterations / (seconds / 60)));
-        return (result, numbers);
+        return new(result, numbers);
     }
 
     public static IEnumerable<object[]> Cases =>
@@ -120,7 +130,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
     [MemberData(nameof(Cases))]
     public void A_Replays_Damage_Taken_Calibration(string fight, int player)
     {
-        string slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}_p{player}.raw.json");
+        var slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}_p{player}.raw.json");
         if (!File.Exists(slice))
         {
             output.WriteLine($"No {fight} slice in data/fights.");
@@ -139,8 +149,8 @@ public class MeikoTankSimTests(ITestOutputHelper output)
     [MemberData(nameof(Cases))]
     public void A_Sim_Of_The_Fight_Beside_The_Logs_Numbers(string fight, int player)
     {
-        string slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}_p{player}.raw.json");
-        string whole = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}.raw.json");
+        var slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}_p{player}.raw.json");
+        var whole = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", $"{fight}.raw.json");
         if (Environment.GetEnvironmentVariable("MEIKO_SIM") != "1" || !File.Exists(slice) || !File.Exists(whole))
         {
             output.WriteLine($"MEIKO_SIM is not 1 or there are no {fight} files in data/fights.");
@@ -154,14 +164,14 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         output.WriteLine($"  raw self-healing    log {log.SelfHealing,9:F1}  sim {sim.SelfHealing,9:F1}  ratio {sim.SelfHealing / log.SelfHealing:F3}");
         output.WriteLine($"  own absorbs / O     log {log.SelfAbsorbed,9:F1}  sim {sim.SelfAbsorbed,9:F1}  ratio {sim.SelfAbsorbed / log.SelfAbsorbed:F3}");
         output.WriteLine($"  DPS                 log {log.Dps,9:F1}  sim {sim.Dps,9:F1}  ratio {sim.Dps / log.Dps:F3}");
-        foreach (int id in log.CastsPerMinute.Keys.Union(sim.CastsPerMinute.Keys).Order())
+        foreach (var id in log.CastsPerMinute.Keys.Union(sim.CastsPerMinute.Keys).Order())
             output.WriteLine($"  {AbilityNames.GetValueOrDefault(id, id.ToString()),-28} casts a minute log {log.CastsPerMinute.GetValueOrDefault(id),6:F2}  sim {sim.CastsPerMinute.GetValueOrDefault(id),6:F2}");
     }
 
     [Fact]
     public void A_Training_Fight_Casts_The_Defensives_And_Needs_Less_External_Healing()
     {
-        string slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "7Zmfx9gq6HjvThzc_fight2_p3.raw.json");
+        var slice = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "7Zmfx9gq6HjvThzc_fight2_p3.raw.json");
         if (!File.Exists(slice))
         {
             output.WriteLine("No 7Zmfx9gq6HjvThzc_fight2_p3 slice in data/fights.");
@@ -171,11 +181,11 @@ public class MeikoTankSimTests(ITestOutputHelper output)
         var combatant = doc.RootElement.GetProperty("events").EnumerateArray()
             .First(e => e.GetProperty("type").ValueEquals("combatantinfo") && e.GetProperty("sourceID").GetInt32() == 3);
         var build = CharacterReader.FromCombatantInfo(System.Text.Json.Nodes.JsonNode.Parse(combatant.GetRawText())!.AsObject(), "Meiko", "Meiko");
-        string actions = DefaultActionLists.Read("Meiko", DefaultActionLists.DefaultName)!;
+        var actions = DefaultActionLists.Read("Meiko", DefaultActionLists.DefaultName)!;
         string[] defensiveLines = ["actions+=/twin_souls_bulwark", "actions+=/stone_shield", "actions+=/serenity,if=!legendary"];
-        string without = string.Join('\n', actions.Split('\n').Where(l => !defensiveLines.Any(d => l.TrimStart().StartsWith(d))));
+        var without = string.Join('\n', actions.Split('\n').Where(l => !defensiveLines.Any(d => l.TrimStart().StartsWith(d))));
 
-        (double External, Dictionary<int, double> Casts) Run(string list)
+        ExternalHealing Run(string list)
         {
             var casts = new ConcurrentDictionary<int, int>();
             var simulator = new MonteCarloSimulator(() =>
@@ -186,7 +196,7 @@ public class MeikoTankSimTests(ITestOutputHelper output)
             }, AplParser.ParseScript(list));
             var fight = new FightOptions { IncomingDamage = true };
             var result = simulator.Run(SimTime.FromSeconds(300), Fights, 1, 1, Threads, fight: fight);
-            return (result.MeanExternalHealingRequired!.Value, Defensives.ToDictionary(d => d.Id, d => casts.GetValueOrDefault(d.Id) / (double)result.Iterations));
+            return new(result.MeanExternalHealingRequired!.Value, Defensives.ToDictionary(d => d.Id, d => casts.GetValueOrDefault(d.Id) / (double)result.Iterations));
         }
 
         var with = Run(actions);

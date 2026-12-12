@@ -15,9 +15,9 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class GameSettingsGenerator : IIncrementalGenerator
 {
-    private const string SettingsName = "settings.json";
     private const string DomainNamespace = "FellowshipSim.Core.Domain";
     private const string DungeonsNamespace = "FellowshipSim.Core.Dungeons";
+    private const string EternalLabelPrefix = "Eternal ";
 
     private static readonly DiagnosticDescriptor BadRow = new(
         "CODEX057", "A settings row has no member name",
@@ -27,23 +27,25 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         "CODEX058", "A settings table member's name is a member of the class",
         "The class {0} or a base class has a member {1}, and {1} is a generated member of the table; rename the member", "Codex", DiagnosticSeverity.Error, true);
 
-    private static readonly (string Flag, string Member)[] PresetFlags =
+    private static readonly PresetFlag[] PresetFlags =
     [
-        ("CanMiss", "Miss"),
-        ("CanBeDodged", "Dodge"),
-        ("CanBeParried", "Parry"),
-        ("CanBeBlocked", "Block"),
-        ("CanCrit", "Crit"),
-        ("ApplyTargetArmor", "Armor"),
-        ("ApplyTargetAvoidance", "Avoidance"),
-        ("ApplyTargetAoeIncomingDamageMultiplier", "AoeMultiplier"),
-        ("ApplySourceDifficultyMultipliers", "DifficultyMultipliers"),
-        ("ApplyTargetIncomingDamageHealingMultipliers", "IncomingMultipliers"),
-        ("ApplyTargetPhysicalDamageReduction", "PhysicalDamageReduction"),
-        ("ApplyTargetPhysicalIncomingDamageMultiplier", "PhysicalIncomingDamageMultiplier"),
-        ("ApplyTargetMagicDamageReduction", "MagicDamageReduction"),
-        ("ApplyTargetMagicalIncomingDamageMultiplier", "MagicalIncomingDamageMultiplier"),
+        new("CanMiss", "Miss"),
+        new("CanBeDodged", "Dodge"),
+        new("CanBeParried", "Parry"),
+        new("CanBeBlocked", "Block"),
+        new("CanCrit", "Crit"),
+        new("ApplyTargetArmor", "Armor"),
+        new("ApplyTargetAvoidance", "Avoidance"),
+        new("ApplyTargetAoeIncomingDamageMultiplier", "AoeMultiplier"),
+        new("ApplySourceDifficultyMultipliers", "DifficultyMultipliers"),
+        new("ApplyTargetIncomingDamageHealingMultipliers", "IncomingMultipliers"),
+        new("ApplyTargetPhysicalDamageReduction", "PhysicalDamageReduction"),
+        new("ApplyTargetPhysicalIncomingDamageMultiplier", "PhysicalIncomingDamageMultiplier"),
+        new("ApplyTargetMagicDamageReduction", "MagicDamageReduction"),
+        new("ApplyTargetMagicalIncomingDamageMultiplier", "MagicalIncomingDamageMultiplier"),
     ];
+
+    private readonly record struct PresetFlag(string Flag, string Member);
 
     private sealed record Member(string Name, string Text);
 
@@ -53,7 +55,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
     {
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Members.Equals(other.Members);
 
-        public override int GetHashCode() => (Namespace, Name).GetHashCode();
+        public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
 
     private sealed record Export(EquatableArray<Table> Tables, string? BuildDate, EquatableArray<string> Problems);
@@ -61,11 +63,11 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) == SettingsName)
+            .Where(f => Path.GetFileName(f.Path) == ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && c.Parent is FileScopedNamespaceDeclarationSyntax,
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is FileScopedNamespaceDeclarationSyntax,
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -91,12 +93,12 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         if (text == null) return new Export(new([]), null, new([]));
         var settings = JsonSerializer.Deserialize<SettingsFile>(text.ToString(), EntityDocuments.Options);
         if (settings == null) return new Export(new([]), null, new([]));
-        string? buildDate = settings.BuildDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var buildDate = settings.BuildDate?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
         var tables = new List<Table>();
         if (settings.EffectCalculationPresets is { } presets) tables.Add(Presets(presets, problems));
         if (settings.Threat is { } threat) tables.Add(Scalars(DomainNamespace, "ThreatSettings", threat));
-        if (settings.AiGlobals is { } ai) tables.Add(Scalars(DomainNamespace, "AiGlobals", ai));
+        if (settings.AiGlobals is { } globals) tables.Add(Scalars(DomainNamespace, "AiGlobals", globals));
         if (settings.PartyScaling is { } party) tables.Add(PartyScalingTable(party, problems));
         if (settings.DungeonModifiers is { } modifiers) tables.Add(DungeonModifiers(modifiers, problems));
         if (settings.DifficultyScaling is { } difficulties) tables.Add(Difficulties(difficulties, problems));
@@ -110,7 +112,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         var names = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var (row, preset) in presets)
         {
-            string name = row.Replace("_", "");
+            var name = row.Replace("_", "");
             if (name.Length == 0 || !char.IsLetter(name[0]))
             {
                 problems.Add($"Row {row} of effectCalculationPresets has no member name");
@@ -122,8 +124,8 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
                 continue;
             }
             names[name] = row;
-            var set = PresetFlags.Where(f => preset.Flags.TryGetValue(f.Flag, out bool on) && on).Select(f => $"EffectCalculationFlags.{f.Member}").ToList();
-            string flags = set.Count > 0 ? string.Join(" | ", set) : "EffectCalculationFlags.None";
+            var set = PresetFlags.Where(f => preset.Flags.TryGetValue(f.Flag, out var on) && on).Select(f => $"EffectCalculationFlags.{f.Member}").ToList();
+            var flags = set.Count > 0 ? string.Join(" | ", set) : "EffectCalculationFlags.None";
             members.Add(new Member(name,
                 $"    public static EffectCalculationPreset {name} {{ get; }} = new({Literal(row)}, {flags}, {Number(preset.DefaultSpread)});\n"));
             rows.Add(name);
@@ -137,17 +139,17 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         return new Table(DomainNamespace, "EffectCalculationPresets", new([.. members]));
     }
 
-    private static Table Scalars(string ns, string className, object settings)
+    private static Table Scalars(string namespaceName, string className, object settings)
     {
         var members = new List<Member>();
         foreach (var property in settings.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance))
         {
             if (property.GetValue(settings) is not { } value || value is not (double or bool or int)) continue;
-            string type = value is bool ? "bool" : value is int ? "int" : "double";
-            string literal = value is bool b ? (b ? "true" : "false") : value is int i ? i.ToString(CultureInfo.InvariantCulture) : Number((double)value);
+            var type = value is bool ? CSharpTypes.Bool : value is int ? CSharpTypes.Int : CSharpTypes.Double;
+            var literal = value is bool flag ? (flag ? CSharpKeywords.True : CSharpKeywords.False) : value is int whole ? whole.ToString(CultureInfo.InvariantCulture) : Number((double)value);
             members.Add(new Member(property.Name, $"    public const {type} {property.Name} = {literal};\n"));
         }
-        return new Table(ns, className, new([.. members]));
+        return new Table(namespaceName, className, new([.. members]));
     }
 
     private static Table PartyScalingTable(PartyScaling party, List<string> problems)
@@ -157,7 +159,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         var names = new HashSet<string>(members.Select(m => m.Name), StringComparer.Ordinal);
         foreach (var (row, value) in party.HolyTrinityNerf ?? new Dictionary<string, double>())
         {
-            string name = MemberName(row.StartsWith(prefix, StringComparison.Ordinal) ? row.Substring(prefix.Length) : row);
+            var name = MemberName(row.StartsWith(prefix, StringComparison.Ordinal) ? row.Substring(prefix.Length) : row);
             if (name.Length == 0 || !char.IsLetter(name[0]) || !names.Add(name))
             {
                 problems.Add($"Row {row} of partyScaling.holyTrinityNerf has no member name");
@@ -174,7 +176,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (row, value) in modifiers)
         {
-            string name = MemberName(row);
+            var name = MemberName(row);
             if (name.Length == 0 || !char.IsLetter(name[0]) || !names.Add(name))
             {
                 problems.Add($"Row {row} of dungeonModifiers has no member name");
@@ -190,9 +192,9 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         var levels = new StringBuilder();
         foreach (var (difficulty, level) in difficulties.OrderBy(d => d.Key))
         {
-            string label = level.Label ?? "";
-            int? eternal = label.StartsWith("Eternal ", StringComparison.Ordinal)
-                && int.TryParse(label.Substring("Eternal ".Length), NumberStyles.None, CultureInfo.InvariantCulture, out int n) ? n : null;
+            var label = level.Label ?? "";
+            int? eternal = label.StartsWith(EternalLabelPrefix, StringComparison.Ordinal)
+                && int.TryParse(label.Substring(EternalLabelPrefix.Length), NumberStyles.None, CultureInfo.InvariantCulture, out var eternalNumber) ? eternalNumber : null;
             if (eternal == null)
             {
                 problems.Add($"Difficulty {difficulty} of difficultyScaling has the label {label}, which is Eternal and a number alone");
@@ -208,27 +210,27 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
     private static string MemberName(string row)
     {
         var name = new StringBuilder();
-        foreach (char c in row)
+        foreach (var character in row)
         {
-            if (char.IsLetterOrDigit(c)) name.Append(c);
+            if (char.IsLetterOrDigit(character)) name.Append(character);
         }
         return name.ToString();
     }
 
     private static void Write(SourceProductionContext context, Export export, ImmutableArray<Declared> declared)
     {
-        foreach (string problem in export.Problems) context.ReportDiagnostic(Diagnostic.Create(BadRow, Location.None, problem));
-        var byClass = declared.GroupBy(d => (d.Namespace, d.Name)).ToDictionary(g => g.Key, g => g.First());
+        foreach (var problem in export.Problems) context.ReportDiagnostic(Diagnostic.Create(BadRow, Location.None, problem));
+        var byClass = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).ToDictionary(g => g.Key, g => g.First());
         foreach (var table in export.Tables)
         {
-            var hand = byClass.GetValueOrDefault((table.Namespace, table.Name));
+            var hand = byClass.GetValueOrDefault(new ClassKey(table.Namespace, table.Name));
             var source = new StringBuilder()
                 .Append("// <auto-generated> by FellowshipSim.Codex.Generators from the game data")
                 .Append(export.BuildDate != null ? $" of {export.BuildDate}" : "").Append(". </auto-generated>\n")
                 .Append("#nullable enable\n")
                 .Append("namespace ").Append(table.Namespace).Append(";\n\n")
                 .Append("public static partial class ").Append(table.Name).Append("\n{\n");
-            bool first = true;
+            var first = true;
             foreach (var member in table.Members)
             {
                 if (hand != null && hand.Members.Contains(member.Name))

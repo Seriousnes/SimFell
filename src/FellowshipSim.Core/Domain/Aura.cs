@@ -5,10 +5,14 @@ namespace FellowshipSim.Core.Domain;
 
 public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, int MaxStacks, IReadOnlyList<StatModifier> Modifiers)
 {
-    public string Name { get; init { field = value; Key = KeyOf(value, LogId, SourceId); } } = Name;
-    public int LogId { get; init { field = value; Key = KeyOf(Name, value, SourceId); } } = LogId;
+    internal AuraName AplName { get; private init; } = AuraSlots.NameOfAura(Name);
 
-    public int SourceId { get; init { field = value; Key = KeyOf(Name, LogId, value); } }
+    internal TallyName TallyName { get; private init; } = TallyName.Of(Name);
+
+    public string Name { get; init { field = value; AplName = AuraSlots.NameOfAura(value); TallyName = TallyName.Of(value); Id = AuraSlots.Of(AplName, value, LogId, SourceId); } } = Name;
+    public int LogId { get; init { field = value; Id = AuraSlots.Of(AplName, Name, value, SourceId); } } = LogId;
+
+    public int SourceId { get; init { field = value; Id = AuraSlots.Of(AplName, Name, LogId, value); } }
 
     public double RefreshCarryoverFraction { get; init; }
 
@@ -24,9 +28,7 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 
     public bool IsProc { get; init; }
 
-    public string Key { get; private init { field = value; Slot = AuraSlots.Of(value); } } = KeyOf(Name, LogId, 0);
-
-    internal int Slot { get; private init; } = AuraSlots.Of(KeyOf(Name, LogId, 0));
+    public AuraId Id { get; private init; } = AuraSlots.Of(AuraSlots.NameOfAura(Name), Name, LogId, 0);
 
     public IReadOnlyList<StatModifier> Modifiers { get; init { field = value; StatMask = MaskOf(value); } } = Modifiers;
 
@@ -38,13 +40,10 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 
     private static ulong MaskOf(IReadOnlyList<StatModifier> modifiers)
     {
-        ulong mask = 0;
-        for (int i = 0; i < modifiers.Count; i++) mask |= MaskOf(modifiers[i].Type);
+        var mask = 0UL;
+        for (var i = 0; i < modifiers.Count; i++) mask |= MaskOf(modifiers[i].Type);
         return mask;
     }
-
-    private static string KeyOf(string name, int logId, int sourceId) =>
-        logId > 0 ? (sourceId > 0 ? $"#{logId}@{sourceId}" : $"#{logId}") : name;
 
     public AuraDef WithDuration(double seconds) => this with { Duration = SimTime.FromSeconds(seconds) };
     public AuraDef WithModifiers(params StatModifier[] modifiers) => this with { Modifiers = modifiers };
@@ -75,9 +74,8 @@ public class Aura
 
     public AuraDef Def { get; }
     public string Name => Def.Name;
-    public string AplSlug => field ??= APL.AplNames.Slug(Def.Name);
     public int LogId => Def.LogId;
-    public string Key => Def.Key;
+    public AuraId Id => Def.Id;
     public SimTime Duration => Def.Duration;
     public int MaxStacks => Def.MaxStacks;
     public IReadOnlyList<StatModifier> Modifiers => Def.Modifiers;
@@ -107,9 +105,11 @@ public class Aura
 
 public class AuraContainer
 {
-    private readonly Dictionary<string, Aura> _auras = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, long> _uptimeMs = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, SimTime> _activeSince = new(StringComparer.Ordinal);
+    private const int FinishedTimersBeforeCompaction = 32;
+
+    private readonly Dictionary<AuraId, Aura> _auras = new();
+    private readonly Dictionary<AuraId, long> _uptimeMs = new();
+    private readonly Dictionary<AuraId, SimTime> _activeSince = new();
 
     private static readonly int StatTypes = Enum.GetValues<StatType>().Length;
     private readonly int[] _statVersions = new int[StatTypes];
@@ -157,7 +157,7 @@ public class AuraContainer
 
     internal void RemoveTimer(HastedTimer timer)
     {
-        if (++_finishedTimers < 32 || _finishedTimers * 2 < _timers.Count || _notifying > 0) return;
+        if (++_finishedTimers < FinishedTimersBeforeCompaction || _finishedTimers * 2 < _timers.Count || _notifying > 0) return;
         _timers.RemoveAll(t => !t.IsActive);
         _finishedTimers = 0;
     }
@@ -165,14 +165,14 @@ public class AuraContainer
     private void NotifyTimers(Aura aura)
     {
         var mods = aura.Modifiers;
-        bool haste = false;
-        for (int i = 0; i < mods.Count && !haste; i++) haste = mods[i].Type is StatType.Haste or StatType.HasteRating;
+        var haste = false;
+        for (var i = 0; i < mods.Count && !haste; i++) haste = mods[i].Type is StatType.Haste or StatType.HasteRating;
         if (!haste) return;
         _notifying++;
         try
         {
-            int count = _timers.Count;
-            for (int i = 0; i < count; i++) _timers[i].Update();
+            var count = _timers.Count;
+            for (var i = 0; i < count; i++) _timers[i].Update();
         }
         finally { _notifying--; }
     }
@@ -183,7 +183,7 @@ public class AuraContainer
 
     public event Action<Aura, int, SimTime>? OnStacksLost;
 
-    public IReadOnlyDictionary<string, long> UptimeMs => _uptimeMs;
+    public IReadOnlyDictionary<AuraId, long> UptimeMs => _uptimeMs;
 
     public const double ExpiryLagSeconds = 1.0 / 60.0;
 
@@ -193,15 +193,15 @@ public class AuraContainer
         var expires = def.Duration == SimTime.Infinite ? SimTime.Infinite : now + def.Duration + SimTime.FromSeconds(ExpiryLagSeconds);
         if (Find(def) is { } existing)
         {
-            int before = existing.Stacks;
+            var before = existing.Stacks;
             var previousExpiry = existing.ExpiresAt;
-            ulong changedStats = 0;
+            var changedStats = 0UL;
             if (!ReferenceEquals(existing.Def, def) && existing.Def != def)
             {
                 changedStats = existing.Def.StatMask | def.StatMask;
                 existing = new Aura(def) { AppliedAt = existing.AppliedAt, Stacks = existing.Stacks };
-                _auras[def.Key] = existing;
-                Place(def.Slot, existing);
+                _auras[def.Id] = existing;
+                Place(def.Id, existing);
                 Membership++;
             }
             if (def.ReapplyKeepsExpiry && previousExpiry > now)
@@ -219,7 +219,7 @@ public class AuraContainer
             }
             else if (def.RefreshCarryoverFraction > 0 && expires != SimTime.Infinite && previousExpiry > now)
             {
-                double left = (previousExpiry - now).TotalSeconds;
+                var left = (previousExpiry - now).TotalSeconds;
                 expires += SimTime.FromSeconds(Math.Min(left, def.Duration.TotalSeconds * def.RefreshCarryoverFraction));
             }
             existing.GainedAt = now;
@@ -242,10 +242,10 @@ public class AuraContainer
             ExpiresAt = expires,
             Stacks = Math.Clamp(setStacks ?? stacks, 1, def.MaxStacks)
         };
-        _auras[def.Key] = aura;
-        Place(def.Slot, aura);
+        _auras[def.Id] = aura;
+        Place(def.Id, aura);
         Membership++;
-        _activeSince[def.Key] = now;
+        _activeSince[def.Id] = now;
         StatsChanged(def.StatMask);
         ExpiryChanged(expires);
         OnGained?.Invoke(aura, 0, now);
@@ -284,9 +284,9 @@ public class AuraContainer
         return Find(def)?.Stacks ?? 0;
     }
 
-    public void Remove(AuraDef def, SimTime now = default) => Remove(def.Key, now);
-    public void ConsumeStack(AuraDef def, SimTime now = default, int count = 1) => ConsumeStack(def.Key, now, count);
-    public void Extend(AuraDef def, SimTime duration) => Extend(def.Key, duration);
+    public void Remove(AuraDef def, SimTime now = default) => Remove(def.Id, now);
+    public void ConsumeStack(AuraDef def, SimTime now = default, int count = 1) => ConsumeStack(def.Id, now, count);
+    public void Extend(AuraDef def, SimTime duration) => Extend(def.Id, duration);
 
     public Aura? Get(AuraDef def, SimTime now = default)
     {
@@ -296,14 +296,17 @@ public class AuraContainer
 
     private Aura?[] _bySlot = [];
 
-    private Aura? Find(AuraDef def)
+    private Aura? Find(AuraDef def) => Find(def.Id);
+
+    private Aura? Find(AuraId id)
     {
-        int slot = def.Slot;
+        var slot = id.Slot;
         return slot < _bySlot.Length ? _bySlot[slot] : null;
     }
 
-    private void Place(int slot, Aura? aura)
+    private void Place(AuraId id, Aura? aura)
     {
+        var slot = id.Slot;
         if (slot >= _bySlot.Length)
         {
             if (aura == null) return;
@@ -312,87 +315,99 @@ public class AuraContainer
         _bySlot[slot] = aura;
     }
 
-    public Aura? Get(string key, SimTime now = default)
+    public Aura? Get(AuraId id, SimTime now = default)
     {
         CleanExpired(now);
-        return _auras.TryGetValue(key, out var aura) ? aura : null;
+        return Find(id);
     }
 
-    public void Extend(string key, SimTime duration)
+    public void Extend(AuraId id, SimTime duration)
     {
-        if (_auras.TryGetValue(key, out var aura) && aura.ExpiresAt != SimTime.Infinite)
+        if (Find(id) is { } aura && aura.ExpiresAt != SimTime.Infinite)
         {
             aura.ExpiresAt += duration;
             ExpiryChanged(aura.ExpiresAt);
         }
     }
 
-    public void ConsumeStack(string key, SimTime now = default, int count = 1)
+    public void ConsumeStack(AuraId id, SimTime now = default, int count = 1)
     {
         CleanExpired(now);
-        if (_auras.TryGetValue(key, out var aura))
+        if (Find(id) is { } aura)
         {
             if (aura.Stacks > count)
             {
-                int before = aura.Stacks;
+                var before = aura.Stacks;
                 aura.Stacks -= count;
                 StatsChanged(aura.Def.StatMask);
                 OnStacksLost?.Invoke(aura, before, now);
             }
-            else Remove(key, now);
+            else Remove(id, now);
         }
     }
 
-    public void Remove(string key, SimTime now = default)
+    public void Remove(AuraId id, SimTime now = default)
     {
-        if (_auras.Remove(key, out var aura))
+        if (_auras.Remove(id, out var aura))
         {
-            Place(aura.Def.Slot, null);
+            Place(id, null);
             Membership++;
             StatsChanged(aura.Def.StatMask);
-            if (_activeSince.Remove(key, out var start))
+            if (_activeSince.Remove(id, out var start))
             {
                 var endTime = aura.ExpiresAt != SimTime.Infinite && aura.ExpiresAt < now ? aura.ExpiresAt : now;
-                long dur = Math.Max(0, (endTime - start).Milliseconds);
-                _uptimeMs[key] = _uptimeMs.GetValueOrDefault(key, 0L) + dur;
+                var duration = Math.Max(0, (endTime - start).Milliseconds);
+                _uptimeMs[id] = _uptimeMs.GetValueOrDefault(id, 0L) + duration;
             }
             OnRemoved?.Invoke(aura, now);
             NotifyTimers(aura);
         }
     }
 
-    public bool HasAura(string key, SimTime now = default)
+    public bool HasAura(AuraId id, SimTime now = default)
     {
         CleanExpired(now);
-        return _auras.ContainsKey(key);
+        return Find(id) != null;
     }
 
-    public int GetStacks(string key, SimTime now = default)
+    public int GetStacks(AuraId id, SimTime now = default)
     {
         CleanExpired(now);
-        return _auras.TryGetValue(key, out var aura) ? aura.Stacks : 0;
+        return Find(id)?.Stacks ?? 0;
     }
 
-    public Dictionary<string, Aura>.ValueCollection Active(SimTime now = default)
+    public Dictionary<AuraId, Aura>.ValueCollection Active(SimTime now = default)
     {
         CleanExpired(now);
         return _auras.Values;
     }
 
-    public Aura? FindActive(string slug, SimTime now)
+    public Aura? FindActive(AuraName name, SimTime now)
     {
         CleanExpired(now);
+        Aura? found = null;
+        foreach (var id in name.Ids)
+        {
+            if (Find(id) is not { } aura || !name.Names(aura)) continue;
+            if (found != null) return FirstActive(name);
+            found = aura;
+        }
+        return found;
+    }
+
+    private Aura? FirstActive(AuraName name)
+    {
         foreach (var aura in _auras.Values)
         {
-            if (aura.AplSlug == slug || aura.Key == slug) return aura;
+            if (name.Names(aura)) return aura;
         }
         return null;
     }
 
-    public Dictionary<string, int> GetActiveAuraStacks(SimTime now = default)
+    public Dictionary<AuraId, int> GetActiveAuraStacks(SimTime now = default)
     {
         CleanExpired(now);
-        return _auras.ToDictionary(kv => kv.Key, kv => kv.Value.Stacks, StringComparer.Ordinal);
+        return _auras.ToDictionary(pair => pair.Key, pair => pair.Value.Stacks);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -423,7 +438,7 @@ public class AuraContainer
         foreach (var aura in expired)
         {
             if (aura.Def.ExpiryRemovesOneStack && aura.Stacks > 1) LoseStackOnExpiry(aura);
-            else Remove(aura.Key, aura.ExpiresAt);
+            else Remove(aura.Id, aura.ExpiresAt);
         }
         expired.Clear();
         _expired = expired;
@@ -432,7 +447,7 @@ public class AuraContainer
     private void LoseStackOnExpiry(Aura aura)
     {
         var at = aura.ExpiresAt;
-        int before = aura.Stacks;
+        var before = aura.Stacks;
         aura.Stacks--;
         aura.ExpiresAt = at + aura.Duration + SimTime.FromSeconds(ExpiryLagSeconds);
         StatsChanged(aura.Def.StatMask);
@@ -447,54 +462,54 @@ public class AuraContainer
     public double Fold(StatType type, double baseValue, SimTime now = default)
     {
         CleanExpired(now);
-        int t = (int)type;
-        if (_foldVersions[t] != _statVersions[t]) Refold(type);
-        return _folds[t].Apply(baseValue);
+        var statIndex = (int)type;
+        if (_foldVersions[statIndex] != _statVersions[statIndex]) Refold(type);
+        return _folds[statIndex].Apply(baseValue);
     }
 
     private void Refold(StatType type)
     {
-        int t = (int)type;
-        ulong stat = AuraDef.MaskOf(type);
+        var statIndex = (int)type;
+        var stat = AuraDef.MaskOf(type);
         var fold = new ModifierFold();
         foreach (var aura in _auras.Values)
         {
             if (!aura.Def.Changes(stat)) continue;
             var mods = aura.Modifiers;
-            for (int i = 0; i < mods.Count; i++)
+            for (var i = 0; i < mods.Count; i++)
             {
                 if (mods[i].Type == type) fold.Accept(mods[i], aura.Stacks);
             }
         }
-        _folds[t] = fold;
-        _foldVersions[t] = _statVersions[t];
+        _folds[statIndex] = fold;
+        _foldVersions[statIndex] = _statVersions[statIndex];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public double SumBonuses(StatType type, SimTime now = default)
     {
         CleanExpired(now);
-        int t = (int)type;
-        if (_bonusVersions[t] != _statVersions[t]) Resum(type);
-        return _bonuses[t];
+        var statIndex = (int)type;
+        if (_bonusVersions[statIndex] != _statVersions[statIndex]) Resum(type);
+        return _bonuses[statIndex];
     }
 
     private void Resum(StatType type)
     {
-        int t = (int)type;
-        ulong stat = AuraDef.MaskOf(type);
-        double sum = 0.0;
+        var statIndex = (int)type;
+        var stat = AuraDef.MaskOf(type);
+        var sum = 0.0;
         foreach (var aura in _auras.Values)
         {
             if (!aura.Def.Changes(stat)) continue;
             var mods = aura.Modifiers;
-            for (int i = 0; i < mods.Count; i++)
+            for (var i = 0; i < mods.Count; i++)
             {
                 if (mods[i].Type == type) sum += mods[i].Value - 1.0;
             }
         }
-        _bonuses[t] = sum;
-        _bonusVersions[t] = _statVersions[t];
+        _bonuses[statIndex] = sum;
+        _bonusVersions[statIndex] = _statVersions[statIndex];
     }
 
     public double GetTotalModifier(StatType type, SimTime now = default) => Fold(type, 0.0, now);
@@ -505,7 +520,7 @@ public class AuraContainer
         Array.Clear(_bySlot);
         Membership++;
         _activeSince.Clear();
-        for (int t = 0; t < StatTypes; t++) _statVersions[t]++;
+        for (var t = 0; t < StatTypes; t++) _statVersions[t]++;
         _nextExpiry = SimTime.Infinite;
         _expiry?.Cancel();
         _expiry = null;
@@ -513,17 +528,17 @@ public class AuraContainer
 
     public void FinalizeUptimes(SimTime combatEndTime)
     {
-        foreach (var (key, start) in _activeSince)
+        foreach (var (id, start) in _activeSince)
         {
-            long dur = Math.Max(0, (combatEndTime - start).Milliseconds);
-            _uptimeMs[key] = _uptimeMs.GetValueOrDefault(key, 0L) + dur;
+            var duration = Math.Max(0, (combatEndTime - start).Milliseconds);
+            _uptimeMs[id] = _uptimeMs.GetValueOrDefault(id, 0L) + duration;
         }
         _activeSince.Clear();
     }
 
-    public double GetUptimePercent(string key, SimTime totalCombatDuration)
+    public double GetUptimePercent(AuraId id, SimTime totalCombatDuration)
     {
         if (totalCombatDuration.Milliseconds <= 0) return 0.0;
-        return (double)_uptimeMs.GetValueOrDefault(key, 0L) / totalCombatDuration.Milliseconds * 100.0;
+        return (double)_uptimeMs.GetValueOrDefault(id, 0L) / totalCombatDuration.Milliseconds * Percentage.PerFraction;
     }
 }

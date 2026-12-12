@@ -83,7 +83,7 @@ public sealed class AplDebuggerState
 
     private readonly HashSet<int> _toggled = [];
 
-    public AplDecision? Decision => Trace is { Decisions.Count: > 0 } t ? t.Decisions[Index] : null;
+    public AplDecision? Decision => Trace is { Decisions.Count: > 0 } trace ? trace.Decisions[Index] : null;
 
     public void Show(AplFightTrace trace, string build)
     {
@@ -102,15 +102,15 @@ public sealed class AplDebuggerState
     public void GoToTime(double seconds)
     {
         if (Trace == null) return;
-        int index = 0;
-        for (int i = 0; i < Trace.Decisions.Count && Trace.Decisions[i].Time <= seconds; i++) index = i;
+        var index = 0;
+        for (var i = 0; i < Trace.Decisions.Count && Trace.Decisions[i].Time <= seconds; i++) index = i;
         Go(index);
     }
 
     public int? NextCast(int direction)
     {
         if (Trace == null) return null;
-        for (int i = Index + direction; i >= 0 && i < Trace.Decisions.Count; i += direction)
+        for (var i = Index + direction; i >= 0 && i < Trace.Decisions.Count; i += direction)
         {
             if (Trace.Decisions[i].Cast != null) return i;
         }

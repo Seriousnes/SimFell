@@ -17,14 +17,14 @@ public sealed class ReplayController(ISimEngine engine, ILogger<ReplayController
         {
             return Ok(await engine.ReviewAsync(Request.Body, playerId, ct: ct));
         }
-        catch (SimEngineException ex)
+        catch (SimEngineException exception)
         {
-            return BadRequest(new { error = ex.Message });
+            return BadRequest(new EngineErrorReply(exception.Message));
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            log.LogError(ex, "Replay review of player {Player} failed", playerId);
-            return StatusCode(StatusCodes.Status500InternalServerError, new { error = $"{ex.GetType().Name}: {ex.Message}" });
+            log.LogError(exception, "Replay review of player {Player} failed", playerId);
+            return StatusCode(StatusCodes.Status500InternalServerError, new EngineErrorReply($"{exception.GetType().Name}: {exception.Message}"));
         }
     }
 
@@ -37,11 +37,11 @@ public sealed class ReplayController(ISimEngine engine, ILogger<ReplayController
         {
             sim = request == null ? null : JsonSerializer.Deserialize<SimRequest>(request, JsonSerializerOptions.Web);
         }
-        catch (JsonException ex)
+        catch (JsonException exception)
         {
-            return BadRequest(new { error = $"The import's request is no sim request: {ex.Message}" });
+            return BadRequest(new EngineErrorReply($"The import's request is no sim request: {exception.Message}"));
         }
-        if (fight == null || sim?.Profile == null || sim.Settings == null) return BadRequest(new { error = "An import needs a fight and a profile." });
+        if (fight == null || sim?.Profile == null || sim.Settings == null) return BadRequest(new EngineErrorReply("An import needs a fight and a profile."));
         await using var body = fight.OpenReadStream();
         return Ok(await engine.ImportFightAsync(body, playerId, sim.Profile, sim.Settings, ct));
     }

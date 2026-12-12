@@ -9,11 +9,16 @@ public sealed partial class AnomalousOrbs : DungeonAffix
 
     public const string OrbName = AnomalousOrbGameCreature.NAME;
 
+    private static readonly TallyName OrbTallyName = TallyName.Of(OrbName);
+
     public const double RuleOrbSeconds = 13.0;
 
     public const double PartyFirstStopSeconds = 2.15;
 
     public const double PartyRecastStopSeconds = 2.15;
+
+    private static readonly AffixSpawn OrbSpawn = new(OrbName, AnomalousOrbGameCreature.BASE_HEALTH, RuleOrbSeconds, Priority: true,
+        AnomalousOrbGameCreature.SPIRIT_POINTS);
 
     public static readonly AuraDef Instability = AuraDef.Effect("Anomalous Instability", AnomalousInstabilityEffectId,
         modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, AnomalousInstabilityIncomingDamageMultiplier));
@@ -42,7 +47,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             hero.Gems.Add(gem);
             gem.Bind(hero);
         }
-        double scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
+        var scale = hero.RelicPassives.Aggregate(1.0, (m, r) => m * r.GemPowerMultiplier);
         gem.ChangePower(gem.BasePower + Constants.AnomalousResidueAdditionalGemPowerPerStack * stacks * scale, now);
     }
 
@@ -74,7 +79,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         var orbs = new Dictionary<EnemyTarget, Orb>(ReferenceEqualityComparer.Instance);
         run.EnemyEntered += (c, enemy) =>
         {
-            if (enemy.Name != OrbName || orbs.ContainsKey(enemy)) return;
+            if (enemy.TallyName != OrbTallyName || orbs.ContainsKey(enemy)) return;
             enemy.IsPriority = true;
             orbs[enemy] = new Orb(enemy, Colours[Math.Min(Colours.Length - 1, (int)c.Outcomes.RollDelay(Colours.Length, c))], c);
         };
@@ -85,7 +90,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
             if (!orb.Detonated) hero.Auras.Apply(Residue[orb.Colour], c.CurrentTime);
         };
 
-        if (run.Dungeon.Pulls.Any(p => p.Groups.Any(g => g.Name == OrbName))) return;
+        if (run.Dungeon.Pulls.Any(p => p.Groups.Any(g => g.TallyName == OrbTallyName))) return;
         _ = new ModifierTimer(run, Constants.SpawnTimeMin, Constants.SpawnTimeMax, paused: true, c => SpawnWave(run, c));
     }
 
@@ -115,7 +120,7 @@ public sealed partial class AnomalousOrbs : DungeonAffix
         {
             _next = null;
             if (Enemy.IsSleeping) return;
-            double stop = _cast ? PartyRecastStopSeconds : PartyFirstStopSeconds;
+            var stop = _cast ? PartyRecastStopSeconds : PartyFirstStopSeconds;
             _cast = true;
             Enemy.BeginCast(ctx, DetonateAbilityName, DetonateCastTime, c =>
             {
@@ -151,12 +156,12 @@ public sealed partial class AnomalousOrbs : DungeonAffix
 
     private static void SpawnWave(AffixRun run, SimulationContext ctx)
     {
-        if (!run.BossFight && !ctx.ActiveEnemies.Any(e => !e.IsBoss && e.Name != OrbName)) return;
-        for (int i = 0; i < Constants.NumOfOrbs; i++)
+        if (!run.BossFight && !ctx.ActiveEnemies.Any(e => !e.IsBoss && e.TallyName != OrbTallyName)) return;
+        for (var i = 0; i < Constants.NumOfOrbs; i++)
         {
-            double delay = ctx.Outcomes.RollDelay(Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn, ctx);
+            var delay = ctx.Outcomes.RollDelay(Constants.OrbRandomMaxDelayBetweenIndividualOrbSpawn, ctx);
             ctx.Schedule(SimTime.FromSeconds(delay),
-                _ => run.Spawn(OrbName, AnomalousOrbGameCreature.BASE_HEALTH, RuleOrbSeconds, priority: true, AnomalousOrbGameCreature.SPIRIT_POINTS),
+                _ => run.Spawn(OrbSpawn),
                 "Anomalous Orb");
         }
     }

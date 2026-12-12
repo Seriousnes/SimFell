@@ -25,7 +25,7 @@
     <nav class="tabs" role="tablist" aria-label="Sim steps">
         @foreach (var tab in Enum.GetValues<SimTab>())
         {
-            bool selected = tab == State.Tab;
+            var selected = tab == State.Tab;
             <button @key="tab" type="button" role="tab" class="tab @(selected ? "selected" : "")" aria-selected="@selected" @onclick="() => State.Tab = tab">
                 <span class="long">@StepTitle(tab)</span>
                 <span class="short">@ShortStepTitle(tab)</span>
@@ -120,6 +120,7 @@
 
 @code {
     private const long MaxProfileBytes = 1024 * 1024;
+    private const int SavedBuildPartCount = 2;
 
     private static int MaxThreads => SimThreads.Available;
 
@@ -136,9 +137,9 @@
             _lists = await _savedLists.ListAsync();
             _heroes = await Engine.GetHeroesAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -152,13 +153,13 @@
         State.ThreadsRestored = true;
         try
         {
-            if (int.TryParse(await JS.InvokeAsync<string?>("localStorage.getItem", ThreadsKey), out int threads))
+            if (int.TryParse(await JS.InvokeAsync<string?>("localStorage.getItem", ThreadsKey), out var threads))
             {
                 State.Threads = Math.Clamp(threads, 1, MaxThreads);
                 StateHasChanged();
             }
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -168,9 +169,9 @@
         if (State.BuildPlaced || State.HasBuildEdits) return;
         try
         {
-            string? last = await JS.InvokeAsync<string?>("localStorage.getItem", HeroEditor.LastBuildKey);
-            if (State.BuildPlaced || State.HasBuildEdits || last?.Split('/', 2) is not [{ } hero, { } name]) return;
-            string? text = await Profiles.ReadAsync(Visitor, new ProfileEntry(hero, name));
+            var last = await JS.InvokeAsync<string?>("localStorage.getItem", HeroEditor.LastBuildKey);
+            if (State.BuildPlaced || State.HasBuildEdits || last?.Split('/', SavedBuildPartCount) is not [{ } hero, { } name]) return;
+            var text = await Profiles.ReadAsync(Visitor, new ProfileEntry(hero, name));
             if (State.BuildPlaced || State.HasBuildEdits || text == null) return;
             var build = SimcProfile.Parse(text).Build;
             build.Name = name;
@@ -179,7 +180,7 @@
             State.MarkBuildClean();
             State.NotifyChanged();
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException or FormatException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException or FormatException)
         {
         }
     }
@@ -191,7 +192,7 @@
         {
             await JS.InvokeVoidAsync("localStorage.setItem", ThreadsKey, State.Threads.ToString(CultureInfo.InvariantCulture));
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -208,9 +209,9 @@
         {
             _lists = await _savedLists.ListAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -235,9 +236,9 @@
 
     private void CloseImport() => State.ImportOpen = false;
 
-    private void OnImportKeyDown(KeyboardEventArgs e)
+    private void OnImportKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") CloseImport();
+        if (keyboard.Key == KeyboardKeys.Escape) CloseImport();
     }
 
     private string Summary() => State.Extra switch
@@ -263,7 +264,7 @@
     }
 
     private string FightsText() => State.TargetError > 0
-        ? string.Format(CultureInfo.CurrentCulture, "±{0}% error", N(State.TargetError))
+        ? string.Format(CultureInfo.CurrentCulture, "±{0}% error", FormatNumber(State.TargetError))
         : State.Iterations.ToString("N0", CultureInfo.CurrentCulture);
 
     private static readonly string TargetErrorTip = "Ends the sim once the margin of error of the mean DPS at 95% confidence is below this percent of the mean, " +
@@ -275,7 +276,7 @@
     private string TargetsText() => State.Mode == SimMode.Dungeon ? $"dungeon {State.Dungeon.Name}"
         : State.TrainingDummies == 1 ? "1 training dummy" : $"{State.TrainingDummies} training dummies";
 
-    private static string N(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
+    private static string FormatNumber(double value) => value.ToString("0.#", CultureInfo.CurrentCulture);
 
     private string ProfilePreview()
     {
@@ -283,9 +284,9 @@
         {
             return State.SimProfileText(State.Build, ActionListText());
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            return e.Message;
+            return exception.Message;
         }
     }
 
@@ -302,29 +303,29 @@
             UseBuild(build);
             if (!picked.CurrentPatch)
             {
-                string oldPatch = $"This log is from before patch {FellowshipSim.Logs.GamePatch.Current.Name}: check its talents, traits and blessings.";
+                var oldPatch = $"This log is from before patch {FellowshipSim.Logs.GamePatch.Current.Name}: check its talents, traits and blessings.";
                 State.BuildStatus = new MessageState(State.BuildStatus.Text.Length > 0 ? $"{State.BuildStatus.Text} {oldPatch}" : oldPatch, MessageKind.Warning);
             }
             State.ImportStatus = MessageState.None;
             CloseImport();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.ImportStatus = MessageState.Error(e.Message);
+            State.ImportStatus = MessageState.Error(exception.Message);
         }
     }
 
-    private async Task LoadFileAsync(InputFileChangeEventArgs e)
+    private async Task LoadFileAsync(InputFileChangeEventArgs fileChange)
     {
         try
         {
-            using var reader = new StreamReader(e.File.OpenReadStream(MaxProfileBytes));
+            using var reader = new StreamReader(fileChange.File.OpenReadStream(MaxProfileBytes));
             State.ProfileText = await reader.ReadToEndAsync();
             await ImportProfileAsync();
         }
-        catch (Exception ex)
+        catch (Exception exception)
         {
-            State.ImportStatus = MessageState.Error(ex.Message);
+            State.ImportStatus = MessageState.Error(exception.Message);
         }
     }
 
@@ -379,9 +380,9 @@
                     break;
             }
         }
-        catch (Exception e) when (e is FormatException or InvalidOperationException or IOException)
+        catch (Exception exception) when (exception is FormatException or InvalidOperationException or IOException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
         }
     }
 
@@ -389,7 +390,7 @@
 
     private PlannedRun Plan(string label, string detail, CharacterBuild build, string listName, string listValue, string listText)
     {
-        string text = State.SimProfileText(build, listText);
+        var text = State.SimProfileText(build, listText);
         if (SimProfile.Parse(text).Profile.ActionList.Trim().Length == 0)
         {
             throw new InvalidOperationException($"{label}: its action list is empty.");
@@ -410,7 +411,7 @@
             CharacterBuild build;
             if (row.Saved is { } saved)
             {
-                string text = await Profiles.ReadAsync(Visitor, saved) ?? throw new InvalidOperationException($"The saved build {saved.Name} is gone.");
+                var text = await Profiles.ReadAsync(Visitor, saved) ?? throw new InvalidOperationException($"The saved build {saved.Name} is gone.");
                 build = SimcProfile.Parse(text).Build;
             }
             else
@@ -418,13 +419,13 @@
                 build = BuildFinders.Copy(State.Build);
             }
             var list = _lists.FirstOrDefault(l => ListValue(l) == row.ListValue);
-            string listName = list?.Name ?? DefaultActionLists.DefaultName;
-            string listText = list == null
+            var listName = list?.Name ?? DefaultActionLists.DefaultName;
+            var listText = list == null
                 ? DefaultActionLists.Read(build.Hero, DefaultActionLists.DefaultName) ?? ""
                 : (await _savedLists.ReadAsync(list)).Text;
             runs.Add(Plan(row.Saved?.Name ?? $"{build.Name} (current)", listName, build, listName, row.ListValue, listText));
         }
-        Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {N(State.FightSeconds)} s", runs);
+        Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {FormatNumber(State.FightSeconds)} s", runs);
     }
 
     private void StartFinder()
@@ -435,8 +436,8 @@
             State.Status = MessageState.Error($"The {FinderCard.Title(State.Finder)} finder has nothing to try for this build.");
             return;
         }
-        string listText = ActionListText();
-        var runs = new List<PlannedRun> { Plan("Current build", State.Build.Name, State.Build, ActionListName(), State.ActionListValue, listText) };
+        var listText = ActionListText();
+        var runs = new List<PlannedRun> { Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, listText) };
         runs.AddRange(variants.Select(v => Plan(v.Label, v.Detail, v.Build, ActionListName(), State.ActionListValue, listText)));
         Enqueue($"{FinderCard.Title(State.Finder)} finder: {State.Build.Name} ({State.Build.Hero}), {CompareCard.Runs(runs.Count)}, {TargetsText()}", runs);
     }
@@ -448,7 +449,7 @@
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {
             var done = new List<SimRun>();
-            for (int i = 0; i < runs.Count; i++)
+            for (var i = 0; i < runs.Count; i++)
             {
                 var run = runs[i];
                 var progress = new RunProgress(c, i, runs.Count, run.Label);
@@ -480,9 +481,9 @@
             profileText = State.SimProfileText(State.Build, ActionListText());
             profile = SimProfile.Parse(profileText).Profile;
         }
-        catch (Exception e) when (e is FormatException or InvalidOperationException)
+        catch (Exception exception) when (exception is FormatException or InvalidOperationException)
         {
-            State.Status = MessageState.Error(e.Message);
+            State.Status = MessageState.Error(exception.Message);
             return;
         }
         if (profile.ActionList.Trim().Length == 0)
@@ -490,8 +491,8 @@
             State.Status = MessageState.Error("The action list is empty: pick one on the Modes tab.");
             return;
         }
-        string title = string.Format(CultureInfo.CurrentCulture, "{0} ({1}): {2} iterations, {3} s, {4}",
-            profile.Build.Name, profile.Build.Hero, FightsText(), N(State.FightSeconds), TargetsText());
+        var title = string.Format(CultureInfo.CurrentCulture, "{0} ({1}): {2} iterations, {3} s, {4}",
+            profile.Build.Name, profile.Build.Hero, FightsText(), FormatNumber(State.FightSeconds), TargetsText());
         var (engine, results, visitor) = (Engine, Results, Jobs.Visitor);
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {

@@ -20,10 +20,10 @@
             <p class="field-error">@_error</p>
         }
         <ol class="rows">
-            @for (int i = 0; i < State.CompareRows.Count; i++)
+            @for (var i = 0; i < State.CompareRows.Count; i++)
             {
                 var row = State.CompareRows[i];
-                string hero = HeroOf(row);
+                var hero = HeroOf(row);
                 <li @key="row" class="compare-row @(i == 0 ? "base" : "")">
                     <span class="num">@(i + 1)</span>
                     <span class="hero">@hero</span>
@@ -80,9 +80,9 @@
         {
             _saved = await Profiles.ListAsync(Visitor, Heroes);
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            _error = e.Message;
+            _error = exception.Message;
         }
     }
 
@@ -96,9 +96,9 @@
 
     private static string DefaultList(string hero) => $"builtin/{hero}/{DefaultActionLists.DefaultName}";
 
-    private async Task Toggle(ChangeEventArgs e)
+    private async Task Toggle(ChangeEventArgs change)
     {
-        bool on = e.Value is true;
+        var on = change.Value is true;
         State.Extra = on ? SimExtra.Compare : SimExtra.None;
         if (on && State.CompareRows.Count == 0) AddRun();
         await OnChanged.InvokeAsync();
@@ -106,7 +106,7 @@
 
     private void PickBuild(CompareRow row, string? value)
     {
-        string before = HeroOf(row);
+        var before = HeroOf(row);
         row.Saved = _saved.FirstOrDefault(s => BuildValue(s) == value);
         if (!HeroOf(row).Equals(before, StringComparison.OrdinalIgnoreCase)) row.ListValue = DefaultList(HeroOf(row));
     }

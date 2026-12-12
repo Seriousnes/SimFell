@@ -10,7 +10,11 @@ namespace FellowshipSim.Tests;
 
 public class EverlastingSpiritTests
 {
-    private static (SimulationContext Ctx, Meiko Meiko, List<(double At, double Amount)> Pulses) Fight(int enemies = 1)
+    private readonly record struct Pulse(double At, double Amount);
+
+    private readonly record struct MeikoFight(SimulationContext Ctx, Meiko Meiko, List<Pulse> Pulses);
+
+    private static MeikoFight Fight(int enemies = 1)
     {
         var hero = (Meiko)HeroImporter.Import(new CharacterBuild
         {
@@ -20,11 +24,11 @@ public class EverlastingSpiritTests
         ctx.MakeParty([]);
         ctx.Outcomes = new ScriptedHeals(new ScriptedIncomingHits(new NoDamageSpread(ctx.Outcomes)))
             { Outcome = new HealOutcome(false, 1.0) };
-        for (int i = 0; i < enemies; i++) ctx.AddEnemy(1_000_000_000, i + 1, $"Enemy {i + 1}");
+        for (var i = 0; i < enemies; i++) ctx.AddEnemy(1_000_000_000, i + 1, $"Enemy {i + 1}");
         hero.BeginFight(ctx);
-        var pulses = new List<(double, double)>();
-        hero.OnDamageDealtBy(1002450, (in DamageContext hit) => pulses.Add((hit.Timestamp.TotalSeconds, hit.IsCrit ? hit.Amount / hero.CritMultiplier(hit.Timestamp) : hit.Amount)));
-        return (ctx, hero, pulses);
+        var pulses = new List<Pulse>();
+        hero.OnDamageDealtBy(1002450, (in DamageContext hit) => pulses.Add(new Pulse(hit.Timestamp.TotalSeconds, hit.IsCrit ? hit.Amount / hero.CritMultiplier(hit.Timestamp) : hit.Amount)));
+        return new MeikoFight(ctx, hero, pulses);
     }
 
     private static void Soothe(SimulationContext ctx, Meiko meiko, int stacks)
@@ -58,7 +62,7 @@ public class EverlastingSpiritTests
         var (ctx, meiko, pulses) = Fight();
         Soothe(ctx, meiko, stacks);
         var now = ctx.CurrentTime;
-        double expected = coefficient * meiko.PrimaryAttribute(now) * (1 + meiko.Expertise(now)) * meiko.DamageScale(now);
+        var expected = coefficient * meiko.PrimaryAttribute(now) * (1 + meiko.Expertise(now)) * meiko.DamageScale(now);
         Assert.Equal(expected, Assert.Single(pulses).Amount, 6);
     }
 
@@ -78,7 +82,7 @@ public class EverlastingSpiritTests
     public void Each_Serenity_Stack_Takes_Half_A_Percent_Off_Each_Hit_For_9_Seconds()
     {
         var (ctx, meiko, _) = Fight();
-        double full = Taken(ctx);
+        var full = Taken(ctx);
         Soothe(ctx, meiko, 50);
         Assert.Equal(full * 0.75, Taken(ctx), 6);
         ctx.RunUntil(SimTime.FromSeconds(8.9));
@@ -91,7 +95,7 @@ public class EverlastingSpiritTests
     public void A_Serenity_With_Fewer_Stacks_Replaces_The_Reduction()
     {
         var (ctx, meiko, _) = Fight();
-        double full = Taken(ctx);
+        var full = Taken(ctx);
         Soothe(ctx, meiko, 50);
         Soothe(ctx, meiko, 10);
         Assert.Equal(full * 0.95, Taken(ctx), 6);

@@ -38,6 +38,8 @@ public sealed record AplExpressionCheck(
 
 public sealed class AplVocabulary
 {
+    private const int AggregatePrefixOffset = 2;
+
     private readonly Hero? _hero;
 
     public string Hero { get; }
@@ -103,7 +105,7 @@ public sealed class AplVocabulary
         RepeatableAbilities = hero.Abilities
             .Where(a => a.Category != AbilityCategory.None && a.Cooldown == SimTime.Zero
                         && a.GetType().GetMethod(nameof(Ability.CanCast), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,
-                            [typeof(SimulationContext), typeof(bool), typeof(string).MakeByRefType()])!.DeclaringType == typeof(Ability))
+                            [typeof(SimulationContext), typeof(bool), typeof(CastRefusal).MakeByRefType()])!.DeclaringType == typeof(Ability))
             .Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
         Resources = hero.ResourceDefs.Append(Domain.Hero.SpiritPoints)
             .SelectMany(r => r.Aliases.Prepend(r.AplName).Select(slug => new AplName(slug, r.Name)))
@@ -112,8 +114,8 @@ public sealed class AplVocabulary
             .Concat(hero.Abilities.Select(a => a.GetType()))
             .Concat(hero.Talents.Select(t => t.GetType()))
             .Concat(Catalog.GearTypes(heroName));
-        Auras = AuraDef.DeclaredOn(owners).Concat(hero.RuntimeAuras).Concat(gearAuras).Select(a => a.Name)
-            .Concat(hero is ITargetEffects effects ? effects.TargetEffectNames : [])
+        Auras = AuraDef.DeclaredOn(owners).Concat(hero.RuntimeAuras).Concat(gearAuras)
+            .Concat(hero is ITargetEffects effects ? effects.TargetEffectAuras : []).Select(a => a.Name)
             .Select(name => new AplName(AplNames.Slug(name), name))
             .DistinctBy(n => n.Slug).OrderBy(n => n.Slug, StringComparer.Ordinal).ToList();
         BuildNames = PropertyExpression.BuildScopes.Keys.ToDictionary(scope => scope, scope => Names(scope switch
@@ -144,78 +146,78 @@ public sealed class AplVocabulary
         return new AplVocabulary(Catalog.Heroes.Keys.First(k => k.Equals(heroName, StringComparison.OrdinalIgnoreCase)), hero, weapons, gear.RuntimeAuras);
     }
 
-    private (AplTokenKind Kind, string? Problem) ClassifyAggregated(PropertyExpression property) =>
+    private AplTokenClassification ClassifyAggregated(PropertyExpression property) =>
         property.IsEnemyAggregate
             ? Classify(property)
-            : (AplTokenKind.Unknown, $"`{property.Aggregate!.Value.Prefix()}:` reads `{PropertyExpression.DotScope}.<name>.{AplEnemyAggregates.Property}` or `{PropertyExpression.DebuffScope}.<name>.{AplEnemyAggregates.Property}`; it reads as 0 here.");
+            : new AplTokenClassification(AplTokenKind.Unknown, $"`{property.Aggregate!.Value.Prefix()}:` reads `{PropertyExpression.DotScope}.<name>.{AplEnemyAggregates.Property}` or `{PropertyExpression.DebuffScope}.<name>.{AplEnemyAggregates.Property}`; it reads as 0 here.");
 
-    public (AplTokenKind Kind, string? Problem) Classify(PropertyExpression property)
+    public AplTokenClassification Classify(PropertyExpression property)
     {
-        if (PropertyExpression.Named.ContainsKey(property.PropertyPath)) return (AplTokenKind.Named, null);
-        if (PropertyExpression.NumberedOf(property.PropertyPath) != null) return (AplTokenKind.Named, null);
+        if (PropertyExpression.Named.ContainsKey(property.PropertyPath)) return new AplTokenClassification(AplTokenKind.Named, null);
+        if (PropertyExpression.NumberedOf(property.PropertyPath) != null) return new AplTokenClassification(AplTokenKind.Named, null);
         if (property.Scope == PropertyExpression.MemberScope)
         {
             return PropertyExpression.MemberValues.ContainsKey(property.Property!)
-                ? (AplTokenKind.Named, null)
-                : (AplTokenKind.Unknown, $"`{PropertyExpression.MemberScope}` has no value `{property.Property}` (it has {string.Join(", ", PropertyExpression.MemberValues.Keys)}, and {PropertyExpression.MemberBuffScope}.<aura>.<property>).");
+                ? new AplTokenClassification(AplTokenKind.Named, null)
+                : new AplTokenClassification(AplTokenKind.Unknown, $"`{PropertyExpression.MemberScope}` has no value `{property.Property}` (it has {string.Join(", ", PropertyExpression.MemberValues.Keys)}, and {PropertyExpression.MemberBuffScope}.<aura>.<property>).");
         }
         if (property.Scope == PropertyExpression.MemberBuffScope)
         {
             if (!PropertyExpression.MemberAuraProperties.Contains(property.Property!))
             {
-                return (AplTokenKind.Unknown, $"`{PropertyExpression.MemberBuffScope}` has no property `{property.Property}` (it has {string.Join(", ", PropertyExpression.MemberAuraProperties)}).");
+                return new AplTokenClassification(AplTokenKind.Unknown, $"`{PropertyExpression.MemberBuffScope}` has no property `{property.Property}` (it has {string.Join(", ", PropertyExpression.MemberAuraProperties)}).");
             }
-            return Auras.Any(a => a.Slug == property.Name) ? (AplTokenKind.Buff, null) : (AplTokenKind.Unknown, $"{Hero} has no aura named `{property.Name}`.");
+            return Auras.Any(a => a.Slug == property.Name) ? new AplTokenClassification(AplTokenKind.Buff, null) : new AplTokenClassification(AplTokenKind.Unknown, $"{Hero} has no aura named `{property.Name}`.");
         }
-        if (Resources.Any(r => r.Slug == property.ResourceName)) return (AplTokenKind.Resource, null);
+        if (Resources.Any(r => r.Slug == property.ResourceName)) return new AplTokenClassification(AplTokenKind.Resource, null);
         if (property.Scope != null && (PropertyExpression.BuildScopes.ContainsKey(property.Scope) || property.Scope == PropertyExpression.VariableScope))
         {
-            return (AplTokenKind.Named, null);
+            return new AplTokenClassification(AplTokenKind.Named, null);
         }
         if (property.Scope is PropertyExpression.PrevScope or PropertyExpression.PrevGcdScope)
         {
             var hero = _hero ?? throw new InvalidOperationException($"This vocabulary of {Hero} was read from JSON and has no hero to check against.");
             return AplNames.FindAbility(hero, property.Name!) != null
-                ? (AplTokenKind.Cooldown, null)
-                : (AplTokenKind.Unknown, $"{Hero} has no ability named `{property.Name}`.");
+                ? new AplTokenClassification(AplTokenKind.Cooldown, null)
+                : new AplTokenClassification(AplTokenKind.Unknown, $"{Hero} has no ability named `{property.Name}`.");
         }
         if (property.Scope == PropertyExpression.ActiveDotScope)
         {
-            return Auras.Any(a => a.Slug == property.Name) ? (AplTokenKind.Debuff, null) : (AplTokenKind.Unknown, $"{Hero} has no debuff named `{property.Name}`.");
+            return Auras.Any(a => a.Slug == property.Name) ? new AplTokenClassification(AplTokenKind.Debuff, null) : new AplTokenClassification(AplTokenKind.Unknown, $"{Hero} has no debuff named `{property.Name}`.");
         }
-        if (property.Scope == null && PropertyExpression.OfAction(property.PropertyPath, "") != null) return (AplTokenKind.Named, null);
-        if (property.Scope == null) return (AplTokenKind.Unknown, $"{Hero} has no value or resource named `{property.PropertyPath}`; it reads as 0.");
+        if (property.Scope == null && PropertyExpression.OfAction(property.PropertyPath, "") != null) return new AplTokenClassification(AplTokenKind.Named, null);
+        if (property.Scope == null) return new AplTokenClassification(AplTokenKind.Unknown, $"{Hero} has no value or resource named `{property.PropertyPath}`; it reads as 0.");
 
         var properties = PropertyExpression.Scopes[property.Scope];
         if (!properties.Contains(property.Property))
         {
-            return (AplTokenKind.Unknown, $"`{property.Scope}` has no property `{property.Property}` (it has {string.Join(", ", properties)}).");
+            return new AplTokenClassification(AplTokenKind.Unknown, $"`{property.Scope}` has no property `{property.Property}` (it has {string.Join(", ", properties)}).");
         }
         if (property.Scope is PropertyExpression.CooldownScope or PropertyExpression.ActionScope)
         {
             var hero = _hero ?? throw new InvalidOperationException($"This vocabulary of {Hero} was read from JSON and has no hero to check against.");
             return AplNames.FindAbility(hero, property.Name!) != null
-                ? (AplTokenKind.Cooldown, null)
-                : (AplTokenKind.Unknown, $"{Hero} has no ability named `{property.Name}`.");
+                ? new AplTokenClassification(AplTokenKind.Cooldown, null)
+                : new AplTokenClassification(AplTokenKind.Unknown, $"{Hero} has no ability named `{property.Name}`.");
         }
         if (property.Scope == PropertyExpression.ChannelScope) return ClassifyChannel(property.Name!, property.Property!);
-        if (Auras.All(a => a.Slug != property.Name)) return (AplTokenKind.Unknown, $"{Hero} has no aura named `{property.Name}`.");
-        return property.Scope == PropertyExpression.BuffScope ? (AplTokenKind.Buff, null) : (AplTokenKind.Debuff, null);
+        if (Auras.All(a => a.Slug != property.Name)) return new AplTokenClassification(AplTokenKind.Unknown, $"{Hero} has no aura named `{property.Name}`.");
+        return property.Scope == PropertyExpression.BuffScope ? new AplTokenClassification(AplTokenKind.Buff, null) : new AplTokenClassification(AplTokenKind.Debuff, null);
     }
 
-    internal (AplTokenKind Kind, string? Problem) ClassifyChannel(string ability, string property)
+    internal AplTokenClassification ClassifyChannel(string ability, string property)
     {
         if (Channels.All(c => c.Slug != ability))
         {
-            return (AplTokenKind.Unknown, Abilities.Any(a => a.Slug == ability)
+            return new AplTokenClassification(AplTokenKind.Unknown, Abilities.Any(a => a.Slug == ability)
                 ? $"`{ability}` is not a channel; `{property}` reads as 0."
                 : $"{Hero} has no ability named `{ability}`.");
         }
         if (property == PropertyExpression.ChannelTicksProperty && !TickingChannels.Contains(ability))
         {
-            return (AplTokenKind.Unknown, $"The channel of `{ability}` has no ticks; `{property}` reads as 0.");
+            return new AplTokenClassification(AplTokenKind.Unknown, $"The channel of `{ability}` has no ticks; `{property}` reads as 0.");
         }
-        return (AplTokenKind.Cooldown, null);
+        return new AplTokenClassification(AplTokenKind.Cooldown, null);
     }
 
     public AplExpressionCheck CheckList(string text) => AplListCheck.Check(this, text);
@@ -229,16 +231,16 @@ public sealed class AplVocabulary
         }
 
         var tokens = Classified(tokenized.Value.ToArray());
-        string inWords = InWords(text, tokenized.Value);
+        var inWords = InWords(text, tokenized.Value);
 
         try
         {
             var expression = AplParser.ParseExpression(text);
             return new AplExpressionCheck(tokens, null, null, inWords, AplCondition.Rows(expression));
         }
-        catch (ParseException e)
+        catch (ParseException exception)
         {
-            return new AplExpressionCheck(tokens, e.Message, e.ErrorPosition.HasValue ? e.ErrorPosition.Absolute : text.Length, inWords);
+            return new AplExpressionCheck(tokens, exception.Message, exception.ErrorPosition.HasValue ? exception.ErrorPosition.Absolute : text.Length, inWords);
         }
     }
 
@@ -246,17 +248,17 @@ public sealed class AplVocabulary
     {
         var (kind, problem) = t.Kind switch
         {
-            AplToken.Number => (AplTokenKind.Number, null),
-            AplToken.LParen or AplToken.RParen => (AplTokenKind.Parenthesis, null),
+            AplToken.Number => new AplTokenClassification(AplTokenKind.Number, null),
+            AplToken.LParen or AplToken.RParen => new AplTokenClassification(AplTokenKind.Parenthesis, null),
             AplToken.Identifier when i + 1 < all.Length && all[i + 1].Kind == AplToken.LParen
-                                     && AplFunctions.ByName.ContainsKey(t.ToStringValue()) => (AplTokenKind.Function, null),
+                                     && AplFunctions.ByName.ContainsKey(t.ToStringValue()) => new AplTokenClassification(AplTokenKind.Function, null),
             AplToken.Identifier when i + 1 < all.Length && all[i + 1].Kind == AplToken.Colon
-                                     && AplEnemyAggregates.ByPrefix.ContainsKey(t.ToStringValue()) => (AplTokenKind.Keyword, null),
-            AplToken.Identifier when i >= 2 && all[i - 1].Kind == AplToken.Colon && all[i - 2].Kind == AplToken.Identifier
-                                     && AplEnemyAggregates.ByPrefix.ContainsKey(all[i - 2].ToStringValue()) =>
-                ClassifyAggregated(new PropertyExpression($"{all[i - 2].ToStringValue()}:{t.ToStringValue()}")),
+                                     && AplEnemyAggregates.ByPrefix.ContainsKey(t.ToStringValue()) => new AplTokenClassification(AplTokenKind.Keyword, null),
+            AplToken.Identifier when i >= AggregatePrefixOffset && all[i - 1].Kind == AplToken.Colon && all[i - AggregatePrefixOffset].Kind == AplToken.Identifier
+                                     && AplEnemyAggregates.ByPrefix.ContainsKey(all[i - AggregatePrefixOffset].ToStringValue()) =>
+                ClassifyAggregated(new PropertyExpression($"{all[i - AggregatePrefixOffset].ToStringValue()}:{t.ToStringValue()}")),
             AplToken.Identifier => Classify(new PropertyExpression(t.ToStringValue())),
-            _ => (AplTokenKind.Operator, (string?)null),
+            _ => new AplTokenClassification(AplTokenKind.Operator, null),
         };
         return new AplTokenSpan(t.Position.Absolute, t.Span.Length, kind, problem);
     }).ToList();
@@ -264,14 +266,14 @@ public sealed class AplVocabulary
     private static string InWords(string text, TokenList<AplToken> tokens)
     {
         var words = new StringBuilder();
-        int at = 0;
+        var at = 0;
         foreach (var token in tokens)
         {
-            string? word = token.Kind switch
+            var word = token.Kind switch
             {
-                AplToken.And => "and",
-                AplToken.Or => "or",
-                AplToken.Not => "not",
+                AplToken.And => AplOperatorSymbols.AndWord,
+                AplToken.Or => AplOperatorSymbols.OrWord,
+                AplToken.Not => AplOperatorSymbols.NotWord,
                 _ => null
             };
             if (word == null || char.IsLetter(text[token.Position.Absolute])) continue;

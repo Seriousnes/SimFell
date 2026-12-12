@@ -5,6 +5,7 @@ public partial class HammerStorm : TariqAbility
     public const int MaxSpins = 3;
     public const double SpinRamp = 1.35;
     public const string LightningName = "Thunder Call: Hammer Storm";
+    private static readonly TallyName LightningTallyName = TallyName.Of(LightningName);
 
     private int _spins;
     private int _channel;
@@ -23,8 +24,8 @@ public partial class HammerStorm : TariqAbility
         AoeTargetThreshold = Constants.TargetThresholdForDamageScale;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason) =>
-        CanPay(ctx, FocusedWrath.Cost(Tariq, AbilityCost, ctx.CurrentTime), explain, out reason);
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal) =>
+        CanPay(ctx, FocusedWrath.Cost(Tariq, AbilityCost, ctx.CurrentTime), explain, out refusal);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -41,8 +42,8 @@ public partial class HammerStorm : TariqAbility
     {
         if (_spins > 0) return;
         Spin(ctx, target);
-        int channel = _channel;
-        for (int k = 1; k < MaxSpins; k++)
+        var channel = _channel;
+        for (var k = 1; k < MaxSpins; k++)
         {
             ctx.ScheduleAt(_castTime + SimTime.FromSeconds(k * _spinPeriod), c =>
             {
@@ -58,14 +59,14 @@ public partial class HammerStorm : TariqAbility
 
     private void Spin(SimulationContext ctx, EnemyTarget target)
     {
-        double ramp = Math.Pow(SpinRamp, _spins++);
-        double multiplier = _castMultiplier * ramp;
+        var ramp = Math.Pow(SpinRamp, _spins++);
+        var multiplier = _castMultiplier * ramp;
         var area = WildSwing.AreaAround(ctx, target);
         DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Constants.TargetThresholdForDamageScale, multiplier, extraCritChance: _castCritChance);
         var hero = Tariq;
         if (!hero.IsCharged(ctx.CurrentTime)) return;
         DealToEach(ctx, ctx.Outcomes.SelectTargets(DamageLogId, area, ctx), Constants.LightningTargetThresholdForDamageScale,
             multiplier * Constants.LightningStrengthCoefficient / Constants.StrengthCoefficient,
-            overrideName: LightningName, extraCritChance: _castCritChance + hero.LightningCritChance);
+            overrideName: LightningTallyName, extraCritChance: _castCritChance + hero.LightningCritChance);
     }
 }

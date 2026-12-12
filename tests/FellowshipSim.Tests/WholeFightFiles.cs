@@ -8,6 +8,8 @@ namespace FellowshipSim.Tests;
 
 internal static partial class WholeFightFiles
 {
+    private readonly record struct ByteRange(int Start, int End);
+
     private static string FightsDirectory => Path.Combine(TestPaths.RepositoryRoot, "data", "fights");
 
     public static IReadOnlyList<string> All() =>
@@ -17,7 +19,7 @@ internal static partial class WholeFightFiles
 
     public static IReadOnlyList<string> SlicesOf(string wholeFightPath)
     {
-        string stem = Path.GetFileName(wholeFightPath)[..^".raw.json".Length];
+        var stem = Path.GetFileName(wholeFightPath)[..^".raw.json".Length];
         return Directory.GetFiles(FightsDirectory, $"{stem}_p*.raw.json").Order().ToList();
     }
 
@@ -36,15 +38,15 @@ internal static partial class WholeFightFiles
 
     public static byte[] WithoutCombatantInfo(byte[] raw, string hero)
     {
-        int actor = FightParty.Read(raw).Members.Single(m => m.Hero == hero).ActorId;
-        var cut = new List<(int Start, int End)>();
+        var actor = FightParty.Read(raw).Members.Single(m => m.Hero == hero).ActorId;
+        var cut = new List<ByteRange>();
         RawEvents.ForEach(raw, RawFightHead.Read(raw).EventsStart, (in RawEvent e) =>
         {
-            if (e.Type == RawEventType.CombatantInfo && e.SourceId == actor) cut.Add((e.Start, Array.IndexOf(raw, (byte)',', e.Start + e.Length) + 1));
+            if (e.Type == RawEventType.CombatantInfo && e.SourceId == actor) cut.Add(new ByteRange(e.Start, Array.IndexOf(raw, (byte)',', e.Start + e.Length) + 1));
         });
         Assert.NotEmpty(cut);
         var kept = new List<byte>(raw.Length);
-        int from = 0;
+        var from = 0;
         foreach (var (start, end) in cut)
         {
             kept.AddRange(raw.AsSpan(from, start - from));

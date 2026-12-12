@@ -5,7 +5,7 @@ public partial class LunarlightMark : ElarionAbility
     public const int ExtraTargets = 11;
     public const int DebuffEffectId = 1876;
 
-    public const string TargetProcKey = "lunarlight_mark_target";
+    public static readonly ProcKey TargetProcKey = ProcKey.Of("lunarlight_mark_target");
 
     public static readonly AuraDef Debuff = AuraDef.Effect("Lunarlight Mark", DebuffEffectId, AbilityDuration, Constants.MaxStacks);
 
@@ -25,7 +25,7 @@ public partial class LunarlightMark : ElarionAbility
     {
         TriggerCooldown(ctx);
         if (target != null) Mark(ctx, target, Constants.StacksApplied);
-        int chosen = 0;
+        var chosen = 0;
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
             if (chosen == ExtraTargets) break;

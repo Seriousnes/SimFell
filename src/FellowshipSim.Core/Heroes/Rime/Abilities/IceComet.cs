@@ -21,22 +21,22 @@ public partial class IceComet : RimeAbility
         TargetedOffensive = true;
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason) =>
-        MeetsRequirements(explain, out reason) && base.CanCast(ctx, explain, out reason);
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal) =>
+        MeetsRequirements(explain, out refusal) && base.CanCast(ctx, explain, out refusal);
 
-    protected virtual bool MeetsRequirements(bool explain, out string? reason)
+    protected virtual bool MeetsRequirements(bool explain, out CastRefusal refusal)
     {
         if (Rime.HasIcyTalons)
         {
-            reason = explain ? $"{Name} is replaced by Rising Talons (Icy Talons)" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Rising Talons (Icy Talons)" : null);
             return false;
         }
         if (Rime.WinterOrbs < AbilityCost)
         {
-            reason = explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;
         }
-        reason = null;
+        refusal = default;
         return true;
     }
 
@@ -51,19 +51,19 @@ public partial class IceComet : RimeAbility
 
     private double ImpactDelay(SimulationContext ctx)
     {
-        double hasted = Math.Max(0.0, ImpactDelayHastedSeconds - (CurrentCast?.DelayReductionSeconds ?? 0.0));
+        var hasted = Math.Max(0.0, ImpactDelayHastedSeconds - (CurrentCast?.DelayReductionSeconds ?? 0.0));
         return ImpactDelayFixedSeconds + hasted / (1.0 + Owner.GetHaste(ctx.CurrentTime));
     }
 
     private void Launch(SimulationContext ctx, EnemyTarget target, double delaySeconds, bool raisesStruck)
     {
         var now = ctx.CurrentTime;
-        double damage = BaseDamage(ctx, null) * CastDamageMultiplier;
-        double critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
-        double critMultiplier = CritMultiplierAt(now);
+        var damage = BaseDamage(ctx, null) * CastDamageMultiplier;
+        var critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
+        var critMultiplier = CritMultiplierAt(now);
         ctx.Schedule(SimTime.FromSeconds(delaySeconds), c =>
         {
-            double impactCrit = 0.0;
+            var impactCrit = 0.0;
             foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
             Impact(c, target, damage, critChance + impactCrit, critMultiplier, fixedFalloff: null);
             if (raisesStruck) RaiseStruck(c, target);
@@ -79,13 +79,13 @@ public partial class IceComet : RimeAbility
 
     protected void Impact(SimulationContext ctx, EnemyTarget target, double damage, double critChance, double critMultiplier, double? fixedFalloff)
     {
-        IReadOnlyList<EnemyTarget> enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
+        var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        double falloff = fixedFalloff ?? (AoeTargetThreshold > 0 && struck.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / struck.Count) : 1.0);
+        var falloff = fixedFalloff ?? (AoeTargetThreshold > 0 && struck.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / struck.Count) : 1.0);
         foreach (var enemy in struck)
         {
             var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, damage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, Name, canCrit: true,
+            ctx.ApplyDamage(Owner, enemy, damage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
                 critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
         }
     }

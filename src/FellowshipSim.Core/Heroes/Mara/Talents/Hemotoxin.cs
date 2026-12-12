@@ -7,7 +7,7 @@ public partial class Hemotoxin : Talent
     public const int PoisonEffectId = 2337;
     public const int BurstEffectId = 2338;
     public const int MaxStacks = 3;
-    public const string ProcKey = "hemotoxin";
+    public static readonly ProcKey ProcKey = ProcKey.Of("hemotoxin");
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -33,11 +33,11 @@ public partial class Hemotoxin : Talent
         {
             if (!poison.ConsumeStack(ctx, target)) return;
             var hemorrhage = mara.Hemorrhage;
-            double bleed = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksIn(HemorrhagingStrike.BleedSeconds(points), ctx.CurrentTime);
+            var bleed = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksIn(HemorrhagingStrike.BleedSeconds(points), ctx.CurrentTime);
             burst.Strike(ctx, target, bleed * Constants.BleedToPoisonDamageMultiplier);
             var nearby = ctx.ActiveEnemiesExcept(target);
             if (nearby.Count == 0) return;
-            double falloff = nearby.Count > Constants.TargetScalingThreshold ? Math.Sqrt((double)Constants.TargetScalingThreshold / nearby.Count) : 1.0;
+            var falloff = nearby.Count > Constants.TargetScalingThreshold ? Math.Sqrt((double)Constants.TargetScalingThreshold / nearby.Count) : 1.0;
             foreach (var enemy in nearby) burst.Strike(ctx, enemy, bleed * Constants.AreaDamageMultiplier * falloff);
         };
     }
@@ -57,7 +57,7 @@ public partial class Hemotoxin : Talent
         public Burst(Mara owner) : base(owner, LogIds.Effect(BurstEffectId), TalentName) { }
 
         public void Strike(SimulationContext ctx, EnemyTarget target, double damage) =>
-            ctx.ApplyDamage(Owner, target, damage, DamageLogId, Name, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
+            ctx.ApplyDamage(Owner, target, damage, DamageLogId, TallyName, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
                 CritMultiplierAt(ctx.CurrentTime));
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

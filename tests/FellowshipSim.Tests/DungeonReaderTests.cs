@@ -16,29 +16,35 @@ public class DungeonReaderTests
 
     private static readonly GameDungeon Dungeon =GameDungeon.ById(CithrelsFall)!;
 
-    private static readonly (CodexPlacement[] Placements, int Creature) Pack = FindPack();
+    private readonly record struct PackSample(CodexPlacement[] Placements, int Creature);
 
-    private static (CodexPlacement[], int) FindPack()
+    private readonly record struct PackedPlacement(CodexPlacement Placement, int PackIndex);
+
+    private readonly record struct PackCreatureKey(int PackIndex, int CreatureId);
+
+    private static readonly PackSample Pack = FindPack();
+
+    private static PackSample FindPack()
     {
         var packOf = DungeonPacks.Of(Dungeon.Placements);
-        var pack = Dungeon.Placements.Select((p, i) => (p, Pack: packOf[i]))
-            .Where(x => x.p.Patrol == null && GameCreatures.ById(x.p.CreatureId)?.Rank != CreatureRank.Boss)
-            .GroupBy(x => (x.Pack, x.p.CreatureId))
+        var pack = Dungeon.Placements.Select((placement, index) => new PackedPlacement(placement, packOf[index]))
+            .Where(x => x.Placement.Patrol == null && GameCreatures.ById(x.Placement.CreatureId)?.Rank != CreatureRank.Boss)
+            .GroupBy(x => new PackCreatureKey(x.PackIndex, x.Placement.CreatureId))
             .First(g => g.Count() >= 2);
-        return (pack.Select(x => x.p).Take(2).ToArray(), pack.Key.CreatureId);
+        return new PackSample(pack.Select(x => x.Placement).Take(2).ToArray(), pack.Key.CreatureId);
     }
 
     private static CodexPlacement KorosPlacement => Dungeon.Placements.Single(p => p.CreatureId == Koros);
 
     private static string Contact(int actor, int instance, double firstMs, CodexPlacement at, double lastMs, double offset = 0) =>
-        Contact(actor, instance, firstMs, at.Y + offset, at.X, lastMs);
+        Contact(actor, instance, firstMs, at.PositionY + offset, at.PositionX, lastMs);
 
-    private static string Contact(int actor, int instance, double firstMs, double x, double y, double lastMs) =>
+    private static string Contact(int actor, int instance, double firstMs, double positionX, double positionY, double lastMs) =>
         string.Create(CultureInfo.InvariantCulture,
-            $$"""{ "id": {{actor}}, "instance": {{instance}}, "first": {{firstMs}}, "x": {{x}}, "y": {{y}}, "last": {{lastMs}} }""");
+            $$"""{ "id": {{actor}}, "instance": {{instance}}, "first": {{firstMs}}, "x": {{positionX}}, "y": {{positionY}}, "last": {{lastMs}} }""");
 
-    private static string Death(int actor, int instance, int gameId, string name, double ms) => string.Create(CultureInfo.InvariantCulture,
-        $$"""{ "id": {{actor}}, "instance": {{instance}}, "gameID": {{gameId}}, "name": "{{name}}", "timestamp": {{ms}} }""");
+    private static string Death(int actor, int instance, int gameId, string name, double timestampMs) => string.Create(CultureInfo.InvariantCulture,
+        $$"""{ "id": {{actor}}, "instance": {{instance}}, "gameID": {{gameId}}, "name": "{{name}}", "timestamp": {{timestampMs}} }""");
 
     private static string Fight(string contacts, string deaths, string affixes = "", int difficultyLevel = 50, int? gameMode = 5) => $$"""
         {
@@ -107,8 +113,8 @@ public class DungeonReaderTests
     [InlineData(82, null)]
     public void A_Fight_Of_No_Eternal_Level_Gives_The_Problem(int level, int? gameMode)
     {
-        var e = Assert.Throws<ArgumentException>(() => ReadLevel(level, gameMode));
-        Assert.Equal($"The run's difficulty level {level} is no Eternal level.", e.Message);
+        var exception = Assert.Throws<ArgumentException>(() => ReadLevel(level, gameMode));
+        Assert.Equal($"The run's difficulty level {level} is no Eternal level.", exception.Message);
     }
 
     [Theory]
@@ -118,9 +124,9 @@ public class DungeonReaderTests
     [InlineData(82)]
     public void A_Fight_Of_An_Earlier_Patch_Gives_The_Problem(int level)
     {
-        var e = Assert.Throws<ArgumentException>(() => ReadLevel(level, 0));
-        Assert.Contains("before patch", e.Message);
-        Assert.Contains($"difficulty level {level} ", e.Message);
+        var exception = Assert.Throws<ArgumentException>(() => ReadLevel(level, 0));
+        Assert.Contains("before patch", exception.Message);
+        Assert.Contains($"difficulty level {level} ", exception.Message);
     }
 
     [Fact]
@@ -174,12 +180,12 @@ public class DungeonReaderTests
     [Fact]
     public void Enemies_Of_One_Creature_Within_Two_Seconds_Of_Each_Other_Are_One_Line_With_Their_Mean_Times()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000),
             Contact(OrbActor, 1, 200000, 0, 0, 230000),
             Contact(OrbActor, 2, 200600, 0, 0, 231200),
             Contact(OrbActor, 3, 203000, 0, 0, 240000));
-        string deaths = string.Join(", ",
+        var deaths = string.Join(", ",
             Death(OrbActor, 1, Orb, "Anomalous Orb 1", 230000),
             Death(OrbActor, 2, Orb, "Anomalous Orb 2", 231200),
             Death(OrbActor, 3, Orb, "Anomalous Orb 3", 240000),
@@ -199,7 +205,7 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_With_One_Contact_And_No_Death_Is_In_Combat_For_A_Tenth_Of_A_Second()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000),
             Contact(OrbActor, 1, 200000, 0, 0, 200000));
         var dungeon = Read(contacts, Death(KorosActor, 1, Koros, "Ancient Koros", 300000));
@@ -212,7 +218,7 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_Met_Away_From_Its_Placement_Joins_The_Pack_Opened_Before_It()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(PackActor, 1, 110000, Pack.Placements[0], 140000),
             Contact(PackActor, 2, 120000, Pack.Placements[1], 150000, offset: 6000),
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000));
@@ -224,7 +230,7 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_Dying_Without_Contact_Is_In_The_Pull_In_Combat_At_Its_Death()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(PackActor, 1, 110000, Pack.Placements[0], 140000),
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000));
         var dungeon = Read(contacts, Deaths);
@@ -237,10 +243,10 @@ public class DungeonReaderTests
     [Fact]
     public void An_Enemy_Dying_Without_Contact_Before_Its_Pulls_Last_Death_Has_Its_Own_Death()
     {
-        string contacts = string.Join(", ",
+        var contacts = string.Join(", ",
             Contact(PackActor, 1, 110000, Pack.Placements[0], 140000),
             Contact(KorosActor, 1, 180000, KorosPlacement, 300000));
-        string deaths = string.Join(", ",
+        var deaths = string.Join(", ",
             Death(PackActor, 1, Pack.Creature, "Pack 1", 140000),
             Death(PackActor, 2, Pack.Creature, "Pack 2", 125000),
             Death(KorosActor, 1, Koros, "Ancient Koros", 300000));

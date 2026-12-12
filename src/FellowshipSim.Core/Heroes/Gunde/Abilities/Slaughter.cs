@@ -21,13 +21,13 @@ public partial class Slaughter : GundeAbility
         var rend = Gunde.Rend;
         var withRend = ctx.ActiveEnemies.Where(rend.IsOn).ToList();
         if (withRend.Count == 0) return;
-        int stacks = 0;
+        var stacks = 0;
         foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, withRend, ctx))
         {
             if (!rend.IsOn(enemy)) continue;
             stacks += enemy.Auras.GetStacks(Rend.Debuff, ctx.CurrentTime);
-            double consumed = rend.Consume(ctx, enemy);
-            double multiplier = Constants.DotAccDotToNewDotScaler;
+            var consumed = rend.Consume(ctx, enemy);
+            var multiplier = Constants.DotAccDotToNewDotScaler;
             if (enemy.Auras.HasAura(Rupture.OpenWounds, ctx.CurrentTime))
             {
                 multiplier *= Rupture.OpenWoundsSlaughterDamage;
@@ -42,15 +42,15 @@ public partial class Slaughter : GundeAbility
     {
         if (damage <= 0.0) return;
         enemy.Auras.Apply(Dot, ctx.CurrentTime);
-        int ticks = (int)Math.Round(Constants.DotDuration / Constants.DotPeriod);
-        double perTick = damage / ticks;
-        int fired = 0;
+        var ticks = (int)Math.Round(Constants.DotDuration / Constants.DotPeriod);
+        var perTick = damage / ticks;
+        var fired = 0;
         PeriodicEffect.Begin(ctx, Name, Constants.DotDuration, Constants.DotPeriod, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) =>
             {
                 fired++;
                 if (enemy.IsSleeping) return;
-                c.ApplyDamage(Owner, enemy, perTick * enemy.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, c.CurrentTime), DamageLogId, Name, canCrit: false, 0.0, 1.0);
+                c.ApplyDamage(Owner, enemy, perTick * enemy.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, c.CurrentTime), DamageLogId, TallyName, canCrit: false, 0.0, 1.0);
                 Gunde.CheckSunderedFlesh(c, enemy, Math.Max(0, ticks - fired) * perTick);
             },
             onEnd: (c, _) => enemy.Auras.Remove(Dot, c.CurrentTime),

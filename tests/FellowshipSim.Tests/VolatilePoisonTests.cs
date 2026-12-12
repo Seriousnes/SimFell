@@ -19,10 +19,10 @@ public class VolatilePoisonTests
         run.Apply();
         run.ToSeconds(9.0);
 
-        double period = 7.8 / VolatilePoison.BaseTicks / (1.0 + Haste);
+        var period = 7.8 / VolatilePoison.BaseTicks / (1.0 + Haste);
         var ticks = run.Ticks();
         Assert.Equal(8, ticks.Count);
-        for (int k = 0; k < 7; k++) Assert.Equal((k + 1) * period, ticks[k].Time, 0.01);
+        for (var k = 0; k < 7; k++) Assert.Equal((k + 1) * period, ticks[k].Time, 0.01);
     }
 
     [Fact]
@@ -34,7 +34,7 @@ public class VolatilePoisonTests
         run.ToSeconds(9.0);
 
         var ticks = run.Ticks();
-        double frameOfPeriod = PeriodicEffect.ServerFrameSeconds * (1.0 + Haste) * VolatilePoison.BaseTicks / 7.8;
+        var frameOfPeriod = PeriodicEffect.ServerFrameSeconds * (1.0 + Haste) * VolatilePoison.BaseTicks / 7.8;
         Assert.InRange(ticks[^1].Damage / ticks[0].Damage, 0.2, 0.2 + (2 * frameOfPeriod));
     }
 
@@ -65,15 +65,15 @@ public class VolatilePoisonTests
     public void A_New_Application_Rolls_Its_Duration_And_Scales_The_Time_To_The_Next_Tick()
     {
         var run = new Run(6.0, 8.0);
-        double period = 6.0 / VolatilePoison.BaseTicks / (1.0 + Haste);
-        double refresh = 1.5 * period;
+        var period = 6.0 / VolatilePoison.BaseTicks / (1.0 + Haste);
+        var refresh = 1.5 * period;
 
         run.Apply();
         run.ToSeconds(refresh);
         run.Apply();
         run.ToSeconds(12.0);
 
-        double longer = 8.0 / 6.0;
+        var longer = 8.0 / 6.0;
         var ticks = run.Ticks();
         Assert.Equal(period, ticks[0].Time, 0.01);
         Assert.Equal(refresh + (0.5 * period * longer), ticks[1].Time, 0.01);
@@ -96,6 +96,10 @@ public class VolatilePoisonTests
         Assert.All(run.Ticks(), tick => Assert.True(tick.Time <= 3.0));
     }
 
+    private readonly record struct TimedDamage(double Time, double Damage);
+
+    private readonly record struct LandedHit(int Id, double Time, double Damage);
+
     private sealed class Run
     {
         private readonly Mara _hero;
@@ -111,7 +115,7 @@ public class VolatilePoisonTests
             _hero.CurrentTarget = Enemy;
             _hits = new Hits(Context.Outcomes, durations);
             Context.Outcomes = _hits;
-            double baseHaste = _hero.GetHaste(Context.CurrentTime);
+            var baseHaste = _hero.GetHaste(Context.CurrentTime);
             _hero.Auras.Apply(AuraDef.Effect("Test Haste", 999_002, modifiers: StatModifier.Add(StatType.Haste, Haste - baseHaste)), Context.CurrentTime);
         }
 
@@ -123,26 +127,26 @@ public class VolatilePoisonTests
 
         public void ToSeconds(double seconds) => Context.RunUntil(SimTime.FromSeconds(seconds));
 
-        public List<(double Time, double Damage)> Ticks() => _hits.OfId(LogIds.Effect(VolatilePoison.EffectId));
+        public List<TimedDamage> Ticks() => _hits.OfId(LogIds.Effect(VolatilePoison.EffectId));
 
-        public List<(double Time, double Damage)> Eruptions() => _hits.OfId(LogIds.Effect(VolatilePoison.EruptionEffectId));
+        public List<TimedDamage> Eruptions() => _hits.OfId(LogIds.Effect(VolatilePoison.EruptionEffectId));
     }
 
     private sealed class Hits(IOutcomeSource inner, double[] durations) : IOutcomeSource
     {
-        private readonly List<(int Id, double Time, double Damage)> _hits = new();
+        private readonly List<LandedHit> _hits = new();
         private int _rolls;
 
-        public List<(double Time, double Damage)> OfId(int id) =>
-            _hits.Where(h => h.Id == id).Select(h => (h.Time, h.Damage)).ToList();
+        public List<TimedDamage> OfId(int id) =>
+            _hits.Where(h => h.Id == id).Select(h => new TimedDamage(h.Time, h.Damage)).ToList();
 
-        public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
+        public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => inner.RollProc(procKey, chance, ctx, target);
         public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => inner.SelectTargets(damageLogId, candidates, ctx);
         public EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) => inner.ChooseTarget(damageLogId, candidates, ctx, preferred);
         public HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) => inner.ResolveHit(hit, ctx);
         public double Land(in HitRequest landed, HitOutcome outcome, SimulationContext ctx)
         {
-            _hits.Add((landed.AbilityId, ctx.CurrentTime.TotalSeconds, landed.BaseDamage));
+            _hits.Add(new LandedHit(landed.AbilityId, ctx.CurrentTime.TotalSeconds, landed.BaseDamage));
             return inner.Land(landed, outcome, ctx);
         }
         public SimTime TickAt(in TickRequest tick, SimulationContext ctx) => inner.TickAt(tick, ctx);

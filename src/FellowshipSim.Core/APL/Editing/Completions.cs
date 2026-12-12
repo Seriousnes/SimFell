@@ -9,16 +9,16 @@ public static class Completions
 
     private static readonly string[] Operators = ["and", "or", "not"];
 
-    public static CompletionNode TreeOf(AplVocabulary v) => Trees.GetValue(v, Build);
+    public static CompletionNode TreeOf(AplVocabulary vocabulary) => Trees.GetValue(vocabulary, Build);
 
-    private static CompletionNode Build(AplVocabulary v)
+    private static CompletionNode Build(AplVocabulary vocabulary)
     {
         var root = new CompletionNode(null);
         void Add(IEnumerable<string> parts, AplTokenKind kind, string detail = "")
         {
             var node = root;
             var list = parts.ToList();
-            for (int i = 0; i < list.Count; i++)
+            for (var i = 0; i < list.Count; i++)
             {
                 if (!node.Children.TryGetValue(list[i], out var child)) node.Children.Add(list[i], child = new CompletionNode(kind));
                 node = child;
@@ -30,8 +30,8 @@ public static class Completions
             }
         }
 
-        var scopeNames = v.ScopeNames;
-        foreach (var (scope, properties) in v.Scopes)
+        var scopeNames = vocabulary.ScopeNames;
+        foreach (var (scope, properties) in vocabulary.Scopes)
         {
             var kind = scope switch
             {
@@ -42,28 +42,28 @@ public static class Completions
             };
             foreach (var name in scopeNames[scope])
             {
-                foreach (string property in properties) Add([scope, name.Slug, .. property.Split('.')], kind);
+                foreach (var property in properties) Add([scope, name.Slug, .. property.Split('.')], kind);
                 if (root.Children.TryGetValue(scope, out var scopeNode) && scopeNode.Children.TryGetValue(name.Slug, out var nameNode))
                 {
                     nameNode.Detail = name.Name == name.Slug ? "" : name.Name;
                 }
             }
         }
-        string[] prefix = v.ResourcePrefix.Split('.', StringSplitOptions.RemoveEmptyEntries);
-        string deficit = v.DeficitSuffix.TrimStart('.');
-        foreach (var resource in v.Resources)
+        var prefix = vocabulary.ResourcePrefix.Split('.', StringSplitOptions.RemoveEmptyEntries);
+        var deficit = vocabulary.DeficitSuffix.TrimStart('.');
+        foreach (var resource in vocabulary.Resources)
         {
             Add([resource.Slug], AplTokenKind.Resource, resource.Name);
             Add([resource.Slug, deficit], AplTokenKind.Resource);
             Add([.. prefix, resource.Slug], AplTokenKind.Resource, resource.Name);
             Add([.. prefix, resource.Slug, deficit], AplTokenKind.Resource);
         }
-        foreach (string named in v.Named) Add(named.Split('.'), AplTokenKind.Named);
-        foreach (string numbered in v.NumberedExamples) Add(numbered.Split('.'), AplTokenKind.Named);
-        foreach (string value in v.MemberValues) Add([PropertyExpression.MemberScope, .. value.Split('.')], AplTokenKind.Named);
-        foreach (var aura in v.Auras)
+        foreach (var named in vocabulary.Named) Add(named.Split('.'), AplTokenKind.Named);
+        foreach (var numbered in vocabulary.NumberedExamples) Add(numbered.Split('.'), AplTokenKind.Named);
+        foreach (var value in vocabulary.MemberValues) Add([PropertyExpression.MemberScope, .. value.Split('.')], AplTokenKind.Named);
+        foreach (var aura in vocabulary.Auras)
         {
-            foreach (string property in v.MemberAuraProperties)
+            foreach (var property in vocabulary.MemberAuraProperties)
             {
                 Add([.. PropertyExpression.MemberBuffScope.Split('.'), aura.Slug, property], AplTokenKind.Buff);
             }
@@ -72,28 +72,28 @@ public static class Completions
                 auraNode.Detail = Detail(aura);
             }
         }
-        foreach (string value in v.ActionValues) Add([value], AplTokenKind.Named);
-        foreach (var (scope, names) in v.BuildNames)
+        foreach (var value in vocabulary.ActionValues) Add([value], AplTokenKind.Named);
+        foreach (var (scope, names) in vocabulary.BuildNames)
         {
             foreach (var name in names) Add([scope, name.Slug], AplTokenKind.Named, Detail(name));
         }
-        foreach (var aura in v.Auras) Add([PropertyExpression.ActiveDotScope, aura.Slug], AplTokenKind.Debuff, Detail(aura));
-        foreach (var ability in v.Abilities)
+        foreach (var aura in vocabulary.Auras) Add([PropertyExpression.ActiveDotScope, aura.Slug], AplTokenKind.Debuff, Detail(aura));
+        foreach (var ability in vocabulary.Abilities)
         {
             Add([PropertyExpression.PrevScope, ability.Slug], AplTokenKind.Cooldown, ability.Name);
             Add([PropertyExpression.PrevGcdScope, ability.Slug], AplTokenKind.Cooldown, ability.Name);
         }
         foreach (var function in Enum.GetValues<AplFunction>()) Add([function.Name()], AplTokenKind.Function, function.Doc().Label);
-        foreach (string word in Operators) Add([word], AplTokenKind.Operator);
+        foreach (var word in Operators) Add([word], AplTokenKind.Operator);
         return root;
     }
 
-    public static IReadOnlyList<Completion> For(AplVocabulary v, string word, IReadOnlyList<string>? variables = null)
+    public static IReadOnlyList<Completion> For(AplVocabulary vocabulary, string word, IReadOnlyList<string>? variables = null)
     {
-        string[] parts = word.ToLowerInvariant().Split('.');
-        string partial = parts[^1];
-        var node = WithVariables(TreeOf(v), variables ?? []);
-        foreach (string part in parts[..^1])
+        var parts = word.ToLowerInvariant().Split('.');
+        var partial = parts[^1];
+        var node = WithVariables(TreeOf(vocabulary), variables ?? []);
+        foreach (var part in parts[..^1])
         {
             if (!node.Children.TryGetValue(part, out var child)) return [];
             node = child;
@@ -114,7 +114,7 @@ public static class Completions
     {
         if (variables.Count == 0) return tree;
         var variable = new CompletionNode(AplTokenKind.Named);
-        foreach (string name in variables) variable.Children.Add(name, new CompletionNode(AplTokenKind.Named) { Leaf = true });
+        foreach (var name in variables) variable.Children.Add(name, new CompletionNode(AplTokenKind.Named) { Leaf = true });
         var root = new CompletionNode(null);
         foreach (var (text, child) in tree.Children)
         {

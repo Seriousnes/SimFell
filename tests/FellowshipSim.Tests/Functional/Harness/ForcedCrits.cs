@@ -5,8 +5,10 @@ namespace FellowshipSim.Tests.Functional;
 
 public sealed class ForcedCrits : OutcomeSourceDecorator
 {
+    private readonly record struct NextCrit(string Ability, bool Crit);
+
     private readonly Dictionary<string, bool> _byAbility = new();
-    private (string Ability, bool Crit)? _next;
+    private NextCrit? _next;
 
     public ForcedCrits(IOutcomeSource inner, Hero hero) : base(inner)
     {
@@ -17,7 +19,7 @@ public sealed class ForcedCrits : OutcomeSourceDecorator
         };
     }
 
-    public void SetNext(Ability ability, bool crit) => _next = (ability.Name, crit);
+    public void SetNext(Ability ability, bool crit) => _next = new NextCrit(ability.Name, crit);
 
     public void ClearNext() => _next = null;
 
@@ -25,6 +27,6 @@ public sealed class ForcedCrits : OutcomeSourceDecorator
     {
         var outcome = Inner.ResolveHit(hit, ctx);
         if (outcome.Missed || !hit.CanCrit || hit.ForcedCrit.HasValue) return outcome;
-        return _byAbility.TryGetValue(hit.AbilityName, out bool crit) ? outcome with { IsCrit = crit } : outcome;
+        return _byAbility.TryGetValue(hit.AbilityName, out var crit) ? outcome with { IsCrit = crit } : outcome;
     }
 }

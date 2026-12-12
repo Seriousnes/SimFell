@@ -43,15 +43,15 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     [InlineData(SharpenedBlade.TalentId, "damage:Power Strike")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
     {
-        foreach (int targets in new[] { 1, 8 })
+        foreach (var targets in new[] { 1, 8 })
         {
             var (without, _, gainedWithout) = Run(BaseTalents, targets);
             var (result, hero, gained) = Run([.. BaseTalents, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.True(result.MeanDps > 0);
-            string[] parts = evidence.Split(':', 2);
-            double baseline = parts[0] == "aura" ? gainedWithout.GetValueOrDefault(parts[1]) : without.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
-            double amount = parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
+            var parts = evidence.Split(':', 2);
+            var baseline = parts[0] == "aura" ? gainedWithout.GetValueOrDefault(parts[1]) : without.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
+            var amount = parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
             output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {evidence} -> {amount:N0} (without: {baseline:N0})");
             Assert.True(amount > baseline, $"Talent {talentId}: no more {evidence} on {targets} target(s)");
         }
@@ -66,7 +66,7 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     {
         var (result, hero, gained) = Run([.. BaseTalents, talentId], 3);
         Assert.Single(hero.DefensiveProcs);
-        string[] parts = evidence.Split(':', 2);
+        var parts = evidence.Split(':', 2);
         Assert.Equal(0.0, parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]));
     }
 
@@ -101,7 +101,7 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
             {
                 Auras = talentId == UnscarredSoul.TalentId ? [] :
                 [
-                    new LogAura { Time = 5.0, Type = "applybuff", AbilityId = proof, Source = new UnitRef(1, 1), Target = new UnitRef(1, 1),
+                    new LogAura { Time = 5.0, Type = LogAuraType.ApplyBuff, AbilityId = proof, Source = new UnitRef(1, 1), Target = new UnitRef(1, 1),
                         Stack = talentId == PunishingStrikes.TalentId ? 2 : null },
                 ],
                 Damage = talentId == UnscarredSoul.TalentId
@@ -110,8 +110,8 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
             },
         };
         var hero = ReplayDriver.CreateHero(script);
-        var gains = new List<(string Name, int Stacks)>();
-        hero.Auras.OnGained += (aura, _, now) => gains.Add((aura.Def.Name, aura.Stacks));
+        var gains = new List<AuraGain>();
+        hero.Auras.OnGained += (aura, _, now) => gains.Add(new(aura.Def.Name, aura.Stacks));
         var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
         switch (talentId)
         {
@@ -146,8 +146,8 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     {
         var (without, _, _) = Run(BaseTalents, 1);
         var (with, _, _) = Run([.. BaseTalents, SharpenedBlade.TalentId], 1);
-        double before = without.AbilityDpsBreakdown.GetValueOrDefault(PowerStrike.AbilityName);
-        double after = with.AbilityDpsBreakdown.GetValueOrDefault(PowerStrike.AbilityName);
+        var before = without.AbilityDpsBreakdown.GetValueOrDefault(PowerStrike.AbilityName);
+        var after = with.AbilityDpsBreakdown.GetValueOrDefault(PowerStrike.AbilityName);
         output.WriteLine($"Sharpened Blade: Power Strike {before:N0} -> {after:N0} DPS");
         Assert.True(after > before, $"Power Strike {before:N0} -> {after:N0} DPS");
     }
@@ -162,9 +162,9 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         var (with, hero, gained) = Run(BaseTalents, 3, legendaryItemIds: [itemId]);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
         Assert.Single(hero.Legendaries);
-        string[] parts = evidence.Split(':', 2);
-        double baseline = parts[0] == "aura" ? gainedWithout.GetValueOrDefault(parts[1]) : without.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
-        double amount = parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : with.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
+        var parts = evidence.Split(':', 2);
+        var baseline = parts[0] == "aura" ? gainedWithout.GetValueOrDefault(parts[1]) : without.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
+        var amount = parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : with.AbilityDpsBreakdown.GetValueOrDefault(parts[1]);
         output.WriteLine($"Legendary item {itemId}: {with.MeanDps:N0} DPS, {evidence} -> {amount:N0} (without: {baseline:N0})");
         Assert.True(amount > baseline, $"Legendary item {itemId}: no more {evidence}");
     }
@@ -189,7 +189,9 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         return HeroImporter.Import(build);
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
+    private readonly record struct AuraGain(string Name, int Stacks);
+
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
         var hero = Import(talentIds, legendaryItemIds);
@@ -197,6 +199,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new(result, hero, gained);
     }
 }

@@ -19,7 +19,7 @@ public partial class Nettlebolt : SylvieAbility
         Hit += (in DamageContext hit) =>
         {
             if (hit.SimContext is not { } ctx) return;
-            Owner.ReduceCooldown(Sylvie.LifePetal.Name, SimTime.FromSeconds(hit.IsCrit ? PetalGerminationCritSeconds : PetalGerminationSeconds), ctx.CurrentTime);
+            Owner.ReduceCooldown(Sylvie.LifePetal, SimTime.FromSeconds(hit.IsCrit ? PetalGerminationCritSeconds : PetalGerminationSeconds), ctx.CurrentTime);
             Damaged?.Invoke(ctx, hit.IsCrit);
         };
     }
@@ -27,9 +27,9 @@ public partial class Nettlebolt : SylvieAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayMana(ctx);
-        int bolts = BoltsOfCast(ctx);
+        var bolts = BoltsOfCast(ctx);
         DealDamage(ctx, target);
-        for (int i = 1; i < bolts; i++)
+        for (var i = 1; i < bolts; i++)
         {
             ctx.Schedule(SimTime.FromSeconds(i * Talents.SproutingNettles.Constants.DelayBetweenProjectiles), c =>
             {

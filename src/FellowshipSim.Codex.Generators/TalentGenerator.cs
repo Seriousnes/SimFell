@@ -9,16 +9,17 @@ using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Microsoft.CodeAnalysis.Text;
+using static FellowshipSim.Codex.Generators.ExportMarkers;
 
 namespace FellowshipSim.Codex.Generators;
 
 [Generator(LanguageNames.CSharp)]
 public sealed class TalentGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private const string HeroesNamespace = "FellowshipSim.Core.Heroes.";
     private const string TalentType = "FellowshipSim.Core.Domain.Talent";
+    private const string TalentMarker = "\"$type\":\"talent\"";
+    private const string TalentIconName = "TalentIcon";
 
     private static readonly DiagnosticDescriptor NoTalent = new(
         "CODEX010", "A partial talent class names no talent record",
@@ -46,18 +47,18 @@ public sealed class TalentGenerator : IIncrementalGenerator
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Hero == other.Hero
             && Members.Equals(other.Members) && Fields.Equals(other.Fields);
 
-        public override int GetHashCode() => (Namespace, Name).GetHashCode();
+        public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         var declared = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is ClassDeclarationSyntax c && c.Modifiers.Any(SyntaxKind.PartialKeyword) && c.Parent is BaseNamespaceDeclarationSyntax
-                    && NamespaceOf(c) is { } ns && ns.StartsWith(HeroesNamespace, StringComparison.Ordinal),
+                static (node, _) => node is ClassDeclarationSyntax declaration && declaration.Modifiers.Any(SyntaxKind.PartialKeyword) && declaration.Parent is BaseNamespaceDeclarationSyntax
+                    && NamespaceOf(declaration) is { } namespaceName && namespaceName.StartsWith(HeroesNamespace, StringComparison.Ordinal),
                 static (ctx, ct) => DeclaredOf(ctx, ct))
             .Where(static d => d != null)
             .Collect();
@@ -68,7 +69,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         for (var parent = node.Parent; parent != null; parent = parent.Parent)
         {
-            if (parent is BaseNamespaceDeclarationSyntax ns) return ns.Name.ToString();
+            if (parent is BaseNamespaceDeclarationSyntax namespaceDeclaration) return namespaceDeclaration.Name.ToString();
         }
         return null;
     }
@@ -77,7 +78,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         var node = (ClassDeclarationSyntax)ctx.Node;
         if (ctx.SemanticModel.GetDeclaredSymbol(node, ct) is not INamedTypeSymbol type) return null;
-        bool talent = false;
+        var talent = false;
         var members = new HashSet<string>(StringComparer.Ordinal) { type.Name };
         for (var t = type; t != null; t = t.BaseType)
         {
@@ -85,16 +86,16 @@ public sealed class TalentGenerator : IIncrementalGenerator
             foreach (var member in t.GetMembers()) members.Add(member.Name);
         }
         if (!talent) return null;
-        string ns = NamespaceOf(node)!;
-        string hero = ns.Substring(HeroesNamespace.Length).Split('.')[0];
-        return new Declared(ns, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
+        var namespaceName = NamespaceOf(node)!;
+        var hero = namespaceName.Substring(HeroesNamespace.Length).Split('.')[0];
+        return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. TuningNames.FieldsOf(type)]),
             node.Identifier.GetLocation());
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
 
         string? buildDate = null;
         if (settings != null)
@@ -110,14 +111,14 @@ public sealed class TalentGenerator : IIncrementalGenerator
             foreach (var line in entities.Lines)
             {
                 ct.ThrowIfCancellationRequested();
-                string text = line.ToString();
-                if (!text.Contains("\"$type\":\"talent\"") && !text.Contains("\"$type\":\"talent-slot\"")) continue;
+                var text = line.ToString();
+                if (!text.Contains(TalentMarker) && !text.Contains(TalentSlotMarker)) continue;
                 try
                 {
                     switch (JsonSerializer.Deserialize<EntityDocument>(text, EntityDocuments.Options))
                     {
-                        case TalentDocument t:
-                            talents.Add(t);
+                        case TalentDocument talentDocument:
+                            talents.Add(talentDocument);
                             break;
                         case TalentSlotDocument { Talent: { } slotted } slot:
                             if (!slotHeroes.TryGetValue(slotted.Id, out var heroes)) slotHeroes[slotted.Id] = heroes = [];
@@ -134,7 +135,7 @@ public sealed class TalentGenerator : IIncrementalGenerator
         var records = new List<Record>();
         foreach (var talent in talents.OrderBy(t => t.Id))
         {
-            string name = (talent.Name ?? "").Trim();
+            var name = (talent.Name ?? "").Trim();
             var heroes = (slotHeroes.TryGetValue(talent.Id, out var slotted) ? slotted : [])
                 .Concat((talent.Origins ?? []).Where(o => o.Type == EntityType.Hero).Select(o => (o.Name ?? "").Trim()))
                 .Where(h => h.Length > 0).Distinct().ToList();
@@ -152,46 +153,46 @@ public sealed class TalentGenerator : IIncrementalGenerator
         return new Export(new([.. records]), new([.. all]), HeroSegments.Of(entities, ct), buildDate);
     }
 
-    private static List<Constant> FieldsOf(TalentDocument t)
+    private static List<Constant> FieldsOf(TalentDocument talent)
     {
         var fields = new List<Constant>();
-        if (t.Icon is { Length: > 0 } icon)
+        if (talent.Icon is { Length: > 0 } icon)
         {
-            fields.Add(new Constant("TalentIcon", "string", Literal(Textures.Url(icon))));
+            fields.Add(new Constant(TalentIconName, CSharpTypes.String, Literal(Textures.Url(icon))));
         }
-        AddNumber(fields, "Cooldown", "cooldown", t.Cooldown);
-        AddNumber(fields, "Cost", "cost", t.Cost);
-        AddNumber(fields, "Duration", "duration", t.Duration);
-        AddNumber(fields, "Range", "range", t.Range);
-        AddNumber(fields, "Radius", "radius", t.Radius);
+        AddNumber(fields, "Cooldown", "cooldown", talent.Cooldown);
+        AddNumber(fields, "Cost", "cost", talent.Cost);
+        AddNumber(fields, "Duration", "duration", talent.Duration);
+        AddNumber(fields, "Range", "range", talent.Range);
+        AddNumber(fields, "Radius", "radius", talent.Radius);
         return fields;
     }
 
     private static void AddNumber(List<Constant> fields, string name, string field, double? value)
     {
-        if (value is not { } v) return;
-        bool whole = v == Math.Floor(v) && Math.Abs(v) <= int.MaxValue;
-        fields.Add(new Constant("Talent" + name, whole ? "int" : "double",
-            whole ? ((int)v).ToString(CultureInfo.InvariantCulture) : Number(v), field));
+        if (value is not { } number) return;
+        var whole = number == Math.Floor(number) && Math.Abs(number) <= int.MaxValue;
+        fields.Add(new Constant("Talent" + name, whole ? CSharpTypes.Int : CSharpTypes.Double,
+            whole ? ((int)number).ToString(CultureInfo.InvariantCulture) : Number(number), field));
     }
 
     private static List<TuningEntry> TuningsOf(TalentDocument talent) =>
-        TuningNames.Entries(talent.Tuning, v => ValueOf(v) is { } value ? (value.Type, value.Literal, false) : null);
+        TuningNames.Entries(talent.Tuning, ValueOf);
 
-    private static (string Type, string Literal)? ValueOf(object? value)
+    private static TuningLiteral? ValueOf(object? value)
     {
         if (value is not JsonElement element) return null;
         switch (element.ValueKind)
         {
             case JsonValueKind.Number:
-                string raw = element.GetRawText();
-                if (element.TryGetInt32(out int whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return ("int", whole.ToString(CultureInfo.InvariantCulture));
-                return ("double", Number(element.GetDouble()));
+                var raw = element.GetRawText();
+                if (element.TryGetInt32(out var whole) && raw.IndexOfAny(['.', 'e', 'E']) < 0) return new TuningLiteral(CSharpTypes.Int, whole.ToString(CultureInfo.InvariantCulture), false);
+                return new TuningLiteral(CSharpTypes.Double, Number(element.GetDouble()), false);
             case JsonValueKind.True:
             case JsonValueKind.False:
-                return ("bool", element.ValueKind == JsonValueKind.True ? "true" : "false");
+                return new TuningLiteral(CSharpTypes.Bool, element.ValueKind == JsonValueKind.True ? CSharpKeywords.True : CSharpKeywords.False, false);
             case JsonValueKind.String:
-                return ("string", Literal(element.GetString() ?? ""));
+                return new TuningLiteral(CSharpTypes.String, Literal(element.GetString() ?? ""), false);
             default:
                 return null;
         }
@@ -201,47 +202,47 @@ public sealed class TalentGenerator : IIncrementalGenerator
     {
         var byClass = export.Records.ToLookup(r => r.ClassName);
         var matched = new HashSet<int>();
-        foreach (var d in declared.GroupBy(d => (d.Namespace, d.Name)).Select(g => g.First())
+        foreach (var declaredClass in declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First())
                      .OrderBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
         {
-            var candidates = byClass[d.Name].Where(r => r.Heroes.Contains(d.Hero)).ToList();
+            var candidates = byClass[declaredClass.Name].Where(r => r.Heroes.Contains(declaredClass.Hero)).ToList();
             if (candidates.Count == 0)
             {
-                context.ReportDiagnostic(Diagnostic.Create(NoTalent, d.Location, d.Name, d.Hero));
+                context.ReportDiagnostic(Diagnostic.Create(NoTalent, declaredClass.Location, declaredClass.Name, declaredClass.Hero));
                 continue;
             }
             if (candidates.Count != 1)
             {
-                context.ReportDiagnostic(Diagnostic.Create(SeveralTalents, d.Location, d.Name, string.Join(", ", candidates.Select(r => r.Id)), d.Hero));
+                context.ReportDiagnostic(Diagnostic.Create(SeveralTalents, declaredClass.Location, declaredClass.Name, string.Join(", ", candidates.Select(r => r.Id)), declaredClass.Hero));
                 continue;
             }
 
             var record = candidates[0];
             matched.Add(record.Id);
-            var members = new HashSet<string>(d.Members, StringComparer.Ordinal);
+            var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var constants = new List<Constant>
             {
-                new("TalentId", "int", record.Id.ToString(CultureInfo.InvariantCulture)),
-                new("TalentName", "string", Literal(record.Name)),
+                new("TalentId", CSharpTypes.Int, record.Id.ToString(CultureInfo.InvariantCulture)),
+                new("TalentName", CSharpTypes.String, Literal(record.Name)),
             };
             constants.AddRange(record.Fields);
-            var shared = new List<(string Name, string First, string Second)>();
-            var tunings = TuningNames.Of(record.Tunings, export.Segments, [d.Hero], shared);
-            TuningNames.Report(context, d.Location, d.Name, $"talent {record.Id}", shared, d.Fields, tunings);
+            var shared = new List<SharedTuningName>();
+            var tunings = TuningNames.Of(record.Tunings, export.Segments, [declaredClass.Hero], shared);
+            TuningNames.Report(context, declaredClass.Location, declaredClass.Name, $"talent {record.Id}", shared, declaredClass.Fields, tunings);
 
             var source = new StringBuilder()
                 .Append("// <auto-generated> by FellowshipSim.Codex.Generators from the game data")
                 .Append(export.BuildDate != null ? $" of {export.BuildDate}" : "").Append(". </auto-generated>\n")
                 .Append("#nullable enable\n")
-                .Append("namespace ").Append(d.Namespace).Append(";\n\n")
-                .Append("partial class ").Append(d.Name).Append("\n{\n");
-            bool first = true;
+                .Append("namespace ").Append(declaredClass.Namespace).Append(";\n\n")
+                .Append("partial class ").Append(declaredClass.Name).Append("\n{\n");
+            var first = true;
             var written = new HashSet<string>(StringComparer.Ordinal);
             foreach (var constant in constants)
             {
                 if (members.Contains(constant.Name))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, constant.Name, record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, constant.Name, record.Id));
                     continue;
                 }
                 if (!first) source.Append('\n');
@@ -251,33 +252,33 @@ public sealed class TalentGenerator : IIncrementalGenerator
             }
             if (tunings.Count > 0)
             {
-                if (members.Contains("Constants"))
+                if (members.Contains(TuningNames.ConstantsName))
                 {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, d.Location, d.Name, "Constants", record.Id));
+                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, TuningNames.ConstantsName, record.Id));
                 }
                 else
                 {
                     TuningNames.Write(source, tunings, false, !first);
                 }
             }
-            if (written.Contains("TalentIcon"))
+            if (written.Contains(TalentIconName))
             {
                 source.Append("\n    public override string? Icon => TalentIcon;\n");
             }
             source.Append("}\n");
-            context.AddSource($"{d.Namespace.Substring(HeroesNamespace.Length)}.{d.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
+            context.AddSource($"{declaredClass.Namespace.Substring(HeroesNamespace.Length)}.{declaredClass.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
         }
 
         var unmatched = export.All.Where(t => !matched.Contains(t.Id)).ToList();
-        string Key(Listed t) => t.Id.ToString(CultureInfo.InvariantCulture);
+        string Key(Listed listed) => listed.Id.ToString(CultureInfo.InvariantCulture);
         context.AddSource("GameIcons.g.cs", SourceText.From(GameTables.Write("GameIcons",
         [
-            new GameTable("Talents", "int", "string", false,
+            new GameTable("Talents", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. unmatched.Where(t => t.Icon.Length > 0).Select(t => new TableEntry(Key(t), Literal(t.Icon)))])),
         ], export.BuildDate), Encoding.UTF8));
         context.AddSource("GameHeroData.g.cs", SourceText.From(GameTables.Write("GameHeroData",
         [
-            new GameTable("TalentNames", "int", "string", false,
+            new GameTable("TalentNames", CSharpTypes.Int, CSharpTypes.String, false,
                 new([.. unmatched.Where(t => t.InSlot).Select(t => new TableEntry(Key(t), Literal(t.Name)))])),
         ], export.BuildDate), Encoding.UTF8));
     }
@@ -285,15 +286,15 @@ public sealed class TalentGenerator : IIncrementalGenerator
     private static string PascalCase(string name)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in name)
+        var start = true;
+        foreach (var character in name)
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(character))
             {
-                result.Append(start ? char.ToUpperInvariant(c) : c);
+                result.Append(start ? char.ToUpperInvariant(character) : character);
                 start = false;
             }
-            else if (c != '\'') start = true;
+            else if (character != '\'') start = true;
         }
         return result.ToString();
     }

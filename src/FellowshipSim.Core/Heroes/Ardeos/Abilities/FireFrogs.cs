@@ -7,9 +7,9 @@ public partial class FireFrogs : ArdeosAbility
     public const double FrogStaggerSeconds = 0.15;
     public const double AttackIntervalSeconds = 20.0 / 30.0;
 
-    public const string ConjuredProcKey = "fire_frogs_conjured";
+    public static readonly ProcKey ConjuredProcKey = ProcKey.Of("fire_frogs_conjured");
 
-    public const string ToadProcKey = "fire_toad";
+    public static readonly ProcKey ToadProcKey = ProcKey.Of("fire_toad");
 
     public FireFrogAttack Attack { get; }
 
@@ -35,24 +35,24 @@ public partial class FireFrogs : ArdeosAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        for (int frog = 0; frog < Frogs; frog++) ctx.Outcomes.RollProc(ConjuredProcKey, 1.0, ctx);
+        for (var frog = 0; frog < Frogs; frog++) ctx.Outcomes.RollProc(ConjuredProcKey, 1.0, ctx);
         Spawn(ctx, Frogs, FirstAttackSeconds);
-        for (int toad = 0; toad < ToadsPerCast; toad++) ScheduleToad(ctx, FirstAttackSeconds + (Frogs + toad) * FrogStaggerSeconds);
+        for (var toad = 0; toad < ToadsPerCast; toad++) ScheduleToad(ctx, FirstAttackSeconds + (Frogs + toad) * FrogStaggerSeconds);
     }
 
     public void Spawn(SimulationContext ctx, int frogs, double firstAttackSeconds)
     {
         _fight = ctx;
-        for (int frog = 0; frog < frogs; frog++)
+        for (var frog = 0; frog < frogs; frog++)
         {
             if (ToadChance > 0 && ctx.Outcomes.RollProc(ToadProcKey, ToadChance, ctx))
             {
                 ScheduleToad(ctx, firstAttackSeconds + frog * FrogStaggerSeconds);
                 continue;
             }
-            for (int attack = 0; attack < AttacksPerFrog; attack++)
+            for (var attack = 0; attack < AttacksPerFrog; attack++)
             {
-                double delay = firstAttackSeconds + frog * FrogStaggerSeconds + attack * AttackIntervalSeconds;
+                var delay = firstAttackSeconds + frog * FrogStaggerSeconds + attack * AttackIntervalSeconds;
                 ctx.Schedule(SimTime.FromSeconds(delay), Leap, AbilityName);
             }
         }

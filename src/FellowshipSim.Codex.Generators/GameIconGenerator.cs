@@ -13,29 +13,27 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class GameIconGenerator : IIncrementalGenerator
 {
-    private const string EntitiesName = "entities.jsonl";
-    private const string SettingsName = "settings.json";
     private static readonly EntityType[] NameTypes =
     [
         EntityType.Ability, EntityType.Effect, EntityType.Talent, EntityType.Aspect, EntityType.Sigil, EntityType.ProtectiveEnchant,
         EntityType.Glyph, EntityType.WeaponPower, EntityType.LegendaryPower,
     ];
 
-    private static readonly IReadOnlyDictionary<EntityType, Func<EntityDocument, (string? Icon, int MaxRank)>> Types =
-        new Dictionary<EntityType, Func<EntityDocument, (string? Icon, int MaxRank)>>
+    private static readonly IReadOnlyDictionary<EntityType, Func<EntityDocument, IconRank>> Types =
+        new Dictionary<EntityType, Func<EntityDocument, IconRank>>
         {
-            [EntityType.Ability] = d => (((AbilityDocument)d).Icon, 0),
-            [EntityType.Effect] = d => (((EffectDocument)d).Icon, 0),
-            [EntityType.Talent] = d => (((TalentDocument)d).Icon, 0),
-            [EntityType.Aspect] = d => (((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
-            [EntityType.Sigil] = d => (((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
-            [EntityType.ProtectiveEnchant] = d => (((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
-            [EntityType.Enchant] = d => (((AugmentationDocument)d).Icon, 0),
-            [EntityType.Glyph] = d => (((GlyphDocument)d).Icon, ((GlyphDocument)d).MaxRank ?? 0),
-            [EntityType.WeaponPower] = d => (((WeaponPowerDocument)d).Icon, 0),
-            [EntityType.LegendaryPower] = d => (((LegendaryPowerDocument)d).Icon, 0),
-            [EntityType.Gem] = d => (((GemDocument)d).Icon, 0),
-            [EntityType.Hero] = d => (((HeroDocument)d).Portrait, 0),
+            [EntityType.Ability] = d => new IconRank(((AbilityDocument)d).Icon, 0),
+            [EntityType.Effect] = d => new IconRank(((EffectDocument)d).Icon, 0),
+            [EntityType.Talent] = d => new IconRank(((TalentDocument)d).Icon, 0),
+            [EntityType.Aspect] = d => new IconRank(((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
+            [EntityType.Sigil] = d => new IconRank(((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
+            [EntityType.ProtectiveEnchant] = d => new IconRank(((AugmentationDocument)d).Icon, ((AugmentationDocument)d).MaxRank ?? 0),
+            [EntityType.Enchant] = d => new IconRank(((AugmentationDocument)d).Icon, 0),
+            [EntityType.Glyph] = d => new IconRank(((GlyphDocument)d).Icon, ((GlyphDocument)d).MaxRank ?? 0),
+            [EntityType.WeaponPower] = d => new IconRank(((WeaponPowerDocument)d).Icon, 0),
+            [EntityType.LegendaryPower] = d => new IconRank(((LegendaryPowerDocument)d).Icon, 0),
+            [EntityType.Gem] = d => new IconRank(((GemDocument)d).Icon, 0),
+            [EntityType.Hero] = d => new IconRank(((HeroDocument)d).Portrait, 0),
         };
 
     private static readonly string[] Markers = [.. Types.Keys.Select(t => $"\"{EntityDocuments.Discriminator}\":\"{EntityTypes.Slug(t)}\"")];
@@ -44,10 +42,12 @@ public sealed class GameIconGenerator : IIncrementalGenerator
 
     private sealed record Export(EquatableArray<GameTable> Tables, string? BuildDate);
 
+    private readonly record struct IconRank(string? Icon, int MaxRank);
+
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         var export = context.AdditionalTextsProvider
-            .Where(f => Path.GetFileName(f.Path) is EntitiesName or SettingsName)
+            .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
         context.RegisterSourceOutput(export, (spc, e) =>
@@ -59,8 +59,8 @@ public sealed class GameIconGenerator : IIncrementalGenerator
 
     private static Export? Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
     {
-        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == EntitiesName)?.GetText(ct);
-        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == SettingsName)?.GetText(ct);
+        var entities = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Entities)?.GetText(ct);
+        var settings = files.FirstOrDefault(f => Path.GetFileName(f.Path) == ExportFiles.Settings)?.GetText(ct);
         if (entities == null) return null;
 
         string? buildDate = null;
@@ -74,7 +74,7 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         foreach (var line in entities.Lines)
         {
             ct.ThrowIfCancellationRequested();
-            string text = line.ToString();
+            var text = line.ToString();
             if (!Markers.Any(text.Contains)) continue;
             EntityDocument? document;
             try
@@ -92,13 +92,13 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         IEnumerable<Record> Of(EntityType type) => byId.Where(r => r.Type == type);
         IEnumerable<Record> WithIcon(EntityType type) => Of(type).Where(r => r.Icon.Length > 0);
         GameTable ById(string name, IEnumerable<Record> rows) =>
-            new(name, "int", "string", false, new([.. rows.Select(r => new TableEntry(Int(r.Id), Url(r.Icon)))]));
+            new(name, CSharpTypes.Int, CSharpTypes.String, false, new([.. rows.Select(r => new TableEntry(Int(r.Id), Url(r.Icon)))]));
 
         var colours = new List<TableEntry>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (var gem in WithIcon(EntityType.Gem))
         {
-            string colour = gem.Name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
+            var colour = gem.Name.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? "";
             if (colour.Length > 0 && seen.Add(colour)) colours.Add(new TableEntry(GameTables.Literal(colour), Url(gem.Icon)));
         }
 
@@ -106,7 +106,7 @@ public sealed class GameIconGenerator : IIncrementalGenerator
         {
             ById("Abilities", WithIcon(EntityType.Ability)),
             ById("Effects", WithIcon(EntityType.Effect)),
-            new("Names", "string", "string", true,
+            new("Names", CSharpTypes.String, CSharpTypes.String, true,
                 new([.. NameTypes.SelectMany(WithIcon)
                     .Where(r => r.Name.Trim().Length > 0)
                     .GroupBy(r => r.Name.ToLowerInvariant()).Select(g => g.First())
@@ -114,17 +114,17 @@ public sealed class GameIconGenerator : IIncrementalGenerator
                     .Select(r => new TableEntry(GameTables.Literal(r.Name), Url(r.Icon)))])),
             ById("StatEnchants", WithIcon(EntityType.Enchant)),
             ById("GemItems", WithIcon(EntityType.Gem)),
-            new("Gems", "string", "string", false,
+            new("Gems", CSharpTypes.String, CSharpTypes.String, false,
                 new([.. colours.OrderBy(c => c.Key, StringComparer.Ordinal)])),
-            new("Heroes", "string", "string", true,
+            new("Heroes", CSharpTypes.String, CSharpTypes.String, true,
                 new([.. WithIcon(EntityType.Hero).OrderBy(r => r.Name, StringComparer.Ordinal).Select(r => new TableEntry(GameTables.Literal(r.Name), Url(r.Icon)))])),
-            new("WeaponHeroes", "int", "string[]", false,
+            new("WeaponHeroes", CSharpTypes.Int, "string[]", false,
                 new([.. Of(EntityType.Ability).Where(r => r.Weapon)
                     .Select(r => new TableEntry(Int(r.Id), "[" + string.Join(", ", r.Heroes.Select(GameTables.Literal)) + "]"))])),
-            new("AugmentationMaxRanks", "int", "int", false,
+            new("AugmentationMaxRanks", CSharpTypes.Int, CSharpTypes.Int, false,
                 new([.. new[] { EntityType.Aspect, EntityType.Sigil, EntityType.ProtectiveEnchant }.SelectMany(Of).OrderBy(r => r.Id)
                     .Where(r => r.MaxRank != 0).Select(r => new TableEntry(Int(r.Id), Int(r.MaxRank)))])),
-            new("GlyphMaxRanks", "int", "int", false,
+            new("GlyphMaxRanks", CSharpTypes.Int, CSharpTypes.Int, false,
                 new([.. Of(EntityType.Glyph).Where(r => r.MaxRank != 0).Select(r => new TableEntry(Int(r.Id), Int(r.MaxRank)))])),
         };
         return new Export(new([.. tables]), buildDate);

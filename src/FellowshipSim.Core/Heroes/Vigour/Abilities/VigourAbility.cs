@@ -13,26 +13,28 @@ public abstract class VigourAbility : Ability
 
     public virtual double RuneCostNow(SimulationContext ctx) => 0.0;
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
-        double mana = Vigour.ManaHeld, cost = ManaCostNow(ctx);
+        var mana = Vigour.ManaHeld;
+        var cost = ManaCostNow(ctx);
         if (mana < cost)
         {
-            reason = explain ? $"{Name} needs {cost:0.#} Mana (have {mana:0.#})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {cost:0.#} Mana (have {mana:0.#})" : null);
             return false;
         }
-        double runes = Vigour.RunesHeld, runeCost = RuneCostNow(ctx);
-        if (runes + 1e-9 < runeCost)
+        var runes = Vigour.RunesHeld;
+        var runeCost = RuneCostNow(ctx);
+        if (runes + Tolerance.Comparison < runeCost)
         {
-            reason = explain ? $"{Name} needs {runeCost:0.#} Radiant Runes (have {runes:0.##})" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {runeCost:0.#} Radiant Runes (have {runes:0.##})" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void PayMana(SimulationContext ctx)
     {
-        double cost = ManaCostNow(ctx);
+        var cost = ManaCostNow(ctx);
         if (cost > 0) Vigour.SpendMana(cost, ctx);
     }
 

@@ -41,13 +41,13 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
     [InlineData(Massacre.TalentId, "aura:Massacre")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
     {
-        foreach (int targets in new[] { 1, 8 })
+        foreach (var targets in new[] { 1, 8 })
         {
             var (result, hero, gained) = Run([.. BaseTalents, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.True(result.MeanDps > 0);
-            string[] parts = evidence.Split(':', 2);
-            bool seen = parts[0] == "aura"
+            var parts = evidence.Split(':', 2);
+            var seen = parts[0] == "aura"
                 ? gained.GetValueOrDefault(parts[1]) > 0
                 : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]) > 0;
             output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {evidence} -> " +
@@ -71,8 +71,8 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         var (without, _, _) = Run(BaseTalents, 1, legendaryItemIds: [BloodyMess.HeadItemId]);
         var (with, hero, gained) = Run(BaseTalents, 1, legendaryItemIds: [CarrionOnslaught.LegsItemId]);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
-        double before = without.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
-        double after = with.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
+        var before = without.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
+        var after = with.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
         output.WriteLine($"Carrion Onslaught: {gained.GetValueOrDefault(CarrionOnslaught.EffectName)} gains, Blood Arc {before:N0} -> {after:N0} DPS, total {without.MeanDps:N0} -> {with.MeanDps:N0}");
         Assert.True(gained.GetValueOrDefault(CarrionOnslaught.EffectName) > 0);
         Assert.True(after > before, $"Blood Arc {before:N0} -> {after:N0} DPS");
@@ -87,7 +87,7 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         return HeroImporter.Import(build);
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
         int[]? legendaryItemIds = null)
     {
         var hero = Import(talentIds, legendaryItemIds);
@@ -95,6 +95,6 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new TalentSmokeRun(result, hero, gained);
     }
 }

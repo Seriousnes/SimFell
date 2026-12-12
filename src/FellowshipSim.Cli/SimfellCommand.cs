@@ -10,6 +10,7 @@ namespace FellowshipSim.Cli;
 public sealed class SimfellCommand : RootCommand
 {
     public const string On = "on", Off = "off";
+    private const string FileHelpName = "file";
 
     public const string Summary = """
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below: each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
@@ -28,7 +29,7 @@ public sealed class SimfellCommand : RootCommand
     public Option<string[]> Profile { get; } = new("--profile")
     {
         Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each profile.",
-        HelpName = "file",
+        HelpName = FileHelpName,
         Required = true,
         Arity = ArgumentArity.OneOrMore,
     };
@@ -98,7 +99,7 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<double?> ProcReaction { get; } = new("--proc-reaction")
     {
-        Description = $"Milliseconds a proc's gain takes to reach the action list (default {CliOptions.DefaultSettings.ProcReactionSeconds * 1000:0}). Until then, buff.<proc> reads the proc as it was before the gain. 0 shows the gain at once.",
+        Description = $"Milliseconds a proc's gain takes to reach the action list (default {CliOptions.DefaultSettings.ProcReactionSeconds * SimTime.MillisecondsPerSecond:0}). Until then, buff.<proc> reads the proc as it was before the gain. 0 shows the gain at once.",
         HelpName = "ms",
         CustomParser = Number(ms => ms >= 0, "a number of milliseconds of at least 0"),
         AllowMultipleArgumentsPerToken = true,
@@ -107,7 +108,7 @@ public sealed class SimfellCommand : RootCommand
     public Option<string?> ImportFight { get; } = new("--import-fight")
     {
         Description = "The dungeon, party and damage pattern of a logged fight, from its whole-fight file (<report>_fight<N>.raw.json, every party member's events). They replace the profile's dungeon, party_member and incoming_hit lines, and the profile's character plays as --player. A tank or healer hero gets the party's incoming_hit lines and incoming_damage=true.",
-        HelpName = "file",
+        HelpName = FileHelpName,
         AllowMultipleArgumentsPerToken = true,
     };
 
@@ -135,7 +136,7 @@ public sealed class SimfellCommand : RootCommand
     public Option<string?> Output { get; } = new("--output")
     {
         Description = "Writes the result to this file, in a folder created when it does not exist (default: stdout).",
-        HelpName = "file",
+        HelpName = FileHelpName,
         AllowMultipleArgumentsPerToken = true,
     };
 
@@ -178,14 +179,14 @@ public sealed class SimfellCommand : RootCommand
         if (parse.GetValue(Seed) is { } seed) yield return CliOptions.Line(SimProfile.Seed, seed);
         if (parse.GetValue(Threads) is { } threads) yield return CliOptions.Line(SimProfile.Threads, threads);
         if (parse.GetValue(Reactions) is { } reactions) yield return $"{SimProfile.ReactionDelays}={(reactions == On ? "true" : "false")}";
-        if (parse.GetValue(ProcReaction) is { } milliseconds) yield return CliOptions.Line(SimProfile.ProcReaction, milliseconds / 1000);
+        if (parse.GetValue(ProcReaction) is { } milliseconds) yield return CliOptions.Line(SimProfile.ProcReaction, milliseconds / SimTime.MillisecondsPerSecond);
     }
 
     private void Check(CommandResult result)
     {
-        int profiles = result.GetResult(Profile)?.Tokens.Count ?? 0;
-        bool importFight = result.GetResult(ImportFight) != null;
-        bool player = result.GetResult(Player) != null;
+        var profiles = result.GetResult(Profile)?.Tokens.Count ?? 0;
+        var importFight = result.GetResult(ImportFight) != null;
+        var player = result.GetResult(Player) != null;
         if (importFight && !player) result.AddError("--import-fight needs --player: the player of the fight the hero plays as.");
         if (player && !importFight) result.AddError("--player is a player of --import-fight's fight, and there is no --import-fight.");
         if (importFight && result.GetResult(Dungeon) != null) result.AddError("--dungeon and --import-fight both set the dungeon: give one of them.");
@@ -194,13 +195,13 @@ public sealed class SimfellCommand : RootCommand
     }
 
     private static Func<ArgumentResult, int?> Whole(int min) => result =>
-        int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int n) && n >= min
-            ? n
+        int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) && number >= min
+            ? number
             : Refused<int>(result, min == int.MinValue ? "a whole number" : $"a whole number of at least {min}");
 
     private static Func<ArgumentResult, double?> Number(Func<double, bool> allowed, string rule) => result =>
-        double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out double n) && double.IsFinite(n) && allowed(n)
-            ? n
+        double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) && allowed(number)
+            ? number
             : Refused<double>(result, rule);
 
     private static DungeonProfile? ReadDungeon(ArgumentResult result)
@@ -211,9 +212,9 @@ public sealed class SimfellCommand : RootCommand
             if (dungeon.Problem() is not { } problem) return dungeon;
             result.AddError(problem);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or FormatException)
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or FormatException)
         {
-            result.AddError($"--dungeon is a built-in dungeon or a dungeon file: {e.Message}");
+            result.AddError($"--dungeon is a built-in dungeon or a dungeon file: {exception.Message}");
         }
         return null;
     }

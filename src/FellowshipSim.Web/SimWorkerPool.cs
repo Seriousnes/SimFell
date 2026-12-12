@@ -6,16 +6,19 @@ using Microsoft.JSInterop;
 
 namespace FellowshipSim.Web;
 
-public sealed class SimWorkerPool(IJSRuntime js)
+public sealed class SimWorkerPool(IJSRuntime jsRuntime)
 {
+    private const string BuildStampKey = "BuildStamp";
+    private const string ErrorPrefix = "Error: ";
+
     private IJSObjectReference? _pool;
     private int _nextRun;
 
     private static readonly string BuildStamp = typeof(SimWorkerPool).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-        .FirstOrDefault(a => a.Key == "BuildStamp")?.Value ?? "0";
+        .FirstOrDefault(a => a.Key == BuildStampKey)?.Value ?? "0";
 
     private async Task<IJSObjectReference> PoolAsync() =>
-        _pool ??= await js.InvokeAsync<IJSObjectReference>("import", $"./sim/simPool.js?v={BuildStamp}");
+        _pool ??= await jsRuntime.InvokeAsync<IJSObjectReference>("import", $"./sim/simPool.js?v={BuildStamp}");
 
     public async Task<int> SizeAsync() => await (await PoolAsync()).InvokeAsync<int>("size");
 
@@ -25,7 +28,7 @@ public sealed class SimWorkerPool(IJSRuntime js)
         Func<int, TargetErrorMoments, int> chunkDone, CancellationToken ct)
     {
         var pool = await PoolAsync();
-        int run = Interlocked.Increment(ref _nextRun);
+        var run = Interlocked.Increment(ref _nextRun);
         using var sink = DotNetObjectReference.Create(new Sink(chunkDone, null));
         await using var stop = ct.Register(() => _ = pool.InvokeVoidAsync("cancel", run).AsTask());
         try
@@ -36,9 +39,9 @@ public sealed class SimWorkerPool(IJSRuntime js)
         {
             throw new OperationCanceledException(ct);
         }
-        catch (JSException e)
+        catch (JSException exception)
         {
-            throw new SimEngineException(Reason(e));
+            throw new SimEngineException(Reason(exception));
         }
     }
 
@@ -50,9 +53,9 @@ public sealed class SimWorkerPool(IJSRuntime js)
         {
             return await pool.InvokeAsync<byte[]>("review", CancellationToken.None, rawFight, playerId, sink);
         }
-        catch (JSException e)
+        catch (JSException exception)
         {
-            throw new SimEngineException(Reason(e));
+            throw new SimEngineException(Reason(exception));
         }
     }
 
@@ -66,9 +69,9 @@ public sealed class SimWorkerPool(IJSRuntime js)
             return await pool.InvokeAsync<byte[]>("reviewFight", CancellationToken.None, reportCode, fightId, playerId,
                 accessToken ?? "", credentials?.ClientId ?? "", credentials?.ClientSecret ?? "", sink);
         }
-        catch (JSException e)
+        catch (JSException exception)
         {
-            throw new SimEngineException(Reason(e));
+            throw new SimEngineException(Reason(exception));
         }
     }
 
@@ -79,9 +82,9 @@ public sealed class SimWorkerPool(IJSRuntime js)
         {
             return await pool.InvokeAsync<string>("importFight", CancellationToken.None, wholeFight, playerId, profileJson, settingsJson);
         }
-        catch (JSException e)
+        catch (JSException exception)
         {
-            throw new SimEngineException(Reason(e));
+            throw new SimEngineException(Reason(exception));
         }
     }
 
@@ -95,9 +98,9 @@ public sealed class SimWorkerPool(IJSRuntime js)
             return await pool.InvokeAsync<string>("importPartyFight", CancellationToken.None, reportCode, fightId, playerId,
                 accessToken ?? "", credentials?.ClientId ?? "", credentials?.ClientSecret ?? "", profileJson, settingsJson, sink);
         }
-        catch (JSException e)
+        catch (JSException exception)
         {
-            throw new SimEngineException(Reason(e));
+            throw new SimEngineException(Reason(exception));
         }
     }
 
@@ -108,24 +111,24 @@ public sealed class SimWorkerPool(IJSRuntime js)
         {
             return await pool.InvokeAsync<string>("traceFight", CancellationToken.None, profileJson, settingsJson);
         }
-        catch (JSException e)
+        catch (JSException exception)
         {
-            throw new SimEngineException(Reason(e));
+            throw new SimEngineException(Reason(exception));
         }
     }
 
 
-    private static string Reason(JSException e)
+    private static string Reason(JSException exception)
     {
-        string line = e.Message.Split('\n')[0].Trim();
-        return line.StartsWith("Error: ", StringComparison.Ordinal) ? line["Error: ".Length..] : line;
+        var line = exception.Message.Split('\n')[0].Trim();
+        return line.StartsWith(ErrorPrefix, StringComparison.Ordinal) ? line[ErrorPrefix.Length..] : line;
     }
 
     public sealed class Sink(Func<int, TargetErrorMoments, int>? chunkDone, IProgress<string>? progress)
     {
         [JSInvokable]
-        public int OnChunk(int chunk, long count, double mean, double m2, double unmitigatedDamage, double seconds) =>
-            chunkDone?.Invoke(chunk, new TargetErrorMoments(new DpsMoments(count, mean, m2), unmitigatedDamage, seconds)) ?? -1;
+        public int OnChunk(int chunk, long count, double mean, double squaredDeviationSum, double unmitigatedDamage, double seconds) =>
+            chunkDone?.Invoke(chunk, new TargetErrorMoments(new DpsMoments(count, mean, squaredDeviationSum), unmitigatedDamage, seconds)) ?? -1;
 
         [JSInvokable]
         public void OnProgress(string text) => progress?.Report(text);

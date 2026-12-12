@@ -52,17 +52,17 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
     [InlineData(ConclusiveStrikes.TalentId, "more:damage:Lashing Stormkick")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
     {
-        foreach (int targets in new[] { 1, 8 })
+        foreach (var targets in new[] { 1, 8 })
         {
-            int[] without = BaseTalents.Where(t => t != talentId).ToArray();
+            var without = BaseTalents.Where(t => t != talentId).ToArray();
             var (result, hero, gained) = Run([.. without, talentId], targets);
             Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
             Assert.Contains(hero.Talents, t => t.Id == talentId);
             Assert.True(result.MeanDps > 0);
-            bool more = evidence.StartsWith("more:");
-            string shown = more ? evidence["more:".Length..] : evidence;
-            double amount = Amount(result, gained, shown);
-            double baseline = 0.0;
+            var more = evidence.StartsWith("more:");
+            var shown = more ? evidence["more:".Length..] : evidence;
+            var amount = Amount(result, gained, shown);
+            var baseline = 0.0;
             if (more)
             {
                 var (baseResult, _, baseGained) = Run(without, targets);
@@ -82,10 +82,10 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
         var (result, hero, gained) = Run(BaseTalents, 3, legendaryItemId: itemId);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
         Assert.Single(hero.Legendaries);
-        bool more = evidence.StartsWith("more:");
-        string shown = more ? evidence["more:".Length..] : evidence;
-        double amount = Amount(result, gained, shown);
-        double baseline = more ? Amount(Run(BaseTalents, 3).Result, [], shown) : 0.0;
+        var more = evidence.StartsWith("more:");
+        var shown = more ? evidence["more:".Length..] : evidence;
+        var amount = Amount(result, gained, shown);
+        var baseline = more ? Amount(Run(BaseTalents, 3).Result, [], shown) : 0.0;
         output.WriteLine($"Legendary item {itemId}: {result.MeanDps:N0} DPS, {shown} -> {amount:N0} (without: {baseline:N0})");
         Assert.True(amount > baseline, $"Legendary item {itemId}: no {evidence}");
     }
@@ -101,7 +101,7 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
 
     private static double Amount(MonteCarloResult result, Dictionary<string, int> gained, string evidence)
     {
-        string[] parts = evidence.Split(':', 2);
+        var parts = evidence.Split(':', 2);
         return parts[0] switch
         {
             "aura" => gained.GetValueOrDefault(parts[1]),
@@ -110,7 +110,7 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
         };
     }
 
-    private static (MonteCarloResult Result, Hero Hero, Dictionary<string, int> Gained) Run(IEnumerable<int> talentIds, int targets,
+    private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets,
         int iterations = 10, int? legendaryItemId = null)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
@@ -127,6 +127,6 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
         };
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
             .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
-        return (result, hero, gained);
+        return new(result, hero, gained);
     }
 }

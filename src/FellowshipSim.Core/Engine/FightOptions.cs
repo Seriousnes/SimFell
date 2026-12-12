@@ -7,7 +7,12 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 {
     public static readonly FightOptions Default = new();
 
-    public IReadOnlyList<PartyMemberSpec> Party { get; init; } = [];
+    public IReadOnlyList<PartyMemberSpec> Party { get; init { field = value; PartyRecords = RecordsOf(value); } } = [];
+
+    internal IReadOnlyList<GameHeroRecord?> PartyRecords { get; private init; } = [];
+
+    private static IReadOnlyList<GameHeroRecord?> RecordsOf(IReadOnlyList<PartyMemberSpec> party) =>
+        [.. party.Select(member => Import.GameHeroData.ByName(member.Hero))];
 
     public bool Deaths { get; init; } = true;
 
@@ -23,14 +28,14 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public SimTime Length(SimTime duration, int seed)
     {
-        double seconds = BaseSeconds(duration);
+        var seconds = BaseSeconds(duration);
         if (LengthVariance <= 0 || Dungeon != null) return SimTime.FromSeconds(seconds);
         return SimTime.FromSeconds(Math.Max(1.0, seconds * VarianceScale(seed)));
     }
 
     public double VarianceScale(int seed) => LengthVariance <= 0 ? 1.0 : 1 + LengthVariance * (2 * Uniform(seed) - 1);
 
-    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> 11) * (1.0 / (1UL << 53));
+    private static double Uniform(int seed) => (SimulationRng.SeedHash(seed) >> SimulationRng.DoubleShift) * SimulationRng.DoubleUnit;
 
     public SimTime LongestLength(SimTime duration) => Dungeon != null
         ? SimTime.FromSeconds(Dungeon.TimeLimitSeconds)

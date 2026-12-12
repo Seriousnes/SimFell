@@ -20,6 +20,8 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
 
     internal sealed record SimNumbers(MonteCarloResult Result, double SelfHealingRaw, double OwnAbsorbed, Dictionary<string, double> CastsPerMinute);
 
+    private readonly record struct DefensiveRun(MonteCarloResult Result, Dictionary<string, double> Casts);
+
     private static string FightPath(string file) => Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);
 
     internal static FightPartyMember XavianOf(byte[] raw) => FightParty.Read(raw).Members.Single(m => m.Hero == nameof(Xavian));
@@ -36,38 +38,46 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var root = JsonNode.Parse(raw)!;
         var friendly = root["fight"]!["friendlyPlayers"]!.AsArray().Select(p => (int)p!).ToHashSet();
         var names = root["master_data"]!["abilities"]!.AsArray().ToDictionary(a => (int)a!["gameID"]!, a => (string?)a!["name"] ?? "");
-        double seconds = ((long)root["fight"]!["endTime"]! - (long)root["fight"]!["startTime"]!) / 1000.0;
-        double loss = 0, other = 0, own = 0, heal = 0, healRaw = 0, dealt = 0, unmitigated = 0;
+        var seconds = ((long)root["fight"]!["endTime"]! - (long)root["fight"]!["startTime"]!) / 1000.0;
+        var loss = 0.0;
+        var other = 0.0;
+        var own = 0.0;
+        var heal = 0.0;
+        var healRaw = 0.0;
+        var dealt = 0.0;
+        var unmitigated = 0.0;
         var byAbility = new Dictionary<string, double>();
         var casts = new Dictionary<string, double>();
-        int x = player.ActorId;
-        foreach (var e in root["events"]!.AsArray())
+        var actor = player.ActorId;
+        foreach (var logEvent in root["events"]!.AsArray())
         {
-            string type = (string)e!["type"]!;
-            int source = (int?)e["sourceID"] ?? -1, target = (int?)e["targetID"] ?? -1, ability = (int?)e["abilityGameID"] ?? 0;
-            double value = (double?)e["amount"] ?? 0;
-            if (type == "cast" && source == x) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
-            else if (type == "damage" && target == x && !friendly.Contains(source))
+            var type = (string)logEvent!["type"]!;
+            var source = (int?)logEvent["sourceID"] ?? -1;
+            var target = (int?)logEvent["targetID"] ?? -1;
+            var ability = (int?)logEvent["abilityGameID"] ?? 0;
+            var value = (double?)logEvent["amount"] ?? 0;
+            if (type == "cast" && source == actor) casts[names.GetValueOrDefault(ability, "")] = casts.GetValueOrDefault(names.GetValueOrDefault(ability, "")) + 1;
+            else if (type == "damage" && target == actor && !friendly.Contains(source))
             {
-                double left = (double?)e["targetResources"]?["absorb"] ?? 0;
-                loss += left > 0 ? 0 : Math.Max(value - ((double?)e["absorbed"] ?? 0), 0);
-                unmitigated += (double?)e["unmitigatedAmount"] ?? 0;
+                var left = (double?)logEvent["targetResources"]?["absorb"] ?? 0;
+                loss += left > 0 ? 0 : Math.Max(value - ((double?)logEvent["absorbed"] ?? 0), 0);
+                unmitigated += (double?)logEvent["unmitigatedAmount"] ?? 0;
             }
-            else if (type == "damage" && source == x && !friendly.Contains(target))
+            else if (type == "damage" && source == actor && !friendly.Contains(target))
             {
                 dealt += value;
-                string name = names.GetValueOrDefault(ability, "");
+                var name = names.GetValueOrDefault(ability, "");
                 byAbility[name] = byAbility.GetValueOrDefault(name) + value;
             }
-            else if (type == "absorbed" && target == x)
+            else if (type == "absorbed" && target == actor)
             {
-                if (source == x) own += value;
+                if (source == actor) own += value;
                 else other += value;
             }
-            else if (type == "heal" && source == x && target == x)
+            else if (type == "heal" && source == actor && target == actor)
             {
                 heal += value;
-                healRaw += value + ((double?)e["overheal"] ?? 0);
+                healRaw += value + ((double?)logEvent["overheal"] ?? 0);
             }
         }
         return new LogNumbers(seconds, (loss + other) / seconds, (loss + other - heal) / seconds, healRaw / seconds, own / seconds,
@@ -81,16 +91,17 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
         var build = BuildOf(raw, player);
         using var document = WholeFight.ToDungeonFight(raw);
         var dungeon = DungeonReader.FromFight(document.RootElement);
-        var hero0 = HeroImporter.Import(build);
+        var importedHero = HeroImporter.Import(build);
         var options = new FightOptions(Dungeon: dungeon)
         {
             IncomingDamage = true,
-            Party = [.. PartyReader.FromFight(raw, player.ActorId).Select(l => l.Resolve(hero0.Stats.TotalStamina, hero0.Stats.Armor))],
+            Party = [.. PartyReader.FromFight(raw, player.ActorId).Select(l => l.Resolve(importedHero.Stats.TotalStamina, importedHero.Stats.Armor))],
             Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player.ActorId) },
         };
         var lists = AplParser.ParseScript(actions ?? DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!);
         var casts = new Dictionary<string, double>();
-        double selfHealing = 0, ownAbsorbed = 0;
+        var selfHealing = 0.0;
+        var ownAbsorbed = 0.0;
         var sim = new MonteCarloSimulator(() =>
         {
             var hero = HeroImporter.Import(build);
@@ -100,7 +111,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             return hero;
         }, lists);
         var result = sim.Run(SimTime.FromSeconds(dungeon.TimeLimitSeconds), fights, degreeOfParallelism: 4, fight: options);
-        double seconds = result.DurationSeconds * result.Iterations;
+        var seconds = result.DurationSeconds * result.Iterations;
         return new SimNumbers(result, selfHealing / seconds, ownAbsorbed / seconds, casts.ToDictionary(p => p.Key, p => p.Value * 60.0 / seconds));
     }
 
@@ -115,11 +126,11 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             output.WriteLine($"No {file} in data/fights.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(FightPath(file));
+        var raw = File.ReadAllBytes(FightPath(file));
         var build = BuildOf(raw, XavianOf(raw));
-        string list = DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!;
-        string without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith("actions+=" + d))));
-        (MonteCarloResult Result, Dictionary<string, double> Casts) Run(string actions)
+        var list = DefaultActionLists.Read(nameof(Xavian), DefaultActionLists.Names(nameof(Xavian))[0])!;
+        var without = string.Join('\n', list.Split('\n').Where(l => !DefensiveLines.Any(d => l.StartsWith("actions+=" + d))));
+        DefensiveRun Run(string actions)
         {
             var casts = new Dictionary<string, double>();
             var sim = new MonteCarloSimulator(() =>
@@ -129,7 +140,7 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
                 return hero;
             }, AplParser.ParseScript(actions));
             var options = new FightOptions { IncomingDamage = true };
-            return (sim.Run(SimTime.FromSeconds(300), Fights, degreeOfParallelism: 4, fight: options), casts);
+            return new DefensiveRun(sim.Run(SimTime.FromSeconds(300), Fights, degreeOfParallelism: 4, fight: options), casts);
         }
         var (with, casts) = Run(list);
         var (bare, _) = Run(without);
@@ -150,21 +161,21 @@ public class XavianDefensiveSimTests(ITestOutputHelper output)
             output.WriteLine($"No {file} in data/fights.");
             return;
         }
-        byte[] raw = File.ReadAllBytes(FightPath(file));
+        var raw = File.ReadAllBytes(FightPath(file));
         var log = LogOf(raw, XavianOf(raw));
         var sim = Sim(raw);
-        var r = sim.Result;
-        output.WriteLine($"{file}: {r.Iterations} fights of {r.DurationSeconds:F1} s (log {log.Seconds:F1} s)");
-        output.WriteLine($"  RATIO external healing required {r.MeanExternalHealingRequired:F1} against L + X - H {log.Required:F1}: {r.MeanExternalHealingRequired / log.Required:F3}");
-        output.WriteLine($"  RATIO DTPS {r.MeanDtps:F1} against L + X {log.Dtps:F1}: {r.MeanDtps / log.Dtps:F3}");
+        var result = sim.Result;
+        output.WriteLine($"{file}: {result.Iterations} fights of {result.DurationSeconds:F1} s (log {log.Seconds:F1} s)");
+        output.WriteLine($"  RATIO external healing required {result.MeanExternalHealingRequired:F1} against L + X - H {log.Required:F1}: {result.MeanExternalHealingRequired / log.Required:F3}");
+        output.WriteLine($"  RATIO DTPS {result.MeanDtps:F1} against L + X {log.Dtps:F1}: {result.MeanDtps / log.Dtps:F3}");
         output.WriteLine($"  RATIO raw self-healing {sim.SelfHealingRaw:F1} against {log.SelfHealingRaw:F1}: {sim.SelfHealingRaw / log.SelfHealingRaw:F3}");
         output.WriteLine($"  RATIO own absorbs {sim.OwnAbsorbed:F1} against O {log.OwnAbsorbed:F1}: {sim.OwnAbsorbed / log.OwnAbsorbed:F3}");
-        output.WriteLine($"  RATIO DPS {r.MeanDps:F1} against {log.Dps:F1}: {r.MeanDps / log.Dps:F3}");
-        output.WriteLine($"  deaths a fight {r.Deaths?.Deaths:F2}");
+        output.WriteLine($"  RATIO DPS {result.MeanDps:F1} against {log.Dps:F1}: {result.MeanDps / log.Dps:F3}");
+        output.WriteLine($"  deaths a fight {result.Deaths?.Deaths:F2}");
         foreach (var (name, perMinute) in log.CastsPerMinute.OrderByDescending(p => p.Value).Where(p => p.Value >= 0.3))
             output.WriteLine($"  CASTS {name} {sim.CastsPerMinute.GetValueOrDefault(name):F2} against {perMinute:F2}: {sim.CastsPerMinute.GetValueOrDefault(name) / perMinute:F2}");
-        output.WriteLine($"  unmitigated DTPS {r.MeanUnmitigatedDtps:F1} against {log.UnmitigatedDtps:F1}: {r.MeanUnmitigatedDtps / log.UnmitigatedDtps:F3}");
-        foreach (var a in r.Abilities.Take(16)) output.WriteLine($"  damage {a.Name} {a.Dps:F1} against {log.DpsByAbility.GetValueOrDefault(a.Name):F1}");
+        output.WriteLine($"  unmitigated DTPS {result.MeanUnmitigatedDtps:F1} against {log.UnmitigatedDtps:F1}: {result.MeanUnmitigatedDtps / log.UnmitigatedDtps:F3}");
+        foreach (var ability in result.Abilities.Take(16)) output.WriteLine($"  damage {ability.Name} {ability.Dps:F1} against {log.DpsByAbility.GetValueOrDefault(ability.Name):F1}");
         foreach (var name in Defensives.Concat(["Interrupt", "Taunt", "Aura of Solace"]))
             output.WriteLine($"  {name} casts a minute {sim.CastsPerMinute.GetValueOrDefault(name):F2} against {log.CastsPerMinute.GetValueOrDefault(name):F2}");
     }

@@ -50,9 +50,9 @@ public sealed class DamagePatternRun
 
     private void Hit(IncomingHitKind kind, EnemyTarget enemy, PartyMember member, bool periodic)
     {
-        double raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemy.DamageScale(_ctx.CurrentTime)
+        var raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemy.DamageScale(_ctx.CurrentTime)
             * _ctx.Outcomes.RollIncomingSpread(SpreadOf(kind), _ctx);
-        _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic));
+        _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic, kind.TallyName));
     }
 
     private List<PartyMember> Members(IncomingHitKind kind)
@@ -84,9 +84,9 @@ public sealed class DamagePatternRun
                     if (member.Health.IsDead || (kind.Target == IncomingHitTarget.NotTank && member.Spec.Role == Role.Tank)) continue;
                     pool.Add(member);
                 }
-                for (int i = 0; i < kind.Count && pool.Count > 0; i++)
+                for (var i = 0; i < kind.Count && pool.Count > 0; i++)
                 {
-                    int pick = Math.Min(pool.Count - 1, (int)(_ctx.PartyRng.NextDouble() * pool.Count));
+                    var pick = Math.Min(pool.Count - 1, (int)(_ctx.PartyRng.NextDouble() * pool.Count));
                     picked.Add(pool[pick]);
                     pool.RemoveAt(pick);
                 }
@@ -97,15 +97,17 @@ public sealed class DamagePatternRun
 
     private sealed class Line(DamagePatternRun run, IncomingHitKind kind)
     {
+        private readonly record struct MemberDot(SimTime Ends, ScheduledEvent Tick);
+
         public readonly IncomingHitKind Kind = kind;
         private ScheduledEvent? _due;
         private SimTime? _left;
-        private readonly Dictionary<PartyMember, (SimTime Ends, ScheduledEvent Tick)> _dots = new(ReferenceEqualityComparer.Instance);
+        private readonly Dictionary<PartyMember, MemberDot> _dots = new(ReferenceEqualityComparer.Instance);
 
         public void Update()
         {
             var ctx = run._ctx;
-            bool active = run._active(Kind.Phase);
+            var active = run._active(Kind.Phase);
             if (active && _due is not { IsPending: true })
             {
                 var wait = _left ?? (Kind.First is { } first ? SimTime.FromSeconds(first) : run.RolledInterval(Kind));
@@ -123,7 +125,7 @@ public sealed class DamagePatternRun
         private void Event(SimulationContext ctx)
         {
             run.Cast(this);
-            for (int i = 1; i < Kind.Burst; i++) ctx.Schedule(SimTime.FromSeconds(i * Kind.BurstGap), _ => run.Cast(this), Kind.Name);
+            for (var i = 1; i < Kind.Burst; i++) ctx.Schedule(SimTime.FromSeconds(i * Kind.BurstGap), _ => run.Cast(this), Kind.Name);
             var next = run.RolledInterval(Kind);
             if (run._active(Kind.Phase)) _due = ctx.Schedule(next, Event, Kind.Name);
             else
@@ -139,10 +141,10 @@ public sealed class DamagePatternRun
             var ends = ctx.CurrentTime + SimTime.FromSeconds(Kind.Duration);
             if (_dots.TryGetValue(member, out var dot) && dot.Tick.IsPending)
             {
-                _dots[member] = (ends, dot.Tick);
+                _dots[member] = new MemberDot(ends, dot.Tick);
                 return;
             }
-            _dots[member] = (ends, ctx.Schedule(SimTime.FromSeconds(Kind.Period), c => Tick(c, member), Kind.Name));
+            _dots[member] = new MemberDot(ends, ctx.Schedule(SimTime.FromSeconds(Kind.Period), c => Tick(c, member), Kind.Name));
         }
 
         private void Tick(SimulationContext ctx, PartyMember member)
@@ -156,7 +158,7 @@ public sealed class DamagePatternRun
             if (run._enemy(Kind.Phase) is { } enemy) run.Hit(Kind, enemy, member, periodic: true);
             var next = ctx.CurrentTime + SimTime.FromSeconds(Kind.Period);
             if (next > ends + SimTime.FromMilliseconds(1) || member.Health.IsDead) _dots.Remove(member);
-            else _dots[member] = (ends, ctx.ScheduleAt(next, c => Tick(c, member), Kind.Name));
+            else _dots[member] = new MemberDot(ends, ctx.ScheduleAt(next, c => Tick(c, member), Kind.Name));
         }
     }
 }

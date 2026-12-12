@@ -24,7 +24,7 @@ public class GemNodeActivationTests
     {
         var (hero, ctx, gem) = HeroWithGem(GemColor.Amethyst);
         var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e12);
-        double without = hero.CritChanceAgainst(enemy, SimTime.Zero);
+        var without = hero.CritChanceAgainst(enemy, SimTime.Zero);
 
         Assert.Equal([true, false, true], Crossings(gem, now => hero.CritChanceAgainst(enemy, now) > without));
     }
@@ -41,7 +41,7 @@ public class GemNodeActivationTests
         {
             ctx.RunUntil(now);
             hero.Auras.Remove(rush, now);
-            ctx.ApplyDamage(hero, enemy, 1.0, 1, "Test", canCrit: false, 0.0, 1.0);
+            ctx.ApplyDamage(hero, enemy, 1.0, 1, TallyName.Of("Test"), canCrit: false, 0.0, 1.0);
             return hero.Auras.HasAura(rush, now);
         }));
     }
@@ -58,7 +58,7 @@ public class GemNodeActivationTests
     public void Sapphire_Ancestral_Surge_Follows_Each_Crossing()
     {
         var (hero, _, gem) = HeroWithGem(GemColor.Sapphire);
-        double without = hero.Resources.Get(Hero.SpiritPoints).Max;
+        var without = hero.Resources.Get(Hero.SpiritPoints).Max;
 
         Assert.Equal([true, false, true], Crossings(gem, _ => hero.Resources.Get(Hero.SpiritPoints).Max > without));
     }
@@ -87,14 +87,14 @@ public class GemNodeActivationTests
             hero.PrimaryAttribute(now), hero.CritChance(now), hero.CritMultiplier(now), hero.GetHaste(now), hero.Expertise(now),
             hero.Stats.CooldownReductionPct, hero.Resources.Get(Hero.SpiritPoints).Max,
         ];
-        double[] off = Numbers(SimTime.Zero);
+        var off = Numbers(SimTime.Zero);
 
         gem.ChangePower(allRankOneNodes, Rise);
-        double[] on = Numbers(Rise);
+        var on = Numbers(Rise);
         gem.ChangePower(0, Fall);
-        double[] offAgain = Numbers(Fall);
+        var offAgain = Numbers(Fall);
         gem.ChangePower(allRankOneNodes, SecondRise);
-        double[] onAgain = Numbers(SecondRise);
+        var onAgain = Numbers(SecondRise);
 
         Assert.False(on.SequenceEqual(off));
         Assert.Equal(off, offAgain, new RoundedEquality());
@@ -103,7 +103,7 @@ public class GemNodeActivationTests
 
     private sealed class RoundedEquality : IEqualityComparer<double>
     {
-        public bool Equals(double x, double y) => Math.Abs(x - y) < 1e-9;
+        public bool Equals(double left, double right) => Math.Abs(left - right) < 1e-9;
         public int GetHashCode(double value) => 0;
     }
 
@@ -114,7 +114,7 @@ public class GemNodeActivationTests
         var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e12);
 
         gem.ChangePower(FirstNodePower, Rise);
-        double first = hero.CritChanceAgainst(enemy, Rise);
+        var first = hero.CritChanceAgainst(enemy, Rise);
         gem.ChangePower(0, Fall);
         gem.ChangePower(FirstNodePower, SecondRise);
 
@@ -124,14 +124,16 @@ public class GemNodeActivationTests
     private static bool[] Crossings(Gem gem, Func<SimTime, bool> nodeOn)
     {
         gem.ChangePower(FirstNodePower, Rise);
-        bool afterRise = nodeOn(Rise);
+        var afterRise = nodeOn(Rise);
         gem.ChangePower(0, Fall);
-        bool afterFall = nodeOn(Fall);
+        var afterFall = nodeOn(Fall);
         gem.ChangePower(FirstNodePower, SecondRise);
         return [afterRise, afterFall, nodeOn(SecondRise)];
     }
 
-    private static (Hero Hero, SimulationContext Ctx, Gem Gem) HeroWithGem(GemColor color)
+    private readonly record struct HeroGem(Hero Hero, SimulationContext Ctx, Gem Gem);
+
+    private static HeroGem HeroWithGem(GemColor color)
     {
         var hero = HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
         var ctx = new SimulationContext(hero);
@@ -140,6 +142,6 @@ public class GemNodeActivationTests
         var gem = Gem.Create(color);
         hero.Gems.Add(gem);
         gem.Bind(hero);
-        return (hero, ctx, gem);
+        return new HeroGem(hero, ctx, gem);
     }
 }

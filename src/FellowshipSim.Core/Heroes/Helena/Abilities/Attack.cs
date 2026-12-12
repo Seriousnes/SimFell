@@ -5,7 +5,7 @@ public partial class Attack : HelenaAbility
     public const double SwingSeconds = 2.5;
 
     public const double AvoidChance = 0.09;
-    public const string AvoidedProcKey = "helena_attack_avoided";
+    public static readonly ProcKey AvoidedProcKey = ProcKey.Of("helena_attack_avoided");
 
     public Attack(Helena owner) : base(owner, AbilityId, AbilityName)
     {
@@ -21,7 +21,7 @@ public partial class Attack : HelenaAbility
     {
         TriggerCooldown(ctx);
         if (target is not { IsSleeping: false }) return;
-        bool avoided = ctx.Outcomes.RollProc(AvoidedProcKey, AvoidChance, ctx, target);
+        var avoided = ctx.Outcomes.RollProc(AvoidedProcKey, AvoidChance, ctx, target);
         DealDamage(ctx, target, avoided ? 0.0 : 1.0, canCrit: !avoided);
     }
 }

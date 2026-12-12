@@ -2,7 +2,7 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public partial class Pyromania : ArdeosAbility
 {
-    public const string TargetProcKey = "pyromania_target";
+    public static readonly ProcKey TargetProcKey = ProcKey.Of("pyromania_target");
 
     public Pyromania(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -24,11 +24,11 @@ public partial class Pyromania : ArdeosAbility
         _others.Clear();
         foreach (var enemy in ctx.ActiveEnemiesExcept(target))
         {
-            int at = _others.Count;
+            var at = _others.Count;
             while (at > 0 && Before(dots, enemy, _others[at - 1])) at--;
             _others.Insert(at, enemy);
         }
-        int chosen = 0;
+        var chosen = 0;
         foreach (var enemy in _others)
         {
             if (chosen == Constants.MaxNumSpreads) break;
@@ -40,9 +40,10 @@ public partial class Pyromania : ArdeosAbility
 
     private readonly List<EnemyTarget> _others = new();
 
-    private bool Before(DotTracker dots, EnemyTarget a, EnemyTarget b)
+    private bool Before(DotTracker dots, EnemyTarget first, EnemyTarget second)
     {
-        bool aHas = dots.Has(a, _dot!), bHas = dots.Has(b, _dot!);
-        return aHas != bHas ? !aHas : a.CurrentHealth.CompareTo(b.CurrentHealth) > 0;
+        var firstHas = dots.Has(first, _dot!);
+        var secondHas = dots.Has(second, _dot!);
+        return firstHas != secondHas ? !firstHas : first.CurrentHealth.CompareTo(second.CurrentHealth) > 0;
     }
 }

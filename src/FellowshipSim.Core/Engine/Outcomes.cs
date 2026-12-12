@@ -34,7 +34,7 @@ public readonly record struct HitOutcome(bool IsCrit, SimTime LandingDelay = def
 
 public interface IOutcomeSource
 {
-    bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null);
+    bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null);
 
     IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx);
 
@@ -82,7 +82,7 @@ public class RandomOutcomeSource : IOutcomeSource
         _rng = rng;
     }
 
-    public bool RollProc(string procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
+    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 
@@ -101,8 +101,8 @@ public class RandomOutcomeSource : IOutcomeSource
             return new HitOutcome(false, Missed: true);
         }
         if (hit.ForcedCrit is { } forced) return new HitOutcome(forced);
-        bool isCrit = hit.CanCrit && _rng.Roll(hit.CritChance);
-        double spread = (1.0 - DamageSpread) + (_rng.NextDouble() * 2.0 * DamageSpread);
+        var isCrit = hit.CanCrit && _rng.Roll(hit.CritChance);
+        var spread = (1.0 - DamageSpread) + (_rng.NextDouble() * 2.0 * DamageSpread);
         return new HitOutcome(isCrit, SimTime.Zero, spread);
     }
 
@@ -141,9 +141,39 @@ public class RandomOutcomeSource : IOutcomeSource
 
 public sealed class SimulationRng
 {
-    private ulong _s0, _s1, _s2, _s3;
+    public const int DefaultSeed = 42;
 
-    public SimulationRng(int seed = 42)
+    public const int DoubleShift = 11;
+
+    public const int DoubleMantissaBits = 53;
+
+    public const double DoubleUnit = 1.0 / (1UL << DoubleMantissaBits);
+
+    public const ulong SplitMixIncrement = 0x9E3779B97F4A7C15UL;
+
+    public const ulong SplitMixFirstMultiplier = 0xBF58476D1CE4E5B9UL;
+
+    public const ulong SplitMixSecondMultiplier = 0x94D049BB133111EBUL;
+
+    public const int SplitMixFirstShift = 30;
+
+    public const int SplitMixSecondShift = 27;
+
+    public const int SplitMixFinalShift = 31;
+
+    private const ulong ScrambleMultiplier = 5;
+
+    private const int ScrambleRotation = 7;
+
+    private const ulong ScrambleFinalMultiplier = 9;
+
+    private const int StateShift = 17;
+
+    private const int StateRotation = 45;
+
+    private ulong _state0, _state1, _state2, _state3;
+
+    public SimulationRng(int seed = DefaultSeed)
     {
         Seed(seed);
     }
@@ -157,43 +187,43 @@ public sealed class SimulationRng
 
     public void Seed(ulong seed)
     {
-        ulong x = seed;
-        _s0 = SplitMix64(ref x);
-        _s1 = SplitMix64(ref x);
-        _s2 = SplitMix64(ref x);
-        _s3 = SplitMix64(ref x);
+        var state = seed;
+        _state0 = SplitMix64(ref state);
+        _state1 = SplitMix64(ref state);
+        _state2 = SplitMix64(ref state);
+        _state3 = SplitMix64(ref state);
     }
 
     public bool Roll(double chance) => NextDouble() < chance;
 
-    public double NextDouble() => (NextUInt64() >> 11) * (1.0 / (1UL << 53));
+    public double NextDouble() => (NextUInt64() >> DoubleShift) * DoubleUnit;
 
     private ulong NextUInt64()
     {
-        ulong result = BitOperations.RotateLeft(_s1 * 5, 7) * 9;
-        ulong t = _s1 << 17;
-        _s2 ^= _s0;
-        _s3 ^= _s1;
-        _s1 ^= _s2;
-        _s0 ^= _s3;
-        _s2 ^= t;
-        _s3 = BitOperations.RotateLeft(_s3, 45);
+        var result = BitOperations.RotateLeft(_state1 * ScrambleMultiplier, ScrambleRotation) * ScrambleFinalMultiplier;
+        var shifted = _state1 << StateShift;
+        _state2 ^= _state0;
+        _state3 ^= _state1;
+        _state1 ^= _state2;
+        _state0 ^= _state3;
+        _state2 ^= shifted;
+        _state3 = BitOperations.RotateLeft(_state3, StateRotation);
         return result;
     }
 
     public static ulong SeedHash(int seed)
     {
-        ulong z = unchecked((ulong)seed * 0x9E3779B97F4A7C15UL + 0x9E3779B97F4A7C15UL);
-        z = unchecked((z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL);
-        z = unchecked((z ^ (z >> 27)) * 0x94D049BB133111EBUL);
-        return z ^ (z >> 31);
+        var hash = unchecked((ulong)seed * SplitMixIncrement + SplitMixIncrement);
+        hash = unchecked((hash ^ (hash >> SplitMixFirstShift)) * SplitMixFirstMultiplier);
+        hash = unchecked((hash ^ (hash >> SplitMixSecondShift)) * SplitMixSecondMultiplier);
+        return hash ^ (hash >> SplitMixFinalShift);
     }
 
-    private static ulong SplitMix64(ref ulong x)
+    private static ulong SplitMix64(ref ulong state)
     {
-        ulong z = x += 0x9E3779B97F4A7C15UL;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9UL;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBUL;
-        return z ^ (z >> 31);
+        var mixed = state += SplitMixIncrement;
+        mixed = (mixed ^ (mixed >> SplitMixFirstShift)) * SplitMixFirstMultiplier;
+        mixed = (mixed ^ (mixed >> SplitMixSecondShift)) * SplitMixSecondMultiplier;
+        return mixed ^ (mixed >> SplitMixFinalShift);
     }
 }

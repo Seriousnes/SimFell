@@ -7,13 +7,16 @@ using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Reports;
 
+const int UsageExitCode = 2;
+const int CancelledExitCode = 130;
+
 var command = new SimfellCommand();
 command.SetAction(RunAsync);
 var parse = command.Parse(args, SimfellCommand.ParserConfiguration);
 var usageError = parse.Action as ParseErrorAction;
 string[] directiveErrors = parse.Action is HelpAction ? [] : [.. SimfellCommand.DirectiveErrors(parse)];
 if (usageError == null && directiveErrors.Length == 0) return await parse.InvokeAsync();
-foreach (string directiveError in directiveErrors) Console.Error.WriteLine(directiveError);
+foreach (var directiveError in directiveErrors) Console.Error.WriteLine(directiveError);
 if (usageError == null)
 {
     Console.Error.WriteLine();
@@ -25,12 +28,13 @@ else
     parse.Invoke();
 }
 Console.Error.WriteLine("Run simfell --help for the options.");
-return 2;
+return UsageExitCode;
 
 static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
 {
     var options = CliOptions.Of(parse);
-    TextWriter output = parse.InvocationConfiguration.Output, error = parse.InvocationConfiguration.Error;
+    var output = parse.InvocationConfiguration.Output;
+    var error = parse.InvocationConfiguration.Error;
 
     string[] paths = [.. options.ProfilePaths.Select(Path.GetFullPath)];
     if (paths.FirstOrDefault(p => !File.Exists(p)) is { } missing)
@@ -39,7 +43,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         return 1;
     }
 
-    string? fightPath = options.ImportFightPath == null ? null : Path.GetFullPath(options.ImportFightPath);
+    var fightPath = options.ImportFightPath == null ? null : Path.GetFullPath(options.ImportFightPath);
     if (fightPath != null && !File.Exists(fightPath))
     {
         error.WriteLine($"simfell: no fight at {fightPath}");
@@ -47,36 +51,36 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
     }
 
     var engine = new LocalSimEngine();
-    var sims = new List<(string Text, SimProfile Sim)>(paths.Length);
-    foreach (string path in paths)
+    var sims = new List<SimulatedProfile>(paths.Length);
+    foreach (var path in paths)
     {
         SimProfile sim;
         string text;
         try
         {
             text = CliOptions.WithDefaultActionList(path, await File.ReadAllTextAsync(path, cancel));
-            (sim, bool currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
+            (sim, var currentPatch) = await (options with { ImportFightPath = fightPath }).ImportAsync(text, engine, cancel);
             if (!currentPatch) error.WriteLine($"simfell: {fightPath} is a fight of a patch before {FellowshipSim.Logs.GamePatch.Current.Name}, the patch the engine models.");
         }
-        catch (FormatException e)
+        catch (FormatException exception)
         {
-            error.WriteLine($"simfell: {path}: {e.Message}");
+            error.WriteLine($"simfell: {path}: {exception.Message}");
             return 1;
         }
-        catch (CliUsageException e)
+        catch (CliUsageException exception)
         {
-            error.WriteLine($"simfell: {e.Message}");
-            return 2;
+            error.WriteLine($"simfell: {exception.Message}");
+            return UsageExitCode;
         }
-        catch (SimEngineException e)
+        catch (SimEngineException exception)
         {
-            error.WriteLine($"simfell: {fightPath}: {e.Message}");
+            error.WriteLine($"simfell: {fightPath}: {exception.Message}");
             return 1;
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
             error.WriteLine("simfell: the sim was cancelled.");
-            return 130;
+            return CancelledExitCode;
         }
         if (options.PrintProfile) return await WriteAsync(sim.Format(), options.OutputPath, output, error);
         if (string.IsNullOrWhiteSpace(sim.Profile.ActionList))
@@ -84,7 +88,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
             error.WriteLine($"simfell: {path} has no actions lines, so the hero casts nothing.");
             return 1;
         }
-        sims.Add((fightPath == null ? options.Text(text) : sim.Format(), sim));
+        sims.Add(new SimulatedProfile(fightPath == null ? options.Text(text) : sim.Format(), sim));
     }
 
     var results = new List<SimResult>(sims.Count);
@@ -102,12 +106,12 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         {
             progress.Clear();
             error.WriteLine("simfell: the sim was cancelled.");
-            return 130;
+            return CancelledExitCode;
         }
-        catch (SimEngineException e)
+        catch (SimEngineException exception)
         {
             progress.Clear();
-            error.WriteLine($"simfell: {e.Message}");
+            error.WriteLine($"simfell: {exception.Message}");
             return 1;
         }
         progress.Clear();
@@ -138,13 +142,13 @@ static async Task<int> WriteAsync(string text, string? outputPath, TextWriter ou
     }
     try
     {
-        string path = Path.GetFullPath(outputPath);
+        var path = Path.GetFullPath(outputPath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, text, CancellationToken.None);
     }
-    catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
     {
-        error.WriteLine($"simfell: {e.Message}");
+        error.WriteLine($"simfell: {exception.Message}");
         return 1;
     }
     return 0;

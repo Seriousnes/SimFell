@@ -27,33 +27,33 @@ public partial class Shroomsplosion : SylvieAbility
 
     private void ShowMature(SimulationContext ctx)
     {
-        int mature = Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime);
+        var mature = Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime);
         if (mature > 0) Owner.Auras.Apply(Mature, ctx.CurrentTime, setStacks: mature);
         else Owner.Auras.Remove(Mature, ctx.CurrentTime);
     }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         if (Sylvie.Garden.MatureBoomshrooms(ctx.CurrentTime) == 0)
         {
-            reason = explain ? $"{Name} needs a mature Boomshroom" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a mature Boomshroom" : null);
             return false;
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        int shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime);
+        var shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime);
         Owner.Auras.Remove(Mature, ctx.CurrentTime);
-        for (int i = 0; i < shrooms; i++)
+        for (var i = 0; i < shrooms; i++)
         {
-            void Explode(SimulationContext c)
+            void Explode(SimulationContext explodeContext)
             {
-                var at = target is { IsSleeping: false } && c.ActiveEnemies.Contains(target) ? target : c.ActiveEnemies.Count > 0 ? c.ActiveEnemies[0] : null;
+                var at = target is { IsSleeping: false } && explodeContext.ActiveEnemies.Contains(target) ? target : explodeContext.ActiveEnemies.Count > 0 ? explodeContext.ActiveEnemies[0] : null;
                 if (at == null) return;
-                DealAoeDamage(c, c.ActiveEnemies.Count > 0 ? c.ActiveEnemies : [at]);
-                Exploded?.Invoke(c, at);
+                DealAoeDamage(explodeContext, explodeContext.ActiveEnemies.Count > 0 ? explodeContext.ActiveEnemies : [at]);
+                Exploded?.Invoke(explodeContext, at);
             }
             if (i == 0) Explode(ctx);
             else ctx.Schedule(SimTime.FromSeconds(i * Constants.SendOutDelayBetweenMinion), Explode, AbilityName);

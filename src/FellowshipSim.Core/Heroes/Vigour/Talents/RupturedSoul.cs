@@ -10,7 +10,7 @@ public partial class RupturedSoul : Talent
         {
             var nearby = ctx.ActiveEnemies.Where(e => e != dying).ToList();
             foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, nearby, ctx))
-                ctx.ApplyDamage(Owner, enemy, amount, DamageLogId, Name, canCrit: false, 0.0, 1.0);
+                ctx.ApplyDamage(Owner, enemy, amount, DamageLogId, TallyName, canCrit: false, 0.0, 1.0);
         }
     }
 
@@ -24,7 +24,7 @@ public partial class RupturedSoul : Talent
         vigour.Soulbrand.BrandedEnemyDied += (ctx, dying, ticksLeft, tickDamage) =>
         {
             vigour.GainRunes(Constants.DamageToAoeResourceGainMultiplier * ticksLeft * Abilities.Soulbrand.Constants.ResourceFractionGainPerTick, ctx);
-            double remaining = ticksLeft * tickDamage;
+            var remaining = ticksLeft * tickDamage;
             if (remaining > 0) explosion.Deal(ctx, dying, remaining * Constants.DamageToAoeRemainingDamageMultiplier);
         };
     }

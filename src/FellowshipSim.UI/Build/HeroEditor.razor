@@ -42,7 +42,7 @@
                                 group = saved.Hero;
                                 <span @key="@($"group/{saved.Hero}")" class="group">@saved.Hero</span>
                             }
-                            bool picked = IsOpen(saved);
+                            var picked = IsOpen(saved);
                             <button @key="@($"{saved.Hero}/{saved.Name}")" type="button" role="option" class="hero-option @(picked ? "picked" : "")" aria-selected="@(picked ? "true" : "false")"
                                     @onclick="() => LoadSavedAsked(saved)">
                                 <GameIcon Url="@BuildCatalog.PortraitUrl(saved.Hero)" Size="28" />
@@ -133,7 +133,7 @@
     <aside class="sidebar" aria-label="Hero and character sheet">
         <Card Title="Hero">
                 <div hidden>
-                    @foreach (string hero in BuildCatalog.GameHeroes)
+                    @foreach (var hero in BuildCatalog.GameHeroes)
                     {
                         <GameIcon @key="hero" Url="@BuildCatalog.PortraitUrl(hero)" Size="36" />
                     }
@@ -156,9 +156,9 @@
                         <div class="hero-backdrop" @onclick="() => _heroMenuOpen = false"></div>
                         <div class="hero-menu" role="listbox" aria-label="Hero">
                             <span class="group">In the engine</span>
-                            @foreach (string hero in BuildCatalog.GameHeroes.Where(IsSupported))
+                            @foreach (var hero in BuildCatalog.GameHeroes.Where(IsSupported))
                             {
-                                bool picked = hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase);
+                                var picked = hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase);
                                 <button @key="hero" type="button" role="option" class="hero-option @(picked ? "picked" : "")" aria-selected="@(picked ? "true" : "false")"
                                         @onclick="() => PickHeroFromMenu(hero)">
                                     <GameIcon Url="@BuildCatalog.PortraitUrl(hero)" Size="36" />
@@ -170,9 +170,9 @@
                                 </button>
                             }
                             <span class="group">Build Only: Not in Engine</span>
-                            @foreach (string hero in BuildCatalog.GameHeroes.Where(h => !IsSupported(h)))
+                            @foreach (var hero in BuildCatalog.GameHeroes.Where(h => !IsSupported(h)))
                             {
-                                bool picked = hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase);
+                                var picked = hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase);
                                 <button @key="hero" type="button" role="option" class="hero-option @(picked ? "picked" : "")" aria-selected="@(picked ? "true" : "false")"
                                         @onclick="() => PickHeroFromMenu(hero)">
                                     <GameIcon Url="@BuildCatalog.PortraitUrl(hero)" Size="36" />
@@ -231,7 +231,7 @@
                     <div @key="stat" class="rating-line">
                         @StatName(stat)
                         <span class="rating">
-                            <span class="value">@Math.Round(Editor.Rating(stat), 2).ToString("N0", CultureInfo.CurrentCulture)</span>
+                            <span class="value">@Math.Round(Editor.Rating(stat), RatingRoundingDigits).ToString("N0", CultureInfo.CurrentCulture)</span>
                             <span class="total" data-tooltip="Total rating: the gear's, the stat enchants', the gem nodes' and the sigils'">@Editor.TotalRating(stat).ToString("N0", CultureInfo.CurrentCulture)</span>
                         </span>
                     </div>
@@ -246,7 +246,7 @@
             <div class="gem-totals">
                 @foreach (var color in BuildCatalog.GemColors)
                 {
-                    double power = Editor.SheetGem(color);
+                    var power = Editor.SheetGem(color);
                     <span @key="color" class="gem-total @(power > 0 ? "taken" : "")">
                         <GameIcon Url="@BuildCatalog.GemIconUrl(color)" Size="20" />
                         @color
@@ -268,15 +268,15 @@
                 {
                     <div @key="row.Key" class="tree-row">
                         <span class="tier">@Roman(row.Key) <span class="meta">- @row.First().Slot.Cost pt</span></span>
-                        @foreach (var t in row)
+                        @foreach (var talentSlot in row)
                         {
-                            bool picked = Editor.HasTalent(t.Slot.TalentId);
-                            bool affordable = picked || t.Slot.Cost <= Editor.PointsLeft;
-                            <button @key="t.Slot.TalentId" type="button" class="talent @(picked ? "picked" : "")" aria-pressed="@picked"
-                                    disabled="@(!affordable)" data-tooltip="@TalentTitle(t)"
-                                    @onclick="() => ToggleTalent(t)">
-                                <GameIcon Url="@t.Talent.IconUrl" Size="36" />
-                                <span class="name">@t.Talent.Name</span>
+                            var picked = Editor.HasTalent(talentSlot.Slot.TalentId);
+                            var affordable = picked || talentSlot.Slot.Cost <= Editor.PointsLeft;
+                            <button @key="talentSlot.Slot.TalentId" type="button" class="talent @(picked ? "picked" : "")" aria-pressed="@picked"
+                                    disabled="@(!affordable)" data-tooltip="@TalentTitle(talentSlot)"
+                                    @onclick="() => ToggleTalent(talentSlot)">
+                                <GameIcon Url="@talentSlot.Talent.IconUrl" Size="36" />
+                                <span class="name">@talentSlot.Talent.Name</span>
                             </button>
                         }
                     </div>
@@ -324,23 +324,23 @@
                 <div class="loadout-card" style="order: 1">
                     <Card Title="Stat enchants" Collapsible="true" Collapsed='@Folded("Stat enchants")' CollapsedChanged='v => Fold("Stat enchants", v)' CountContent="@GearCount(EnchantSlot.StatEnchants)" CountTitle="@GearTitle(EnchantSlot.StatEnchants)" Over="@GearOver(EnchantSlot.StatEnchants)">
                         <div class="enchants">
-                            @foreach (var e in Catalog.StatEnchants)
+                            @foreach (var statEnchant in Catalog.StatEnchants)
                             {
-                                double rating = Editor.StatEnchantRating(e.Enchant.Id);
-                                int count = Editor.StatEnchantCount(e.Enchant.Id);
-                                bool full = Editor.Room(EnchantSlot.StatEnchants, e.Enchant.Id) <= 0;
-                                <div @key="e.Enchant.Id" class="enchant @(rating > 0 ? "taken" : "")">
-                                    <GameIcon Url="@e.IconUrl" Size="34" />
+                                var rating = Editor.StatEnchantRating(statEnchant.Enchant.Id);
+                                var count = Editor.StatEnchantCount(statEnchant.Enchant.Id);
+                                var full = Editor.Room(EnchantSlot.StatEnchants, statEnchant.Enchant.Id) <= 0;
+                                <div @key="statEnchant.Enchant.Id" class="enchant @(rating > 0 ? "taken" : "")">
+                                    <GameIcon Url="@statEnchant.IconUrl" Size="34" />
                                     <span class="enchant-name">
-                                        @e.Name
-                                        <span class="enchant-stats">@e.StatsText@(rating > 0 ? $" · {rating.ToString("0.#", CultureInfo.CurrentCulture)} rating" : "")</span>
+                                        @statEnchant.Name
+                                        <span class="enchant-stats">@statEnchant.StatsText@(rating > 0 ? $" · {rating.ToString("0.#", CultureInfo.CurrentCulture)} rating" : "")</span>
                                     </span>
                                     <span class="stepper">
-                                        <button type="button" class="icon-button" aria-label="@($"One fewer {e.Name}")" disabled="@(count <= 0)"
-                                                @onclick="() => Set(() => Editor.SetStatEnchantCount(e.Enchant, count - 1))">−</button>
-                                        <input type="number" min="0" step="1" aria-label="@EnchantLabel(e)" @bind:get="count" @bind:set="v => Set(() => Editor.SetStatEnchantCount(e.Enchant, v))" />
-                                        <button type="button" class="icon-button" aria-label="@($"One more {e.Name}")" disabled="@full" data-tooltip="@(full ? FullText(EnchantSlot.StatEnchants) : null)"
-                                                @onclick="() => Set(() => Editor.SetStatEnchantCount(e.Enchant, count + 1))">+</button>
+                                        <button type="button" class="icon-button" aria-label="@($"One fewer {statEnchant.Name}")" disabled="@(count <= 0)"
+                                                @onclick="() => Set(() => Editor.SetStatEnchantCount(statEnchant.Enchant, count - 1))">−</button>
+                                        <input type="number" min="0" step="1" aria-label="@EnchantLabel(statEnchant)" @bind:get="count" @bind:set="v => Set(() => Editor.SetStatEnchantCount(statEnchant.Enchant, v))" />
+                                        <button type="button" class="icon-button" aria-label="@($"One more {statEnchant.Name}")" disabled="@full" data-tooltip="@(full ? FullText(EnchantSlot.StatEnchants) : null)"
+                                                @onclick="() => Set(() => Editor.SetStatEnchantCount(statEnchant.Enchant, count + 1))">+</button>
                                     </span>
                                 </div>
                             }
@@ -364,9 +364,9 @@
                 <div class="loadout-card" style="order: 2">
                     <Card Title="Gems" Collapsible="true" Collapsed='@Folded("Gems")' CollapsedChanged='v => Fold("Gems", v)' CountContent="@GearCount(EnchantSlot.Gems)" CountTitle="@GearTitle(EnchantSlot.Gems)" Over="@GearOver(EnchantSlot.Gems)">
                             <div class="sockets">
-                                @for (int i = 0; i < GemItem.Sockets; i++)
+                                @for (var i = 0; i < GemItem.Sockets; i++)
                                 {
-                                    int socket = i;
+                                    var socket = i;
                                     var gem = Editor.Socket(socket);
                                     if (gem == null)
                                     {
@@ -384,19 +384,19 @@
                         <div class="gem-rows">
                             @foreach (var color in BuildCatalog.GemColors)
                             {
-                                int bonuses = Editor.GearBonuses(color);
-                                bool socketsFull = Build.SocketedGemIds.Count >= GemItem.Sockets;
+                                var bonuses = Editor.GearBonuses(color);
+                                var socketsFull = Build.SocketedGemIds.Count >= GemItem.Sockets;
                                 <div @key="color" class="gem-row @(Editor.Gem(color) > 0 ? "taken" : "")">
                                     <span class="gem-name">@color</span>
                                     <span class="gem-picks">
-                                        @foreach (var g in GemItem.All.Where(g => g.Color == color))
+                                        @foreach (var gem in GemItem.All.Where(gem => gem.Color == color))
                                         {
-                                            int count = Editor.SocketedCount(g.Id);
-                                            <button @key="g.Id" type="button" class="gem-pick @(count > 0 ? "picked" : "")" disabled="@socketsFull"
-                                                    data-tooltip="@(socketsFull ? "Every socket is filled: take a gem out first" : $"Socket a {g.Name} (+{g.Power})")"
-                                                    @onclick="() => Set(() => Editor.AddGem(g.Id))">
-                                                <GameIcon Url="@BuildCatalog.GemIconUrl(g)" Size="26" />
-                                                <span class="gem-pick-power">@g.Power</span>
+                                            var count = Editor.SocketedCount(gem.Id);
+                                            <button @key="gem.Id" type="button" class="gem-pick @(count > 0 ? "picked" : "")" disabled="@socketsFull"
+                                                    data-tooltip="@(socketsFull ? "Every socket is filled: take a gem out first" : $"Socket a {gem.Name} (+{gem.Power})")"
+                                                    @onclick="() => Set(() => Editor.AddGem(gem.Id))">
+                                                <GameIcon Url="@BuildCatalog.GemIconUrl(gem)" Size="26" />
+                                                <span class="gem-pick-power">@gem.Power</span>
                                                 @if (count > 0)
                                                 {
                                                     <span class="gem-count">×@count</span>
@@ -428,14 +428,14 @@
                 <div class="loadout-card" style="order: 6">
                     <Card Title="Protective enchants" Collapsible="true" Collapsed='@Folded("Protective enchants")' CollapsedChanged='v => Fold("Protective enchants", v)' Count="@SlotCount(EnchantSlot.Protective)" CountTitle="@SlotTitle(EnchantSlot.Protective)" Over="@SlotOver(EnchantSlot.Protective)">
                         <div class="chips">
-                            @foreach (var p in Catalog.ProtectiveEnchants)
+                            @foreach (var protectiveEnchant in Catalog.ProtectiveEnchants)
                             {
-                                bool taken = Editor.AugmentationRank(p.Id) > 0;
-                                bool full = !taken && Editor.Room(EnchantSlot.Protective) <= 0;
-                                <button @key="p.Id" type="button" class="chip @(taken ? "picked" : "")" aria-pressed="@taken" disabled="@full"
-                                        data-tooltip="@(full ? FullText(EnchantSlot.Protective) : null)" @onclick="() => Set(() => Editor.ToggleProtectiveEnchant(p))">
-                                    <GameIcon Url="@p.IconUrl" Size="24" />
-                                    @p.Name
+                                var taken = Editor.AugmentationRank(protectiveEnchant.Id) > 0;
+                                var full = !taken && Editor.Room(EnchantSlot.Protective) <= 0;
+                                <button @key="protectiveEnchant.Id" type="button" class="chip @(taken ? "picked" : "")" aria-pressed="@taken" disabled="@full"
+                                        data-tooltip="@(full ? FullText(EnchantSlot.Protective) : null)" @onclick="() => Set(() => Editor.ToggleProtectiveEnchant(protectiveEnchant))">
+                                    <GameIcon Url="@protectiveEnchant.IconUrl" Size="24" />
+                                    @protectiveEnchant.Name
                                 </button>
                             }
                         </div>
@@ -475,7 +475,7 @@
             <div class="dialog-body">
                 <span class="group">In the engine</span>
                 <div class="hero-tiles">
-                    @foreach (string hero in BuildCatalog.GameHeroes.Where(IsSupported))
+                    @foreach (var hero in BuildCatalog.GameHeroes.Where(IsSupported))
                     {
                         <button @key="hero" type="button" class="hero-tile" @onclick="() => NewAsked(hero)">
                             <GameIcon Url="@BuildCatalog.PortraitUrl(hero)" Size="32" />
@@ -485,7 +485,7 @@
                 </div>
                 <span class="group">Build Only: Not in Engine</span>
                 <div class="hero-tiles">
-                    @foreach (string hero in BuildCatalog.GameHeroes.Where(h => !IsSupported(h)))
+                    @foreach (var hero in BuildCatalog.GameHeroes.Where(h => !IsSupported(h)))
                     {
                         <button @key="hero" type="button" class="hero-tile" @onclick="() => NewAsked(hero)">
                             <GameIcon Url="@BuildCatalog.PortraitUrl(hero)" Size="32" />
@@ -575,6 +575,8 @@
 }
 
 @code {
+    private const int RatingRoundingDigits = 2;
+
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
@@ -592,9 +594,11 @@
         else State.CollapsedCards.Remove(card);
     }
 
-    private IEnumerable<(string Name, int Value)> SlotStats(GearStats stats) =>
-        new (string, int)[] { (Catalog.MainStatShort, stats.Primary), ("Crit", stats.Crit), ("Exp", stats.Expertise), ("Haste", stats.Haste), ("Spirit", stats.Spirit), ("Stam", stats.Stamina) }
-            .Where(s => s.Item2 > 0);
+    private readonly record struct SlotStat(string Name, int Value);
+
+    private IEnumerable<SlotStat> SlotStats(GearStats stats) =>
+        new SlotStat[] { new(Catalog.MainStatShort, stats.Primary), new(GearStatColumn.Crit, stats.Crit), new(GearStatColumn.Expertise, stats.Expertise), new(GearStatColumn.Haste, stats.Haste), new(GearStatColumn.Spirit, stats.Spirit), new(GearStatColumn.Stamina, stats.Stamina) }
+            .Where(s => s.Value > 0);
 
     private IReadOnlyList<string> _heroes = [];
     private IReadOnlyList<ProfileEntry> _saved = [];
@@ -625,7 +629,7 @@
 
     public const string LastBuildKey = "sim-build";
 
-    private (string What, Func<Task> Then)? _pending;
+    private PendingAction? _pending;
 
     private BuildEditor Editor => State.Editor;
     private CharacterBuild Build => State.Build;
@@ -640,9 +644,9 @@
             await LoadSavedListAsync();
             await SaveImportedAsync();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
+            State.BuildStatus = MessageState.Error(exception.Message);
         }
     }
 
@@ -673,7 +677,7 @@
 
     public void Dispose() => State.Changed -= OnStateChanged;
 
-    private static string EnchantLabel(StatEnchantOption e) => $"{e.Name} count";
+    private static string EnchantLabel(StatEnchantOption option) => $"{option.Name} count";
 
     private string SlotCount(EnchantSlot slot) => $"{Editor.Used(slot)} / {Editor.Limit(slot)}";
 
@@ -684,8 +688,8 @@
 
     private RenderFragment GearCount(EnchantSlot slot) => __builder =>
     {
-        int room = Editor.Room(slot);
-        int weaponLimit = GearFit.WeaponLimit(slot, Editor.HasWeapon);
+        var room = Editor.Room(slot);
+        var weaponLimit = GearFit.WeaponLimit(slot, Editor.HasWeapon);
         <span class="gear-count">
             <span>
                 <span class="@(room > 0 ? "room" : "full")">@(room > 0 ? $"{room} Slots Available" : "Full")</span>
@@ -710,11 +714,11 @@
             : $"No armor slot left for {EnchantSlots.Name(slot)}: stat enchants and gems fill the other pieces first, then armor")
         + (GearFit.WeaponLimit(slot, Editor.HasWeapon) > 1 ? ". The weapon's slots take different ones, never two of the same" : "");
 
-    private static string TalentTitle(TalentOption t) => $"{t.Slot.Code}: {t.Talent.Name}";
+    private static string TalentTitle(TalentOption option) => $"{option.Slot.Code}: {option.Talent.Name}";
 
-    private static string Roman(int row) => row switch { 1 => "I", 2 => "II", 3 => "III", 4 => "IV", 5 => "V", 6 => "VI", _ => row.ToString() };
+    private static string Roman(int row) => row is >= 1 && row < RomanNumerals.Length ? RomanNumerals[row] : row.ToString();
 
-    private static int? Id(string value) => int.TryParse(value, out int id) ? id : null;
+    private static int? Id(string value) => int.TryParse(value, out var id) ? id : null;
 
     private Task Changed() => OnChanged.InvokeAsync();
 
@@ -737,9 +741,9 @@
 
     private bool IsSupported(string hero) => _heroes.Contains(hero, StringComparer.OrdinalIgnoreCase);
 
-    private void OnHeroKeyDown(KeyboardEventArgs e)
+    private void OnHeroKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") _heroMenuOpen = false;
+        if (keyboard.Key == KeyboardKeys.Escape) _heroMenuOpen = false;
     }
 
     private Task PickHeroFromMenu(string hero)
@@ -761,7 +765,7 @@
     private Task AskFirst(string what, Func<Task> then)
     {
         if (!State.HasBuildEdits) return then();
-        _pending = (what, then);
+        _pending = new PendingAction(what, then);
         return Task.CompletedTask;
     }
 
@@ -805,13 +809,17 @@
     }
 
     private const string PublicSite = "https://simfelldev.github.io/";
+    private const string AnyAddressHost = "0.0.0.0";
+    private const string HttpScheme = "http";
+    private const string HttpsScheme = "https";
+    private static readonly string[] RomanNumerals = ["", "I", "II", "III", "IV", "V", "VI"];
 
     private bool _shareOpen;
 
     private string ShareSite()
     {
         var site = new Uri(Navigation.BaseUri);
-        bool shareable = site.Scheme is "http" or "https" && !site.IsLoopback && site.Host != "0.0.0.0";
+        var shareable = site.Scheme is HttpScheme or HttpsScheme && !site.IsLoopback && site.Host != AnyAddressHost;
         return shareable ? Navigation.BaseUri : PublicSite;
     }
 
@@ -832,7 +840,7 @@
             State.BuildStatus = MessageState.None;
             Toasts.Ok("Copied the build's share link. Opening it, or pasting it into Import, loads the build.");
         }
-        catch (Exception e) when (e is JSException or TaskCanceledException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or TaskCanceledException or InvalidOperationException)
         {
             State.BuildStatus = new MessageState("Select the link below and copy it. Opening it, or pasting it into Import, loads the build.");
         }
@@ -848,7 +856,7 @@
             State.BuildStatus = MessageState.None;
             Toasts.Ok("Copied the build to the clipboard. Import takes it as a profile.");
         }
-        catch (Exception e) when (e is JSException or TaskCanceledException or InvalidOperationException)
+        catch (Exception exception) when (exception is JSException or TaskCanceledException or InvalidOperationException)
         {
             State.BuildStatus = new MessageState("Select the build's text below and copy it. Import takes it as a profile.");
         }
@@ -884,7 +892,7 @@
 
     private IEnumerable<ProfileEntry> FoundBuilds()
     {
-        string search = _buildSearch.Trim();
+        var search = _buildSearch.Trim();
         var found = search.Length == 0 ? _saved
             : _saved.Where(s => s.Name.Contains(search, StringComparison.OrdinalIgnoreCase) || s.Hero.Contains(search, StringComparison.OrdinalIgnoreCase));
         return found.OrderBy(s => s.Hero.Equals(Build.Hero, StringComparison.OrdinalIgnoreCase) ? 0 : 1)
@@ -899,9 +907,9 @@
         _focusSearch = _buildMenuOpen;
     }
 
-    private void OnBuildKeyDown(KeyboardEventArgs e)
+    private void OnBuildKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") _buildMenuOpen = false;
+        if (keyboard.Key == KeyboardKeys.Escape) _buildMenuOpen = false;
     }
 
     private Task LoadSavedAsked(ProfileEntry saved)
@@ -914,7 +922,7 @@
     {
         try
         {
-            string text = await Profiles.ReadAsync(Visitor, saved)
+            var text = await Profiles.ReadAsync(Visitor, saved)
                           ?? throw new KeyNotFoundException($"No {saved.Hero} build named {saved.Name}.");
             var build = SimcProfile.Parse(text).Build;
             build.Name = saved.Name;
@@ -926,9 +934,9 @@
             await RememberAsync();
             await Changed();
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
+            State.BuildStatus = MessageState.Error(exception.Message);
         }
     }
 
@@ -938,7 +946,7 @@
         {
             await JS.InvokeVoidAsync("localStorage.setItem", LastBuildKey, $"{Build.Hero}/{State.SavedName}");
         }
-        catch (Exception e) when (e is JSDisconnectedException or JSException or OperationCanceledException)
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
         {
         }
     }
@@ -970,9 +978,9 @@
         _pending = null;
     }
 
-    private void OnDialogKeyDown(KeyboardEventArgs e)
+    private void OnDialogKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key != "Escape") return;
+        if (keyboard.Key != KeyboardKeys.Escape) return;
         _newOpen = false;
         if (_nameDialog != null) CloseNameDialog();
     }
@@ -980,15 +988,15 @@
     private async Task ConfirmNameAsync()
     {
         if (_nameDialog is not { } naming) return;
-        string name = _nameText.Trim();
-        bool overwriting = Overwriting;
+        var name = _nameText.Trim();
+        var overwriting = Overwriting;
         _overwrite = null;
         if (!ActionListStore.IsValidName(name))
         {
             _nameError = NameRule;
             return;
         }
-        string old = State.SavedName;
+        var old = State.SavedName;
         if (TakenBy(name) is { } taken)
         {
             if (!overwriting)
@@ -999,7 +1007,7 @@
             }
             name = taken.Name;
         }
-        bool renaming = naming == BuildNaming.Rename && old.Length > 0 && !old.Equals(name, StringComparison.OrdinalIgnoreCase);
+        var renaming = naming == BuildNaming.Rename && old.Length > 0 && !old.Equals(name, StringComparison.OrdinalIgnoreCase);
         if (!await SaveAsync(name, announce: !renaming)) return;
         if (renaming)
         {
@@ -1009,9 +1017,9 @@
                 await LoadSavedListAsync();
                 Toasts.Ok($"Renamed {old} to {name}.");
             }
-            catch (Exception e)
+            catch (Exception exception)
             {
-                State.BuildStatus = MessageState.Error($"Saved {name}; {old} is still saved too: {e.Message}");
+                State.BuildStatus = MessageState.Error($"Saved {name}; {old} is still saved too: {exception.Message}");
             }
         }
         _nameDialog = null;
@@ -1048,10 +1056,10 @@
             await RememberAsync();
             return true;
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
-            _nameError = e.Message;
+            State.BuildStatus = MessageState.Error(exception.Message);
+            _nameError = exception.Message;
             return false;
         }
     }
@@ -1060,7 +1068,7 @@
     {
         if (!State.ImportedBuildToSave || !_savedListed) return;
         State.ImportedBuildToSave = false;
-        string name = ActionListStore.ValidName(Build.Name, "");
+        var name = ActionListStore.ValidName(Build.Name, "");
         if (name.Length > 0 && !Taken(name))
         {
             await SaveAsync(name);
@@ -1087,9 +1095,9 @@
         if (!_refreshBusy) _refreshOpen = false;
     }
 
-    private void OnRefreshKeyDown(KeyboardEventArgs e)
+    private void OnRefreshKeyDown(KeyboardEventArgs keyboard)
     {
-        if (e.Key == "Escape") CloseRefresh();
+        if (keyboard.Key == KeyboardKeys.Escape) CloseRefresh();
     }
 
     private async Task FindRefreshAsync()
@@ -1103,9 +1111,9 @@
         {
             found = await LogPlayers.FindAsync(_refreshLink, Build.Hero);
         }
-        catch (Exception e) when (e is ArgumentException or FellowshipLogsException or InvalidOperationException or HttpRequestException)
+        catch (Exception exception) when (exception is ArgumentException or FellowshipLogsException or InvalidOperationException or HttpRequestException)
         {
-            _refreshStatus = MessageState.Error(e.Message);
+            _refreshStatus = MessageState.Error(exception.Message);
         }
         finally
         {
@@ -1154,9 +1162,9 @@
             }
             _refreshStatus = MessageState.Error("None of the character's recent fights has their character information.");
         }
-        catch (Exception e) when (e is FellowshipLogsException or InvalidOperationException or HttpRequestException)
+        catch (Exception exception) when (exception is FellowshipLogsException or InvalidOperationException or HttpRequestException)
         {
-            _refreshStatus = MessageState.Error(e.Message);
+            _refreshStatus = MessageState.Error(exception.Message);
         }
         finally
         {
@@ -1166,7 +1174,7 @@
 
     private async Task DeleteAsync()
     {
-        string name = State.SavedName;
+        var name = State.SavedName;
         try
         {
             await Profiles.DeleteAsync(Visitor, new ProfileEntry(Build.Hero, name));
@@ -1175,9 +1183,9 @@
             State.BuildStatus = MessageState.None;
             Toasts.Ok($"Deleted {name}. The editor keeps the build until you change it.");
         }
-        catch (Exception e)
+        catch (Exception exception)
         {
-            State.BuildStatus = MessageState.Error(e.Message);
+            State.BuildStatus = MessageState.Error(exception.Message);
         }
     }
 }

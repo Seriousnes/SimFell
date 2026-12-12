@@ -34,12 +34,14 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
         }
     }
 
-    private static async Task<(JsonElement Download, Recorded Logs)> Download(string wholeFight, int pageSize)
+    private readonly record struct PartyDownload(JsonElement Download, Recorded Logs);
+
+    private static async Task<PartyDownload> Download(string wholeFight, int pageSize)
     {
         var logs = new Recorded(new FellowshipLogsFromFight(Encoding.UTF8.GetBytes(wholeFight), pageSize));
         var stream = new MemoryStream();
         await new FellowshipLogsClient(new HttpClient(logs), "id", "secret").DownloadFightAsync("rf7qpV3tATCx86hN", 6, stream);
-        return (JsonDocument.Parse(stream.ToArray()).RootElement, logs);
+        return new PartyDownload(JsonDocument.Parse(stream.ToArray()).RootElement, logs);
     }
 
     [Fact]
@@ -48,9 +50,12 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
         var (_, logs) = await Download(Fight, pageSize: 10000);
 
         var events = Assert.Single(logs.Queries, q => q.TryGetProperty("dataType", out _));
-        Assert.Equal(("All", "Friendlies", 0, "", 100.0, 400.0), (events.GetProperty("dataType").GetString(), events.GetProperty("hostilityType").GetString(),
-            events.GetProperty("sourceID").GetInt32(), events.GetProperty("filterExpression").GetString(), events.GetProperty("startTime").GetDouble(),
-            events.GetProperty("endTime").GetDouble()));
+        Assert.Equal("All", events.GetProperty("dataType").GetString());
+        Assert.Equal("Friendlies", events.GetProperty("hostilityType").GetString());
+        Assert.Equal(0, events.GetProperty("sourceID").GetInt32());
+        Assert.Equal("", events.GetProperty("filterExpression").GetString());
+        Assert.Equal(100.0, events.GetProperty("startTime").GetDouble());
+        Assert.Equal(400.0, events.GetProperty("endTime").GetDouble());
     }
 
     [Fact]
@@ -59,7 +64,7 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
         var (download, _) = await Download(Fight, pageSize: 10000);
         var expected = JsonDocument.Parse(Fight).RootElement;
 
-        foreach (string name in new[] { "report_code", "report_start_time", "fight", "master_data", "playerDetails", "character" })
+        foreach (var name in new[] { "report_code", "report_start_time", "fight", "master_data", "playerDetails", "character" })
         {
             Assert.Equal(JsonSerializer.Serialize(expected.GetProperty(name)), JsonSerializer.Serialize(download.GetProperty(name)));
         }
@@ -83,14 +88,14 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Party_Download_Equals_The_Whole_Fight_File_It_Reads_Event_For_Event()
     {
-        string? path = WholeFightFiles.All().OrderBy(p => new FileInfo(p).Length).FirstOrDefault();
+        var path = WholeFightFiles.All().OrderBy(p => new FileInfo(p).Length).FirstOrDefault();
         if (path == null)
         {
             output.WriteLine("No whole-fight files in data/fights.");
             return;
         }
-        byte[] file = await File.ReadAllBytesAsync(path);
-        foreach (int pageSize in new[] { 777, 10000 })
+        var file = await File.ReadAllBytesAsync(path);
+        foreach (var pageSize in new[] { 777, 10000 })
         {
             var again = new MemoryStream();
             await new FellowshipLogsClient(new HttpClient(new FellowshipLogsFromFight(file, pageSize)), "id", "secret")
@@ -111,13 +116,13 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
     [Fact]
     public async Task A_Party_Download_Is_A_Fight_Of_Its_Own_In_The_Replay_Library()
     {
-        string data = Path.Combine(Path.GetTempPath(), "simfell-party-" + Guid.NewGuid().ToString("N"));
+        var data = Path.Combine(Path.GetTempPath(), "simfell-party-" + Guid.NewGuid().ToString("N"));
         try
         {
             var library = new ReplayLibrary(data);
             var client = new FellowshipLogsClient(new HttpClient(new FellowshipLogsFromFight(Encoding.UTF8.GetBytes(Fight))), "id", "secret");
 
-            string path = await library.GetPartyFightFileAsync(client, "rf7qpV3tATCx86hN", 6);
+            var path = await library.GetPartyFightFileAsync(client, "rf7qpV3tATCx86hN", 6);
 
             Assert.Equal("rf7qpV3tATCx86hN_fight6.raw.json", Path.GetFileName(path));
             Assert.True(library.HasPartyFight("rf7qpV3tATCx86hN", 6));

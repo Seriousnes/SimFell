@@ -10,6 +10,8 @@ namespace FellowshipSim.Tests;
 
 public class AplFightTraceTests
 {
+    private readonly record struct CastTime(double Time, string? Name);
+
     private static CharacterBuild Fixture(string hero) => JsonSerializer.Deserialize<CharacterBuild>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{hero.ToLowerInvariant()}_character.json")))!;
 
@@ -19,7 +21,7 @@ public class AplFightTraceTests
     public static TheoryData<string, int> HeroFights()
     {
         var fights = new TheoryData<string, int>();
-        foreach (string hero in Catalog.Heroes.Keys.Order()
+        foreach (var hero in Catalog.Heroes.Keys.Order()
                      .Where(h => File.Exists(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{h.ToLowerInvariant()}_character.json"))))
         {
             fights.Add(hero, 1);
@@ -57,7 +59,7 @@ public class AplFightTraceTests
     [Fact]
     public void A_Traced_Fight_With_Party_Targets_Casts_As_The_Rolled_Fight_And_Logs_Each_Member()
     {
-        string list = DefaultActionLists.Read("Xavian", DefaultActionLists.Names("Xavian")[0])!.Replace("actions+=/sun_strike",
+        var list = DefaultActionLists.Read("Xavian", DefaultActionLists.Names("Xavian")[0])!.Replace("actions+=/sun_strike",
             "actions+=/brilliant_flare,target_if=min:member.health.pct,if=member.health.pct<=100&party.alive>=4&health.pct>=party.health.pct.min&incoming_damage_5s=0&absorb>=0&(member.buff.solar_shield.up|1)\nactions+=/sun_strike");
         var options = FightOptions.Default with
         {
@@ -72,7 +74,7 @@ public class AplFightTraceTests
         AssertCastsAsRolled(simulator, SimTime.FromSeconds(120), 1, options);
 
         var trace = simulator.TraceFight(2, SimTime.FromSeconds(120), 1, firstSeed: 5, options);
-        int flareLine = trace.Lines.ToList().FindIndex(l => l.Text.Contains("brilliant_flare"));
+        var flareLine = trace.Lines.ToList().FindIndex(l => l.Text.Contains("brilliant_flare"));
         var flares = trace.Decisions.SelectMany(d => d.Steps).Where(s => s.Line == flareLine && s.TargetIf != null).ToList();
         Assert.True(trace.Casts.Any(c => c.Name == "Brilliant Flare"),
             string.Join(", ", flares.GroupBy(s => s.Outcome).Select(g => $"{g.Key} {g.Count()} {g.First().Refusal}")));
@@ -101,8 +103,8 @@ public class AplFightTraceTests
 
         Assert.Equal(rolled.Casts, trace.Casts);
         Assert.NotEmpty(trace.Decisions);
-        var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => (d.Time, d.Cast)).ToList();
-        var cast = trace.Casts.Select(c => (c.Time, (string?)c.Name)).ToList();
+        var decided = trace.Decisions.Where(d => d.Cast != null).Select(d => new CastTime(d.Time, d.Cast)).ToList();
+        var cast = trace.Casts.Select(c => new CastTime(c.Time, c.Name)).ToList();
         Assert.Equal(cast, decided.Take(cast.Count));
         Assert.InRange(decided.Count - cast.Count, 0, 1);
     }

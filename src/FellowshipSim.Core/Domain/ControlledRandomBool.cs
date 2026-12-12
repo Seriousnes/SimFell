@@ -4,6 +4,10 @@ public sealed class ControlledRandomBool
 {
     public const int AlwaysIndex = 100;
 
+    public const int HighestIndex = 99;
+
+    private const double NearestPercentOffset = 0.5;
+
     private static readonly Dictionary<int, double> MissFactors = new()
     {
         [10] = 0.98435807,
@@ -27,16 +31,16 @@ public sealed class ControlledRandomBool
         _index = 0;
     }
 
-    public bool Roll(SimulationContext ctx, string procKey, double chance, EnemyTarget? target = null)
+    public bool Roll(SimulationContext ctx, ProcKey procKey, double chance, EnemyTarget? target = null)
     {
         if (chance != _chance)
         {
-            bool isNew = double.IsNaN(_chance);
-            _index = chance >= 1.0 && isNew ? AlwaysIndex : Math.Clamp((int)Math.Floor(100.0 * chance + 0.5), 1, 99);
+            var isNew = double.IsNaN(_chance);
+            _index = chance >= 1.0 && isNew ? AlwaysIndex : Math.Clamp((int)Math.Floor(Percentage.PerFraction * chance + NearestPercentOffset), 1, HighestIndex);
             _chance = chance;
         }
         _missChance = _index == AlwaysIndex ? 0.0 : _missChance * MissFactors[_index];
-        bool procced = ctx.Outcomes.RollProc(procKey, 1.0 - _missChance, ctx, target);
+        var procced = ctx.Outcomes.RollProc(procKey, 1.0 - _missChance, ctx, target);
         if (procced) _missChance = 1.0;
         return procced;
     }

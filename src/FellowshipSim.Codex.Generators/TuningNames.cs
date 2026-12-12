@@ -6,9 +6,17 @@ namespace FellowshipSim.Codex.Generators;
 
 internal static class TuningNames
 {
+    public const string ConstantsName = "Constants";
+
     public static readonly DiagnosticDescriptor SharedName = new(
         "CODEX038", "Two tuning keys of a record have one constant name",
         "The tuning keys {1} and {2} of {0} have different values and the one constant name {3}", "Codex", DiagnosticSeverity.Error, true);
+
+    private readonly record struct OrderedTuningEntry(TuningEntry Entry, int Order);
+
+    private readonly record struct TuningValueKey(string Last, string Type, string Literal, bool ByRank);
+
+    private readonly record struct NamedTuningGroup(string Name, List<OrderedTuningEntry> Entries, int Order);
 
     public static readonly DiagnosticDescriptor DeclaredConstant = new(
         "CODEX039", "A hand-written constant has the name of a tuning constant",
@@ -16,12 +24,12 @@ internal static class TuningNames
         "Codex", DiagnosticSeverity.Error, true);
 
     public static List<TuningEntry> Entries(IEnumerable<KeyValuePair<string, TuningReference>>? tuning,
-        Func<object?, (string Type, string Literal, bool ByRank)?> valueOf)
+        Func<object?, TuningLiteral?> valueOf)
     {
         var entries = new List<TuningEntry>();
-        foreach (var t in tuning ?? [])
+        foreach (var reference in tuning ?? [])
         {
-            if (t.Key is not { Length: > 0 } key || valueOf(t.Value.Value) is not { } value) continue;
+            if (reference.Key is not { Length: > 0 } key || valueOf(reference.Value.Value) is not { } value) continue;
             entries.Add(new TuningEntry(key, key, value.Type, value.Literal, value.ByRank));
         }
         return entries;
@@ -41,7 +49,7 @@ internal static class TuningNames
         return parts;
     }
 
-    private static List<List<(TuningEntry Entry, int Order)>> Groups(List<(TuningEntry Entry, int Order)> keys,
+    private static List<List<OrderedTuningEntry>> Groups(List<OrderedTuningEntry> keys,
         IEnumerable<HeroSegment> segments, IReadOnlyCollection<string> ownHeroes)
     {
         var parts = keys.Select(k => Segments(k.Entry.NameKey, segments, ownHeroes)).ToList();
@@ -49,27 +57,27 @@ internal static class TuningNames
             && parts[shorter].SequenceEqual(parts[longer].Skip(parts[longer].Count - parts[shorter].Count), StringComparer.Ordinal);
 
         var group = Enumerable.Range(0, keys.Count).ToArray();
-        int Find(int i) => group[i] == i ? i : group[i] = Find(group[i]);
-        for (int s = 0; s < keys.Count; s++)
+        int Find(int index) => group[index] == index ? index : group[index] = Find(group[index]);
+        for (var s = 0; s < keys.Count; s++)
         {
             var longer = Enumerable.Range(0, keys.Count).Where(l => l != s && Ends(s, l)).ToList();
             if (longer.Count == 0) continue;
             var chain = longer.Append(s).OrderBy(i => parts[i].Count).ToList();
             if (!chain.Zip(chain.Skip(1), (a, b) => Ends(a, b)).All(e => e)) continue;
-            foreach (int l in longer) group[Find(l)] = Find(s);
+            foreach (var longerIndex in longer) group[Find(longerIndex)] = Find(s);
         }
         return Enumerable.Range(0, keys.Count).GroupBy(Find).Select(g => g.Select(i => keys[i]).ToList()).ToList();
     }
 
     public static List<TuningConstant> Of(IEnumerable<TuningEntry> entries, IEnumerable<HeroSegment> segments, IReadOnlyCollection<string> ownHeroes,
-        List<(string Name, string First, string Second)> shared)
+        List<SharedTuningName> shared)
     {
-        var all = entries.Select((e, i) => (Entry: e, Order: i)).ToList();
+        var all = entries.Select((e, i) => new OrderedTuningEntry(e, i)).ToList();
         var byValue = all
-            .GroupBy(e => (Last: e.Entry.NameKey.Split('.').Last(), e.Entry.Type, e.Entry.Literal, e.Entry.ByRank))
+            .GroupBy(e => new TuningValueKey(e.Entry.NameKey.Split('.').Last(), e.Entry.Type, e.Entry.Literal, e.Entry.ByRank))
             .SelectMany(g => Groups(g.ToList(), segments, ownHeroes))
             .Select(g => g.OrderBy(e => e.Entry.NameKey.Length).ThenBy(e => e.Entry.NameKey, StringComparer.Ordinal).ToList())
-            .Select(g => (Name: Name(g[0].Entry.NameKey, segments, ownHeroes) + (g[0].Entry.ByRank ? "ByRank" : ""), Entries: g, Order: g.Min(e => e.Order)))
+            .Select(g => new NamedTuningGroup(Name(g[0].Entry.NameKey, segments, ownHeroes) + (g[0].Entry.ByRank ? "ByRank" : ""), g, g.Min(e => e.Order)))
             .OrderBy(g => g.Order)
             .ToList();
         var constants = new List<TuningConstant>();
@@ -77,8 +85,8 @@ internal static class TuningNames
         foreach (var (name, group, _) in byValue)
         {
             var first = group[0].Entry;
-            string keys = string.Join(", ", group.Select(e => e.Entry.Key));
-            if (named.TryGetValue(name, out int at))
+            var keys = string.Join(", ", group.Select(e => e.Entry.Key));
+            if (named.TryGetValue(name, out var at))
             {
                 var other = constants[at];
                 if (other.Type == first.Type && other.Literal == first.Literal && other.ByRank == first.ByRank)
@@ -88,7 +96,7 @@ internal static class TuningNames
                 }
                 else
                 {
-                    shared.Add((name, other.Keys.Split([", "], StringSplitOptions.None)[0], first.Key));
+                    shared.Add(new SharedTuningName(name, other.Keys.Split([", "], StringSplitOptions.None)[0], first.Key));
                 }
                 continue;
             }
@@ -99,14 +107,14 @@ internal static class TuningNames
     }
 
     public static void Report(SourceProductionContext context, Location? location, string className, string owner,
-        IEnumerable<(string Name, string First, string Second)> shared, IEnumerable<string> fields, IEnumerable<TuningConstant> constants)
+        IEnumerable<SharedTuningName> shared, IEnumerable<string> fields, IEnumerable<TuningConstant> constants)
     {
-        foreach (var (name, first, second) in shared)
+        foreach (var (name, namedKey, unnamedKey) in shared)
         {
-            context.ReportDiagnostic(Diagnostic.Create(SharedName, location, owner, first, second, name));
+            context.ReportDiagnostic(Diagnostic.Create(SharedName, location, owner, namedKey, unnamedKey, name));
         }
         var names = new HashSet<string>(constants.Select(c => c.Name), StringComparer.Ordinal);
-        foreach (string field in fields.Where(names.Contains))
+        foreach (var field in fields.Where(names.Contains))
         {
             context.ReportDiagnostic(Diagnostic.Create(DeclaredConstant, location, className, field, owner));
         }
@@ -116,7 +124,7 @@ internal static class TuningNames
     {
         if (separate) source.Append('\n');
         source.Append("    public ").Append(hides ? "new " : "").Append("static class Constants\n    {\n");
-        bool first = true;
+        var first = true;
         foreach (var constant in constants)
         {
             if (!first) source.Append('\n');
@@ -140,12 +148,12 @@ internal static class TuningNames
     private static string PascalCase(string segment)
     {
         var result = new StringBuilder();
-        bool start = true;
-        foreach (char c in segment)
+        var start = true;
+        foreach (var character in segment)
         {
-            if (char.IsLetterOrDigit(c))
+            if (char.IsLetterOrDigit(character))
             {
-                result.Append(start ? char.ToUpperInvariant(c) : c);
+                result.Append(start ? char.ToUpperInvariant(character) : character);
                 start = false;
             }
             else start = true;

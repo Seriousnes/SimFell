@@ -19,29 +19,29 @@ public abstract class MaraAbility : Ability
 
     protected bool HasCreepingDeath { get; set; }
 
-    protected override bool CanCast(SimulationContext ctx, bool explain, out string? reason)
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {
         var now = ctx.CurrentTime;
         if (RequiresStealth && !Mara.IsStealthed(now))
         {
-            reason = explain ? $"{Name} needs Stealth" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs Stealth" : null);
             return false;
         }
         if (UnusableInStealth && Mara.IsStealthed(now))
         {
-            reason = explain ? $"{Name} cannot be used in Stealth" : null;
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} cannot be used in Stealth" : null);
             return false;
         }
         if (EnergyCost > 0)
         {
-            double energy = Mara.EnergyAt(now);
+            var energy = Mara.EnergyAt(now);
             if (energy < EnergyCost)
             {
-                reason = explain ? $"{Name} needs {EnergyCost:0} Energy (have {energy:0.#})" : null;
+                refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {EnergyCost:0} Energy (have {energy:0.#})" : null);
                 return false;
             }
         }
-        return base.CanCast(ctx, explain, out reason);
+        return base.CanCast(ctx, explain, out refusal);
     }
 
     protected void Pay(SimulationContext ctx)
@@ -58,11 +58,11 @@ public abstract class MaraAbility : Ability
 
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {
-        double damage = base.BaseDamage(ctx, target, damageMultiplier);
+        var damage = base.BaseDamage(ctx, target, damageMultiplier);
         if (HasCreepingDeath) damage *= Mara.CreepingDeath(ctx.CurrentTime);
         if (target != null)
         {
-            foreach (var m in TargetMultipliers) damage *= m(target, ctx);
+            foreach (var targetMultiplier in TargetMultipliers) damage *= targetMultiplier(target, ctx);
         }
         return damage;
     }

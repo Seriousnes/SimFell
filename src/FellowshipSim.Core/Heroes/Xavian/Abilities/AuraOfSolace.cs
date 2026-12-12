@@ -5,7 +5,7 @@ public partial class AuraOfSolace : XavianAbility
     public const int DamageEffectId = 2669;
     public const double PulseSeconds = 1.5;
     public const double TargetThreshold = 8;
-    public const string PulseProcKey = "aura_of_solace_pulse";
+    public static readonly ProcKey PulseProcKey = ProcKey.Of("aura_of_solace_pulse");
 
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, 2667,
         modifiers: StatModifier.Add(StatType.ParryChance, Constants.ParryChanceIncrease));
@@ -27,7 +27,7 @@ public partial class AuraOfSolace : XavianAbility
     {
         TriggerCooldown(ctx);
         var now = ctx.CurrentTime;
-        int aura = ++_aura;
+        var aura = ++_aura;
         if (IsActive(now))
         {
             Xavian.Auras.Remove(Buff, now);
@@ -36,11 +36,11 @@ public partial class AuraOfSolace : XavianAbility
         Xavian.Auras.Apply(Buff, now);
         if (Xavian.PulsesFollowLog) return;
 
-        void Chain(SimulationContext c)
+        void Chain(SimulationContext chainContext)
         {
-            if (aura != _aura || !IsActive(c.CurrentTime)) return;
-            Pulse(c);
-            c.Schedule(SimTime.FromSeconds(PulseSeconds), Chain, AbilityName);
+            if (aura != _aura || !IsActive(chainContext.CurrentTime)) return;
+            Pulse(chainContext);
+            chainContext.Schedule(SimTime.FromSeconds(PulseSeconds), Chain, AbilityName);
         }
         ctx.Schedule(SimTime.FromSeconds(PulseSeconds), Chain, AbilityName);
     }

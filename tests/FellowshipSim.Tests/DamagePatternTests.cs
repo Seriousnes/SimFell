@@ -56,6 +56,14 @@ public class DamagePatternTests(ITestOutputHelper output)
 
     private sealed record Taken(int Fight, double At, PartyMember Member, IncomingHit Hit, DamageTaken Result);
 
+    private readonly record struct DifficultyScale(int Difficulty, double Scale);
+
+    private readonly record struct FightMoment(int Fight, double At);
+
+    private readonly record struct KindMembers(string Name, int Members);
+
+    private readonly record struct DungeonHit(double At, string Name, string Enemy, bool Dead);
+
     private static IncomingHitKind Kind(string name = "hit", IncomingHitTarget target = IncomingHitTarget.Tank, double amount = 100, double interval = 2,
         string preset = "EnemyMagicalDirect", DamageSchool school = DamageSchool.Magic) =>
         new(name, target, school, preset, amount, interval, Spread: 0, IntervalSpread: 0);
@@ -64,7 +72,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         int difficulty = 47, Action<SimulationContext>? setup = null)
     {
         var taken = new List<Taken>();
-        for (int fight = 1; fight <= fights; fight++)
+        for (var fight = 1; fight <= fights; fight++)
         {
             var hero = PatternHero.Create(record);
             hero.Stats.Stamina = 500;
@@ -78,8 +86,8 @@ public class DamagePatternTests(ITestOutputHelper output)
             var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
             dummy.IsTrainingDummy = true;
             ctx.Player.CurrentTarget = dummy;
-            int f = fight;
-            foreach (var member in ctx.Party) member.DamageTaken += (m, result, hit, c) => taken.Add(new Taken(f, c.CurrentTime.TotalSeconds, m, hit, result));
+            var capturedFight = fight;
+            foreach (var member in ctx.Party) member.DamageTaken += (m, result, hit, c) => taken.Add(new Taken(capturedFight, c.CurrentTime.TotalSeconds, m, hit, result));
             setup?.Invoke(ctx);
             DamagePatternHits.BeginTraining(ctx, pattern, dummy, DifficultyScaling.WithDifficulty(difficulty)!);
             ctx.RunUntil(SimTime.FromSeconds(seconds), null);
@@ -89,7 +97,7 @@ public class DamagePatternTests(ITestOutputHelper output)
 
     private static DamagePattern Of(params IncomingHitKind[] kinds) => DamagePattern.Default with { Hits = kinds };
 
-    private const double D47 = 266.94;
+    private const double DifficultyScale47 = 266.94;
 
     [Fact]
     public void A_Kinds_Events_Are_An_Interval_Apart_And_The_First_Is_At_First()
@@ -112,12 +120,12 @@ public class DamagePatternTests(ITestOutputHelper output)
         const int fights = 1000;
         const double seconds = 300;
         var taken = Fights(Of(Kind(interval: 7.5) with { IntervalSpread = 0.2, Spread = 0.2 }), fights, seconds, Vigour, Party);
-        double expected = seconds / 7.5 - 0.5;
+        var expected = seconds / 7.5 - 0.5;
         output.WriteLine($"{taken.Count / (double)fights:F3} hits a fight against {expected:F3}; mean amount {taken.Average(t => t.Hit.Amount):F2}");
         Assert.InRange(taken.Count / (double)fights, expected * 0.995, expected * 1.005);
-        Assert.InRange(taken.Average(t => t.Hit.Amount), 100 * D47 * 0.998, 100 * D47 * 1.002);
-        Assert.InRange(taken.Min(t => t.Hit.Amount) / (100 * D47), 0.9, 0.905);
-        Assert.InRange(taken.Max(t => t.Hit.Amount) / (100 * D47), 1.095, 1.1);
+        Assert.InRange(taken.Average(t => t.Hit.Amount), 100 * DifficultyScale47 * 0.998, 100 * DifficultyScale47 * 1.002);
+        Assert.InRange(taken.Min(t => t.Hit.Amount) / (100 * DifficultyScale47), 0.9, 0.905);
+        Assert.InRange(taken.Max(t => t.Hit.Amount) / (100 * DifficultyScale47), 1.095, 1.1);
     }
 
     [Fact]
@@ -127,14 +135,15 @@ public class DamagePatternTests(ITestOutputHelper output)
         const double sigma = 1.0;
         var rng = new SimulationRng(7);
         var rolls = Enumerable.Range(0, draws).Select(_ => IncomingRolls.LogNormal(rng, sigma)).Order().ToList();
-        double mean = rolls.Average();
-        double cv = Math.Sqrt(rolls.Sum(r => (r - mean) * (r - mean)) / (draws - 1)) / mean;
-        double median = rolls[draws / 2], p99 = rolls[(int)(0.99 * draws)];
-        output.WriteLine($"mean {mean:F4}, CV {cv:F3}, median {median:F4}, p99 {p99:F3}");
+        var mean = rolls.Average();
+        var coefficientOfVariation = Math.Sqrt(rolls.Sum(r => (r - mean) * (r - mean)) / (draws - 1)) / mean;
+        var median = rolls[draws / 2];
+        var ninetyNinthPercentile = rolls[(int)(0.99 * draws)];
+        output.WriteLine($"mean {mean:F4}, CV {coefficientOfVariation:F3}, median {median:F4}, p99 {ninetyNinthPercentile:F3}");
         Assert.InRange(mean, 0.995, 1.005);
         Assert.InRange(median, 0.6065 * 0.98, 0.6065 * 1.02);
-        Assert.InRange(p99, 6.211 * 0.97, 6.211 * 1.03);
-        Assert.InRange(cv, 1.3108 * 0.95, 1.3108 * 1.05);
+        Assert.InRange(ninetyNinthPercentile, 6.211 * 0.97, 6.211 * 1.03);
+        Assert.InRange(coefficientOfVariation, 1.3108 * 0.95, 1.3108 * 1.05);
         Assert.All(rolls, r => Assert.True(r > 0));
         Assert.Equal(1.0, IncomingRolls.LogNormal(rng, 0));
 
@@ -150,7 +159,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         const int fights = 2000;
         const double seconds = 300, sigma = 1.0;
         var taken = Fights(Of(Kind(interval: 7.5) with { IntervalSpread = null, IntervalSigma = sigma }), fights, seconds, Vigour, Party);
-        double expected = seconds / 7.5 + (Math.Exp(sigma * sigma) - 2) / 2;
+        var expected = seconds / 7.5 + (Math.Exp(sigma * sigma) - 2) / 2;
         var gaps = taken.GroupBy(t => t.Fight).SelectMany(g => g.Select(t => t.At).Zip(g.Select(t => t.At).Skip(1), (a, b) => b - a)).ToList();
         output.WriteLine($"{taken.Count / (double)fights:F3} hits a fight against {expected:F3}; {gaps.Count(g => g < 7.5 * 0.6065):N0} of {gaps.Count:N0} gaps under the median");
         Assert.InRange(taken.Count / (double)fights, expected * 0.99, expected * 1.01);
@@ -171,7 +180,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         var once = Fights(Of(dot), 1, 15, Vigour, Party);
         Assert.Equal([11.0, 12, 13], once.Select(t => t.At));
         Assert.All(once, t => Assert.True(t.Hit.Periodic));
-        Assert.All(once, t => Assert.Equal(100 * D47 * 0.3, t.Result.Amount, 6));
+        Assert.All(once, t => Assert.Equal(100 * DifficultyScale47 * 0.3, t.Result.Amount, 6));
 
         var refreshed = Fights(Of(dot with { Interval = 2 }), 1, 10.5, Vigour, Party);
         Assert.Equal([3.0, 4, 5, 6, 7, 8, 9, 10], refreshed.Select(t => t.At));
@@ -180,7 +189,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void An_Amount_Is_The_Base_Amount_Times_The_Difficultys_Damage_Scale_And_The_Scale()
     {
-        foreach (var (difficulty, scale) in new[] { (35, 150.6), (47, 266.94) })
+        foreach (var (difficulty, scale) in new[] { new DifficultyScale(35, 150.6), new DifficultyScale(47, 266.94) })
         {
             var taken = Fights(Of(Kind()) with { Scale = 1.5 }, 1, 3, Vigour, Party, difficulty);
             Assert.Equal(100 * scale * 1.5, Assert.Single(taken).Hit.Amount, 6);
@@ -207,23 +216,23 @@ public class DamagePatternTests(ITestOutputHelper output)
             Kind("random2", IncomingHitTarget.Random) with { Count = 2 }, Kind("not_tank", IncomingHitTarget.NotTank),
             Kind("not_tank2", IncomingHitTarget.NotTank) with { Count = 2 });
         var taken = Fights(pattern, 1000, 20.5, Vigour, Party);
-        int casts = 1000 * 10;
+        var casts = 1000 * 10;
         var byKind = taken.GroupBy(t => t.Hit.AbilityName).ToDictionary(g => g.Key, g => g.ToList());
 
         Assert.All(byKind["tank"], t => Assert.Equal("Tanky", t.Member.Spec.Name));
         Assert.Equal(casts, byKind["tank"].Count);
         Assert.Equal(casts * 4, byKind["all"].Count);
-        Assert.All(byKind["all"].GroupBy(t => (t.Fight, t.At)), g => Assert.Equal(4, g.Select(t => t.Member).Distinct().Count()));
+        Assert.All(byKind["all"].GroupBy(t => new FightMoment(t.Fight, t.At)), g => Assert.Equal(4, g.Select(t => t.Member).Distinct().Count()));
         Assert.Equal(casts, byKind["random1"].Count);
         Assert.Equal(casts * 2, byKind["random2"].Count);
-        Assert.All(byKind["random2"].GroupBy(t => (t.Fight, t.At)), g => Assert.Equal(2, g.Select(t => t.Member).Distinct().Count()));
+        Assert.All(byKind["random2"].GroupBy(t => new FightMoment(t.Fight, t.At)), g => Assert.Equal(2, g.Select(t => t.Member).Distinct().Count()));
         Assert.DoesNotContain(byKind["not_tank"].Concat(byKind["not_tank2"]), t => t.Member.Spec.Role == Role.Tank);
         Assert.Equal(casts * 2, byKind["not_tank2"].Count);
-        foreach (var (name, members) in new[] { ("random1", 4), ("random2", 4), ("not_tank", 3), ("not_tank2", 3) })
+        foreach (var (name, members) in new[] { new KindMembers("random1", 4), new KindMembers("random2", 4), new KindMembers("not_tank", 3), new KindMembers("not_tank2", 3) })
         {
             foreach (var member in byKind[name].GroupBy(t => t.Member.Spec.Name))
             {
-                double share = member.Count() / (double)byKind[name].Count;
+                var share = member.Count() / (double)byKind[name].Count;
                 output.WriteLine($"{name}: {member.Key} {share:F4}");
                 Assert.InRange(share, 1.0 / members - 0.015, 1.0 / members + 0.015);
             }
@@ -240,7 +249,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         Assert.All(taken, t => Assert.True(t.Member.IsHero));
         Assert.Equal(10_000, taken.Count(t => t.Hit.AbilityName == "tank"));
         Assert.Equal(10_000, taken.Count(t => t.Hit.AbilityName == "all"));
-        double share = taken.Count(t => t.Hit.AbilityName == "random1") / 10_000.0;
+        var share = taken.Count(t => t.Hit.AbilityName == "random1") / 10_000.0;
         output.WriteLine($"the hero's share of random1's casts {share:F4}");
         Assert.InRange(share, 0.235, 0.265);
         Assert.DoesNotContain(taken, t => t.Hit.AbilityName == "not_tank");
@@ -257,7 +266,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     public void A_Tank_Heros_Hit_Takes_Its_Formula_Once()
     {
         var taken = Fights(Of(Kind("physical", preset: "EnemyPhysicalDirect", school: DamageSchool.Physical), Kind("magic")), 1, 3, Unavoiding, []);
-        double raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         var physical = taken.Single(t => t.Hit.AbilityName == "physical");
         var magic = taken.Single(t => t.Hit.AbilityName == "magic");
         Assert.Equal(raw, physical.Result.Unmitigated, 6);
@@ -270,7 +279,7 @@ public class DamagePatternTests(ITestOutputHelper output)
     {
         var taken = Fights(Of(Kind("physical", preset: "EnemyPhysicalDirect", school: DamageSchool.Physical), Kind("magic"),
             Kind("auto", preset: "EnemyPhysicalAutoAttack", school: DamageSchool.Physical)), 1, 3, Vigour, Party);
-        double raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         Assert.Equal(raw * 0.2, taken.Single(t => t.Hit.AbilityName == "physical").Result.Amount, 6);
         Assert.Equal(raw * 0.3, taken.Single(t => t.Hit.AbilityName == "magic").Result.Amount, 6);
         Assert.Equal(raw * 0.1, taken.Single(t => t.Hit.AbilityName == "auto").Result.Amount, 6);
@@ -279,16 +288,16 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void A_Dps_Members_Hit_Takes_Its_Own_Share_And_Its_Armor_Once()
     {
-        double share = DpsMemberDamageTaken.For("Elarion");
+        var share = DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion"));
         var party = new PartyMemberSpec[] { new("Archer", Role.Dps, "Elarion", 450, 539, OwnDamageTaken: share) };
         var taken = Fights(Of(Kind("physical", IncomingHitTarget.NotTank, preset: "EnemyPhysicalArea", school: DamageSchool.Physical),
             Kind("magic", IncomingHitTarget.NotTank)), 1, 3, Vigour, party, setup: ctx => ctx.HeroMember.Health.Restore(0, ctx));
-        double raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         var archer = taken.Where(t => t.Member.Spec.Name == "Archer").ToList();
-        foreach (var t in archer)
+        foreach (var archerHit in archer)
         {
-            double expected = t.Hit.AbilityName == "physical" ? raw * DamageTakenFormula.ArmorMultiplier(539) * share : raw * share;
-            Assert.Equal(expected, t.Result.Amount, 6);
+            var expected = archerHit.Hit.AbilityName == "physical" ? raw * DamageTakenFormula.ArmorMultiplier(539) * share : raw * share;
+            Assert.Equal(expected, archerHit.Result.Amount, 6);
         }
         Assert.NotEmpty(archer);
         Assert.All(taken.Where(t => t.Member.IsHero && t.Hit.AbilityName == "magic"), t => Assert.Equal(raw, t.Result.Amount, 6));
@@ -297,10 +306,10 @@ public class DamagePatternTests(ITestOutputHelper output)
     [Fact]
     public void A_Healer_Member_And_A_Helena_Members_Auras_Act_Once()
     {
-        var effect = TankMemberEffects.For("Helena")!;
+        var effect = TankMemberEffects.For(GameHeroData.ByName("Helena"))!;
         var party = new PartyMemberSpec[] { new("Tanky", Role.Tank, "Helena", 600, 700, new DamageTakenShares(0.1, 0.2, 0.3)), new("Mender", Role.Healer, "Vigour", 450, 300) };
         var taken = Fights(Of(Kind("magic", IncomingHitTarget.All)), 1, 3, Vigour, party);
-        double raw = 100 * D47;
+        var raw = 100 * DifficultyScale47;
         Assert.Equal(raw * effect.AllyDamageTaken * effect.AllyMagicDamageTaken, taken.Single(t => t.Member.Spec.Name == "Mender").Result.Amount, 6);
         Assert.Equal(raw * effect.AllyDamageTaken * effect.AllyMagicDamageTaken, taken.Single(t => t.Member.IsHero).Result.Amount, 6);
         Assert.Equal(raw * 0.3, taken.Single(t => t.Member.Spec.Name == "Tanky").Result.Amount, 6);
@@ -311,16 +320,16 @@ public class DamagePatternTests(ITestOutputHelper output)
         + "pull.1=/duration=30\npull.1+=/count=2,name=Imp,hit_points=100000\n"
         + "pull.2=/duration=30,downtime=10\npull.2+=/boss.1,name=Big Imp,hit_points=1000000\n");
 
-    private static List<(double At, string Name, string Enemy, bool Dead)> Dungeon(DamagePattern pattern, GameHeroRecord record, DungeonProfile dungeon,
+    private static List<DungeonHit> Dungeon(DamagePattern pattern, GameHeroRecord record, DungeonProfile dungeon,
         bool deaths = false, int fights = 1)
     {
-        var hits = new List<(double, string, string, bool)>();
+        var hits = new List<DungeonHit>();
         var sim = new MonteCarloSimulator(() =>
         {
             var hero = PatternHero.Create(record);
             hero.Stats.Stamina = 500;
             hero.Stats.Armor = 700;
-            hero.OnDamageTaken += (_, hit, ctx) => hits.Add((Math.Round(ctx.CurrentTime.TotalSeconds, 3), hit.AbilityName, hit.Enemy.Name, ctx.HeroMember.Health.IsDead));
+            hero.OnDamageTaken += (_, hit, ctx) => hits.Add(new DungeonHit(Math.Round(ctx.CurrentTime.TotalSeconds, 3), hit.AbilityName, hit.Enemy.Name, ctx.HeroMember.Health.IsDead));
             return hero;
         }, AplParser.ParseScript("actions=wait"));
         sim.Run(SimTime.FromSeconds(600), fights, degreeOfParallelism: 1,
@@ -383,8 +392,8 @@ public class DamagePatternTests(ITestOutputHelper output)
         Assert.Equal(8, hits.Count(h => h.Phase == IncomingHitPhase.Boss));
         Assert.Equal(6, hits.Count(h => h.Phase == IncomingHitPhase.Trash));
         Assert.Equal(["auto_attack", "tank_buster", "physical_hit", "spell", "aoe", "dot"], hits.Select(h => h.Name).Distinct());
-        double Rate(IncomingHitKind k) => k.Amount * (k.Target == IncomingHitTarget.All ? 4 : k.Count) * k.HitsAnEvent / k.Interval;
-        double total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 14_570 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 25_435) / 40_005;
+        double Rate(IncomingHitKind kind) => kind.Amount * (kind.Target == IncomingHitTarget.All ? 4 : kind.Count) * kind.HitsAnEvent / kind.Interval;
+        var total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 14_570 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 25_435) / 40_005;
         output.WriteLine($"{total:F2} base a second");
         Assert.InRange(total, 515.39 * 0.995, 515.39 * 1.005);
         Assert.Equal(DamagePatternDefaults.Hits, DamagePattern.Default.Kinds);
