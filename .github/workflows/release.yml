@@ -30,6 +30,7 @@ permissions:
 jobs:
   version:
     name: Version
+    if: github.repository == 'SimFellDev/SimFell'
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.version.outputs.version }}

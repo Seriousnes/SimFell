@@ -314,7 +314,8 @@ and 4 threads, the page and the `SimProfileReport` record, each from a `simfell`
 (ADR 0392). The Reports workflow (`.github/workflows/reports.yml`) runs it for each folder of `profiles/` and deploys the
 repository's GitHub Pages site, https://simfelldev.github.io/SimFell/reports/, with GitHub's Pages actions on a push to
 `main` with a change to `profiles/`, to a project of the CLI's build, to `tools/write-reports.sh`, to
-`tools/reports-index.cs` or to the workflow's file. `tools/reports-index.cs` references FellowshipSim.Engine, checks each
+`tools/reports-index.cs` or to the workflow's file. The Reports and Release workflows run in `SimFellDev/SimFell` alone,
+and every job of theirs in a fork is skipped. `tools/reports-index.cs` references FellowshipSim.Engine, checks each
 report's rows against its `profiles/` folder's file names, and writes the site's folder: a copy of each report's page, the landing
 page `reports/index.html`, and a root `index.html` leading to `reports/`. The landing page has the features page's
 header, type, colours and widths in its own `<style>` (`src/FellowshipSim.Web/wwwroot/features/index.html`): links to
