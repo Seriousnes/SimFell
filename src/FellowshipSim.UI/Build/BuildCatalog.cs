@@ -72,6 +72,7 @@ public sealed class BuildCatalog
         Sigils = OfKind<Sigil>();
         ProtectiveEnchants = OfKind<ProtectiveEnchant>();
         var mainStat = heroClass.MainStat;
+        MainStat = mainStat;
         MainStatShort = mainStat switch { MainStat.Strength => "Str", MainStat.Agility => "Agi", _ => "Int" };
         StatEnchants = StatEnchant.All
             .Select(e => new StatEnchantOption(e, e.NameFor(mainStat)))
@@ -84,6 +85,8 @@ public sealed class BuildCatalog
     public static BuildCatalog For(string hero) => Heroes.GetOrAdd(hero, h => new BuildCatalog(h));
 
     public string Hero { get; }
+
+    public MainStat MainStat { get; }
 
     public string MainStatShort { get; }
 

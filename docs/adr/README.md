@@ -272,6 +272,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0233. The value pickers split work between the component and JavaScript](0233-ui-value-pickers.md)
 - [0234. A visitor's files are keys in the IBlobStore, and the data folder's apls folder is shared](0234-ui-visitor-files.md)
 - [0235. VisitorJobs.Changed is handled through InvokeAsync](0235-ui-visitor-jobs-changed.md)
+- [0398. Game entities have the codex's tooltip card, with the build's stats, talents and legendary](0398-ui-codex-tooltips.md)
 
 ## Apps and services
 

@@ -1,10 +1,10 @@
 @if (Url != null)
 {
-    <img class="icon" src="@Url" alt="" width="@Size" height="@Size" />
+    <img class="icon" src="@Url" alt="" width="@Size" height="@Size" @attributes="Attributes" />
 }
 else
 {
-    <span class="icon empty" style="width: @(Size)px; height: @(Size)px"></span>
+    <span class="icon empty" style="width: @(Size)px; height: @(Size)px" @attributes="Attributes"></span>
 }
 
 @code {
@@ -13,4 +13,6 @@ else
     [Parameter] public string? Url { get; set; }
 
     [Parameter] public int Size { get; set; } = DefaultSize;
+
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? Attributes { get; set; }
 }

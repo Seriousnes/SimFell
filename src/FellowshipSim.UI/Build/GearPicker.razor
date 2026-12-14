@@ -45,7 +45,8 @@
                 var equipped = worn?.Id == item.Id;
                 <button @key="item.Id" type="button" role="option" class="picker-row item @(equipped ? "selected" : "")" aria-selected="@equipped"
                         @onclick="() => Pick(item.Id)">
-                    <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy" />
+                    <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
+                         @attributes="CodexTooltips.Item(Editor.Build.Hero, item, Tempers).Attributes" />
                     <span class="item-name">
                         <span class="@(item.Legendary ? "legendary-name" : "")">@item.Name</span>
                         @if (equipped)

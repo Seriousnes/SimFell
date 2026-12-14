@@ -3,7 +3,7 @@
     {
         var rank = RankOf(option.Id);
         <div @key="option.Id" class="option @(rank > 0 ? "taken" : "")">
-            <GameIcon Url="@option.IconUrl" />
+            <GameIcon Url="@option.IconUrl" @attributes="Tooltip?.Invoke(option, rank).Attributes" />
             <span class="name">
                 @option.Name
                 @if (!option.Modeled)
@@ -32,4 +32,6 @@
     [Parameter] public Func<int, int> RoomOf { get; set; } = _ => int.MaxValue;
 
     [Parameter] public string FullText { get; set; } = "At the limit";
+
+    [Parameter] public Func<BuildOption, int, CodexTooltip>? Tooltip { get; set; }
 }

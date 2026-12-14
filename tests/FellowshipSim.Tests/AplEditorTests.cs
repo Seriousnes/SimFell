@@ -397,7 +397,7 @@ public class AplEditorTests
         foreach (var ability in hero.Abilities)
         {
             var name = new AplName(AplNames.Slug(ability.Name), ability.Name);
-            Assert.Contains(name, vocabulary.Abilities);
+            Assert.Contains(vocabulary.Abilities, a => a.Slug == name.Slug && a.Name == name.Name);
             Assert.Equal(ability.Name, new AplAction { AbilityName = name.Slug }.ResolveAbility(hero)?.Name);
         }
         foreach (var weapon in Catalog.AllWeapons)
@@ -406,7 +406,7 @@ public class AplEditorTests
             Assert.Contains(vocabulary.Abilities, a => a.Name == weapon.Ability!.Name);
             Assert.DoesNotContain(AplNames.Slug(weapon.Ability!.Name), vocabulary.RepeatableAbilities);
         }
-        Assert.Contains(new AplName("winters_blessing", WintersBlessing.AbilityName), vocabulary.Abilities);
+        Assert.Contains(vocabulary.Abilities, a => a.Slug == "winters_blessing" && a.Name == WintersBlessing.AbilityName);
         Assert.Contains(vocabulary.Resources, r => r.Slug == "worb");
         Assert.Contains(vocabulary.Resources, r => r.Slug == "spirit");
 
