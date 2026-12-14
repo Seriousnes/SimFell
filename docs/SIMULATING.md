@@ -205,6 +205,7 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 | `phase` | `any`, `boss` or `trash` | `any` |
 | `spread`, `interval_spread` | the kind's spreads, from 0 to 2 | `damage_spread` and `damage_interval_spread` |
 | `interval_sigma` | the log-normal sigma of the kind's intervals, from 0 to 3, in place of `interval_spread` | none |
+| `auto_attack` | `true` for an auto attack: each interval is over its enemy's attack speed, a boss line's the boss's and another line's the mean of the active enemies' | `false` |
 
 - **Amounts.** A hit is `amount` × the damage scale of the fight's difficulty × `damage_scale` × its spread roll, an
   unmitigated amount: `enemy_difficulty` in a training fight (an Eternal level, 38 unless given, 173.77), the dungeon's

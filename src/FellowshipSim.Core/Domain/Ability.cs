@@ -173,9 +173,13 @@ public abstract class Ability
     public virtual void TriggerCooldown(SimulationContext ctx, double cooldownMultiplier = 1.0)
     {
         if (Cooldown <= SimTime.Zero) return;
+        Owner.CooldownOf(this).Spend(ctx.CurrentTime, FullCooldownSeconds(ctx.CurrentTime, cooldownMultiplier));
+    }
+
+    public double FullCooldownSeconds(SimTime now, double cooldownMultiplier = 1.0)
+    {
         var seconds = Cooldown.TotalSeconds * cooldownMultiplier * (IgnoresCooldownReduction ? 1.0 : 1.0 - Owner.Stats.CooldownReductionPct);
-        if (CooldownScalesWithHaste) seconds /= 1.0 + Owner.GetHaste(ctx.CurrentTime);
-        Owner.CooldownOf(this).Spend(ctx.CurrentTime, seconds);
+        return CooldownScalesWithHaste ? seconds / (1.0 + Owner.GetHaste(now)) : seconds;
     }
 
     public abstract void Execute(SimulationContext ctx, EnemyTarget target);

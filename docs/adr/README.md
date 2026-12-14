@@ -55,6 +55,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0411. A lethal tank buster is rescued and counted, and a tank's death is a missed defensive from the game data](0411-core-engine-lethal-tank-busters-and-missed-defensives.md)
 - [0412. A missed defensive is one the tank can cast, and a defensive states its own effect on a hit](0412-core-engine-castable-defensives.md)
 - [0413. Each line of a pattern reading and of the default list has a name of its own](0413-engine-replay-pattern-line-names.md)
+- [0414. An enemy has an attack speed, and an auto-attack line's interval is over it](0414-core-engine-enemy-attack-speed.md)
 
 ## Core: Domain
 
@@ -430,6 +431,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0345. Helena's Shield Throw targets, Siegebreaker's damage taken and Defiance differ between a sim and a replay](0345-hero-helena-sim-and-replay-targets-and-auras.md)
 - [0346. Helena's Toughness is a share of a maximum built on Strength and the secondary stats](0346-hero-helena-toughness.md)
 - [0402. Helena's Toughness gains are a share of the maximum once a cast, and a block is one slot of the outcome draw](0402-hero-helena-toughness-gains-blocks-and-master-of-war.md)
+- [0415. Shield Mastery reduces Shield Throw's and Shields Up's cooldowns by a share of their full cooldowns from the damage Toughness mitigates](0415-hero-helena-shield-mastery.md)
 
 ## Hero: Mara
 

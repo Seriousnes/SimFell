@@ -381,6 +381,26 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Rowdy_Rootsap_Halves_Each_Enemys_Attack_Speed_While_Enfeebling_Rootsap_Is_On_Its_Target()
+    {
+        var (ctx, hero, _) = Fight(RowdyRootsap.TalentId);
+        var target = ctx.ActiveEnemies[0];
+        var boss = ctx.AddEnemy(2, 1, "Boss");
+        boss.CrowdControlImmune = true;
+        var rootsap = hero.GetAbility<EnfeeblingRootsap>()!;
+        rootsap.Execute(ctx, target);
+        Assert.All(ctx.ActiveEnemies, e => Assert.Equal(0.5, e.AttackSpeed(ctx.CurrentTime), 9));
+        RunTo(ctx, 9.9);
+        Assert.Equal(0.5, boss.AttackSpeed(ctx.CurrentTime), 9);
+        RunTo(ctx, 10.1);
+        Assert.All(ctx.ActiveEnemies, e => Assert.Equal(1.0, e.AttackSpeed(ctx.CurrentTime), 9));
+        rootsap.Execute(ctx, target);
+        ctx.RemoveEnemy(target, defeated: true);
+        Assert.Equal(1.0, boss.AttackSpeed(ctx.CurrentTime), 9);
+        Assert.Equal(1_002_309, RowdyRootsap.Debuff.LogId);
+    }
+
+    [Fact]
     public void Unyielding_Bloom_Turns_Half_The_Pulses_Overheal_Into_An_Absorb()
     {
         var (ctx, hero, _) = Fight([FlowerPower.TalentId], [UnyieldingBloom.ChestItemId]);

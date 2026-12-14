@@ -74,7 +74,7 @@ public sealed class PatternReading
         return all;
     }
 
-    public double BaseRate(PatternGroup group) => Seconds(group.Phase) is > 0 and var seconds ? group.BaseAmount / seconds : 0;
+    public double BaseRate(PatternGroup group) => Seconds(group.Phase) is > 0 and var seconds ? group.RateAmount / seconds : 0;
 
     public double MembersACast(IncomingHitTarget target, int count, IncomingHitPhase phase) => target switch
     {
@@ -129,7 +129,8 @@ public sealed class PatternReading
                 .ThenBy(p => p.Key.Preset, StringComparer.Ordinal).First().Key.Preset;
             var count = CountOf(group);
             var kind = new IncomingHitKind(LineNameOf(group), group.Target, school, preset, Math.Round(amount, 1), 1, count,
-                Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase, Spread: spread, IntervalSigma: sigma);
+                Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase, Spread: spread, IntervalSigma: sigma,
+                AutoAttack: group.Name == PatternReader.AutoAttack);
             var interval = kind.Amount * MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent / rate;
             if (kind.Periodic && interval < duration)
             {

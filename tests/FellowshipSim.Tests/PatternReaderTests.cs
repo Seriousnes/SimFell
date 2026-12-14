@@ -1,6 +1,7 @@
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Heroes.Meiko.Abilities;
 using FellowshipSim.Core.Heroes.Sylvie.Abilities;
+using FellowshipSim.Core.Heroes.Sylvie.Talents;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -87,6 +88,72 @@ public class PatternReaderTests(ITestOutputHelper output)
         [LogIds.Effect(SpiritedVortex.EnfeebledEffectId)] = 0.9,
         [LogIds.Effect(EnfeeblingRootsap.DebuffEffectId)] = 0.8,
     };
+
+    private static readonly Dictionary<int, double> RowdyRootsapSpeed = new()
+    {
+        [LogIds.Effect(RowdyRootsap.DebuffEffectId)] = 0.5,
+    };
+
+    private readonly record struct Swing(double Seconds, int Target);
+
+    private static List<Swing> SlowedSwings(byte[] raw)
+    {
+        var head = RawFightHead.Read(raw);
+        var start = RawFightValue.Num(head["fight"]["startTime"]);
+        var creatureOf = head["fight"]["enemyNPCs"].Items.ToDictionary(n => (int)RawFightValue.Num(n["id"]), n => (int)RawFightValue.Num(n["gameID"]));
+        var slowed = new HashSet<EnemyInstance>();
+        var swings = new List<Swing>();
+        RawEvents.ForEach(raw, head.EventsStart, (in RawEvent e) =>
+        {
+            if (e.TargetId is { } debuffed && RowdyRootsapSpeed.ContainsKey((int)e.AbilityGameId))
+            {
+                if (e.Type is RawEventType.ApplyDebuff or RawEventType.RefreshDebuff) slowed.Add(new EnemyInstance(debuffed, e.TargetInstance));
+                else if (e.Type == RawEventType.RemoveDebuff) slowed.Remove(new EnemyInstance(debuffed, e.TargetInstance));
+                return;
+            }
+            if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
+            if (!slowed.Contains(new EnemyInstance(source, e.SourceInstance))) return;
+            var ability = (long)e.AbilityGameId;
+            if (GameCreatures.ById(creatureOf.GetValueOrDefault(source)) is not { } creature
+                || !creature.Abilities.Any(s => s.AutoAttack && s.AbilityId == ability)) return;
+            swings.Add(new Swing(Math.Round((e.Timestamp - start) / 1000, 6), target));
+        });
+        return swings;
+    }
+
+    [Theory]
+    [InlineData("Z1KpFzgALDNTjrGx_fight7")]
+    [InlineData("zyVWqf3r9h2PXFZw_fight15")]
+    public void A_Swing_Under_Rowdy_Rootsap_Counts_Twice_In_Its_Lines_Rate_At_Its_Own_Amount(string fight)
+    {
+        if (Path(fight) is not { } path) return;
+        var raw = File.ReadAllBytes(path);
+        var swings = SlowedSwings(raw);
+        Assert.NotEmpty(swings);
+        var reading = PatternReader.Read(raw);
+        var matched = 0;
+        foreach (var group in reading.Groups)
+        {
+            if (group.Name != PatternReader.AutoAttack)
+            {
+                Assert.Equal(group.BaseAmount, group.RateAmount, 6);
+                continue;
+            }
+            var left = swings.CountBy(s => s).ToDictionary(p => p.Key, p => p.Value);
+            var extra = 0.0;
+            foreach (var hit in group.CastList.SelectMany(c => c.Hits))
+            {
+                var swing = new Swing(Math.Round(hit.Seconds, 6), hit.Target);
+                if (left.GetValueOrDefault(swing) == 0) continue;
+                left[swing]--;
+                matched++;
+                extra += hit.Base * (1 / 0.5 - 1);
+            }
+            Assert.Equal(group.BaseAmount + extra, group.RateAmount, 6);
+        }
+        output.WriteLine($"{fight}: {swings.Count} swings under Rowdy Rootsap, {matched} in the auto-attack lines");
+        Assert.True(matched > 0);
+    }
 
     private static List<BaseHit> LoggedHits(byte[] raw, double damageScale)
     {

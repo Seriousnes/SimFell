@@ -12,6 +12,8 @@ public class HelenaDefensiveTests
 {
     private const double Passive = 0.9;
 
+    private const double SimTimeGrain = 0.001;
+
     private readonly record struct FightSetup(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits);
 
     private static FightSetup Fight(params int[] talents)
@@ -61,6 +63,21 @@ public class HelenaDefensiveTests
         var taken = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
         Assert.Equal(1000 * Passive * 0.60, taken.Amount, 6);
         Assert.Equal(0.8 - taken.Amount * 0.35 / 0.65 / hero.ToughnessMaximum(ctx.CurrentTime), hero.ToughnessShare, 9);
+    }
+
+    [Fact]
+    public void Toughness_Loses_The_Damage_It_Prevented_From_A_Hit_Less_Its_Hook_Reduction()
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        SetToughness(hero, 0.8);
+        ctx.HeroMember.HitReductions += (_, _, _) => 200;
+        var mitigated = 0.0;
+        hero.HealthLossMitigated += (amount, _) => mitigated += amount;
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
+        Assert.Equal(200, taken.HitReduced, 6);
+        Assert.Equal(1000 * Passive * 0.65 - 200, taken.Amount, 6);
+        Assert.Equal(385 * 0.35 / 0.65, mitigated, 6);
+        Assert.Equal(0.8 - mitigated / hero.ToughnessMaximum(ctx.CurrentTime), hero.ToughnessShare, 9);
     }
 
     [Fact]
@@ -244,6 +261,119 @@ public class HelenaDefensiveTests
         ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
         Assert.True(hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime));
         Assert.Equal(14.0, SecondWind.Buff.Duration.TotalSeconds);
+    }
+
+    private readonly record struct ShieldMasteryFight(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits,
+        ShieldThrow ShieldThrow, ShieldsUp ShieldsUp);
+
+    private static ShieldMasteryFight ShieldMasteryRecharging(params int[] talents)
+    {
+        var (ctx, hero, enemy, hits) = Fight([ShieldMastery.TalentId, .. talents]);
+        var shieldThrow = hero.GetAbility<ShieldThrow>()!;
+        var shieldsUp = hero.GetAbility<ShieldsUp>()!;
+        Cast(ctx, shieldThrow, enemy);
+        Cast(ctx, shieldsUp, enemy);
+        Assert.Equal(21.0, (hero.CooldownOf(shieldThrow).NextChargeAt - ctx.CurrentTime).TotalSeconds, 2);
+        Assert.Equal(30.0, (hero.CooldownOf(shieldsUp).NextChargeAt - ctx.CurrentTime).TotalSeconds, 2);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(2));
+        Assert.Equal(2541.0, hero.ToughnessMaximum(ctx.CurrentTime), 6);
+        return new(ctx, hero, enemy, hits, shieldThrow, shieldsUp);
+    }
+
+    private readonly record struct CooldownReduction(double ShieldThrowSeconds, double ShieldsUpSeconds);
+
+    private static CooldownReduction Hit(ShieldMasteryFight fight, IncomingHit hit)
+    {
+        var (ctx, hero, _, _, shieldThrow, shieldsUp) = fight;
+        var throwReady = hero.CooldownOf(shieldThrow).NextChargeAt;
+        var upReady = hero.CooldownOf(shieldsUp).NextChargeAt;
+        ctx.DealDamageTo(ctx.HeroMember, hit);
+        return new((throwReady - hero.CooldownOf(shieldThrow).NextChargeAt).TotalSeconds, (upReady - hero.CooldownOf(shieldsUp).NextChargeAt).TotalSeconds);
+    }
+
+    [Theory]
+    [InlineData(0.01, 0.0371901, 0.0531287)]
+    [InlineData(0.25, 0.1115702, 0.1593861)]
+    [InlineData(0.5, 0.1859504, 0.2656435)]
+    [InlineData(0.75, 0.2603306, 0.3719008)]
+    public void Shield_Mastery_Reduces_Each_Full_Cooldown_By_A_Tenth_Of_The_Mitigated_Share_Of_Max_Toughness(double share, double shieldThrowSeconds,
+        double shieldsUpSeconds)
+    {
+        var fight = ShieldMasteryRecharging();
+        SetToughness(fight.Hero, share);
+        var reduction = Hit(fight, Magic(fight.Enemy, 1000));
+        Assert.Equal(shieldThrowSeconds, reduction.ShieldThrowSeconds, SimTimeGrain);
+        Assert.Equal(shieldsUpSeconds, reduction.ShieldsUpSeconds, SimTimeGrain);
+    }
+
+    [Theory]
+    [InlineData(200.0)]
+    [InlineData(10000.0)]
+    public void Shield_Mastery_Counts_The_Absorbed_Part_Of_A_Hit(double absorb)
+    {
+        var fight = ShieldMasteryRecharging();
+        SetToughness(fight.Hero, 0.75);
+        fight.Ctx.ApplyAbsorb(fight.Ctx.HeroMember, fight.Hero, 2854, absorb, 30, 1.0);
+        var health = fight.Ctx.HeroMember.Health.Current;
+        var reduction = Hit(fight, Magic(fight.Enemy, 1000));
+        Assert.Equal(Math.Max(0, 585 - absorb), health - fight.Ctx.HeroMember.Health.Current, 6);
+        Assert.Equal(0.2603306, reduction.ShieldThrowSeconds, SimTimeGrain);
+        Assert.Equal(0.3719008, reduction.ShieldsUpSeconds, SimTimeGrain);
+    }
+
+    [Fact]
+    public void A_Cooldown_Reduction_Past_A_Recharging_Charge_Restores_It_And_Comes_Off_The_Next()
+    {
+        var now = SimTime.Zero;
+        var charges = new CooldownState(2);
+        charges.Spend(now, 30);
+        charges.Spend(now, 30);
+        charges.Reduce(SimTime.FromSeconds(40), now);
+        Assert.Equal(1, charges.ChargesAt(now));
+        Assert.Equal(20.0, charges.NextChargeAt.TotalSeconds, 6);
+        charges.Reduce(SimTime.FromSeconds(50), now);
+        Assert.Equal(2, charges.ChargesAt(now));
+        charges.Spend(now, 30);
+        Assert.Equal(30.0, charges.NextChargeAt.TotalSeconds, 6);
+        var drained = new CooldownState(2);
+        drained.Spend(now, 30);
+        drained.Spend(now, 30);
+        drained.Reduce(SimTime.FromSeconds(65), now);
+        Assert.Equal(2, drained.ChargesAt(now));
+        var single = new CooldownState(1);
+        single.Reduce(SimTime.FromSeconds(10), now);
+        single.Spend(now, 21);
+        Assert.Equal(21.0, single.NextChargeAt.TotalSeconds, 6);
+        single.Reduce(SimTime.FromSeconds(25), now);
+        Assert.Equal(1, single.ChargesAt(now));
+        single.Spend(now, 21);
+        Assert.Equal(21.0, single.NextChargeAt.TotalSeconds, 6);
+    }
+
+    [Fact]
+    public void Shield_Mastery_Reads_The_Base_Reduction_With_Front_Line_Defender()
+    {
+        var fight = ShieldMasteryRecharging(FrontLineDefender.TalentId);
+        SetToughness(fight.Hero, 0.75);
+        var reduction = Hit(fight, Magic(fight.Enemy, 1000));
+        Assert.Equal(0.2403052, reduction.ShieldThrowSeconds, SimTimeGrain);
+        Assert.Equal(0.3432931, reduction.ShieldsUpSeconds, SimTimeGrain);
+    }
+
+    [Fact]
+    public void Shield_Mastery_Gives_Nothing_On_A_Block_Under_Iron_Wall_Or_Without_Toughness()
+    {
+        var fight = ShieldMasteryRecharging();
+        SetToughness(fight.Hero, 0.75);
+        fight.Hits.Outcome = IncomingHitOutcome.Block;
+        Assert.Equal(new CooldownReduction(0, 0), Hit(fight, new IncomingHit(fight.Enemy, 1, "Attack", 1000, DamageSchool.Physical,
+            EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags)));
+        fight.Hits.Outcome = IncomingHitOutcome.Hit;
+        fight.Hero.Auras.Apply(IronWall.Buff, fight.Ctx.CurrentTime);
+        Assert.Equal(new CooldownReduction(0, 0), Hit(fight, Magic(fight.Enemy, 1000)));
+        fight.Hero.Auras.Remove(IronWall.Buff, fight.Ctx.CurrentTime);
+        SetToughness(fight.Hero, 0);
+        Assert.Equal(new CooldownReduction(0, 0), Hit(fight, Magic(fight.Enemy, 1000)));
     }
 
     [Fact]

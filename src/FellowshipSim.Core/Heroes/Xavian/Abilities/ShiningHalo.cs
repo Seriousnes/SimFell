@@ -13,6 +13,8 @@ public partial class ShiningHalo : XavianAbility
 
     public event Action<SimulationContext>? Placed;
 
+    public event Action<SimulationContext>? Ended;
+
     private SimTime _endsAt = SimTime.Zero;
     private int _halo;
 
@@ -59,6 +61,7 @@ public partial class ShiningHalo : XavianAbility
             if (haloContext.CurrentTime > _endsAt)
             {
                 haloContext.Player.Auras.Remove(Buff, haloContext.CurrentTime);
+                Ended?.Invoke(haloContext);
                 return;
             }
             Pulse(haloContext);

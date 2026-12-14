@@ -232,12 +232,22 @@ Xavian tank and a boss `tank_buster` or `spell` hit on him (226.8 minutes). The 
   deaths: the boss spells it no longer meets at random raise the deaths with Solar Shield ready. Every death of both lists
   has a defensive ready: Solar Shield at 0.029 of the 0.029 before and 0.053 of the 0.055 after, Shining Halo at the rest.
 
-## Talents with an empty Bind
+## Imposing Presence
 
-`ImposingPresence.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
+Imposing Presence (talent 569): enemies in Shining Halo have 20% reduced Attack Speed and 35% reduced Movement Speed
+(`DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler` 0.8,
+`DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsMoveSpeedScaler` 0.65). Effect 2657 is Infinite, with child 3114
+(AttackSpeed MultiplyCompound 0.8) and child 3113 (MoveSpeed). A Continuous area actor on the halo applies it while an
+enemy overlaps the halo, and removes it when the enemy leaves or the halo expires, with no linger (Blueprint and binary
+reads, build 27319798). Effect 3114 is no crowd control, so it slows a boss with effect 142.
 
-- Imposing Presence (talent 569): enemies in Shining Halo have 20% reduced Attack Speed and 35% reduced Movement Speed
-  (`DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler` 0.8,
-  `DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsMoveSpeedScaler` 0.65). The engine has no enemy attack speed and no
-  enemy movement: the damage pattern's hits come at their lines' intervals.
-  11 fights of `data/fights` have the talent (2tFmjpRHqVLYQxy9 fight 6 the first).
+The engine puts `ImposingPresence.Debuff` on every active enemy at the halo's placing and at each pulse, and takes it off
+every enemy when the halo ends (`ShiningHalo.Ended`, at the first pulse time past the halo's end), since the engine has
+no positions and a trash pack is stacked in the halo. It lowers the auto-attack lines of the damage pattern
+(ADR 0414).
+
+## Unverified
+
+Effect 2657 has no combat log events: 11 fights of `data/fights` have Imposing Presence (2tFmjpRHqVLYQxy9 fight 6 the
+first) and none has log ID 1002657 or 1003114. No log has confirmed the debuff, and the pattern reader cannot take it out
+of a logged auto-attack rate (ADR 0414).

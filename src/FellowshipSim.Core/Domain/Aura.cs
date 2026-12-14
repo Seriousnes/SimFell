@@ -28,6 +28,8 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 
     public bool IsProc { get; init; }
 
+    public bool CrowdControl { get; init; }
+
     public AuraId Id { get; private init; } = AuraSlots.Of(AuraSlots.NameOfAura(Name), Name, LogId, 0);
 
     public IReadOnlyList<StatModifier> Modifiers { get; init { field = value; StatMask = MaskOf(value); } } = Modifiers;

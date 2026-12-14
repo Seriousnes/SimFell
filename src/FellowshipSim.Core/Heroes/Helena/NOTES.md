@@ -61,6 +61,39 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 - Second Wind (effect 1215) comes 176 times in 4 fights; its build-up is effect 1214. Talent 219: when Toughness has
   reduced damage equal to 30% of Maximum Health, Helena gains 20% increased Strength (effect 1215, Strength x1.2) for 14
   sec.
+- Shield Mastery (talent 208): "The cooldown of your Shields Up and Shield Throw abilities are reduced relative to the
+  amount of damage you mitigate with Toughness." Blueprint and binary reads, build 27319798 (`ReduceToughness` of
+  `GA_Warmaster_ToughnessMonitor`, on each `Event.Incoming.Damage` and `Event.Incoming.Damage.CriticalHit`):
+  - H is `-HealthChangedInfo.TotalHealthChange`: the hit's health damage plus its absorbed part, after Toughness's
+    reduction. A hit the absorbs take whole still sends the damage event and counts its absorbed amount. A hit reduction
+    of a hook (stagger, redirect) is not in H. A crit runs it once. A block, stagger damage, environmental damage and an
+    effect tagged `EffectLogic.NoLogging` give nothing.
+  - DR is `BPL_Warmaster.ToughnessToDamageReductionCalc` of her Toughness before the hit: 0.05, 0.15, 0.25 and 0.35 from
+    0.001, 0.25, 0.5 and 0.75 of the maximum. It has no Front Line Defender term, so with that talent the talent's
+    cooldown reduction reads the lower damage reduction.
+  - The mitigated damage is H × DR / (1 − DR), and the factor is that over the Toughness maximum × 0.1
+    (`ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor`).
+  - Toughness drops by the same mitigated damage, H × DR / (1 − DR), with or without the talent. A hook's hit reduction
+    is outside the drop as well (Blueprint and binary reads, build 27319798: `ReduceToughness` of
+    `GA_Warmaster_ToughnessMonitor`).
+  - Shield Throw (985) and Shields Up (984) each lose the factor × their full cooldown with Cooldown Reduction applied
+    (`GetCooldownTimeForAbility`), with no cap and no internal cooldown. The codex has Shield Throw's cooldown duration
+    scaling with Cooldown Reduction and Haste, and Shields Up's with Cooldown Reduction alone (Haste is its rate).
+  - `ReduceCooldownForAbility` on an ability not on cooldown does nothing and stores nothing. On Shields Up, a reduction
+    of at least the recharging charge's time left restores floor(L / D) + 1 charges for a leftover L and a recharge D;
+    the next recharging charge restarts at D less the rest of the leftover, and the leftover is lost only when no charge
+    is still recharging. On Shield Throw the leftover is lost.
+  - `CustomGrantedTags.Warmaster.NoResourceLossSelfBuffActive` sets the mitigated damage to 0. Effects 1254 (Iron Wall),
+    2229 (Empowered Shield Slam: Barrier) and 2475 (Shields Up's 1.1 s Toughness loss protection) are its only grantors
+    (`grantedTags`, entities.jsonl v27319798).
+  - `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance` 0.1 is no part of the talent.
+    Its one reader is the effect of a talent "Guarded Veteran (old)" outside the build's talent slots, and the export
+    gives the row to talent 208 by mistake.
+  - Three fights of `data/fights` have the talent. Their exact replays find Shield Throw or Shields Up on cooldown at 1
+    logged cast with the talent and at 3 without it: 7x26DLN9GzgMqZwT fight 3 (Shield Throw, 0.35 s left without it),
+    D1fBhVPkwYKXWbpr fight 1 (Shield Throw, 0.31 s left with it and 0.38 s without) and dwVcDAaP9phZnzJg fight 2
+    (Shields Up, 0.04 s left without it). Their logged casts a minute: Shields Up 3.81, 5.96 and 13.82, Shield Throw
+    3.73, 4.70 and 9.35.
 - Skull Cracker (talent 214): Shield Throw has +20% critical strike chance and deals 100% increased damage to the first
   target it hits.
 - Attack: a 2.5s swing shortened by Haste. The median swings are 2.004s apart at 24.6% Haste and 1.670s at 49.2%
@@ -211,8 +244,6 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 
 ## Unverified
 
-- Shield Mastery (talent 208): `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance` 0.1
-  reads as 10% more block chance. The tooltip names no block chance.
 - Punishing Strikes (talent 644): successful blocks have a 6% chance to grant 2 stacks of Punishing Strikes (effect
   3095), and the next Measured Strike deals 100% increased damage and has 100% increased Veteran of War. No log has the
   talent.
@@ -226,14 +257,3 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   Haste, Expertise, and Spirit you have further increases the final amount by 2%". The 7.7 is the tuning value
   `MaxToughnessStrengthScaler` and the 2 is `MaxToughnessTotalSecondaryStatModifier`, both in the `Constants` of Second
   Wind (talent 219).
-
-## Talents with an empty Bind
-
-`ShieldMastery.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
-
-- Shield Mastery (talent 208): "The cooldown of your Shields Up and Shield Throw abilities are reduced relative to the
-  amount of damage you mitigate with Toughness." Its tuning values are
-  `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor` 0.1 and
-  `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance` 0.1. No effect record and no
-  tooltip give the base of the 0.1 factor. Three fights of `data/fights` have the talent: 7x26DLN9GzgMqZwT fight 3,
-  D1fBhVPkwYKXWbpr fight 1 and dwVcDAaP9phZnzJg fight 2.

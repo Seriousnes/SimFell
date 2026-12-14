@@ -32,10 +32,8 @@ Status: Accepted
   protective enchant with no `Bind` is error CS0534.
 - **Covetous Greed** keeps an empty `Bind`. Its mechanic is `RelicPassive.GemPowerMultiplier`, which `HeroImporter` reads
   for the gear's gem power (ADR 0106).
-- **The empty Binds of talents** are each in their hero's `NOTES.md`: Shield Mastery (Helena), Debilitating Vortex and
-  Slipstream (Meiko), Rowdy Rootsap (Sylvie) and Imposing Presence (Xavian). Slipstream's mechanic is enemy movement
-  speed, and the engine has no enemy movement. The other four reduce an enemy's attack speed or a cooldown, and the
-  engine has no enemy attack speed and no formula for Shield Mastery's cooldown reduction.
+- **The empty Bind of a talent** is in its hero's `NOTES.md`: Slipstream (Meiko). Its mechanic is enemy movement speed,
+  and the engine has no enemy movement.
 - **Tests.** `EmptyBindAnalyzerTests` compiles source with the analyzer: an empty override, an empty override in an
   abstract base class, an empty virtual `Bind`, an empty interface `Bind` and a discard expression body are
   `SIMFELL001`; a class inheriting an empty `Bind` is `SIMFELL002`; a `Bind` with a

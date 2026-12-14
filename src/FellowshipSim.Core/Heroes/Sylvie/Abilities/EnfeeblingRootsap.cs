@@ -31,5 +31,8 @@ public partial class EnfeeblingRootsap : SylvieAbility
         TriggerCooldown(ctx);
         Sylvie.PricklyVine.Command(ctx, Constants.TurretChannelDuration);
         target.Auras.Apply(Debuff, ctx.CurrentTime);
+        Sapped?.Invoke(ctx, target);
     }
+
+    public event Action<SimulationContext, EnemyTarget>? Sapped;
 }

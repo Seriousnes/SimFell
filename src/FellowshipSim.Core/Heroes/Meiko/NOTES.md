@@ -271,7 +271,21 @@ Each hand-written coefficient is a game data placeholder of the ability's toolti
 - **Shattering Obelisk:** its pulses come from damage the Sibling of Earth takes, so they are a defensive proc. The proc
   fires in a replay only, at the log's pulses, with the log's amount. No log has the talent.
 
+## Debilitating Vortex
+
+Debilitating Vortex (talent 97): "Enemies hit by Spirited Vortex have 20% reduced attack speed for 5 seconds". Each
+damage event of Spirited Vortex puts effect 1511 on the enemy it hits: AttackSpeed MultiplyCompound 0.8
+(`ReducedAttackSpeedAttackSpeedMultiplier`), 5 s (`ReducedAttackSpeedDuration`), one stack, refreshed on each
+application (game data; Blueprint and binary reads, build 27319798). Effect 1511 has the tag `EffectType.CrowdControl`,
+so an enemy with effect 142 or 120 among its passives takes none of it (`EnemyTarget.CrowdControlImmune`). The debuff
+lowers the auto-attack lines of the damage pattern (ADR 0414). The aura is `DebilitatingVortex.Debuff`, named after the
+talent: the game names effect 1511 "Harsh Winds". "Harsh Winds" is also the name of talent 98's buff.
+
 ## Unverified
+
+Effect 1511 has no combat log events: 27 fights of `data/fights` have Debilitating Vortex (2NwV9b6jdhFnzXJk fight 2 the
+first) and none has log ID 1001511. No log has confirmed the debuff, and the pattern reader cannot take it out of a
+logged auto-attack rate (ADR 0414).
 
 A stone a Spirit Refund adds has the full health of the last cast's stones, or of the stones a cast would put up now
 before the fight's first cast. No log has a stone's health.
@@ -290,11 +304,7 @@ every hit.
 
 ## Talents with an empty Bind
 
-`DebilitatingVortex.Bind` and `Slipstream.Bind` are empty, with `SIMFELL001` disabled around each (ADR 0406).
+`Slipstream.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
 
-- Debilitating Vortex (talent 97): "Enemies hit by Spirited Vortex have 20% reduced attack speed for 5 seconds"
-  (`ReducedAttackSpeedAttackSpeedMultiplier` 0.8, `ReducedAttackSpeedDuration` 5). The engine has no enemy attack speed:
-  the damage pattern's hits come at their lines' intervals.
-  27 fights of `data/fights` have the talent (2NwV9b6jdhFnzXJk fight 2 the first).
 - Slipstream (talent 99): each Gust gives enemies within 750 radius 50% reduced movement speed for 6 seconds
   (`SpeedMultiplier` 0.5). The engine has no enemy movement. No fight of `data/fights` has the talent.

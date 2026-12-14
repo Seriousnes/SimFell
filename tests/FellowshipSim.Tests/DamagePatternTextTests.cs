@@ -102,7 +102,7 @@ public class DamagePatternTextTests
     [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=-5,interval=1", "'-5' is below 0")]
     [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=0", "'0' is not a number of seconds above 0")]
     [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,phase=boss,phase=trash", "'phase' is given twice")]
-    [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,colour=red", "'colour' is not an incoming hit key (target, count, school, preset, amount, interval, first, burst, burst_gap, period, duration, phase, spread, interval_spread, interval_sigma)")]
+    [InlineData("incoming_hit=a,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1,colour=red", "'colour' is not an incoming hit key (target, count, school, preset, amount, interval, first, burst, burst_gap, period, duration, phase, spread, interval_spread, interval_sigma, auto_attack)")]
     [InlineData("incoming_hit=a,target=tank,count=2,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1", IncomingHitLine.CountTargetProblem)]
     [InlineData("incoming_hit=a,target=random,count=0,school=physical,preset=EnemyPhysicalDirect,amount=5,interval=1", "'0' is not a whole number of at least 1")]
     [InlineData("incoming_hit=a,target=all,school=physical,preset=EnemyPhysicalOT,amount=5,interval=1,period=1", IncomingHitLine.PeriodProblem)]

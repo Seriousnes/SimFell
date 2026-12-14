@@ -3,10 +3,10 @@ namespace FellowshipSim.Core.Engine;
 public static class DamagePatternDefaults
 {
     public static readonly IncomingHitKind BossAutoAttack =
-        new("boss_auto_attack_tank", IncomingHitTarget.Tank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 337.9, 1.131, Phase: IncomingHitPhase.Boss, Spread: 2, IntervalSigma: 1.14);
+        new("boss_auto_attack_tank", IncomingHitTarget.Tank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 337.9, 1.114, Phase: IncomingHitPhase.Boss, Spread: 2, IntervalSigma: 1.14, AutoAttack: true);
 
     public static readonly IncomingHitKind BossAutoAttackOnOthers =
-        new("boss_auto_attack_not_tank", IncomingHitTarget.NotTank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 196.9, 20.736, Phase: IncomingHitPhase.Boss, Spread: 2, IntervalSigma: 1.13);
+        new("boss_auto_attack_not_tank", IncomingHitTarget.NotTank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 196.9, 20.718, Phase: IncomingHitPhase.Boss, Spread: 2, IntervalSigma: 1.13, AutoAttack: true);
 
     public static readonly IncomingHitKind BossPhysicalTankBuster =
         new("boss_tank_buster_physical", IncomingHitTarget.Tank, DamageSchool.Physical, "EnemyPhysicalDirect", 1231, 395.66, Phase: IncomingHitPhase.Boss, Spread: 0.55, IntervalSigma: 0.8);
@@ -39,10 +39,10 @@ public static class DamagePatternDefaults
         new("boss_dot_not_tank", IncomingHitTarget.NotTank, DamageSchool.Magic, "EnemyMagicalOT", 92.6, 9.376, Period: 1.5, Duration: 2, Phase: IncomingHitPhase.Boss, Spread: 2, IntervalSigma: 1.01);
 
     public static readonly IncomingHitKind TrashAutoAttack =
-        new("trash_auto_attack_tank", IncomingHitTarget.Tank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 170.9, 0.475, Phase: IncomingHitPhase.Trash, Spread: 1.84, IntervalSigma: 1.34);
+        new("trash_auto_attack_tank", IncomingHitTarget.Tank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 170.9, 0.469, Phase: IncomingHitPhase.Trash, Spread: 1.84, IntervalSigma: 1.34, AutoAttack: true);
 
     public static readonly IncomingHitKind TrashAutoAttackOnOthers =
-        new("trash_auto_attack_not_tank", IncomingHitTarget.NotTank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 157.2, 5.29, Phase: IncomingHitPhase.Trash, Spread: 2, IntervalSigma: 1.26);
+        new("trash_auto_attack_not_tank", IncomingHitTarget.NotTank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 157.2, 5.277, Phase: IncomingHitPhase.Trash, Spread: 2, IntervalSigma: 1.26, AutoAttack: true);
 
     public static readonly IncomingHitKind TrashPhysicalHitOnTank =
         new("trash_physical_hit_tank", IncomingHitTarget.Tank, DamageSchool.Physical, "EnemyPhysicalAutoAttack", 248.3, 4.842, Phase: IncomingHitPhase.Trash, Spread: 2, IntervalSigma: 1.41);

@@ -45,6 +45,22 @@ public class MeikoDefensiveTests
     }
 
     [Fact]
+    public void Debilitating_Vortex_Takes_A_Fifth_Off_The_Attack_Speed_Of_Each_Enemy_It_Hits_That_Crowd_Control_Reaches()
+    {
+        var (ctx, meiko, enemy, _) = Fight(DebilitatingVortex.TalentId);
+        var immune = ctx.AddEnemy(1_000_000_001, 1, "Boss");
+        immune.CrowdControlImmune = true;
+        meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        Assert.Equal(0.8, enemy.AttackSpeed(ctx.CurrentTime), 9);
+        Assert.Equal(1.0, immune.AttackSpeed(ctx.CurrentTime), 9);
+        Assert.Equal(5.0, DebilitatingVortex.Debuff.Duration.TotalSeconds, 9);
+        Assert.Equal(1_001_511, DebilitatingVortex.Debuff.LogId);
+        Assert.True(DebilitatingVortex.Debuff.CrowdControl);
+        meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        Assert.Equal(0.8, enemy.AttackSpeed(ctx.CurrentTime), 9);
+    }
+
+    [Fact]
     public void Lashing_Stormkick_And_Earthfist_Barrage_Heal_Half_Their_Damage()
     {
         Assert.Equal(0.5, LashingStormkick.HealDamageShare);

@@ -154,6 +154,7 @@ public static class PatternReader
 
         var hits = new List<Hit>();
         var debuffs = new HashSet<EnemyDebuff>();
+        var slows = new HashSet<EnemyDebuff>();
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
         {
             if (e.Type is RawEventType.ApplyDebuff or RawEventType.ApplyDebuffStack or RawEventType.RefreshDebuff or RawEventType.RemoveDebuff
@@ -162,6 +163,14 @@ public static class PatternReader
                 var debuff = new EnemyDebuff(new EnemyInstance(debuffed, e.TargetInstance), (int)e.AbilityGameId);
                 if (e.Type == RawEventType.RemoveDebuff) debuffs.Remove(debuff);
                 else debuffs.Add(debuff);
+                return;
+            }
+            if (e.Type is RawEventType.ApplyDebuff or RawEventType.ApplyDebuffStack or RawEventType.RefreshDebuff or RawEventType.RemoveDebuff
+                && e.TargetId is { } slowed && EnemyAttackSpeedDebuffs.Of((int)e.AbilityGameId) != null)
+            {
+                var slow = new EnemyDebuff(new EnemyInstance(slowed, e.TargetInstance), (int)e.AbilityGameId);
+                if (e.Type == RawEventType.RemoveDebuff) slows.Remove(slow);
+                else slows.Add(slow);
                 return;
             }
             if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
@@ -177,6 +186,7 @@ public static class PatternReader
                 e.Tick, abilityTypes.GetValueOrDefault(ability))
             {
                 DebuffScale = debuffScale,
+                SwingWeight = 1.0 / EnemyAttackSpeedDebuffs.SwingRateOf(slows.Where(s => s.Enemy == attacker).Select(s => EnemyAttackSpeedDebuffs.Of(s.LogId)!)),
                 Amount = Number(e.Amount, wholeFight.Span),
                 Absorbed = Number(e.Absorbed, wholeFight.Span),
                 AbsorbLeft = e.TargetResources.Absorb,
@@ -237,6 +247,7 @@ public static class PatternReader
             {
                 group.Hits++;
                 group.BaseAmount += BaseOf(hit);
+                group.RateAmount += BaseOf(hit) * (name == AutoAttack ? hit.SwingWeight : 1.0);
                 if (!hit.Avoided && hit.HitType != (int)RawHitType.Critical) group.Amounts.Add(hit.Base);
                 var (school, preset, _) = terms[hit];
                 group.Presets[preset] = group.Presets.GetValueOrDefault(preset) + 1;
@@ -361,7 +372,7 @@ public static class PatternReader
         public readonly long Ability = ability;
         public readonly bool Tick = tick;
 
-        public double Amount, Absorbed, AbsorbLeft, DebuffScale = 1.0;
+        public double Amount, Absorbed, AbsorbLeft, DebuffScale = 1.0, SwingWeight = 1.0;
 
         public bool Avoided => HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || Base <= 0;
     }

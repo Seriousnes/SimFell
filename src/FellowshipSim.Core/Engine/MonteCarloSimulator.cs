@@ -301,6 +301,7 @@ public class MonteCarloSimulator
             {
                 var enemy = ctx.AddEnemy(TrainingDummyIdBase + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyHealth);
                 enemy.IsBoss = options.Boss;
+                enemy.CrowdControlImmune = CrowdControlImmunity.Of(null, options.Boss);
                 enemy.IsTrainingDummy = true;
                 if (options.HealthFollowsTime) enemy.FollowTime(ctx, SimTime.Zero, duration);
             }

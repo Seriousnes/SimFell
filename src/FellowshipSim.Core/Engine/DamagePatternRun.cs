@@ -47,7 +47,19 @@ public sealed class DamagePatternRun
     private SimTime RolledInterval(IncomingHitKind kind) =>
         SimTime.FromSeconds(kind.Interval * (kind.IntervalSigma is { } sigma
             ? IncomingRolls.LogNormal(_ctx.PartyRng, sigma)
-            : IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread)));
+            : IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread)) / SwingRate(kind));
+
+    private double SwingRate(IncomingHitKind kind)
+    {
+        if (!kind.AutoAttack) return 1.0;
+        var now = _ctx.CurrentTime;
+        if (kind.Phase == IncomingHitPhase.Boss) return _enemy(kind.Phase)?.SwingRate(now) ?? 1.0;
+        var active = _ctx.ActiveEnemies;
+        if (active.Count == 0) return _enemy(kind.Phase)?.SwingRate(now) ?? 1.0;
+        var sum = 0.0;
+        foreach (var enemy in active) sum += enemy.SwingRate(now);
+        return sum / active.Count;
+    }
 
     private void Cast(Line line)
     {

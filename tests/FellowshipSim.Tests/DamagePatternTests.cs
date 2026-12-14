@@ -168,6 +168,29 @@ public class DamagePatternTests(ITestOutputHelper output)
         Assert.InRange(gaps.Count(g => g < 7.5 * 0.6065) / (double)gaps.Count, 0.49, 0.53);
     }
 
+    private static readonly AuraDef HalfSpeed = AuraDef.Internal("Half Speed", 0, 1, StatModifier.Divided(StatType.AttackSpeed, 2));
+
+    [Fact]
+    public void An_Auto_Attack_Lines_Interval_Is_Over_Its_Enemys_Attack_Speed_And_Another_Lines_Keeps_Its_Cadence()
+    {
+        void Slow(SimulationContext ctx) => ctx.AllEnemies[0].Auras.Apply(HalfSpeed, ctx.CurrentTime);
+        var swings = Fights(Of(Kind("swing", interval: 2) with { AutoAttack = true }, Kind("buster", interval: 2)), 1, 9, Vigour, Party, setup: Slow);
+        Assert.Equal([4.0, 8], swings.Where(t => t.Hit.AbilityName == "swing").Select(t => t.At));
+        Assert.Equal([2.0, 4, 6, 8], swings.Where(t => t.Hit.AbilityName == "buster").Select(t => t.At));
+    }
+
+    [Fact]
+    public void A_Trash_Auto_Attack_Lines_Speed_Is_The_Mean_Of_Its_Active_Enemies()
+    {
+        void SlowOne(SimulationContext ctx)
+        {
+            var slowed = ctx.AddEnemy(102, 1, "Training Dummy 2", maxHealth: 100_000_000);
+            slowed.Auras.Apply(AuraDef.Internal("Slow", 0, 1, StatModifier.More(StatType.AttackSpeed, 0.6)), ctx.CurrentTime);
+        }
+        var swings = Fights(Of(Kind("swing", interval: 2) with { AutoAttack = true }), 1, 9, Vigour, Party, setup: SlowOne);
+        Assert.Equal([2.5, 5, 7.5], swings.Select(t => t.At));
+    }
+
     [Fact]
     public void A_Burst_Is_Its_Casts_A_Gap_Apart()
     {
@@ -399,7 +422,7 @@ public class DamagePatternTests(ITestOutputHelper output)
         double Rate(IncomingHitKind kind) => kind.Amount * (kind.Target == IncomingHitTarget.All ? 4 : kind.Count) * kind.HitsAnEvent / kind.Interval;
         var total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 11_079 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 19_512) / 30_591;
         output.WriteLine($"{total:F2} base a second");
-        Assert.InRange(total, 487.64 * 0.995, 487.64 * 1.005);
+        Assert.InRange(total, 492.28 * 0.995, 492.28 * 1.005);
         Assert.Equal(DamagePatternDefaults.Hits, DamagePattern.Default.Kinds);
         Assert.All(hits, h => Assert.True(h.Spread is >= 0 and <= 2 && h.IntervalSigma is > 0 and <= 3 && h.IntervalSpread == null));
     }
