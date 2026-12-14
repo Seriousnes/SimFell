@@ -101,7 +101,21 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 - Hits not blocked, (`amount` + `absorbed`) / `unmitigatedAmount` falls with the Toughness tier at the hit:
   physical 0.285, 0.255, 0.217, 0.187, 0.160 at tiers 0 to 4; magic ticks 0.872 to 0.404 (`helena-logs.txt`).
 - Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and
-  Shields Up's 0.25 and Guarded Veteran's 0.05 more). Shields Up is up 92.8% of the time.
+  Shields Up's 0.25 and Guarded Veteran's 0.05 more). Shields Up is up 92.8% of the time. Those shares include physical
+  hits of presets with no block.
+- Blocks of enemy auto attacks, 15 Helena fights of patch 5.2.0 with Guarded Veteran (ADR 0402): under
+  Shields Up 47.2% of 16,973 attempts and 55.4% of the landed hits, outside it 18.7% of 943 attempts and 21.3% of the
+  landed hits. Miss, dodge and parry are 5.1%, 4.7% and 5.2% of the attempts. Block is one slot of the one outcome draw,
+  after parry. Under Shields Up block is 0.944 of its 0.50 chance per attempt and dodge 0.94 of its 0.05; the winter-reset
+  profile sim at Eternal 14 blocks 50.4% of its auto attack attempts and 59.2% of the landed ones.
+- Toughness gains, as a share of the logged maximum between two readings below it (ADR 0402):
+  Shield Slam 0.150 a cast for 1 to 6 or more enemies hit (411 casts), Shockwave 0.350
+  a cast with Greater Shockwave (272 casts), Shields Up 0.300. A blocked hit changes Toughness by 0 in 8,728 of 8,767
+  intervals; ability 984's tooltip's 3% a Block has no gain in the logs.
+- Master of War (talent 647): each Block takes 0.2 s off Grand Melee's cooldown. Every Helena of the 15 fights has the
+  talent. Their Grand Melee casts come 66.9 to 128 s apart with 9 to 142 blocks between, under the 150 s cooldown less
+  0.2 s a block. The Monarch's Cooldown Acceleration on Major abilities shortens the cooldowns in the sim; the logged
+  glyphs are unchecked.
 - Self-healing: Blood Rally 101.8 a second (5.97 heals a Sweeping Strike cast, so its period is not hasted), The Viper's
   Strike 279 a second where the build has the enchant (each heal 0.3 of the hit of its timestamp). Absorbs: the barrier 767
   a second (`duration` 12000), The Dragon's Embrace 496 a second (0.0600 of max health each).
@@ -120,8 +134,21 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   12 s with no refresh between, absorbed over applied is 1.000 at p10, 1.258 at the median, and 1.98 or more in 32; Sentinel's
   Bastion - II (scaler 0.5) has 1.98 or more in 301 of 306 (every Helena slice of `data/fights`). A refresh of the barrier
   logs a `refreshbuff` with no `absorb`: 2,296 of them against 1,432 `applybuff`s.
+- The barrier as a defensive at a lethal boss mechanic (ADR 0412): a Shield Slam with an Empowered Shield Slam stack up
+  puts up the barrier, 17.43 × Strength × (1 + Expertise) (`AbsorbProcStrCoefficient` of ability 977), and the barrier's
+  pool loses each part it takes times its consumption scaler (1, or 0.5 with Sentinel's Bastion - II). Its absorb on the
+  hit is the pool over the scaler. A Shield Slam with no Empowered Shield Slam stack puts up no barrier.
 - Casts a minute: Shields Up 10.9, Hold the Line 5.9, Shield Slam 19.9, Sweeping Strike 1.8, Siegebreaker 0.81, Taunt 0.94,
-  Bash 1.12, Iron Wall 0.46, Grand Melee 0.41.
+  Bash 1.12, Iron Wall 0.46, Grand Melee 0.41. In the 15 fights of patch 5.2.0 (12,279 s): Iron
+  Wall 0.49 and Grand Melee 0.43. Iron Wall comes at full Toughness in most casts, 61 to 247 s apart, two in five of them
+  with a boss hitting her; three in four Grand Melee casts come on trash with three or more enemies hitting her.
+- Defensives at boss tank busters: the 51 boss tank buster hits on Helena of `TankBusterMeasureTests` (8 whole-fight files
+  of patch 5.2.0), each matched to its log `damage` event by ability and `unmitigatedAmount`, with her buffs at the hit. At
+  levels 30 to 40 (33 hits, 27 magic; 25 of them in rDRtgqawPMzAQ1BW fight 22 and tXRH14pmTMJLcbdg fight 36): Shields Up
+  up at 32, The Stag 31, Siegebreaker 17, Iron Wall 10, the barrier 7, Grand Melee 5. Iron Wall is cast in the 3 s before
+  4 of them and Grand Melee before 3. Over each buff's uptime (Iron Wall 0.49 × 12 s, Grand Melee 0.43 × 10 s and
+  Siegebreaker 0.81 × 20 s a minute), Iron Wall is up at three times its share of the time, Grand Melee twice, and
+  Siegebreaker twice.
 - Replay of the damage taken (`data/accuracy/Helena/wp14-helena-t7-presets.txt`): the engine's amount is 1.005 of the log's
   over the 18 fights. Per hit, the engine's share over the log's is one constant for every row of a school within a fight
   (1.12 to 1.16 in xkGbdm8aNDwTcgjF fight 2; physical 1.00 to 1.05 and magic 1.14 to 1.20 in Prvc4XmbdHBaVRKy fight 12,
@@ -177,9 +204,15 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   seconds for 12 seconds. Cooldown 30s; the hits lose damage as sqrt(1/N) beyond one enemy (effect 1274).
 - Sweeping Strike's bleed is effect 1276 (EffectType.Dot, EffectLogic.CarryOverDuration): 60% of Strength physical
   damage every 1.5 s for 12 s, one bleed per enemy, ticking every hasted period with a partial final tick.
+- **The Stag** (protective enchant 58): her description names Shields Up, "+12% damage reduction for 8 seconds". Each
+  Shields Up cast applies effect 2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, `duration` 8): JQ31WV9rwXykTxRh
+  fight 8 (player 2) has 24 `applybuff` of 1002862 with `duration` 8000 and 169 `refreshbuff` at 193 Shields Up casts
+  (ADR 0401).
 
 ## Unverified
 
+- Shield Mastery (talent 208): `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance` 0.1
+  reads as 10% more block chance. The tooltip names no block chance.
 - Punishing Strikes (talent 644): successful blocks have a 6% chance to grant 2 stacks of Punishing Strikes (effect
   3095), and the next Measured Strike deals 100% increased damage and has 100% increased Veteran of War. No log has the
   talent.
@@ -193,3 +226,14 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   Haste, Expertise, and Spirit you have further increases the final amount by 2%". The 7.7 is the tuning value
   `MaxToughnessStrengthScaler` and the 2 is `MaxToughnessTotalSecondaryStatModifier`, both in the `Constants` of Second
   Wind (talent 219).
+
+## Talents with an empty Bind
+
+`ShieldMastery.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
+
+- Shield Mastery (talent 208): "The cooldown of your Shields Up and Shield Throw abilities are reduced relative to the
+  amount of damage you mitigate with Toughness." Its tuning values are
+  `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor` 0.1 and
+  `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance` 0.1. No effect record and no
+  tooltip give the base of the 0.1 factor. Three fights of `data/fights` have the talent: 7x26DLN9GzgMqZwT fight 3,
+  D1fBhVPkwYKXWbpr fight 1 and dwVcDAaP9phZnzJg fight 2.

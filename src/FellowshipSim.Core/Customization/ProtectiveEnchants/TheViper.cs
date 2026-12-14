@@ -15,11 +15,11 @@ public partial class TheViper : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (hero.PerkRow is not { } row) return;
+        if (TriggerAbilityIdOf(hero.Record.Id) is not { } triggerId) return;
         var heal = new Heal(hero);
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (ability.Id == row.TriggerAbilityId) hero.Auras.Apply(Buff, now);
+            if (ability.Id == triggerId) hero.Auras.Apply(Buff, now);
         };
         hero.OnDamageDealt += (in DamageContext hit) =>
         {

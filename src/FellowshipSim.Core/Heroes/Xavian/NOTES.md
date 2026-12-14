@@ -78,6 +78,9 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   the cast. After each of the 4 ends, Xavian's melee hits reach enemies within 1400 of Xavian. Game data has no end
   condition for effect 2667 besides death (EffectLogic.RemoveOnDeath). A replay therefore deals each pulse at its group
   of log hits, with the engine's damage; a sim pulses every 1.50s while 2667 is up.
+- **Aura of Solace transfer:** ability 1917 transfers 10% of the damage nearby allies take to Xavian (codex ability 1917;
+  effect 2666, role `TransferedDamage`). FellowshipLogs logs the share as an `absorbed` event of 1002666 on the ally,
+  joined to the hit, and counts it as Blocked or Staggered (report 3q9Za4BWJmVLgHy1 fight 16, ADR 0407).
 - **Sunburn:** a tick every 1.5s shortened by Haste, with a partial tick as it runs out (7 ticks of 593 and one of 342
   over 9.02s, XyGpcHjNaAzgk7mW fight 20 @ 74.748). A refresh keeps the tick timing.
 - **Sky Crash:** the crash deals its damage 0.17s after the cast.
@@ -116,6 +119,9 @@ XyGpcHjNaAzgk7mW fight 22) unless noted. Game values are from game data build 26
   and `GA_Perk_Passive_MaxHealthBasedAbsorb` has the tag `CustomAssetTags.Sune.DroppedPulseAoe.Ability`. Shining Halo
   alone has it (`GA_Sune_DroppedPulseAoe` AbilityTags), so both enchants trigger on its commit. The Dragon's absorb on
   Xavian is row `Perk.MaxHealthBasedAbsorb.DPS.MaxHealthPercentage`, 0.10 of maximum health.
+- **The Stag** (protective enchant 58): his description names Solar Shield, not Shining Halo, "+12% damage reduction for
+  8 seconds", effect 2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, 8 s). 3q9Za4BWJmVLgHy1 fight 9 (player 1): 4
+  `applybuff` and 398 `refreshbuff` of 1002862 at 402 Solar Shield casts, against 47 Shining Halo casts (ADR 0401).
 
 ## Healing and absorbs
 
@@ -190,3 +196,48 @@ YC861NTRgLbmw4Qa fight 31 (109).
   engine's T over the log's is 1.250 with the shield up in the log and the engine, and 1.000 with it down in both. In the six
   fights from 2026-10-29 it is 1.000 either way (`data/research/tank-healer/hit-absorbs/Xavian-aura.txt`). Before
   2026-10-29 the shield took 20% off the damage taken on Xavian.
+
+## Defensives at boss mechanics
+
+`XAVIAN_DEFENSIVE_MEASURE=1` `XavianDefensiveMeasureTests` reads the 16 fights of patch 5.2.0 in `data/fights` with a
+Xavian tank and a boss `tank_buster` or `spell` hit on him (226.8 minutes). The hits are the damage pattern's boss groups
+(`PatternReader`).
+
+- **Casts a minute:** Solar Shield 13.69 (0.33 of them on another member; 5.56 to 21.81 by fight), Shining Halo 2.14 (1.43
+  to 2.63), Decree of the Sun 0.91 (0.29 to 1.66). Shining Halo's 30 s cooldown has Cooldown Recovery in its
+  `cooldownTimeRateScalesOff` (ability 1859), and Invictus raises Cooldown Recovery while Solar Shield is up, so a fight
+  has up to 2.63 a minute.
+- **Defensives up at the hit:** 60 `tank_buster` hits: Solar Shield 88.3%, Shining Halo 81.7%, Decree of the Sun 23.3%,
+  none of them 1. 259 `spell` hits: 92.3%, 89.6% and 21.2%, none 3. Decree of the Sun's uptime is about 12% at 0.91 casts
+  a minute of 8 s each, so the logged players cast it ahead of a boss mechanic about twice as often as chance. Solar
+  Shield's median time from its cast to the hit is 1.5 s, as from a recast every 4.4 s.
+- **Tank buster share** (damage after mitigation before absorbs over unmitigated damage): 0.284 over the 60 hits, 0.354
+  as the mean of each hit's. `TankBusterMeasureTests` gives Xavian 0.279 over 42 hits.
+- **Decree of the Sun and `GameDefensives`:** ability 1853 has no `cooldown` field. It costs 100 Spirit
+  (`AbilityCost`, `SpiritPointCost`). Effect 2557 (`DamageMitigationScale` Override 0) and effect 2558
+  (`IncomingDamageMultiplier` 0.5, MultiplyCompound) are Beneficial and not System. `DefensiveGenerator` takes the abilities
+  with a cooldown or a resource cost (ADR 0412), so its row is a multiplier of 0, and a lethal boss mechanic hit at 100
+  Spirit or more is a death of a missed Decree of the Sun.
+- **Default action list:** Decree of the Sun in a tank buster's 1.5 s warning, or a boss spell's warning below 40%
+  health, against a boss; on trash when ready. Shining Halo on cooldown. Brilliant Flare while Solar Shield is more than
+  2 s from ready. `profiles/winter-reset`, `--dungeon Default`, Eternal 40, 250 iterations, 4 threads, mean of seeds 1,
+  1001 and 2001:
+
+  | List | DPS | DTPS | Mitigated | EHRPS | Lethal tank busters | Deaths | Solar Shield / min | Halo / min | Decree / min | Buster share |
+  | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+  | Before | 9,549 | 7,897 | 81.2% | 1,973 | 1.50 | 0.029 | 8.97 | 1.47 | 0.84 | 0.283 |
+  | After | 9,988 | 6,840 | 83.5% | 1,309 | 0.76 | 0.055 | 8.88 | 2.47 | 0.72 | 0.134 |
+
+  Decree of the Sun in every tank buster's warning alone has 0.50 lethal tank busters, EHRPS 1,501, DPS 9,852 and 0.075
+  deaths: the boss spells it no longer meets at random raise the deaths with Solar Shield ready. Every death of both lists
+  has a defensive ready: Solar Shield at 0.029 of the 0.029 before and 0.053 of the 0.055 after, Shining Halo at the rest.
+
+## Talents with an empty Bind
+
+`ImposingPresence.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
+
+- Imposing Presence (talent 569): enemies in Shining Halo have 20% reduced Attack Speed and 35% reduced Movement Speed
+  (`DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler` 0.8,
+  `DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsMoveSpeedScaler` 0.65). The engine has no enemy attack speed and no
+  enemy movement: the damage pattern's hits come at their lines' intervals.
+  11 fights of `data/fights` have the talent (2tFmjpRHqVLYQxy9 fight 6 the first).

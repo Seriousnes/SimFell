@@ -5,7 +5,7 @@ public partial class ShieldsUp : HelenaAbility
     public const int BuffEffectId = 1282;
 
     public const int LossProtectionEffectId = 2475;
-    public const double ToughnessShare = 0.3;
+    public const double ToughnessShare = Constants.ToughnessDefenceBuffStrengthScaler / Constants.ToughnessMaxToughnessStrengthScaler;
 
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
         modifiers: StatModifier.Add(StatType.BlockChance, Constants.BlockChanceScale));

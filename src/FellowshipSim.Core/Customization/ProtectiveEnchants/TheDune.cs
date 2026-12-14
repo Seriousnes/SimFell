@@ -1,9 +1,13 @@
 using FellowshipSim.Core.Heroes.Aeona;
+using FellowshipSim.Core.Heroes.Ardeos;
 using FellowshipSim.Core.Heroes.Elarion;
+using FellowshipSim.Core.Heroes.Gunde;
 using FellowshipSim.Core.Heroes.Helena;
 using FellowshipSim.Core.Heroes.Mara;
 using FellowshipSim.Core.Heroes.Meiko;
+using FellowshipSim.Core.Heroes.Rime;
 using FellowshipSim.Core.Heroes.Sylvie;
+using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Vigour;
 using FellowshipSim.Core.Heroes.Xavian;
 
@@ -31,7 +35,7 @@ public partial class TheDune : ProtectiveEnchant
         Meiko.HeroId => MeikoMagicalIncomingDamageMultiplier,
         Xavian.HeroId => XavianMagicalIncomingDamageMultiplier,
         Aeona.HeroId => AeonaMagicalIncomingDamageMultiplier,
-        Elarion.HeroId or Mara.HeroId => MagicalIncomingDamageMultiplier,
+        Elarion.HeroId or Mara.HeroId or Rime.HeroId or Ardeos.HeroId or Gunde.HeroId or Tariq.HeroId => MagicalIncomingDamageMultiplier,
         Vigour.HeroId or Sylvie.HeroId => VigourSylvieMagicalIncomingDamageMultiplier,
         _ => null,
     };
@@ -47,6 +51,7 @@ public partial class TheDune : ProtectiveEnchant
     {
         if (BuffOf(hero.Record.Id) is not { } buff) return;
         hero.Register(buff);
+        if (TriggerAbilityIdOf(hero.Record.Id) is { } triggerId && TriggerAuraWatch.Bind(hero, triggerId, buff)) return;
         hero.LoggedSituationalAuras.Add(buff);
     }
 }

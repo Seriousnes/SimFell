@@ -14,7 +14,7 @@ public class TextSummaryTests
         var lines = TextSummary.Format(report).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
 
         Assert.Equal(report.Rows.Count + 1, lines.Length);
-        Assert.Equal(["Hero", "Role", "DPS", "HPS", "DTPS"], lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries));
+        Assert.Equal(["Hero", "Role", "DPS", "HPS", "DTPS", "Mitigated", "EHRPS"], lines[0].Split(' ', StringSplitOptions.RemoveEmptyEntries));
         Assert.Equal(report.Rows.OrderByDescending(r => r.Dps).Select(r => r.Hero), lines.Skip(1).Select(l => l.Split(' ')[0]));
         Assert.All(lines, l => Assert.Equal(lines[0].Length, l.Length));
     }

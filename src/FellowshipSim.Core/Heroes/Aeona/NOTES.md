@@ -37,6 +37,10 @@ fights 7 and 12, and zgxBpVKw2m71cDdk fight 5. Every one of them wears Timeweave
   and 1478 four times (WcTBrQNX46m9axqP fight 12, player 66).
 - A death empties the Stagger: after the death at 139.176 s the ticks of a Stagger of 16,794 are 0 until the next hit
   (WcTBrQNX46m9axqP fight 12, player 68).
+- FellowshipLogs' Damage Taken pane counts the 1002739 `absorbed` events joined to a hit as Blocked or Staggered, outside
+  the DTPS, and the 1002696 ticks as the member's own damage: in Normal and Absorbed, and out of the mitigated amount
+  (report 3q9Za4BWJmVLgHy1 fight 16, ADR 0407). A sim tallies the part as `DamageTaken.Staggered` and the ticks as
+  `PartyMember.SelfDamageTaken`.
 - The ticks are much less than the parts: Amend Fate and Restore Continuity cleanse most of the Stagger. PFtrX9RZJxmv1QfT
   fight 2, player 22: 432,981 staggered and 134,211 ticked.
 

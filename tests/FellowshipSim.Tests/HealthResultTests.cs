@@ -70,10 +70,11 @@ public class HealthResultTests
         Assert.Equal(1.0, blast.Blocks);
         Assert.Equal(0.0, blast.Misses);
         Assert.Equal(0.0, blast.Parries);
-        Assert.Equal(1500, blast.Unmitigated, 6);
+        Assert.Equal(2000, blast.Unmitigated, 6);
         Assert.Equal(300, blast.Absorbed, 6);
         Assert.Equal(140, blast.Blocked, 6);
-        Assert.Equal(140, blast.Mitigated, 6);
+        Assert.Equal(640, blast.Mitigated, 6);
+        Assert.Equal(500, blast.Avoided, 6);
         Assert.Equal(500 + 560, blast.Amount, 6);
 
         foreach (var row in rows) Assert.Equal(row.Unmitigated, row.Amount + row.Mitigated + row.Absorbed, 6);
@@ -82,7 +83,15 @@ public class HealthResultTests
         Assert.Equal(1, rows.Sum(r => r.Share), 9);
 
         Assert.Equal(10_446, result.MeanDtps!.Value, 6);
-        Assert.Equal(10_490, result.MeanUnmitigatedDtps!.Value, 6);
+        Assert.Equal(10_540, result.MeanUnmitigatedDtps!.Value, 6);
+
+        var dtps = result.Dtps!;
+        Assert.Equal(10_446, dtps.Normal, 6);
+        Assert.Equal(30, dtps.Absorbed, 6);
+        Assert.Equal(10_476, dtps.Dtps, 6);
+        Assert.Equal(14, dtps.Mitigated, 6);
+        Assert.Equal(140 / (140 + 104_760.0), dtps.MitigatedShare!.Value, 9);
+        Assert.Equal(0.6, dtps.ActiveShare, 9);
     }
 
     [Fact]
@@ -112,7 +121,7 @@ public class HealthResultTests
 
         Assert.Equal(420, result.MeanHps!.Value, 6);
         Assert.Equal(680, result.MeanRawHps!.Value, 6);
-        Assert.Equal(0.4, result.OverhealShare!.Value, 9);
+        Assert.Equal(2600 / 6800.0, result.OverhealShare!.Value, 9);
     }
 
     [Fact]
@@ -218,11 +227,16 @@ public class HealthResultTests
         var text = Cli.TextSummary.Format(Engine.SimResult.From(HeroFight()));
         var lines = text.Split(Environment.NewLine).Select(l => System.Text.RegularExpressions.Regex.Replace(l.Trim(), " +", " ")).ToList();
 
-        Assert.Contains("DTPS 10,446.0", lines);
-        Assert.Contains("Unmitigated DTPS 10,490.0", lines);
+        Assert.Contains("DTPS 10,476.0", lines);
+        Assert.Contains("Normal 10,446.0", lines);
+        Assert.Contains("Absorbed 30.0", lines);
+        Assert.Contains("Blocked or Staggered 0.0", lines);
+        Assert.Contains("Mitigated 0.1%", lines);
+        Assert.Contains("Active 60.0%", lines);
+        Assert.Contains("Unmitigated DTPS 10,540.0", lines);
         Assert.Contains("HPS 420.0", lines);
         Assert.Contains("Raw HPS 680.0", lines);
-        Assert.Contains("Overheal 40.0%", lines);
+        Assert.Contains("Overheal of raw HPS 38.2%", lines);
         Assert.Contains("Deaths a fight 1.00", lines);
         Assert.Contains("First death 6.5 s", lines);
         Assert.Contains("DTPS by enemy ability", lines);
@@ -268,7 +282,7 @@ public class HealthResultTests
         Assert.Equal([0, 0, 0, 300, 1500, 2400, 0, 0, 0, 0], Rounded(series.Healing));
         Assert.Equal(Rounded(series.Healing), Rounded(series.SelfHealing));
         Assert.Equal([1000, 2400, 0, 500, 0, 560, 100_000, 0, 0, 0], Rounded(series.Taken));
-        Assert.Equal([0, 0, 0, 0, 0, 140, 0, 0, 0, 0], Rounded(series.Mitigated));
+        Assert.Equal([0, 0, 500, 0, 0, 140, 0, 0, 0, 0], Rounded(series.Mitigated));
         Assert.Equal(result.MeanHps!.Value * 10, series.Healing.Sum(), 6);
 
         var distribution = result.HpsDistribution!;

@@ -80,7 +80,7 @@ public class DungeonTests
     {
         var dungeon = DefaultDungeons.Default;
         Assert.Equal(DefaultDungeons.DefaultName, dungeon.Name);
-        Assert.Equal(14, dungeon.Difficulty);
+        Assert.Equal(DungeonProfile.DefaultDifficulty, dungeon.Difficulty);
         Assert.Null(dungeon.Problem());
         Assert.Equal(dungeon.Format(), DungeonProfile.Parse(dungeon.Format()).Format());
         Assert.Contains(dungeon.Pulls, p => p.IsBoss && p.Final);
@@ -171,11 +171,11 @@ public class DungeonTests
         Assert.Equal("The ogre casts.", dungeon.Pull("1")!.Groups[1].Comment);
         Assert.Equal("After the last pull.", dungeon.Pull("2")!.Comment);
         Assert.Equal("The bats.", dungeon.Pull("2")!.Groups[0].Comment);
-        Assert.Equal("""
+        Assert.Equal($"""
             # Line one of the dungeon.
             # Line two of the dungeon.
             dungeon=X
-            difficulty=14
+            difficulty={DungeonProfile.DefaultDifficulty}
             time_limit=1800
             # The imps first.
             # Pull 1's options.
@@ -798,9 +798,9 @@ public class DungeonTests
         Assert.Equal([54.6, 123.2, 98.4], pull.Groups.Select(pull.DiesSeconds));
         Assert.Equal(123.2, pull.EndSeconds);
         Assert.Equal(2 * 54.6 + (123.2 - 12.5) + (98.4 - 20), pull.EnemySeconds, 9);
-        Assert.Equal("""
+        Assert.Equal($"""
             dungeon=X
-            difficulty=14
+            difficulty={DungeonProfile.DefaultDifficulty}
             time_limit=1800
             pull.2=/duration=123.2,pull_with=3,offset_ms=2704
             pull.2+=/count=2,name=Frozen Remnant,spirit_points=1,hit_points=3373.88,dies=54.6

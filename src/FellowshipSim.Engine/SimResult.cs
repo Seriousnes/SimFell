@@ -46,18 +46,23 @@ public sealed record SimResult(
     double? ExternalHealingRequiredStandardDeviation = null,
     double? ExternalHealingRequiredShareStandardDeviation = null,
     IReadOnlyList<double>? ExternalHealingTimeline = null,
-    double? ExternalHealingInterval = null,
     HeroSeries? HeroSeries = null,
-    DpsDistribution? HpsDistribution = null)
+    DpsDistribution? HpsDistribution = null,
+    HealingByTarget? HealingByTarget = null,
+    TankReport? Tank = null,
+    DtpsReport? Dtps = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double Margin => DpsMoments.MarginOf(StandardDeviation, Iterations);
 
     [System.Text.Json.Serialization.JsonIgnore]
-    public double MarginPercent => MeanExternalHealingRequired is { } external
-        ? DpsMoments.MarginPercentOf(ExternalHealingRequiredStandardDeviation ?? 0, Iterations,
-            Math.Max(external, ExternalHealing.MarginFloorShare * (MeanUnmitigatedDtps ?? 0)))
+    public double MarginPercent => MeanExternalHealingRequired != null
+        ? DpsMoments.MarginPercentOf(Dtps?.EhrpsStandardDeviation ?? 0, Iterations,
+            Math.Max(Dtps?.Ehrps ?? 0, ExternalHealing.MarginFloorShare * (MeanUnmitigatedDtps ?? 0)))
         : DpsMoments.MarginPercentOf(StandardDeviation, Iterations, MeanDps);
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public double EhrpsMargin => DpsMoments.MarginOf(Dtps?.EhrpsStandardDeviation ?? 0, Iterations);
 
     public static SimResult From(MonteCarloResult result) => new(result.MeanDps, result.MinDps, result.MaxDps,
         result.StandardDeviation, result.AbilityDpsBreakdown, result.Iterations, result.DurationSeconds,
@@ -67,6 +72,6 @@ public sealed record SimResult(
         result.MeanRawHps, result.OverhealShare, result.DamageTaken, result.Healing, result.Deaths, result.PartyDeaths,
         result.PartyDamageTaken, result.MeanPartyDtps, result.HealthTimeline, result.HitsTaken, result.Heals, result.DeathEvents,
         result.MeanExternalHealingRequired, result.MeanExternalHealingRequiredShare, result.ExternalHealingRequiredStandardDeviation,
-        result.ExternalHealingRequiredShareStandardDeviation, result.ExternalHealingTimeline, result.ExternalHealingInterval,
-        result.HeroSeries, result.HpsDistribution);
+        result.ExternalHealingRequiredShareStandardDeviation, result.ExternalHealingTimeline,
+        result.HeroSeries, result.HpsDistribution, result.HealingByTarget, result.Tank, result.Dtps);
 }

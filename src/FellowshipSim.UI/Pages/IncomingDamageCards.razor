@@ -20,14 +20,6 @@
                             <span>Deaths</span>
                         </label>
                     </div>
-                    @if (State.HeroRole == Role.Tank)
-                    {
-                        <label class="field" data-tooltip="@IntervalTip">
-                            External healing interval (s)
-                            <input type="number" min="0" step="any" @bind:get="State.ExternalHealingInterval"
-                                   @bind:set="v => ChangeAsync(() => State.ExternalHealingInterval = v > 0 ? v : State.ExternalHealingInterval)" />
-                        </label>
-                    }
                     @if (State.Mode == SimMode.TrainingDummies)
                     {
                         <label class="field" data-tooltip="@DifficultyTip">
@@ -91,12 +83,9 @@
     private const string IncomingTip = "Enemies hit the party. A tank's sim reports the damage the hero takes and the external healing it requires; "
         + "a healer's sim reports the party's health, the healing and the deaths.";
 
-    private const string DeathsTip = "Off, a member's health stops at 1 and no member dies (deaths=false).";
-
-    private const string IntervalTip = "The seconds from a hit to the external healing that restores it, in the external healing required.";
+    private const string DeathsTip = "Off, a member's health stops at 1 and no member dies (deaths=false). On, a tank in its own sim dies only to a boss mechanic that kills it from full health; any other hit that would kill it leaves it at 30% to 70% of its health.";
 
     private const string DifficultyTip = "The game's difficulty of the damage pattern's hits: each hit's damage is times the difficulty's damage scale. A dungeon fight has its dungeon's difficulty.";
-
 
     private readonly HashSet<int> _open = [];
     private bool _importOpen;

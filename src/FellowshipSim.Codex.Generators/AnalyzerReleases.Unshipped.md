@@ -55,3 +55,4 @@ CODEX055 | Codex | Warning | CreatureGenerator: a creature ability slot's phase 
 CODEX056 | Codex | Warning | CreatureGenerator: an effect of a creature ability has several coefficients
 CODEX057 | Codex | Error | GameSettingsGenerator: a settings row has no member name
 CODEX058 | Codex | Error | GameSettingsGenerator: a settings table member's name is a member of the class or a base class
+CODEX059 | Codex | Warning | AugmentationGenerator: a protective enchant's hero description names no ability of the hero

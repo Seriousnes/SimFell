@@ -545,8 +545,8 @@ public abstract class Hero : Actor
     public double CritChance(SimTime now) =>
         IsCurrent(ref _critChance, StatType.CritRating, StatType.CritChance, now)
             ? _critChance.Value
-            : _critChance.Value = StatBlock.WithExtraRating(Stats.CritPercent, Stats.CritRating, Auras.Fold(StatType.CritRating, 0.0, now))
-                                  + Auras.Fold(StatType.CritChance, 0.0, now);
+            : _critChance.Value = Auras.Fold(StatType.CritChance,
+                StatBlock.WithExtraRating(Stats.CritPercent, Stats.CritRating, Auras.Fold(StatType.CritRating, 0.0, now)), now);
 
     public double CritChanceAgainst(EnemyTarget? target, SimTime now)
     {

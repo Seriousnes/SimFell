@@ -149,7 +149,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(false, 4.0)]
-    [InlineData(true, 4.0 + TheTower.ShadowWardBonusSeconds)]
+    [InlineData(true, 4.0 + TheTower.IncreasedDurationInSeconds)]
     public void Shadow_Ward_Lasts_Its_Duration_And_Waits_For_Its_Cooldown(bool theTower, double seconds)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(

@@ -214,7 +214,35 @@ public class MeikoDefensiveTests
         Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
         Assert.True(meiko.Auras.HasAura(Meiko.SpiritArmor, ctx.CurrentTime));
         Assert.Equal(12.0, Meiko.SpiritArmor.Duration.TotalSeconds, 9);
-        Assert.Equal(armor * 1.2, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
+        Assert.Equal(1, meiko.Auras.GetStacks(StoneShield.Stones, ctx.CurrentTime));
+        Assert.Equal(armor * 1.2 * 1.2, ctx.MemberStat(ctx.HeroMember, StatType.Armor), 6);
+    }
+
+    [Fact]
+    public void A_Spirit_Refund_Adds_A_Full_Stone_Up_To_3()
+    {
+        var (ctx, meiko, enemy, _) = Fight();
+        var shield = meiko.GetAbility<StoneShield>()!;
+        meiko.GuaranteedSpiritRefunds.Add(_ => true);
+        shield.Execute(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(1.2));
+        var stone = shield.MaxStoneHealth;
+        Hit(ctx, enemy, 1e9);
+        Assert.Equal(0, shield.StoneCount);
+        Assert.Equal(1000, Hit(ctx, enemy, 1000).Amount, 6);
+        meiko.Auras.Apply(RisingStorm.Stormfall, ctx.CurrentTime);
+        Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
+        Assert.Equal(1, shield.StoneCount);
+        Assert.Equal(stone, shield.StoneHealth[0], 6);
+        Assert.Equal(1, meiko.Auras.GetStacks(StoneShield.Stones, ctx.CurrentTime));
+        Assert.Equal(650, Hit(ctx, enemy, 1000).Amount, 6);
+        for (var i = 0; i < 3; i++)
+        {
+            meiko.Auras.Apply(RisingStorm.Stormfall, ctx.CurrentTime);
+            Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
+        }
+        Assert.Equal(3, shield.StoneCount);
+        Assert.Equal(3, meiko.Auras.GetStacks(StoneShield.Stones, ctx.CurrentTime));
     }
 
     [Fact]

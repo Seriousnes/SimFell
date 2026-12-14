@@ -129,7 +129,6 @@ public class AeonaSimTests(ITestOutputHelper output)
             var amount = 0.0;
             var rawHealing = 0.0;
             var absorbed = 0.0;
-            var applied = 0.0;
             var damage = 0.0;
             var deaths = 0.0;
             var staggered = 0.0;
@@ -157,9 +156,6 @@ public class AeonaSimTests(ITestOutputHelper output)
                     case "absorbed" when source == aeona:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" when source == aeona && logEvent.TryGetProperty("absorb", out _):
-                        applied += Num("absorb");
-                        break;
                     case "damage" when logEvent.GetProperty("abilityGameID").GetInt32() == StaggerTickLogId && players.Contains(target):
                     {
                         var left = logEvent.TryGetProperty("targetResources", out var targetResources) && targetResources.TryGetProperty("absorb", out var pool)
@@ -184,7 +180,7 @@ public class AeonaSimTests(ITestOutputHelper output)
                 }
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Aeona"), seconds, (amount + absorbed) / seconds,
-                (rawHealing + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
+                (rawHealing + absorbed) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.PerSecond(seconds), staggered / seconds, ticks / seconds, names.GetValueOrDefault(aeona, "Aeona"));
         }
     }

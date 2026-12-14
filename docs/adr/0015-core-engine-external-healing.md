@@ -1,6 +1,6 @@
 # 0015. External healing's default interval is the logs' median time to an outside heal on the tank
 
-Status: Accepted
+Status: Superseded by ADR 0400
 
 ## Context
 

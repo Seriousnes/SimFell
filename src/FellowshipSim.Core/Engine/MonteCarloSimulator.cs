@@ -231,6 +231,9 @@ public class MonteCarloSimulator
             MeanHps = health.MeanHps(seconds),
             MeanRawHps = health.MeanRawHps(seconds),
             OverhealShare = health.OverhealShare(),
+            HealingByTarget = health.ByTarget(seconds),
+            Tank = health.Tank(seconds, fights),
+            Dtps = health.Dtps(seconds),
             DamageTaken = health.DamageTaken(fights),
             Healing = health.HealingRows(fights, name => total.Report.Sources.TryGetValue(name, out var source) ? source.Casts : 0),
             Deaths = health.Deaths(fights),
@@ -246,7 +249,6 @@ public class MonteCarloSimulator
             ExternalHealingRequiredStandardDeviation = external ? health.External.StandardDeviation : null,
             ExternalHealingRequiredShareStandardDeviation = external ? health.ExternalShare.StandardDeviation : null,
             ExternalHealingTimeline = health.ExternalHealingTimeline(),
-            ExternalHealingInterval = external ? health.ExternalInterval : null,
             HeroSeries = health.Series(),
             HpsDistribution = health.Healing.Count > 0 ? DpsDistribution.Of(health.FightHps) : null,
         };
@@ -278,7 +280,7 @@ public class MonteCarloSimulator
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party, options.PartyRecords);
         ctx.UseComposition(options.Composition, options.CompositionDifficulty);
-        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx, options.ExternalHealingInterval);
+        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx);
         ctx.FightEnd = duration;
 
         double targetSeconds;

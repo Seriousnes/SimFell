@@ -308,3 +308,12 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   death prevention (0x14527E150), a damage modification task (0x145114290), or a Stagger component with no entry
   (0x1452C85F0). None of her own abilities, traits or talents has one beside the two enchants; a hook another character
   puts on her is outside this work.
+
+## Talents with an empty Bind
+
+`RowdyRootsap.Bind` is empty, with `SIMFELL001` disabled around it (ADR 0406).
+
+- Rowdy Rootsap (talent 196): Enfeebling Rootsap gives the target and every enemy within 700 radius of it 50% reduced
+  Attack Speed and 50% reduced Movement Speed while active (`AttackSpeedDivider` 2, `MovementSpeedDivider` 2). The engine
+  has no enemy attack speed and no enemy movement: the damage pattern's hits come at their lines' intervals.
+  13 fights of `data/fights` have the talent (3M2vWr8taxVfTQFY fight 53 the first).

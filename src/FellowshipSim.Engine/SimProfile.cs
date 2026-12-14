@@ -28,7 +28,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public const string EnemyDifficulty = "enemy_difficulty";
 
-    public const string ExternalHealingInterval = "external_healing_interval";
 
     public const string DamageSpread = "damage_spread", DamageIntervalSpread = "damage_interval_spread", DamageScale = "damage_scale";
 
@@ -59,7 +58,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
-         ExternalHealingInterval, Composition, .. PatternSettingNames];
+         Composition, .. PatternSettingNames];
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
@@ -195,7 +194,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             ReadParty(party),
             Read(IncomingDamage, true, Bool),
             Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
-            Read(ExternalHealingInterval, ExternalHealing.DefaultInterval, Seconds),
             ReadPattern(Read, ReadHits(hits)),
             Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
@@ -314,7 +312,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
-        if (Settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) text.AppendLine($"{ExternalHealingInterval}={Text(Settings.ExternalHealingInterval)}");
         foreach (var setting in GivenPatternSettings(Settings)) text.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
         if (Settings.Party == null && Settings.Composition is { } others) text.AppendLine($"{Composition}={PartyCompositionLine.Format(others)}");
         if (Settings.Party is { } members)
@@ -419,7 +416,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (!settings.IncomingDamage) keys.Add(IncomingDamage);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);
         if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
-        if (settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) keys.Add(ExternalHealingInterval);
         if (settings.Party != null) keys.Add(Party);
         else if (settings.Composition != null) keys.Add(Composition);
         if (settings.Pattern?.Hits != null) keys.Add(IncomingHit);

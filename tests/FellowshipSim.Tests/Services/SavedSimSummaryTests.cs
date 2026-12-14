@@ -28,16 +28,19 @@ public sealed class SavedSimSummaryTests : IDisposable
             MeanDtps = 2231.5,
             MeanHps = 840,
             Deaths = new DeathsReport(0.25, 0.25, 12.5, 0, []),
+            Dtps = new DtpsReport(2600, 2231.5, 368.5, 0, 5000, 5000 / 7600.0, 1900, 5000 / 6900.0, 0.9, 0, 331.5),
         };
 
         var summary = SavedSimSummary.Of(Saved(result));
 
         Assert.Equal(2231.5, summary.MeanExternalHealingRequired);
         Assert.Equal(2231.5, summary.MeanDtps);
+        Assert.Equal(2600.0, summary.Dtps);
+        Assert.Equal(1900.0, summary.Ehrps);
         Assert.Equal(840.0, summary.MeanHps);
         Assert.Equal(0.25, summary.DeathsAFight);
         Assert.Equal(5000, summary.MeanDps);
-        Assert.Equal(string.Join(" · ", $"{2231.5:N0} external healing required", $"{2231.5:N0} DTPS", "840 HPS", "0.25 deaths a fight"), summary.Values);
+        Assert.Equal(string.Join(" · ", $"{1900:N0} EHRPS", $"{2600:N0} DTPS", "840 HPS", "0.25 deaths a fight"), summary.Values);
         Assert.Equal(summary.Values, RecentResult.Of(summary).Values);
         Assert.Equal($"{5000:N0} DPS", RecentResult.Of(summary).Value);
     }
@@ -49,7 +52,15 @@ public sealed class SavedSimSummaryTests : IDisposable
 
         Assert.Null(summary.MeanExternalHealingRequired);
         Assert.Null(summary.MeanHps);
-        Assert.Equal($"{1000:N0} DTPS · 0 deaths a fight", summary.Values);
+        Assert.Equal($"{1000:N0} normal DTPS · 0 deaths a fight", summary.Values);
+    }
+
+    [Fact]
+    public void A_Summary_Saved_Before_Ehrps_Names_Its_Values_Death_Prevention_Healing_And_Normal_Dtps()
+    {
+        var summary = new SavedSimSummary("s1", "sim", "Helena", 5000, Day, MeanExternalHealingRequired: 100, MeanDtps: 120);
+
+        Assert.Equal("100 death-prevention healing · 120 normal DTPS", summary.Values);
     }
 
     [Fact]

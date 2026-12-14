@@ -8,7 +8,7 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     double LengthVariance = 0, bool HealthFollowsTime = true, double StartingSpirit = 0, bool Boss = true, DungeonProfile? Dungeon = null,
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
     IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = true,
-    int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty, double ExternalHealingInterval = ExternalHealing.DefaultInterval,
+    int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty,
     DamagePattern? Pattern = null, PartyComposition? Composition = null)
 {
     public const double DefaultProcReactionSeconds = 0.3;
@@ -24,7 +24,6 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
         Deaths = Deaths,
         IncomingDamage = IncomingDamage,
         EnemyDifficulty = EnemyDifficulty,
-        ExternalHealingInterval = ExternalHealingInterval,
         Pattern = Pattern ?? DamagePattern.Default,
     };
 

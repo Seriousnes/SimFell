@@ -104,6 +104,8 @@ public static class IncomingHitLine
     private static double Sigma(string value) =>
         Number(value) is >= 0 and <= MaxIntervalSigma and var sigma ? sigma : throw new FormatException($"'{value}' is not an interval sigma from 0 to {Text(MaxIntervalSigma)}");
 
+    public static string WordOf<T>(T value) where T : struct, Enum => Snake(value.ToString());
+
     private static string Snake(string name) =>
         string.Concat(name.Select((ch, i) => char.IsUpper(ch) ? (i > 0 ? "_" : "") + char.ToLowerInvariant(ch) : ch.ToString()));
 

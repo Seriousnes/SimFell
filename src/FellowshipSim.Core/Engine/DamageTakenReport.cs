@@ -15,4 +15,9 @@ public sealed record DamageTakenReport(
     double Parries,
     double Blocks,
     double Crits,
-    double Share);
+    double Share,
+    double Avoided = 0,
+    double Debuffed = 0,
+    double Armor = 0,
+    double Avoidance = 0,
+    double DamageReduction = 0);

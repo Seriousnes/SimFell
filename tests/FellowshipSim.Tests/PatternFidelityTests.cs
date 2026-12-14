@@ -263,6 +263,7 @@ public class PatternFidelityTests(ITestOutputHelper output)
                 .Select(l => Environment.GetEnvironmentVariable("PATTERN_FIDELITY_TERMS") == "default" ? l with { DamageTaken = null, Sustain = null } : l)
                 .Select(l => l.Resolve(importedHero.Stats.TotalStamina, importedHero.Stats.Armor))],
             Pattern = DamagePattern.Default with { Hits = PatternReader.FromFight(raw, player) },
+            Composition = PatternReader.CompositionOf(FightParty.Read(raw)),
         };
         var recorded = new List<RecordedFight>();
         var monteCarlo = new MonteCarloSimulator(() =>

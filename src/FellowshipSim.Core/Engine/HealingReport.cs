@@ -17,7 +17,11 @@ public sealed record HealingReport(
     double AbsorbApplications,
     double AbsorbApplied,
     double Absorbed,
-    double HeroAbsorbed = 0)
+    double HeroAbsorbed = 0,
+    double UndamagedHeals = 0,
+    double UndamagedAmount = 0,
+    double UndamagedOverheal = 0,
+    double UndamagedAbsorbApplied = 0)
 {
     public const string NoAbilityName = "Heal";
 }

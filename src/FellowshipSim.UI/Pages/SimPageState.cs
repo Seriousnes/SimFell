@@ -179,7 +179,6 @@ public sealed class SimPageState
         if (whole || keys.Contains(SimProfile.Party)) Party = settings.Party;
         if (whole || keys.Contains(SimProfile.Composition)) Composition = settings.Composition;
         if (whole || keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
-        if (whole || keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
         var pattern = settings.Pattern ?? DamagePattern.Default;
         if (whole)
         {
@@ -252,8 +251,6 @@ public sealed class SimPageState
     public void UseCompositionParty() => Party = null;
 
     public int EnemyDifficulty { get; set; } = FightOptions.DefaultEnemyDifficulty;
-
-    public double ExternalHealingInterval { get; set; } = ExternalHealing.DefaultInterval;
 
     public DamagePattern Pattern { get; set; } = DamagePattern.Default;
 
@@ -339,7 +336,7 @@ public sealed class SimPageState
     }
 
     public static IReadOnlyList<string> IncomingKeys { get; } =
-        [SimProfile.IncomingDamage, SimProfile.Deaths, SimProfile.ExternalHealingInterval, SimProfile.EnemyDifficulty];
+        [SimProfile.IncomingDamage, SimProfile.Deaths, SimProfile.EnemyDifficulty];
 
     public static IReadOnlyList<string> PartyKeys { get; } = [SimProfile.Party, .. PartyMemberLine.Keys];
 
@@ -363,7 +360,6 @@ public sealed class SimPageState
         var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{text}").Settings;
         if (keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
-        if (keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
         if (keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
         if (keys.Contains(SimProfile.Party)) Party = settings.Party;
         if (keys.Contains(SimProfile.Composition)) Composition = settings.Composition;
@@ -443,7 +439,6 @@ public sealed class SimPageState
         Party: Party,
         IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,
-        ExternalHealingInterval: ExternalHealingInterval,
         Pattern: PatternFor(role ?? HeroRole),
         Composition: Party == null ? Composition : null);
 

@@ -67,7 +67,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Rime");
         var text = Text(state);
-        string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy_difficulty" or "external_healing_interval"), SimProfile.Party,
+        string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy_difficulty"), SimProfile.Party,
             SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
         Assert.DoesNotContain(Lines(text), l => keys.Contains(SimProfile.KeyOf(l)));
     }
@@ -82,21 +82,6 @@ public class SimPageIncomingDamageTests
         Assert.Contains("deaths=false", Lines(text));
         Assert.False(Reload(text).Deaths);
         Assert.Equal(text, Text(Reload(text)));
-    }
-
-    [Fact]
-    public void The_External_Healing_Interval_Round_Trips()
-    {
-        var state = Page("Helena");
-        state.ExternalHealingInterval = 0.4;
-        var text = Text(state);
-        Assert.Contains("external_healing_interval=0.4", Lines(text));
-        var back = Reload(text);
-        Assert.Equal(0.4, back.ExternalHealingInterval);
-        Assert.Equal(text, Text(back));
-
-        state.ExternalHealingInterval = ExternalHealing.DefaultInterval;
-        Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("external_healing_interval"));
     }
 
     [Fact]
@@ -216,11 +201,10 @@ public class SimPageIncomingDamageTests
     public void A_Setting_The_Page_Has_No_Field_For_Stays_In_The_Text()
     {
         var source = Text(Page("Rime", incomingDamage: false))
-            + "enemy_difficulty=35\nexternal_healing_interval=0.5\ndamage_spread=0.5\ndamage_interval_spread=0.1\nparty_member=Tom,role=healer\nparty_member=Gwen,role=tank\nparty_member=Ada,role=dps\n";
+            + "enemy_difficulty=35\ndamage_spread=0.5\ndamage_interval_spread=0.1\nparty_member=Tom,role=healer\nparty_member=Gwen,role=tank\nparty_member=Ada,role=dps\n";
         var state = Reload(source);
         var lines = Lines(Text(state));
         Assert.Contains("enemy_difficulty=35", lines);
-        Assert.Contains("external_healing_interval=0.5", lines);
         Assert.Contains("damage_spread=0.5", lines);
         Assert.Contains("damage_interval_spread=0.1", lines);
         Assert.Contains("party_member=Tom\nrole=healer\n", Text(state).ReplaceLineEndings("\n"));
@@ -252,12 +236,10 @@ public class SimPageIncomingDamageTests
         var state = Page("Helena");
         state.Deaths = false;
         state.Party = state.PartyMembers;
-        state.ExternalHealingInterval = 0.9;
         Assert.True(state.LoadSim(Text(Page("Helena", incomingDamage: false))));
         Assert.False(state.IncomingDamage);
         Assert.True(state.Deaths);
         Assert.Null(state.Party);
-        Assert.Equal(ExternalHealing.DefaultInterval, state.ExternalHealingInterval);
     }
 
     [Fact]

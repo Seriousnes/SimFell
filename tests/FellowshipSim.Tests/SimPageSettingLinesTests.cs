@@ -50,14 +50,12 @@ public class SimPageSettingLinesTests
     public void The_Incoming_Damage_Text_Sets_Its_Settings_And_A_Missing_Line_Is_The_Default()
     {
         var state = Page("Helena");
-        state.UseLines("incoming_damage=true\ndeaths=false\nexternal_healing_interval=4", SimPageState.IncomingKeys);
+        state.UseLines("incoming_damage=true\ndeaths=false", SimPageState.IncomingKeys);
         Assert.True(state.IncomingDamage);
         Assert.False(state.Deaths);
-        Assert.Equal(4, state.ExternalHealingInterval);
 
         state.UseLines("incoming_damage=true", SimPageState.IncomingKeys);
         Assert.True(state.Deaths);
-        Assert.Equal(ExternalHealing.DefaultInterval, state.ExternalHealingInterval);
     }
 
     [Fact]
@@ -116,7 +114,7 @@ public class SimPageSettingLinesTests
     {
         var list = SimcLanguage.CompleteLines("deaths=false\n", "deaths=false\n".Length, always: true, SimPageState.IncomingKeys)!;
 
-        Assert.Equal(["enemy_difficulty", "external_healing_interval", "incoming_damage"], list.Items.Select(i => i.Text).Order());
+        Assert.Equal(["enemy_difficulty", "incoming_damage"], list.Items.Select(i => i.Text).Order());
     }
 
     [Fact]

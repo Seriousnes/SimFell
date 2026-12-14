@@ -20,7 +20,6 @@ hit. The default list has no random line. A hit's name has no `,` or `=`.
 - `SimPageState.RemoveMember`: with no member left, the party is the hero alone.
 - `SimPageState.EnemyDifficulty` is the `enemy_difficulty` setting: the game's difficulty number of a training fight's
   damage pattern.
-- `SimPageState.ExternalHealingInterval` is the `external_healing_interval` setting, in seconds.
 - `SimPageState.Pattern` is the damage pattern, with its `incoming_hit` lines and settings. The page keeps it and writes
   it for a tank or healer alone.
 - `SimPageState.PatternList` derives from `Pattern.Hits`. Null is the built-in default list (no `incoming_hit` line), a
@@ -35,5 +34,5 @@ hit. The default list has no random line. A hit's name has no `,` or `=`.
 
 - `src/FellowshipSim.UI/Pages/SimPageState.cs`: `SimPageState.IncomingDamage`, `SimPageState.Party`,
   `SimPageState.MemberShares`, `SimPageState.RemoveMember`, `SimPageState.EnemyDifficulty`,
-  `SimPageState.ExternalHealingInterval`, `SimPageState.Pattern`, `SimPageState.PatternList`, `SimPageState.AddHit`,
+  `SimPageState.Pattern`, `SimPageState.PatternList`, `SimPageState.AddHit`,
   `SimPageState.RemoveHit`, `SimPageState.HitProblem`

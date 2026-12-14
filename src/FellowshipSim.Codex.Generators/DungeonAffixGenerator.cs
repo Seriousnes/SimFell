@@ -25,6 +25,10 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
     private const string AffixDescriptionName = "AffixDescription";
     private const int PercentPerFraction = 100;
     private const int PercentDecimals = 4;
+    private const string ConstantsRowKind = "ConstantsRow";
+    private const char RowSeparator = '.';
+    private const string AbilityIdSuffix = "AbilityId";
+    private const string EffectIdSuffix = "EffectId";
 
     private static readonly DiagnosticDescriptor NoRecord = new(
         "CODEX048", "A partial dungeon affix class names no dungeon affix record",
@@ -178,6 +182,39 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 AddEffects(ability.Applies);
                 AddEffects(ability.Parts);
                 tunings.AddRange(TuningsOf(ability, ""));
+                AddNumber(fields, "AffixAbilityDuration", ability.Duration);
+                foreach (var owned in OwnedAbilities(ability, abilities))
+                {
+                    var abilityName = AbilityName(owned, effects);
+                    tunings.AddRange(TuningsOf(owned, abilityName + "."));
+                    var prefix = PascalCase(abilityName);
+                    fields.Add(new(prefix + AbilityIdSuffix, CSharpTypes.Int, Int(owned.Id)));
+                    foreach (var granting in effectIds.Where(effects.ContainsKey).Select(id => effects[id])
+                                 .Where(e => (e.Grants ?? []).Any(g => g.Type == EntityType.Ability && g.Id == owned.Id)))
+                    {
+                        fields.Add(new(prefix + EffectIdSuffix, CSharpTypes.Int, Int(granting.Id)));
+                        AddNumber(fields, prefix + "Duration", granting.Duration);
+                        AddNumber(fields, prefix + "Period", granting.Period);
+                        if (granting.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", CSharpTypes.Int, Int(stacks)));
+                    }
+                }
+            }
+            else if (granted.Count == 0 && TabledAbilities(affix, abilities, effects, creatures).ToList() is { Count: > 0 } tabledAbilities)
+            {
+                foreach (var reference in (affix.Applies ?? []).Where(r => r.Type == EntityType.Effect && effects.ContainsKey(r.Id)))
+                {
+                    tunings.AddRange(TuningNames.Entries(effects[reference.Id].Tuning, ValueOf));
+                }
+                foreach (var tabled in tabledAbilities)
+                {
+                    AddEffects(tabled.Applies);
+                    AddEffects(tabled.Parts);
+                    var abilityName = AbilityName(tabled, effects);
+                    tunings.AddRange(TuningsOf(tabled, abilityName + "."));
+                    var prefix = PascalCase(abilityName);
+                    fields.Add(new(prefix + AbilityIdSuffix, CSharpTypes.Int, Int(tabled.Id)));
+                    AddNumber(fields, prefix + "CastTime", tabled.CastTime);
+                }
             }
 
             var applied = new HashSet<int>((affix.Applies ?? []).Where(r => r.Type == EntityType.Effect).Select(r => r.Id));
@@ -197,7 +234,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                     tunings.AddRange(TuningsOf(creatureAbility, abilityName + "."));
                     if (!(creature.Abilities ?? []).Contains(entry)) continue;
                     var prefix = PascalCase(abilityName);
-                    fields.Add(new(prefix + "AbilityId", CSharpTypes.Int, Int(creatureAbility.Id)));
+                    fields.Add(new(prefix + AbilityIdSuffix, CSharpTypes.Int, Int(creatureAbility.Id)));
                     AddNumber(fields, prefix + "CastTime", creatureAbility.CastTime);
                     AddCooldown(fields, prefix + "InitialCooldown", entry.InitialCooldown);
                     AddCooldown(fields, prefix + "Cooldown", entry.Cooldown);
@@ -217,7 +254,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
                 }
                 var effect = group.First();
                 var prefix = group.Key;
-                fields.Add(new(prefix + "EffectId", CSharpTypes.Int, Int(effect.Id)));
+                fields.Add(new(prefix + EffectIdSuffix, CSharpTypes.Int, Int(effect.Id)));
                 if (effect.Infinite != true) AddNumber(fields, prefix + "Duration", effect.Duration);
                 if (effect.MaxStacks is { } stacks) fields.Add(new(prefix + "MaxStacks", CSharpTypes.Int, Int(stacks)));
                 var modifiers = (effect.Modifiers ?? []).Where(m => m.Value != null && (m.Attribute ?? "").Length > 0).ToList();
@@ -248,6 +285,34 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
         if (placeholder.Percent == true) return Percent(placeholder.Multiplies == true ? value - 1 : value);
         return placeholder.Unit == SecondsUnit ? Number(value) + " seconds" : Number(value);
     }
+
+    private static IEnumerable<AbilityDocument> TabledAbilities(DungeonAffixDocument affix, Dictionary<int, AbilityDocument> abilities,
+        Dictionary<int, EffectDocument> effects, List<CreatureDocument> creatures)
+    {
+        var tables = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var reference in (affix.Applies ?? []).Where(r => r.Type == EntityType.Effect && effects.ContainsKey(r.Id)))
+        {
+            tables.UnionWith(ConstantsTables(effects[reference.Id]));
+        }
+        var owned = creatures.SelectMany(c => (c.Abilities ?? []).Concat(c.Passives ?? []))
+            .Select(e => e.Ability).Where(r => r is { Type: EntityType.Ability } && abilities.ContainsKey(r.Id)).Select(r => abilities[r!.Id]);
+        tables.ExceptWith(owned.SelectMany(ConstantsTables));
+        if (tables.Count == 0) return [];
+        return abilities.Values.Where(a => ConstantsTables(a).Any(tables.Contains)).OrderBy(a => a.Id);
+    }
+
+    private static IEnumerable<AbilityDocument> OwnedAbilities(AbilityDocument ability, Dictionary<int, AbilityDocument> abilities) =>
+        (ability.Grants ?? [])
+            .Where(g => g.Type == EntityType.Ability && g.Id != ability.Id && abilities.ContainsKey(g.Id)
+                && ability.Tuning != null && ability.Tuning.Any(t => t.Value.Owner is { Type: EntityType.Ability } owner && owner.Id == g.Id))
+            .Select(g => abilities[g.Id])
+            .OrderBy(a => a.Id);
+
+    private static IEnumerable<string> ConstantsTables(EntityDocument record) =>
+        (record.FieldSources ?? new Dictionary<string, FieldSource>()).Values
+            .Where(s => s.Kind == ConstantsRowKind)
+            .SelectMany(s => s.Rows)
+            .Select(row => row.Split(RowSeparator)[0]);
 
     private static string AbilityName(AbilityDocument ability, Dictionary<int, EffectDocument> effects)
     {
@@ -315,7 +380,7 @@ public sealed class DungeonAffixGenerator : IIncrementalGenerator
             foreach (var shared in record.SharedNames)
             {
                 var parts = shared.Split('|');
-                context.ReportDiagnostic(Diagnostic.Create(SharedEffectName, declaredClass.Location, record.Id, parts[1], parts[0] + "EffectId"));
+                context.ReportDiagnostic(Diagnostic.Create(SharedEffectName, declaredClass.Location, record.Id, parts[1], parts[0] + EffectIdSuffix));
             }
             var members = new HashSet<string>(declaredClass.Members, StringComparer.Ordinal);
             var sharedTunings = new List<SharedTuningName>();

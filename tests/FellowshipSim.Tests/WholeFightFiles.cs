@@ -10,7 +10,7 @@ internal static partial class WholeFightFiles
 {
     private readonly record struct ByteRange(int Start, int End);
 
-    private static string FightsDirectory => Path.Combine(TestPaths.RepositoryRoot, "data", "fights");
+    internal static string FightsDirectory => Path.Combine(TestPaths.RepositoryRoot, "data", "fights");
 
     public static IReadOnlyList<string> All() =>
         Directory.Exists(FightsDirectory)

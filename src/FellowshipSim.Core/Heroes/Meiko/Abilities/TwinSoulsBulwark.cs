@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.Heroes.Meiko.Abilities;
 
-public partial class TwinSoulsBulwark : MeikoAbility
+public partial class TwinSoulsBulwark : MeikoAbility, IDefensiveEffect
 {
     public const int BuffEffectId = 1491;
 
@@ -40,6 +40,10 @@ public partial class TwinSoulsBulwark : MeikoAbility
     public event Action<SimulationContext, SimTime, double>? SiblingEnded;
 
     public bool SiblingActive(SimTime now) => _siblingHealth > 0 && now < _siblingEnd;
+
+    public bool DefensiveUp(SimTime now) => SiblingActive(now);
+
+    public double DamageUnder(double damage, SimulationContext ctx) => 0.0;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {

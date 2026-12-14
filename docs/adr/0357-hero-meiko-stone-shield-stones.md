@@ -56,14 +56,16 @@ cast, and nothing from a stagger or environment hit.
   Bulwark is on cooldown.
 - `StoneShield.NoLossUntil` is the end of a time with no stone loss. `Earthwell.Bind` sets it at each Serenity of one
   stack or more to stacks × the per-stack duration.
+- `StoneShield.AddStone` runs at each Spirit Refund: below `Constants.MaxNumStones` stones, it adds a full stone, a stack
+  of Stones and the soak. The logs' 501 refunds at 0 to 2 stones each add a stone (`Heroes/Meiko/NOTES.md`).
 - `StoneShield.FollowStonesAura` runs before each incoming hit and makes the stone count equal Stones' stacks, so a
   replay's stones come and go with the engine's hits, as a sim's. A stone the aura adds is full, and Soak is up while a
   stone stands.
 
 ## Code
 
-- `src/FellowshipSim.Core/Heroes/Meiko/Abilities/StoneShield.cs`: `StoneShield.Execute`, `StoneShield.SecondaryStatScale`,
-  `StoneShield.StoneHealthAt`, `StoneShield.Soak`, `StoneShield.Stones`, `StoneShield.Soaked`,
+- `src/FellowshipSim.Core/Heroes/Meiko/Abilities/StoneShield.cs`: `StoneShield.Execute`, `StoneShield.AddStone`,
+  `StoneShield.SecondaryStatScale`, `StoneShield.StoneHealthAt`, `StoneShield.Soak`, `StoneShield.Stones`, `StoneShield.Soaked`,
   `StoneShield.LossMultipliers`, `StoneShield.NoLossUntil`, `StoneShield.FollowStonesAura`
 - `src/FellowshipSim.Core/Heroes/Meiko/Talents/Earthwell.cs`: `Earthwell.Bind`
 - `src/FellowshipSim.Core/Heroes/Meiko/Talents/HarmonicResidual.cs`: `HarmonicResidual.Bind`

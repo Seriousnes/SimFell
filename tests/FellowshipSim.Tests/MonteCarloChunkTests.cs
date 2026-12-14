@@ -110,7 +110,7 @@ public class MonteCarloChunkTests
     public void Chunks_Of_A_Tanks_Run_Combine_To_The_Runs_External_Healing(int chunkCount)
     {
         var iterations = chunkCount;
-        var options = TankFights.Options(3.0);
+        var options = TankFights.Options();
         var duration = SimTime.FromSeconds(60);
         const double max = 50_000;
         var whole = TankFights.Simulator(max, TankFights.Rolled(max), scripted: false)
@@ -125,7 +125,7 @@ public class MonteCarloChunkTests
 
         Assert.NotNull(whole.MeanExternalHealingRequired);
         Assert.NotNull(whole.ExternalHealingTimeline);
-        Assert.True(whole.Deaths!.Deaths > 0);
+        Assert.True(whole.MeanExternalHealingRequired > 0);
         Assert.Equal(whole.MeanExternalHealingRequired, combined.MeanExternalHealingRequired);
         Assert.Equal(whole.ExternalHealingRequiredStandardDeviation, combined.ExternalHealingRequiredStandardDeviation);
         var wholeJson = JsonSerializer.SerializeToNode(whole, Json)!.AsObject();
@@ -144,7 +144,7 @@ public class MonteCarloChunkTests
         const int most = 2000;
         const double target = 1;
         const double max = 50_000;
-        var options = TankFights.Options(3.0);
+        var options = TankFights.Options();
         var duration = SimTime.FromSeconds(20);
         var whole = TankFights.Simulator(max, TankFights.Rolled(max), scripted: false)
             .Run(duration, most, firstSeed: 3, degreeOfParallelism: 4, fight: options, targetError: target);

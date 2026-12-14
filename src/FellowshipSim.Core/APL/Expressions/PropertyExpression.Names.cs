@@ -150,6 +150,11 @@ public partial class PropertyExpression
         [ChannelPercentProperty] = new("Channel time %", "The part of the channel duration that has gone, in percent. 0 if the channel of the ability does not run."),
     };
 
+    private static readonly Dictionary<string, AplDoc> IncomingHitProperties = new()
+    {
+        [InProperty] = new("Next hit in", $"Seconds until the next hit of the damage pattern's lines with this name (boss_tank_buster_magic), from {DamagePatternRun.WarningSeconds} s before the hit, its warning. The lines are the profile's incoming_hit lines, or the default lines without them. {NeverIn} before the warning, while every line of the name waits for its phase (a boss line in a trash pull), for a name of no line, and in a fight without incoming damage."),
+    };
+
     public static IReadOnlyDictionary<string, IReadOnlyCollection<string>> Scopes { get; } =
         new Dictionary<string, IReadOnlyCollection<string>>
         {
@@ -159,6 +164,7 @@ public partial class PropertyExpression
             [CooldownScope] = CooldownProperties.Keys,
             [ActionScope] = ActionProperties.Keys,
             [ChannelScope] = ChannelProperties.Keys,
+            [IncomingHitScope] = IncomingHitProperties.Keys,
         };
 
     public static IReadOnlyDictionary<string, AplDescribed<Func<Hero, string, bool>>> BuildScopes { get; } =
@@ -186,6 +192,7 @@ public partial class PropertyExpression
         [CooldownScope] = new("Cooldown", "The cooldown and charges of an ability."),
         [ActionScope] = new("Action", "The cast of an ability."),
         [ChannelScope] = new("Channel", "The channel of an ability while it runs."),
+        [IncomingHitScope] = new("Incoming hit", "The lines of the damage pattern with a name, in a fight with incoming damage."),
         [ActiveDotScope] = new("Enemies with debuff", "The number of enemies in combat that have the debuff."),
         [VariableScope] = new("Variable", "The value that a variable action set in this fight. Before a variable action sets it, the value is the default of the variable."),
         [PrevScope] = new("Previous action", "1 if the last ability the hero started to cast is this ability. Otherwise 0. 0 before the first cast of the fight."),

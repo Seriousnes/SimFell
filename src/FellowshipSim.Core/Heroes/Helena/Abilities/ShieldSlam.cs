@@ -1,8 +1,8 @@
 namespace FellowshipSim.Core.Heroes.Helena.Abilities;
 
-public partial class ShieldSlam : HelenaAbility
+public partial class ShieldSlam : HelenaAbility, IDefensiveEffect
 {
-    public const double ToughnessShare = 0.15;
+    public const double ToughnessShare = Constants.ToughnessMeleeCleaveStrengthScalerPerHit / Constants.ToughnessMaxToughnessStrengthScaler;
     public const double ShockwaveReductionSeconds = 3.0;
     public const int LingeringConcussionEffectId = 2478;
 
@@ -21,6 +21,13 @@ public partial class ShieldSlam : HelenaAbility
         AoeTargetThreshold = Constants.TargetCountThreshold;
         VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ShockwaveReductionSeconds));
     }
+
+    public bool DefensiveUp(SimTime now) => Helena.GetAbility<HoldTheLine>()?.BarrierUp(now) == true;
+
+    public double DamageUnder(double damage, SimulationContext ctx) =>
+        Helena.GetAbility<HoldTheLine>() is { } holdTheLine && Helena.Auras.HasAura(HoldTheLine.Empowered, ctx.CurrentTime)
+            ? Math.Max(0.0, damage - holdTheLine.BarrierDamage(ctx.CurrentTime))
+            : damage;
 
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {

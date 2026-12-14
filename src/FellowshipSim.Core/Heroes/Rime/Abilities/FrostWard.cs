@@ -7,6 +7,8 @@ public partial class FrostWard : RimeAbility
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
         modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.IncomingDamageScaler));
 
+    public double BonusDurationSeconds { get; set; }
+
     public FrostWard(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         SetCooldown(AbilityCooldown);
@@ -15,7 +17,7 @@ public partial class FrostWard : RimeAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        Rime.Auras.Apply(Buff, ctx.CurrentTime);
+        Rime.Auras.Apply(BonusDurationSeconds > 0 ? Buff.WithDuration(AbilityDuration + BonusDurationSeconds) : Buff, ctx.CurrentTime);
         TriggerCooldown(ctx);
     }
 }

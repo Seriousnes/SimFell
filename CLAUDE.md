@@ -243,7 +243,8 @@ it); a member of a hand-written half with a
 generated member's name is CODEX052. Its
 `GameSettingsGenerator` writes `EffectCalculationPresets`, `ThreatSettings`, `AiGlobals`, `PartyScaling`,
 `DungeonModifierScales` and `DifficultyScaling.Levels` from `settings.json` (CODEX058 for a hand-written member with a generated
-member's name). Its `DungeonGenerator`
+member's name). Its `DefensiveGenerator` writes `GameDefensives.ByAbility`, an `AbilityDefense` for each ability with a
+cooldown and a hero's beneficial effects that lower incoming damage or absorb it (ADR 0411). Its `DungeonGenerator`
   writes a `partial` `<Name>GameDungeon` class for each dungeon record, with or without a hand-written half for the
   dungeon's mechanics: `DungeonId`, `DungeonName`, the record's fields as `Dungeon<Field>` (`DungeonLevelType`,
   `DungeonQualifierTime`, `DungeonDifficulties`...), the tuning values, `DungeonPlacements` with each creature by its

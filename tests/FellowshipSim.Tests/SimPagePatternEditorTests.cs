@@ -59,7 +59,7 @@ public class SimPagePatternEditorTests
         state.SetPatternList(PatternList.Custom);
         Assert.Equal(PatternList.Custom, state.PatternList);
         Assert.Equal(DamagePattern.DefaultHits.Select(IncomingHitLine.Format), HitLines(Text(state)));
-        Assert.Equal(14, HitLines(Text(state)).Count);
+        Assert.Equal(DamagePattern.DefaultHits.Count(), HitLines(Text(state)).Count);
 
         state.SetPatternList(PatternList.None);
         Assert.Equal(["incoming_hit=none"], HitLines(Text(state)));
@@ -91,7 +91,8 @@ public class SimPagePatternEditorTests
         var notTank = DamagePattern.DefaultHits.First(k => k.Target == IncomingHitTarget.NotTank);
         Assert.Equal(IncomingHitLine.Format(all), IncomingHitLine.Format(kinds[1]));
         Assert.Equal(IncomingHitLine.Format(notTank), IncomingHitLine.Format(kinds[2]));
-        Assert.Equal(IncomingHitLine.Format(notTank with { Target = IncomingHitTarget.Random }), IncomingHitLine.Format(kinds[3]));
+        var random = DamagePattern.DefaultHits.First(k => k.Target == IncomingHitTarget.Random);
+        Assert.Equal(IncomingHitLine.Format(random), IncomingHitLine.Format(kinds[3]));
         Assert.Empty(SimProfile.Problems(Text(state)));
     }
 

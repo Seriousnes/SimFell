@@ -285,9 +285,49 @@ public class DamageTakenTests
 
         var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1000, AllFlags));
 
-        Assert.Equal(new DamageTaken(0, 0, 0, 0, 0, outcome), taken);
+        Assert.Equal(new DamageTaken(0, 0, 0, 0, 0, outcome, Avoided: 1000), taken);
         Assert.Equal(taken, raised);
         Assert.Equal(ctx.HeroMember.Health.Max, ctx.HeroMember.Health.Current);
+    }
+
+    [Fact]
+    public void An_Avoided_Hit_Has_Its_Amount_Before_The_Enemys_Damage_Scale()
+    {
+        var (ctx, script, enemy) = Fight();
+        script.Outcome = IncomingHitOutcome.Dodge;
+
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 800, AllFlags) with { EnemyDamageScale = 0.8 });
+
+        Assert.Equal(1000, taken.Avoided, 6);
+        Assert.Equal(0, taken.Debuffed);
+    }
+
+    [Theory]
+    [InlineData(IncomingHitOutcome.Hit)]
+    [InlineData(IncomingHitOutcome.Crit)]
+    [InlineData(IncomingHitOutcome.Block)]
+    public void A_Landed_Hits_Mitigation_Is_The_Sum_Of_Its_Kinds_And_An_Enemy_Debuff_Is_Apart(IncomingHitOutcome outcome)
+    {
+        var (ctx, script, enemy) = Fight();
+        script.Outcome = outcome;
+
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 800, AllFlags) with { EnemyDamageScale = 0.8 });
+
+        Assert.Equal(taken.Unmitigated * 0.25, taken.Debuffed, 6);
+        Assert.True(taken.Armor > 0);
+        Assert.Equal(taken.Mitigated, taken.Armor + taken.Avoidance + taken.Blocked + taken.DamageReduction, 6);
+        Assert.Equal(taken.Unmitigated, taken.Amount + taken.Mitigated + taken.Absorbed, 6);
+    }
+
+    [Fact]
+    public void An_Enemy_Damage_Scale_Above_1_Is_No_Debuff()
+    {
+        var (ctx, _, enemy) = Fight();
+
+        var taken = ctx.DealDamageTo(ctx.HeroMember, Hit(enemy, 1200, AllFlags) with { EnemyDamageScale = 1.2 });
+
+        Assert.Equal(0, taken.Debuffed);
+        Assert.Equal(1200, taken.Unmitigated, 6);
     }
 
     [Fact]
@@ -328,6 +368,23 @@ public class DamageTakenTests
         Assert.InRange(counts[IncomingHitOutcome.Block], 14_500, 15_500);
         Assert.InRange(counts[IncomingHitOutcome.Crit], 49_500, 50_500);
         Assert.InRange(counts[IncomingHitOutcome.Hit], 19_500, 20_500);
+    }
+
+    [Fact]
+    public void Shields_Up_Block_Chance_Takes_Its_Share_Of_Every_Attempt_On_The_One_Draw()
+    {
+        var chances = new IncomingHitChances(0.05, 0.05, 0.05, 0.5, 0);
+        var rng = new SimulationRng(7);
+        var counts = new Dictionary<IncomingHitOutcome, int>();
+        for (var i = 0; i < 100_000; i++)
+        {
+            var outcome = IncomingRolls.Outcome(rng, chances);
+            counts[outcome] = counts.GetValueOrDefault(outcome) + 1;
+        }
+        Assert.InRange(counts[IncomingHitOutcome.Dodge], 4_700, 5_300);
+        Assert.InRange(counts[IncomingHitOutcome.Parry], 4_700, 5_300);
+        Assert.InRange(counts[IncomingHitOutcome.Block], 49_500, 50_500);
+        Assert.InRange(counts[IncomingHitOutcome.Hit], 34_500, 35_500);
     }
 
     [Fact]

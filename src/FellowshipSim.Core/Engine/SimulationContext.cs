@@ -77,6 +77,8 @@ public class SimulationContext
 
     public SimTime NextBossAt { get; set; } = SimTime.Infinite;
 
+    public DamagePatternRun? DamagePattern { get; internal set; }
+
     public event Action<EnemyTarget>? EnemySpawned;
     public SimulationRng Rng { get; } = new();
 
@@ -640,6 +642,7 @@ public class SimulationContext
     {
         if (member.Health.IsDead) return default;
         if (member.Actor is Hero target) target.RaiseIncomingHit(hit, this);
+        if (ExternalHealing is { } prevention && ReferenceEquals(prevention.Member, member)) prevention.Incoming(hit.Kind);
         var flags = hit.Flags;
         var share = 1.0;
         if (member.TankShares is { } shares)
@@ -648,19 +651,34 @@ public class SimulationContext
             flags &= DamageTakenFormula.TankShareFlags;
         }
         var outcome = Outcomes.ResolveIncomingHit(hit with { Flags = flags }, member, IncomingChances(member, hit.Enemy, flags), this);
+        var debuffScale = Math.Min(hit.EnemyDamageScale, 1.0);
+        var undebuffed = debuffScale > 0 ? 1.0 / debuffScale : 1.0;
         if (outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry)
         {
-            var avoided = new DamageTaken(0, 0, 0, 0, 0, outcome);
+            var avoided = new DamageTaken(0, 0, 0, 0, 0, outcome, Avoided: hit.Amount * undebuffed);
             member.RaiseDamageTaken(avoided, hit, this);
             return avoided;
         }
         var amount = hit.Amount;
         if (outcome == IncomingHitOutcome.Crit) amount *= hit.Enemy.CritMultiplier;
         var unmitigated = amount;
+        var debuffed = amount * (undebuffed - 1.0);
         amount *= share;
         var armor = MemberStat(member, StatType.Armor);
-        if ((flags & EffectCalculationFlags.Armor) != 0) amount *= DamageTakenFormula.ArmorMultiplier(armor);
-        if ((flags & EffectCalculationFlags.Avoidance) != 0) amount *= DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
+        var byArmor = 0.0;
+        if ((flags & EffectCalculationFlags.Armor) != 0)
+        {
+            var afterArmor = amount * DamageTakenFormula.ArmorMultiplier(armor);
+            byArmor = amount - afterArmor;
+            amount = afterArmor;
+        }
+        var byAvoidance = 0.0;
+        if ((flags & EffectCalculationFlags.Avoidance) != 0)
+        {
+            var afterAvoidance = amount * DamageTakenFormula.Reduction(MemberStat(member, StatType.Avoidance));
+            byAvoidance = amount - afterAvoidance;
+            amount = afterAvoidance;
+        }
         if ((flags & EffectCalculationFlags.IncomingMultipliers) != 0)
             amount *= MemberStat(member, StatType.IncomingDamageMultiplier) * member.IncomingDamageFactor(this);
         amount *= member.OwnDamageTaken * member.Sustain;
@@ -681,17 +699,23 @@ public class SimulationContext
             blocked = Math.Max(0.0, before - amount);
         }
         amount *= Math.Max(MemberStat(member, StatType.DamageMitigationScale), 0.0);
+        var mitigated = unmitigated - amount;
+        var beforeAbsorbs = amount;
         var absorbed = 0.0;
+        var othersAbsorbed = 0.0;
         if (amount > 0)
         {
             var external = member.TakeByExternalAbsorbs(amount, this);
-            absorbed = external + member.TakeByAbsorbs(amount - external, this);
+            absorbed = external + member.TakeByAbsorbs(amount - external, this, out var others);
+            othersAbsorbed = external + others;
             amount = Math.Max(amount - absorbed, 0.0);
         }
-        var reduced = member.ReduceHit(amount, this);
+        var reduced = member.ReduceHit(amount, this, out var staggered);
         amount -= reduced;
         absorbed += reduced;
-        var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome);
+        var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome, Debuffed: debuffed, Armor: byArmor,
+            Avoidance: byAvoidance, DamageReduction: mitigated - byArmor - byAvoidance - blocked, Staggered: staggered, OthersAbsorbed: othersAbsorbed);
+        if (ExternalHealing is { } judge && ReferenceEquals(judge.Member, member)) judge.Judge(hit, beforeAbsorbs, absorbed, amount, this);
         member.Health.Lose(amount, this);
         member.RaiseDamageTaken(taken, hit, this);
         return taken;

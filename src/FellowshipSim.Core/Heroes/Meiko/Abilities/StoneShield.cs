@@ -42,6 +42,16 @@ public partial class StoneShield : MeikoAbility
         DamageLogId = LogIds.Effect(DamageEffectId);
         owner.OnDamageTaken += Soaked;
         owner.OnIncomingHit += (_, ctx) => FollowStonesAura(ctx.CurrentTime);
+        owner.OnSpiritRefund += (_, _, ctx) => AddStone(ctx.CurrentTime);
+    }
+
+    public void AddStone(SimTime now)
+    {
+        if (_count >= Constants.MaxNumStones) return;
+        if (MaxStoneHealth <= 0) MaxStoneHealth = StoneHealthAt(now);
+        _stones[_count++] = MaxStoneHealth;
+        Owner.Auras.Apply(Soak, now);
+        Owner.Auras.Apply(Stones, now, setStacks: _count);
     }
 
     private void FollowStonesAura(SimTime now)
@@ -61,6 +71,7 @@ public partial class StoneShield : MeikoAbility
     public void Reset()
     {
         _count = 0;
+        MaxStoneHealth = 0;
         NoLossUntil = SimTime.Zero;
     }
 

@@ -50,11 +50,11 @@ else
                         <th>DPS</th>
                         @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
                         {
-                            <th data-tooltip="The healing a second the hero needs from outside itself. Lower is better.">External healing</th>
+                            <th data-tooltip="External healing required a second: the health the hero lost and the damage others' absorbs took, less its own effective heals on itself up to the health it lost since it was last at full health. Lower is better.">EHRPS</th>
                         }
-                        @if (Runs.Any(r => r.Result.MeanDtps != null))
+                        @if (Runs.Any(r => r.Result.Dtps != null))
                         {
-                            <th data-tooltip="Damage taken a second, after mitigation and absorbs">DTPS</th>
+                            <th data-tooltip="Damage taken a second, as FellowshipLogs has it: the health lost and the damage absorbs took, the staggered share out">DTPS</th>
                         }
                         @if (Runs.Any(r => r.Result.MeanHps != null))
                         {
@@ -103,11 +103,11 @@ else
                             </td>
                             @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
                             {
-                                <td>@(run.Result.MeanExternalHealingRequired is { } external ? FormatNumber(external) : "–")</td>
+                                <td>@(run.Result.MeanExternalHealingRequired != null && run.Result.Dtps is { } required ? FormatNumber(required.Ehrps) : "–")</td>
                             }
-                            @if (Runs.Any(r => r.Result.MeanDtps != null))
+                            @if (Runs.Any(r => r.Result.Dtps != null))
                             {
-                                <td>@(run.Result.MeanDtps is { } dtps ? FormatNumber(dtps) : "–")</td>
+                                <td>@(run.Result.Dtps is { } dtps ? FormatNumber(dtps.Dtps) : "–")</td>
                             }
                             @if (Runs.Any(r => r.Result.MeanHps != null))
                             {

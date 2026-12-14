@@ -76,6 +76,25 @@ unless noted.
 - **Stone Shield's stones:** the log has 1001574 with a stack a stone: 37 casts put 3 stacks up, and 65 stacks went one by
   one. No event shows the 0.65 soak (effect 1571) or the stones' health. A hit's `mitigated` has the soak and the stones'
   armor in it.
+- **Stone Shield over the party files:** these counts are of the 36 Meiko players with Stone Shield casts in the whole-fight
+  files of `data/fights` (December 2026). 31 of them have Resonance of Earth and no Stone Guard. Those 31 cast Stone
+  Shield 4.45 times a minute over 467 minutes. At the cast, 240 casts had 0 stones up, 453 had 1, 582 had 2 and 803 had 3.
+  Their time at 0, 1, 2 and 3 stones is 2.6%, 5.3%, 19.7% and 72.3%, and they lose 5.50 stones a minute. 191 of their
+  2,078 casts come after 5 s with no hit on them, at a pull's start.
+- **A cast replaces the stones:** a cast with stones up removes 1001574 and applies it at 3 stacks in the same
+  millisecond (7Zmfx9gq6HjvThzc fight 2 @ 20.803 at 1 stone, @ 31.656 at 1 stone), 1,976 times over the 36 players.
+- **No stone breaks in the 1.1 s after a cast:** none of the 3,106 stones lost over the 36 players broke within
+  `Constants.DamageDuration` (1.1 s) of a cast, and 144 broke from 1.1 to 3 s after one.
+- **A Spirit Refund adds a stone:** each of the 501 Spirit Refunds (Spirit Armor, 1002420) at 0, 1 or 2 stones has a stone
+  more within 15 ms (26 at 0 stones, 115 at 1, 360 at 2), and none of the 864 at 3 stones. In 7Zmfx9gq6HjvThzc fight 2,
+  Perfect Storm's kick @ 25.481 has Rising Spirit and Spirit Armor, and the stones go from 2 to 3 @ 25.482. Each of the 36
+  players' refunds below 3 stones add a stone, and each talent is missing from the combatantinfo talents of at least one of
+  them, so no talent gates it. 24 stones came back with neither a cast nor a refund: 22 for the one player with Stone
+  Guard (fXyzwGcQkTrLD34R fight 4) and 2 in 3M2vWr8taxVfTQFY fight 53.
+- **Resonance of Earth with The Stag:** a hit from an enemy ability in the 1.5 s before 1001512's removal, at the same
+  stone count as one of the same ability in the 1.5 s after, is 0.704 of it at the median (704 pairs). The Stag's 0.88
+  (1002862) ends in the same millisecond as 1001512 at each of the 35 removals of 7Zmfx9gq6HjvThzc fight 2: 0.8 × 0.88 is
+  0.704.
 - **Hits in a stone's state:** with 3 stones and Resonance of Earth up after a recast, every landed hit's (amount +
   absorbed) / unmitigated is 0.1017, for each enemy ability (21.540 s to 22.977 s). With 2 stones and no buff it is 0.338
   (13.694 s).
@@ -105,9 +124,15 @@ unless noted.
   `CharacterID.Hero.Meiko` entry of `GA_Perk_Passive_MaxHealthBasedAbsorb`'s Hero To Data Map. Her entry of the protective
   enchants' Hero To Data Map (`GA_Perk_Passive_DamageToHeal` offset 721, `GA_Perk_Passive_MaxHealthBasedAbsorb` offset 997)
   has the tag `CustomAssetTags.Meiko.DamageSoakBuff.Ability`, and Stone Shield alone has that tag.
+- **The Stag** (protective enchant 58): her description names Stone Shield, "+12% damage reduction for 8 seconds", effect
+  2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, 8 s). 6MzG2Ffjq1Hb7ZcL fight 6 (player 4): 24 `applybuff` and 2
+  `refreshbuff` of 1002862 at 26 Stone Shield casts (ADR 0401).
 - **Enfeebled** (2487) is on every enemy the vortex hits: 107 applications and 3,079 refreshes, each 5 s, all from ability
   1120. It multiplies the enemy's DamageScale by tuning `Enfeeble.TargetDamageScaleMultiplier` of ability 1120
   (MultiplyCompound) for `Enfeeble.Duration`. A damage pattern's hit takes its enemy's DamageScale, Enfeebled's included.
+  The logged `unmitigatedAmount` of an enemy's hit has the debuff in it: in Z1KpFzgALDNTjrGx fights 7 and 15 the median
+  unmitigated amount of an enemy ability's landed hits on Meiko with Enfeebled on its source over that without is 0.906
+  over 8 abilities (tuning 0.9). The pattern reader divides it out (ADR 0405).
 - **Spirited Vortex's buff** is effect 1570 on Meiko for the vortex's time: DodgeChance + 0.15 (Additive) for 30 s (game
   data `GE_Meiko_DurationalAoeDamageBuff_BuffIcon`, SetByCaller.DodgeChance, row
   `Meiko.DurationalAoeDamageBuff.DodgeChanceIncrease`). The vortex's hits are logged under 1120.
@@ -118,7 +143,8 @@ unless noted.
   of 1001534, each 30 s, from ability 1105.
 - **Resonance of Earth** (talent 90) puts effect 1512 on Meiko at a Stone Shield cast: IncomingDamageMultiplier ×
   `Constants.IncomingDamageMultiplierDamageMultiplier` (MultiplyCompound) for 8 s. 35 applications of 1001512 of 8 s from
-  ability 1122, one at each of the 37 Stone Shield casts but two refreshes.
+  ability 1122, one at each of the 37 Stone Shield casts but two refreshes. Over the 36 players, a cast with the effect up
+  refreshes it to 8 s (348 casts).
 - **Stagger** (ability 1116) has all of Meiko's interrupts: 10 in this fight (Frenzy 2039 among them) and 13 in
   GXFz3pZ94aQr2chV fight 3 (Sinnari's Wrath 1618 among them).
 - **Warden of the Temple's** 2447 goes at the Palm finisher it enhances (@ 38.902).
@@ -137,6 +163,23 @@ unless noted.
 - **Spirited Vortex's dodge needs no talent** on patch 5.2.0. Build 27271866's records name Warden of the Temple beside its
   0.15. In 11 fights of players with no 1002447, 19.0% of 7,263 dodgeable hits under a vortex were dodged, and 4.5% of 1,749
   under none.
+
+## Defensives at tank busters
+
+Sources: the whole-fight files of patch 5.2.0 in `data/fights` (December 2026), the Meiko players with Stone Shield casts,
+710 minutes. A tank buster is a boss's damage on Meiko from an ability of TankBusterMeasureTests' boss `tank_buster` hits
+(754, 763, 222, 236, 235, 309, 472, 712, 713, 609, 1764, 78).
+
+- **Casts a minute:** Stone Shield 4.26, Twin Souls: Bulwark 0.68, Serenity 3.97.
+- **117 tank buster hits on Meiko**, 0.165 a minute. A Stone Shield cast is in the 1.5 s before 43 of them (36.8%), and no
+  Bulwark cast is. The stones are up at 114 (97.4%): 1, 2 and 3 stones at 8, 29 and 77. Resonance of Earth is up at 85
+  (72.6%), The Stag at 82 (70.1%), Earthen Skin at 85 (72.6%), Spirit Armor at 56 (47.9%), Spirited Strikes at 111
+  (94.9%) and Spirited Vortex at 110 (94.0%).
+- **The Sibling of Earth at tank busters:** 1001491 is on Meiko at 27 of the 127 boss begincasts of those abilities (21.3%).
+  The Sibling takes the hit, so the hits on Meiko undercount it (4 of 117).
+- **Twin Souls: Bulwark as a defensive** (ADR 0412): while the Sibling of Earth stands, it takes each hit on Meiko and she
+  takes none of it. While it lives she takes 0.05 hits a second against 2.17 without it (the Sibling of Earth bullet of
+  Defensives), and 4 of the 117 tank buster hits land on her against 27 begincasts with the Sibling up.
 
 ## Everlasting Spirit
 
@@ -230,6 +273,9 @@ Each hand-written coefficient is a game data placeholder of the ability's toolti
 
 ## Unverified
 
+A stone a Spirit Refund adds has the full health of the last cast's stones, or of the stones a cast would put up now
+before the fight's first cast. No log has a stone's health.
+
 Will of Stone is built from its tooltip and the game data. No log has confirmed it. Will
 of Stone's Shatter Earth applies Spirited Strikes and a vortex (game data
 `GA_Meiko_Passive_Talent_MoveToLocationAoeDamage_ApplyBuffs` 659 to 1939).
@@ -241,3 +287,14 @@ game may erupt before the mark expires. The effect of Meiko's death on a live ma
 Will of Stone's vortex counts for the mark while the vortex is the primed finisher alone, and a proc that an eruption sets
 off is lost: both are inferred from the graphs. The game's eruption has no damage spread, and the sim's has the spread of
 every hit.
+
+## Talents with an empty Bind
+
+`DebilitatingVortex.Bind` and `Slipstream.Bind` are empty, with `SIMFELL001` disabled around each (ADR 0406).
+
+- Debilitating Vortex (talent 97): "Enemies hit by Spirited Vortex have 20% reduced attack speed for 5 seconds"
+  (`ReducedAttackSpeedAttackSpeedMultiplier` 0.8, `ReducedAttackSpeedDuration` 5). The engine has no enemy attack speed:
+  the damage pattern's hits come at their lines' intervals.
+  27 fights of `data/fights` have the talent (2NwV9b6jdhFnzXJk fight 2 the first).
+- Slipstream (talent 99): each Gust gives enemies within 750 radius 50% reduced movement speed for 6 seconds
+  (`SpeedMultiplier` 0.5). The engine has no enemy movement. No fight of `data/fights` has the talent.

@@ -19,7 +19,7 @@ public sealed record DungeonProfile(string Name, double TimeLimitSeconds, IReadO
 
     public const double DefaultTimeLimitSeconds = 1800;
 
-    public const int DefaultDifficulty = 14;
+    public const int DefaultDifficulty = 40;
 
     public const string PullPrefix = "pull.";
 

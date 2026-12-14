@@ -80,6 +80,53 @@ public class HelenaDefensiveTests
         Assert.Equal(12.0, IronWall.Buff.Duration.TotalSeconds);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(6)]
+    public void Shield_Slam_Shockwave_And_Shields_Up_Raise_Toughness_By_A_Share_Of_Its_Maximum_Once_A_Cast(int enemies)
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(i + 1, 1, "Enemy");
+        SetToughness(hero, 0);
+        Cast(ctx, hero.GetAbility<ShieldSlam>()!, enemy);
+        Assert.Equal(0.15, hero.ToughnessShare, 9);
+        SetToughness(hero, 0);
+        Cast(ctx, hero.GetAbility<Shockwave>()!, enemy);
+        Assert.Equal(0.25, hero.ToughnessShare, 9);
+        SetToughness(hero, 0);
+        Cast(ctx, hero.GetAbility<ShieldsUp>()!, enemy);
+        Assert.Equal(0.30, hero.ToughnessShare, 9);
+        var (greaterContext, greaterHero, greaterEnemy, _) = Fight(GreaterShockwave.TalentId);
+        SetToughness(greaterHero, 0);
+        Cast(greaterContext, greaterHero.GetAbility<Shockwave>()!, greaterEnemy);
+        Assert.Equal(0.35, greaterHero.ToughnessShare, 9);
+    }
+
+    [Fact]
+    public void A_Block_Raises_No_Toughness()
+    {
+        var (ctx, hero, enemy, hits) = Fight();
+        SetToughness(hero, 0.5);
+        hits.Outcome = IncomingHitOutcome.Block;
+        ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
+        Assert.Equal(0.5, hero.ToughnessShare, 9);
+    }
+
+    [Fact]
+    public void Master_Of_War_Takes_0_2_Seconds_Off_Grand_Melees_Cooldown_A_Block()
+    {
+        var (ctx, hero, enemy, hits) = Fight(MasterOfWar.TalentId);
+        var grandMelee = hero.GetAbility<GrandMelee>()!;
+        Cast(ctx, grandMelee, enemy);
+        var ready = hero.CooldownOf(grandMelee).NextChargeAt;
+        Assert.Equal(150.0, (ready - ctx.CurrentTime).TotalSeconds, 2);
+        hits.Outcome = IncomingHitOutcome.Block;
+        for (var i = 0; i < 5; i++) ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
+        hits.Outcome = IncomingHitOutcome.Hit;
+        ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
+        Assert.Equal(1.0, (ready - hero.CooldownOf(grandMelee).NextChargeAt).TotalSeconds, 6);
+    }
+
     [Fact]
     public void Shields_Up_And_Guarded_Veteran_Raise_Block_Chance()
     {

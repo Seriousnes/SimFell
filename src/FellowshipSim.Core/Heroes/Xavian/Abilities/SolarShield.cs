@@ -1,6 +1,6 @@
 namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
-public partial class SolarShield : XavianAbility
+public partial class SolarShield : XavianAbility, IDefensiveEffect
 {
     public const int BuffEffectId = 2551;
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, Constants.BuffDuration);
@@ -37,8 +37,7 @@ public partial class SolarShield : XavianAbility
         TriggerCooldown(ctx);
         PayMana(ctx);
         var absorb = MaxAbsorb(ctx);
-        var added = 0.0;
-        foreach (var share in AddedShares) added += share(ctx);
+        var added = AddedShare(ctx);
         Xavian.Auras.Apply(Buff, ctx.CurrentTime);
         var applied = ctx.ApplyAbsorb(ctx.HeroMember, Owner, BuffEffectId, AppliedAbsorb(ctx), Constants.BuffDuration,
             Constants.IncomingDamageMultiplier, this);
@@ -46,6 +45,17 @@ public partial class SolarShield : XavianAbility
         _absorb = applied;
         Shielded?.Invoke(ctx, absorb);
     }
+
+    private double AddedShare(SimulationContext ctx)
+    {
+        var added = 0.0;
+        foreach (var share in AddedShares) added += share(ctx);
+        return added;
+    }
+
+    public bool DefensiveUp(SimTime now) => Xavian.Auras.HasAura(Buff, now);
+
+    public double DamageUnder(double damage, SimulationContext ctx) => Math.Max(0.0, damage - AppliedAbsorb(ctx) * (1.0 + AddedShare(ctx)));
 
     private Absorb? _absorb;
 

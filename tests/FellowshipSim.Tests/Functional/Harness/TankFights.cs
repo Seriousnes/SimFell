@@ -13,8 +13,7 @@ public static class TankFights
 
     public static CharacterBuild Build(double maxHealth) => new() { Hero = "Helena", Stamina = 500, PrimaryStat = 200, MaxHealth = maxHealth };
 
-    public static FightOptions Options(double interval = ExternalHealing.DefaultInterval, bool deaths = true) =>
-        new() { IncomingDamage = true, Pattern = NoHits, ExternalHealingInterval = interval, Deaths = deaths };
+    public static FightOptions Options(bool deaths = true) => new() { IncomingDamage = true, Pattern = NoHits, Deaths = deaths };
 
     public static MonteCarloSimulator Simulator(double maxHealth, Action<SimulationContext, IncomingFights.TestHeal, ScriptedIncomingHits?> schedule,
         bool scripted = true) =>
