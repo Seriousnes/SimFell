@@ -157,7 +157,10 @@ or the desktop app).
   rendering. The action-list editor is in `Apl/`, with JS only for the code editor (CodeMirror, from `tools/codemirror`), drag and stored-mode work (`wwwroot/apl`);
   `wwwroot/shell` scrolls the desktop result tabs. Every tooltip is the app's own: `data-tooltip="..."` for plain text,
   `Shared/Tooltip` for markup, both shown by `wwwroot/tooltip` in each frame's `Shared/TooltipLayer`; no element has a
-  `title` (`TooltipTests`). The APL Debugger (`Debugger/`) is out of the menu: one fight from
+  `title` (`TooltipTests`). A game entity's tooltip is codex.fellowshipanalyzer.com's card (ADR 0398): the element has
+  `Build/CodexTooltips`' attributes, the card's address and its request from FellowshipAnalyzer.Codex.SDK's request
+  records (an ability's with the build's total stats, and its talents and legendary power in `ChangedBy`), and `wwwroot/tooltip` fetches the card with a `QUERY` and paints
+  it in the same bubble. The APL Debugger (`Debugger/`) is out of the menu: one fight from
   `ISimEngine.TraceFightAsync`, stepped decision by decision. A sim result's Replay in debugger opens the sim's typical
   fight, and the APL Editor's Debug opens its action list with a build and the Modes tab's fight cards (`Pages/FightCards`)
   on its own `SimPageState`; both go through `AplDebuggerState` and `IAppViews.ShowDebugger` (the web app's

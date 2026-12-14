@@ -1,12 +1,13 @@
 const padding = 10;
 const gap = 8;
-const anchors = '[data-tooltip]:not([data-tooltip=""]), .tooltip-anchor';
+const anchors = '[data-tooltip]:not([data-tooltip=""]), .tooltip-anchor, [data-codex-tooltip]';
 const directions = {
   up: ["up", "down", "right", "left"],
   down: ["down", "up", "right", "left"],
   left: ["left", "right", "up", "down"],
   right: ["right", "left", "up", "down"],
 };
+const cards = new Map();
 
 let bubble = null;
 let anchor = null;
@@ -14,6 +15,8 @@ let focused = false;
 let pointerX = null;
 let describedBy = null;
 let watch = 0;
+let card = null;
+let cardKey = null;
 
 export function start(element) {
   bubble = element;
@@ -43,6 +46,10 @@ export function start(element) {
 }
 
 const anchorOf = (target) => (target instanceof Element ? target.closest(anchors) : null);
+
+const codexKey = (element) => (element.dataset.codexTooltip ? `${element.dataset.codexTooltip} ${element.dataset.codexRequest ?? ""}` : null);
+
+const hasTooltip = (element) => element.classList.contains("tooltip-anchor") || Boolean(element.dataset.tooltip) || Boolean(element.dataset.codexTooltip);
 
 function onPointerOver(event) {
   if (event.pointerType === "touch") return;
@@ -83,12 +90,20 @@ function show(next, x) {
   fill();
   describedBy = anchor.getAttribute("aria-describedby");
   if (describedBy === null) anchor.setAttribute("aria-describedby", bubble.id);
-  bubble.hidden = false;
-  place();
+  reveal();
+  ask();
   watch = setInterval(() => {
-    if (!anchor.isConnected || (!anchor.classList.contains("tooltip-anchor") && !anchor.dataset.tooltip)) hide();
-    else if (fill()) place();
+    if (!anchor.isConnected || !hasTooltip(anchor)) hide();
+    else {
+      ask();
+      if (fill()) reveal();
+    }
   }, 250);
+}
+
+function reveal() {
+  bubble.hidden = card === null && bubble.childNodes.length === 0;
+  if (!bubble.hidden) place();
 }
 
 function hide() {
@@ -96,14 +111,17 @@ function hide() {
   if (anchor && describedBy === null) anchor.removeAttribute("aria-describedby");
   anchor = null;
   focused = false;
+  card = null;
+  cardKey = null;
   if (!bubble) return;
   bubble.hidden = true;
   delete bubble.dataset.html;
-  bubble.classList.remove("rich");
+  bubble.classList.remove("rich", "codex");
   bubble.replaceChildren();
 }
 
 function fill() {
+  if (card !== null) return false;
   const content = anchor.querySelector(":scope > .tooltip-content");
   if (content) {
     if (bubble.dataset.html === content.innerHTML) return false;
@@ -112,12 +130,67 @@ function fill() {
     bubble.replaceChildren(...[...content.childNodes].map((node) => node.cloneNode(true)));
     return true;
   }
-  const text = anchor.dataset.tooltip;
+  const text = anchor.dataset.tooltip ?? "";
   if (!bubble.classList.contains("rich") && bubble.textContent === text) return false;
   delete bubble.dataset.html;
   bubble.classList.remove("rich");
   bubble.textContent = text;
   return true;
+}
+
+function ask() {
+  const key = codexKey(anchor);
+  if (key === cardKey) return;
+  cardKey = key;
+  if (key === null) {
+    card = null;
+    bubble.classList.remove("codex");
+    fill();
+    reveal();
+    return;
+  }
+  const target = anchor;
+  cardFor(target.dataset.codexTooltip, target.dataset.codexRequest ?? "{}").then((html) => {
+    if (html !== null && anchor === target && cardKey === key) paint(html);
+  });
+}
+
+async function cardFor(address, request) {
+  const key = `${address} ${request}`;
+  if (cards.has(key)) return cards.get(key);
+  try {
+    const response = await fetch(address, {
+      method: "QUERY",
+      headers: { accept: "text/html", "content-type": "application/json" },
+      body: request,
+    });
+    if (!response.ok) return null;
+    const html = rebase(await response.text(), new URL(address).origin);
+    cards.set(key, html);
+    return html;
+  } catch {
+    return null;
+  }
+}
+
+function rebase(html, origin) {
+  return html
+    .replace(/url\((\s*['"]?)\/(?!\/)/g, (_, quote) => `url(${quote}${origin}/`)
+    .replace(/\s(src|href)=(["'])\/(?!\/)/g, (_, name, quote) => ` ${name}=${quote}${origin}/`);
+}
+
+function paint(html) {
+  card = html;
+  delete bubble.dataset.html;
+  bubble.classList.remove("rich");
+  bubble.classList.add("codex");
+  const host = document.createElement("div");
+  host.attachShadow({ mode: "open" }).innerHTML = html;
+  bubble.replaceChildren(host);
+  for (const image of host.shadowRoot.querySelectorAll("img")) {
+    image.addEventListener("load", () => anchor && card === html && place(), { once: true });
+  }
+  reveal();
 }
 
 function rectOf(element) {

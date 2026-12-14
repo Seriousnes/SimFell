@@ -13,9 +13,6 @@ public static class CharacterReader
 
     private const int LegendaryQuality = 6;
 
-    private const string CritAttribute = "Critical Strike", HasteAttribute = "Haste", ExpertiseAttribute = "Expertise",
-        SpiritAttribute = "Spirit", StaminaAttribute = "Stamina";
-    private static readonly string[] PrimaryAttributes = ["Strength", "Agility", "Intellect"];
 
     public static CharacterBuild FromCombatantInfo(JsonObject combatant, string playerName, string hero)
     {
@@ -32,14 +29,14 @@ public static class CharacterReader
         {
             Name = playerName,
             Hero = hero,
-            PrimaryStat = PrimaryAttributes.Max(gear.GetValueOrDefault),
-            Stamina = gear.GetValueOrDefault(StaminaAttribute),
+            PrimaryStat = Enum.GetValues<MainStat>().Max(stat => gear.GetValueOrDefault(AttributeNames.Of(stat))),
+            Stamina = gear.GetValueOrDefault(AttributeNames.Stamina),
             MaxHealth = Num(combatant[CombatantInfoFields.Health]),
             Armor = Num(combatant[CombatantInfoFields.Armor]),
-            CritRating = gear.GetValueOrDefault(CritAttribute),
-            HasteRating = gear.GetValueOrDefault(HasteAttribute),
-            ExpertiseRating = gear.GetValueOrDefault(ExpertiseAttribute),
-            SpiritRating = gear.GetValueOrDefault(SpiritAttribute),
+            CritRating = gear.GetValueOrDefault(AttributeNames.CriticalStrike),
+            HasteRating = gear.GetValueOrDefault(AttributeNames.Haste),
+            ExpertiseRating = gear.GetValueOrDefault(AttributeNames.Expertise),
+            SpiritRating = gear.GetValueOrDefault(AttributeNames.Spirit),
         };
 
         foreach (var talent in combatant[CombatantInfoFields.Talents]?.AsArray() ?? [])

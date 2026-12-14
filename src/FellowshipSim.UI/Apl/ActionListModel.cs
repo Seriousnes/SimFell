@@ -16,6 +16,8 @@ public static partial class ActionListModel
 
     public static string AbilityName(AplVocabulary vocabulary, string slug) => vocabulary.Abilities.FirstOrDefault(a => a.Slug == slug)?.Name ?? slug;
 
+    public static int? AbilityId(AplVocabulary vocabulary, string slug) => vocabulary.Abilities.FirstOrDefault(a => a.Slug == slug)?.AbilityId;
+
     public static AplTargetSelectionName? SelectionName(AplVocabulary vocabulary, AplTargetSelection selection) =>
         vocabulary.TargetSelections.FirstOrDefault(s => s.Selection == selection);
 

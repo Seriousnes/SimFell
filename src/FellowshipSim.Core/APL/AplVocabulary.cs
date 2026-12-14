@@ -8,7 +8,7 @@ using Superpower.Model;
 
 namespace FellowshipSim.Core.APL;
 
-public sealed record AplName(string Slug, string Name, string? Description = null);
+public sealed record AplName(string Slug, string Name, string? Description = null, int? AbilityId = null);
 
 public sealed record AplTargetSelectionName(AplTargetSelection Selection, string Prefix, string Label);
 
@@ -96,7 +96,9 @@ public sealed class AplVocabulary
     {
         _hero = hero;
         Hero = heroName;
-        Abilities = hero.Abilities.Select(a => new AplName(AplNames.Slug(a.Name), a.Name)).DistinctBy(n => n.Slug).ToList();
+        Abilities = hero.Abilities
+            .Select(a => new AplName(AplNames.Slug(a.Name), a.Name, AbilityId: GameIcons.Abilities.ContainsKey(a.Id) ? a.Id : null))
+            .DistinctBy(n => n.Slug).ToList();
         Channels = hero.Abilities.Where(a => a.IsChanneled).Select(a => new AplName(AplNames.Slug(a.Name), a.Name)).DistinctBy(n => n.Slug).ToList();
         TickingChannels = hero.Abilities.Where(a => a.HasChannelTicks).Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
         MemberTargets = hero.Abilities.Where(AplAction.TargetsMember).DistinctBy(a => AplNames.Slug(a.Name))
