@@ -78,15 +78,39 @@ A member's stats have the hero's keys, each the member's total, as its character
 gems and talents is counted in. The members do not cast, and each member's stats are on its actor (`PartyActor.Stats`).
 A block's keys are each given once.
 
-The blocks name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
-DPS heroes. A name with a comma is quoted. The hero's lines go above the first `party_member` line: a line of the hero's
+The blocks name the 3 members other than the hero, of any roles: two tanks and no healer, or three DPS heroes. A profile
+with another count of blocks has a problem on its last `party_member` line. A name with a comma is quoted. The hero's lines go above the first `party_member` line: a line of the hero's
 under one is a problem, and so is `role`, `hero`, `damage_taken` or `sustain` above the first. The settings, the dungeon's
 lines and the `incoming_hit` lines go anywhere, and every hero's profile reads and writes the blocks.
-`party_member=none` is a party of the hero alone. A `party_member` line also reads the keys after the name, split by
+A `party_member` line also reads the keys after the name, split by
 commas (`party_member=Tom,role=healer`), the form of a profile saved before the blocks.
 
-With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
-(Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
+With `incoming_damage=true` and no `party_member` line, the members are the party composition's: each role's standard
+heroes first (Helena; Vigour; Elarion and Mara), then the role's other heroes, never the simulated hero.
+
+### Party composition
+
+A party has 4 heroes. `party_composition=default` is the game's holy trinity: one tank, one healer and two DPS heroes,
+with the simulated hero in the place of its role. `party_composition=<tanks>/<healers>/<dps>` is the roles of the 3
+members besides the hero, adding up to 3: `party_composition=0/2/1` for a DPS hero is no tank, two healers and two DPS
+heroes. With `party_member` lines the composition is their roles, and a `party_composition` line that differs from them
+is a problem.
+
+Every other composition scales the fight, by the game's `HolyTrinityNerf` rows (ADR 0398):
+
+| Count | Scales | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tanks | enemy max health | 1.2 | 1 | 0.9 | 0.75 | 0.65 |
+| DPS heroes | enemy damage | 1.25 | 1.1 | 1 | 0.85 | 0.65 |
+| Healers | the heroes' damage | 0.85 | 1 | 1.15 | 1.35 | 1.65 |
+| Healers | the healing and absorbs each hero takes | 1.2 | 1 | 0.85 | 0.7 | 0.55 |
+
+With no tank, each hero takes physical hits × 0.8, magic hits × 0.9 and area hits × 1.0 at difficulty 1, moving in a
+line to × 0.5, × 0.75 and × 1.7 at difficulty 19 and beyond. With 3 or 4 healers, an enemy takes the hero's damage ×
+`1 + (1 − health share) × amp`, with amp 0.4 at 3 healers and 1 at 4.
+
+The **Party composition** card on the **Modes** tab has **Default** and **Custom**, for every hero; Custom has the
+number of tanks, healers and DPS heroes besides the hero. With `party_member` lines the card shows their composition.
 
 `damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
 

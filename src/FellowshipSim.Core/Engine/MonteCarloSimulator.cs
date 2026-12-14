@@ -277,6 +277,7 @@ public class MonteCarloSimulator
         hero.BeginFight(ctx);
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party, options.PartyRecords);
+        ctx.UseComposition(options.Composition, options.CompositionDifficulty);
         if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx, options.ExternalHealingInterval);
         ctx.FightEnd = duration;
 

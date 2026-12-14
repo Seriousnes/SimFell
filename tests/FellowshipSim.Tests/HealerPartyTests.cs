@@ -37,10 +37,10 @@ public class HealerPartyTests
         var sustained = PartyMemberLine.Parse("Gwen,role=tank,sustain=0.5");
         Assert.Equal("party_member=Gwen\nrole=tank\nsustain=0.5\n", sustained.Format());
 
-        var text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n";
+        var text = "rime=\"d\"\nincoming_damage=false\nparty_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\nparty_member=Ada\nparty_member=Bo\n";
         Assert.Empty(SimProfile.Problems(text));
         var profile = SimProfile.Parse(text);
-        Assert.Equal(new DamageTakenShares(0, 0.5, 1), profile.Settings.Party!.Single().DamageTaken);
+        Assert.Equal(new DamageTakenShares(0, 0.5, 1), profile.Settings.Party![0].DamageTaken);
         Assert.Contains("party_member=Gwen\nhero=Xavian\ndamage_taken=0/0.5/1\n", profile.Format());
         Assert.Equal(profile.Settings.Party, SimProfile.Parse(profile.Format()).Settings.Party);
     }

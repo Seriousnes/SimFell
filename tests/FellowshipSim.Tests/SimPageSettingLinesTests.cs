@@ -68,12 +68,12 @@ public class SimPageSettingLinesTests
         var pattern = state.Pattern;
         var mode = state.Mode;
         var text = state.SimProfileText(state.Build, "") + "dungeon=Imported\ntime_limit=600\npull.1=/duration=40\npull.1+=/count=2,name=Imp,hit_points=5000\n"
-            + "party_member=Gwen,hero=Helena,stamina=1200\nparty_member=Ada,hero=Ardeos\n" + Swing + "\n";
+            + "party_member=Gwen,hero=Helena,stamina=1200\nparty_member=Ada,hero=Ardeos\nparty_member=Bo,hero=Mara\n" + Swing + "\n";
 
         var status = state.UseImportedParty(new ImportedProfile(text, null, true));
 
         Assert.Equal(MessageState.None, status);
-        Assert.Equal(["Gwen", "Ada"], state.Party!.Select(m => m.Name));
+        Assert.Equal(["Gwen", "Ada", "Bo"], state.Party!.Select(m => m.Name));
         Assert.Equal(1200, state.Party![0].Stamina);
         Assert.Equal(dungeon, state.Dungeon);
         Assert.Equal(pattern, state.Pattern);

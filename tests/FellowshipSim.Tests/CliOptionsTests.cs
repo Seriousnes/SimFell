@@ -123,7 +123,7 @@ public class CliOptionsTests
         var raw = File.ReadAllBytes(path);
         var xavian = Engine.Replay.FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");
         var character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format()
-            + "party_member=Gwen,role=healer\nincoming_hit=none\n";
+            + "party_member=Gwen,role=healer\nparty_member=Ada\nparty_member=Bo\nincoming_hit=none\n";
         var options = Options("--profile", "x.simc", "--import-fight", path, "--player", xavian.Name.ToUpperInvariant(), "--iterations", "3", "--seed", "9");
 
         var (sim, currentPatch) = await options.ImportAsync(character, new LocalSimEngine());

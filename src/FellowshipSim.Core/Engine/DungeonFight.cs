@@ -169,7 +169,7 @@ internal sealed class DungeonFight
         var (state, group) = (entry.Pull, entry.Group);
         for (var i = 0; i < group.Count; i++)
         {
-            var enemy = _ctx.AddEnemy(_enemyIds[state.Pull], entry.Slot + i, group.Name, maxHealth: group.Health!.Value * _dungeon.HealthScale);
+            var enemy = _ctx.AddEnemy(_enemyIds[state.Pull], entry.Slot + i, group.Name, maxHealth: group.Health!.Value * _dungeon.HealthScale * _ctx.Composition.EnemyHealth);
             enemy.Difficulty = _dungeon.Level;
             enemy.IsBoss = group.Boss;
             enemy.IsPriority = group.Priority;
@@ -192,7 +192,7 @@ internal sealed class DungeonFight
         if (state == null) run.Pulls.Add(state = run.AffixPull = new PullState(new DungeonPull(AffixPullName, [], spawn.Seconds)));
         var now = _ctx.CurrentTime;
         var dies = now + SimTime.FromSeconds(spawn.Seconds);
-        var enemy = _ctx.AddEnemy(_affixEnemyId, _affixSlot++, spawn.Name, maxHealth: spawn.HitPoints * _dungeon.HealthScale);
+        var enemy = _ctx.AddEnemy(_affixEnemyId, _affixSlot++, spawn.Name, maxHealth: spawn.HitPoints * _dungeon.HealthScale * _ctx.Composition.EnemyHealth);
         enemy.Difficulty = _dungeon.Level;
         enemy.IsPriority = spawn.Priority;
         enemy.SpiritPointValue = spawn.Spirit;

@@ -145,6 +145,18 @@ public class SimulationContext
 
     public bool Deaths { get; set; } = true;
 
+    public PartyComposition Composition { get; private set; } = PartyComposition.Default;
+
+    public void UseComposition(PartyComposition composition, int difficulty)
+    {
+        Composition = composition;
+        Player.EnemyDamageTakenAmp = composition.EnemyDamageTakenAmp;
+        foreach (var aura in composition.HeroAuras(difficulty))
+        {
+            foreach (var member in _party) member.Actor.Auras.Apply(aura, CurrentTime);
+        }
+    }
+
     public ExternalHealing? ExternalHealing { get; internal set; }
 
     public void MakeParty(IEnumerable<PartyMemberSpec> specs)

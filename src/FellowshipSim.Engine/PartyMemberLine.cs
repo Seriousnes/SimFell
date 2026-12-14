@@ -11,9 +11,9 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     DamageTakenShares? DamageTaken = null, double? Sustain = null, double? PrimaryStat = null, double? CritRating = null,
     double? HasteRating = null, double? ExpertiseRating = null, double? SpiritRating = null)
 {
-    public const int MaxMembers = 4;
+    public const int Members = PartyComposition.Size - 1;
 
-    public const string None = "none";
+    public static string CountProblem { get; } = $"a party has {Members} members besides the hero: {Members} party_member lines";
 
     public const string RoleKey = "role", HeroKey = "hero", DamageTakenKey = "damage_taken", SustainKey = "sustain";
 
@@ -41,6 +41,9 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
     public static IReadOnlyList<string> Keys { get; } = [RoleKey, HeroKey, .. SimcProfile.StatKeys, DamageTakenKey, SustainKey];
 
     public static IReadOnlyList<string> MemberOnlyKeys { get; } = [.. Keys.Except(SimcProfile.StatKeys)];
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public PartyRole MemberRole => Role ?? (Hero is { } hero ? GameHeroData.ByName(hero)?.Role : null) ?? PartyRole.Dps;
 
     public PartyMemberSpec Resolve(double heroStamina, double heroArmor, StatBlock? heroStats = null)
     {
@@ -160,7 +163,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
 
     private static string Unquote(string value) => value.Length >= QuotePairLength && value[0] == '"' && value[^1] == '"' ? value[1..^1] : value;
 
-    private static string Quote(string value) => value.Contains(',') || value.Contains('"') || value != value.Trim() || value == None ? $"\"{value}\"" : value;
+    private static string Quote(string value) => value.Contains(',') || value.Contains('"') || value != value.Trim() ? $"\"{value}\"" : value;
 
     private readonly record struct MemberStat(Func<PartyMemberLine, double?> Get, Func<PartyMemberLine, double?, PartyMemberLine> With);
 }

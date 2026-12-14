@@ -162,12 +162,12 @@ public class SimPageIncomingDamageTests
         Assert.Equal(StandardParty.For(Role.Tank, "Helena"), state.PartyMembers);
         Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("party_member"));
 
-        state.UseStandardParty();
+        state.Party = state.PartyMembers;
         state.SetMember(0, state.PartyMembers[0] with { Name = "Mender", Stamina = 1200, Armor = 800 });
-        state.AddMember();
-        state.SetMember(3, state.PartyMembers[3] with { Role = Role.Tank, Hero = "Xavian" });
+        state.SetMember(2, state.PartyMembers[2] with { Role = Role.Tank, Hero = "Xavian" });
         var text = Text(state);
-        Assert.Equal(4, Lines(text).Count(l => l.StartsWith("party_member=")));
+        Assert.Equal(3, Lines(text).Count(l => l.StartsWith("party_member=")));
+        Assert.Equal(new PartyComposition(Tanks: 1, Healers: 1, Dps: 1), state.Others);
         Assert.Contains("party_member=Mender\nrole=healer\nhero=Vigour\nstamina=1200\narmor=800\n", text.ReplaceLineEndings("\n"));
         var back = Reload(text);
         Assert.Equal(state.PartyMembers, back.PartyMembers);
@@ -178,7 +178,7 @@ public class SimPageIncomingDamageTests
     public void A_Tank_Members_Damage_Taken_Shares_Round_Trip_And_Go_With_The_Role()
     {
         var state = Page("Vigour");
-        state.UseStandardParty();
+        state.Party = state.PartyMembers;
         var tank = state.PartyMembers[0];
         Assert.Equal(Role.Tank, SimPageState.MemberRole(tank));
         Assert.Equal(TankMemberShares.Helena, SimPageState.MemberShares(tank));
@@ -195,29 +195,28 @@ public class SimPageIncomingDamageTests
     }
 
     [Fact]
-    public void Removing_Every_Member_Is_The_Party_Of_The_Hero_Alone()
+    public void A_Custom_Composition_Writes_Its_Line_And_Fills_The_Party_With_Its_Roles()
     {
         var state = Page("Helena");
-        while (state.PartyMembers.Count > 0) state.RemoveMember(0);
+        state.SetCustomComposition(true);
+        state.SetOthers(Role.Dps, 1);
+        Assert.NotNull(state.CompositionProblem);
+        state.SetOthers(Role.Healer, 2);
+        Assert.Null(state.CompositionProblem);
+        Assert.Equal(["Vigour", "Sylvie", "Elarion"], state.PartyMembers.Select(m => m.Hero));
         var text = Text(state);
-        Assert.Contains("party_member=none", Lines(text));
-        Assert.Empty(Reload(text).PartyMembers);
-    }
-
-    [Fact]
-    public void A_Party_Has_At_Most_The_Most_Members()
-    {
-        var state = Page("Helena");
-        for (var i = 0; i < PartyMemberLine.MaxMembers + 2; i++) state.AddMember();
-        Assert.Equal(PartyMemberLine.MaxMembers, state.PartyMembers.Count);
-        Assert.Empty(SimProfile.Problems(Text(state)));
+        Assert.Contains("party_composition=0/2/1", Lines(text));
+        Assert.DoesNotContain(Lines(text), l => l.StartsWith("party_member"));
+        var back = Reload(text);
+        Assert.True(back.CustomComposition);
+        Assert.Equal(state.Others, back.Others);
     }
 
     [Fact]
     public void A_Setting_The_Page_Has_No_Field_For_Stays_In_The_Text()
     {
         var source = Text(Page("Rime", incomingDamage: false))
-            + "enemy_difficulty=35\nexternal_healing_interval=0.5\ndamage_spread=0.5\ndamage_interval_spread=0.1\nparty_member=Tom,role=healer\n";
+            + "enemy_difficulty=35\nexternal_healing_interval=0.5\ndamage_spread=0.5\ndamage_interval_spread=0.1\nparty_member=Tom,role=healer\nparty_member=Gwen,role=tank\nparty_member=Ada,role=dps\n";
         var state = Reload(source);
         var lines = Lines(Text(state));
         Assert.Contains("enemy_difficulty=35", lines);
@@ -252,7 +251,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Helena");
         state.Deaths = false;
-        state.UseStandardParty();
+        state.Party = state.PartyMembers;
         state.ExternalHealingInterval = 0.9;
         Assert.True(state.LoadSim(Text(Page("Helena", incomingDamage: false))));
         Assert.False(state.IncomingDamage);
@@ -266,7 +265,7 @@ public class SimPageIncomingDamageTests
     {
         var state = Page("Helena");
         state.Deaths = false;
-        state.UseStandardParty();
+        state.Party = state.PartyMembers;
         var before = Text(state);
         state.ProfileText = new SimcProfile(state.Build, ActionList).Format();
         state.ImportProfile();

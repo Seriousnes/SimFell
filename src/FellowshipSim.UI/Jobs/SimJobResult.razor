@@ -52,7 +52,15 @@
     private void ReplayInDebugger()
     {
         if (!CanReplay) return;
-        Debugger.OpenSimFight(Title, Profile!, Settings!, Result);
+        try
+        {
+            Debugger.OpenSimFight(Title, Profile!, Settings!, Result);
+        }
+        catch (FormatException exception)
+        {
+            Toasts.Show(MessageState.Error($"This sim's profile no longer reads: {exception.Message}"));
+            return;
+        }
         Views.ShowDebugger();
     }
 

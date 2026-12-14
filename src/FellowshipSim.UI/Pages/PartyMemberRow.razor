@@ -11,9 +11,6 @@
             <span class="edit-tag">@RoleLabel(Role)</span>
             <span class="edit-summary">@Summary</span>
         </button>
-        <button type="button" class="icon-button danger-button" data-tooltip="Remove member" aria-label="Remove member @Member.Name" @onclick="OnRemove">
-            <Icon Shape="IconShape.Bin" />
-        </button>
     </div>
     @if (Open)
     {
@@ -110,8 +107,6 @@
     [Parameter] public EventCallback OnToggle { get; set; }
 
     [Parameter] public EventCallback<PartyMemberLine> OnChange { get; set; }
-
-    [Parameter] public EventCallback OnRemove { get; set; }
 
     private const string SharesTip = "The member takes each enemy hit as its unmitigated amount times the share of the hit's class: physical auto attack, "
         + "other physical, or magic. Empty is the member's hero having none: the hit goes through the damage-taken formula.";

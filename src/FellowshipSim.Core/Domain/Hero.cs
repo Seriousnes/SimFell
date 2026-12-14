@@ -161,6 +161,8 @@ public abstract class Hero : Actor
 
     public List<Func<EnemyTarget, SimTime, double>> TargetDamageMultipliers { get; } = new();
 
+    public double EnemyDamageTakenAmp { get; set; }
+
     public List<Func<Ability, SimTime, double>> AbilityDamageMultipliers { get; } = new();
 
     public List<Func<Ability, SimTime, double>> AbilityHealMultipliers { get; } = new();
@@ -610,6 +612,7 @@ public abstract class Hero : Actor
         {
             foreach (var multiplier in TargetDamageMultipliers) mult *= multiplier(target, now);
             if (incoming) mult *= target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now);
+            if (incoming && EnemyDamageTakenAmp > 0) mult *= PartyComposition.EnemyDamageTakenFactor(EnemyDamageTakenAmp, target.HealthFraction);
         }
         return mult;
     }

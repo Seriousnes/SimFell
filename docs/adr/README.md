@@ -46,6 +46,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0036. A sim's Spirit timeline has a mean, a typical fight and a maximum](0036-core-engine-spirit-timeline.md)
 - [0037. Stat attributes, modifier operations and base stats follow the game data](0037-core-engine-stat-attributes-and-modifiers.md)
 - [0038. The typical fight is a sampled fight rolled again from its seed](0038-core-engine-typical-fight.md)
+- [0398. A sim's party composition scales enemies and heroes by its role counts](0398-core-engine-party-composition.md)
 
 ## Core: Domain
 

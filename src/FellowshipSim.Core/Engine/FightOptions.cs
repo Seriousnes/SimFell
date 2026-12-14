@@ -26,6 +26,10 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public DamagePattern Pattern { get; init; } = DamagePattern.Default;
 
+    public PartyComposition Composition { get; init; } = PartyComposition.Default;
+
+    public int CompositionDifficulty => Dungeon?.Difficulty ?? EnemyDifficulty;
+
     public SimTime Length(SimTime duration, int seed)
     {
         var seconds = BaseSeconds(duration);
