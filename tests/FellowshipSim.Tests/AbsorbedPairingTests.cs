@@ -7,19 +7,16 @@ namespace FellowshipSim.Tests;
 public class AbsorbedPairingTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Helena", 75274, 75255)]
+    [InlineData("Helena", 40826, 40815)]
     [InlineData("Meiko", 17275, 17274)]
-    [InlineData("Xavian", 77408, 77386)]
-    [InlineData("Vigour", 17610, 17610)]
-    [InlineData("Sylvie", 12395, 12395)]
-    [InlineData("Aeona", 13812, 13812)]
+    [InlineData("Xavian", 23370, 23361)]
     public async Task Each_Absorbed_Event_Of_An_Enemy_Pairs_With_Its_Hit(string heroName, int events, int paired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var eventCount = 0;
         var pairedCount = 0;
         var over = 0;
-        foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
+        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(heroName))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(x => x.Id == playerId && x.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))

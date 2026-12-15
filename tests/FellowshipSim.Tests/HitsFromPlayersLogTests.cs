@@ -7,9 +7,9 @@ namespace FellowshipSim.Tests;
 public class HitsFromPlayersLogTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Helena", 690, 0, 87, 1049, 244)]
+    [InlineData("Helena", 0, 0, 983, 1278, 165)]
     [InlineData("Meiko", 2291, 0, 1320, 837, 45)]
-    [InlineData("Xavian", 1658, 6726, 899, 7064, 1427)]
+    [InlineData("Xavian", 1268, 6065, 901, 8914, 16)]
     public async Task The_Replay_Has_Each_Hit_From_A_Player(string heroName, int staggerTicks, int transfers, int others, int absorbedEvents, int unpaired)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
@@ -19,7 +19,7 @@ public class HitsFromPlayersLogTests(ITestOutputHelper output)
         var lonely = 0;
         var total = 0;
         var fights = 0;
-        foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
+        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(heroName))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))

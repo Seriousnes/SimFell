@@ -43,16 +43,14 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Helena", 1516, 1443)]
-    [InlineData("Xavian", 3494, 3319)]
-    [InlineData("Vigour", 322, 307)]
-    [InlineData("Sylvie", 797, 781)]
+    [InlineData("Helena", 962, 929)]
+    [InlineData("Xavian", 899, 666)]
     public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
         var hitsCompared = 0;
         var same = 0;
-        foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
+        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(heroName))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))

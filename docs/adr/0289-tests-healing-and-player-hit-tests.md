@@ -24,12 +24,12 @@ Status: Accepted
 - `HealingTests.Xavians_Damage_Rolls_Are_The_Same_With_And_Without_The_Heals_Rolls` compares the hits of a rolled and a
   scripted fight by name, time, amount and crit, with each Solaris amount read as 0.
 - `HitsFromPlayersLogTests.The_Replay_Has_Each_Hit_From_A_Player` counts, per tank hero, the Stagger ticks, transfers,
-  other hits from players, absorbed events and unpaired absorbed events over data/fights. Each hit's `absorbed` events pair
-  with it as an enemy hit's do. An unpaired event belongs to a hit the log has no damage event of, to a transfer with
-  no `absorbed` field, or to a transfer whose events another transfer of the same millisecond took. The expected counts are
-  Meiko 2291, 0, 1320, 837, 45 on patch 5.2.0, and Helena 690, 0, 87, 1049, 244 and Xavian 1658, 6726, 899, 7064, 1427 on
-  patch 0.5.1.0, before the pairing of reflected hits. Without the fights the test
-  does nothing.
+  other hits from players, absorbed events and unpaired absorbed events over the hero's slices of patch 5.2.0 in
+  `LogTestFights` (ADR 0416). Each hit's `absorbed` events pair with it as an enemy hit's do. An unpaired event belongs to
+  a hit the log has no damage event of, to a transfer with no `absorbed` field, or to a transfer whose events another
+  transfer of the same millisecond took. The expected counts are Meiko 2291, 0, 1320, 837, 45 over 32 slices, Helena 0,
+  0, 983, 1278, 165 over 15 slices, and Xavian 1268, 6065, 901, 8914, 16 over 5 slices. No Helena slice has an Aeona in
+  the party, so none has a Stagger tick. Without the fights the test does nothing.
 
 - `ReflectedHitTests` pairs a reflected hit, and leaves a hit with the `absorbed` or `unmitigatedAmount` field, with no hit on an
   enemy at its time, or of Aura of Solace at its limit.

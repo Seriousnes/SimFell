@@ -15,7 +15,7 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
         var atHigher = new List<double>();
         var beforeHigher = new List<double>();
         var same = new List<double>();
-        foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
+        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(nameof(LogTestFights.Helena)))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Helena", StringComparison.OrdinalIgnoreCase)))
@@ -43,8 +43,8 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
         Assert.Equal(1.0, Median(atHigher), 3);
         Assert.Equal(1.0, Median(beforeHigher), 3);
         Assert.Equal(1.0, Median(same), 3);
-        Assert.Equal(463, atHigher.Count);
-        Assert.Equal(1457, beforeHigher.Count);
-        Assert.Equal(21490, same.Count);
+        Assert.Equal(215, atHigher.Count);
+        Assert.Equal(865, beforeHigher.Count);
+        Assert.Equal(11836, same.Count);
     }
 }

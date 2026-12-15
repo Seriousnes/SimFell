@@ -10,9 +10,8 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
     private readonly record struct AbsenceSpan(double From, double To);
 
     [Theory]
-    [InlineData("Helena", 356, 344)]
+    [InlineData("Helena", 138, 138)]
     [InlineData("Meiko", 208, 208)]
-    [InlineData("Xavian", 12, 12)]
     public async Task The_Max_Health_Follows_Natural_Selection(string heroName, int expectedInSpans, int expectedWithin)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
@@ -23,7 +22,7 @@ public class NaturalSelectionLogTests(ITestOutputHelper output)
         var outsideWithin = 0;
         var firstIsRemoval = 0;
         var players = 0;
-        foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
+        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(heroName))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))

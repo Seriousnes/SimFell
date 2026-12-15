@@ -19,7 +19,7 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
         var withTalent = new List<double>();
         var without = new List<double>();
         var protectId = LogIds.Effect(FluttercallProtect.ProtectEffectId);
-        foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
+        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(nameof(LogTestFights.Helena)))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals("Helena", StringComparison.OrdinalIgnoreCase)))
@@ -63,7 +63,7 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
         if (withTalent.Count + without.Count == 0) return;
         Assert.Equal(1.0, Median(withTalent), 3);
         Assert.Equal(1.0, Median(without), 3);
-        Assert.Equal(2484, withTalent.Count);
-        Assert.Equal(8538, without.Count);
+        Assert.Equal(1718, withTalent.Count);
+        Assert.Equal(2082, without.Count);
     }
 }

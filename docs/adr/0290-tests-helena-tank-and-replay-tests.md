@@ -11,8 +11,8 @@ Status: Accepted
 - In the Helena slices of data/fights a hit's event has her Toughness (resource type 3) in `targetResources`, and her event
   before it has the reading before. Where the two readings are of different tiers, the hit's reduction is the higher
   tier's. With the hit taking the higher reading (`LogHitTaken.ResourceShare`), the exact replay's damage after mitigation
-  over the log's is 1.000 at the median, over 463 hits whose reading at the hit is the higher and 1,457 whose reading before
-  it is. 21,490 hits have one tier. With the tier from the Toughness of her latest cast less her hits since, hits of a tier
+  over the log's is 1.000 at the median, over 215 hits whose reading at the hit is the higher and 865 whose reading before
+  it is, in the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena` (ADR 0416). 11,836 hits have one tier. With the tier from the Toughness of her latest cast less her hits since, hits of a tier
   below the log's read 1.10 to 1.33 (data/research/tank-healer/tank-residue/Helena-mit-before.txt).
 
 ## Decision

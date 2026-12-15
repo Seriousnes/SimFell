@@ -395,6 +395,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0324. Weapon ability tests: one file per weapon ability, cooldowns in WeaponCooldowns](0324-tests-weapon-ability-tests.md)
 - [0325. SigilWillfulMomentum empties Spirit Points and forces Spirit Refunds](0325-tests-willful-momentum-tests.md)
 - [0326. Xavian talent smoke tests run one logged hero on one thread](0326-tests-xavian-talent-smoke-tests.md)
+- [0416. Log tests of Helena, Meiko and Xavian read named slices of patch 5.2.0](0416-tests-log-test-fights.md)
 
 ## Hero: Aeona
 
