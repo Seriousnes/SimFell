@@ -50,6 +50,7 @@
     private const int SyntaxPropertyPart = 2;
     private const string AuraPlaceholder = "aura";
     private const string AbilityPlaceholder = "ability";
+    private const string HitPlaceholder = "hit";
 
     private ElementReference _dialog;
     private IJSObjectReference? _module;
@@ -96,7 +97,12 @@
             new("scopes", "Scopes", null,
             [
                 .. PropertyExpression.Scopes.Keys.Select(scope =>
-                    new AplSyntaxDoc($"{scope}.<{(scope is PropertyExpression.CooldownScope or PropertyExpression.ActionScope ? AbilityPlaceholder : AuraPlaceholder)}>.<property>",
+                    new AplSyntaxDoc($"{scope}.<{scope switch
+                    {
+                        PropertyExpression.CooldownScope or PropertyExpression.ActionScope => AbilityPlaceholder,
+                        PropertyExpression.IncomingHitScope => HitPlaceholder,
+                        _ => AuraPlaceholder,
+                    }}>.<property>",
                         PropertyExpression.ScopeDocs[scope])),
                 new AplSyntaxDoc($"{PropertyExpression.ActiveDotScope}.<{AuraPlaceholder}>", PropertyExpression.ScopeDocs[PropertyExpression.ActiveDotScope]),
                 new AplSyntaxDoc($"{PropertyExpression.VariableScope}.<name>", PropertyExpression.ScopeDocs[PropertyExpression.VariableScope]),
@@ -116,6 +122,8 @@
                 [.. Enum.GetValues<AplEnemyAggregate>().Select(a => a.Doc())]),
             new("cooldown", "Cooldown properties", null, Properties(PropertyExpression.CooldownScope, AbilityPlaceholder)),
             new("action", "Action properties", null, Properties(PropertyExpression.ActionScope, AbilityPlaceholder)),
+            new("incoming-hit", "Incoming hit properties", PropertyExpression.ScopeDocs[PropertyExpression.IncomingHitScope].Description,
+                Properties(PropertyExpression.IncomingHitScope, HitPlaceholder)),
             new("action-values", ConditionBuilder.ThisAction.Label, ConditionBuilder.ThisAction.Description,
                 [.. PropertyExpression.ActionValues.Keys.Select(path => new AplSyntaxDoc(path, PropertyExpression.ActionValueDoc(path)!))]),
             new("resources", "Resources", ConditionBuilder.Resource.Description,

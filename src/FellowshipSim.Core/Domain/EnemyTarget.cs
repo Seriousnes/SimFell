@@ -72,6 +72,21 @@ public class EnemyTarget : Actor
 
     public double DamageScale(SimTime now) => Auras.Fold(StatType.DamageScale, 1.0, now);
 
+    public const double LeastAttackSpeed = 0.001;
+
+    public const double MostAttackSpeed = 999;
+
+    public double AttackSpeed(SimTime now) => Auras.Fold(StatType.AttackSpeed, 1.0, now);
+
+    public double SwingRate(SimTime now) => Math.Clamp(AttackSpeed(now), LeastAttackSpeed, MostAttackSpeed);
+
+    public bool CrowdControlImmune { get; set; }
+
+    public void ApplyDebuff(AuraDef debuff, SimTime now)
+    {
+        if (!(CrowdControlImmune && debuff.CrowdControl)) Auras.Apply(debuff, now);
+    }
+
     private ScheduledEvent? _nextCast, _castEnd;
 
     public void CastOnCooldown(SimulationContext ctx, EnemyCast cast)

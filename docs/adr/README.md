@@ -46,6 +46,16 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0036. A sim's Spirit timeline has a mean, a typical fight and a maximum](0036-core-engine-spirit-timeline.md)
 - [0037. Stat attributes, modifier operations and base stats follow the game data](0037-core-engine-stat-attributes-and-modifiers.md)
 - [0038. The typical fight is a sampled fight rolled again from its seed](0038-core-engine-typical-fight.md)
+- [0398. A sim's party composition scales enemies and heroes by its role counts](0398-core-engine-party-composition.md)
+- [0399. A dungeon's default difficulty is Eternal 40](0399-core-engine-default-dungeon-difficulty.md)
+- [0400. A tank in its own sim gets external healing only to prevent its death](0400-core-engine-tank-death-prevention.md)
+- [0404. A sim's damage taken has one unmitigated base, its healing is split by target, and a tank's report has a tank section](0404-core-engine-tank-report-metrics.md)
+- [0407. A sim's damage taken has FellowshipLogs' figures: DTPS, Mitigated %, EHRPS and Active %](0407-core-engine-fellowshiplogs-damage-taken.md)
+- [0409. A tank buster line for each school, and a tank healed to full before each boss mechanic](0409-core-engine-tank-busters.md)
+- [0411. A lethal tank buster is rescued and counted, and a tank's death is a missed defensive from the game data](0411-core-engine-lethal-tank-busters-and-missed-defensives.md)
+- [0412. A missed defensive is one the tank can cast, and a defensive states its own effect on a hit](0412-core-engine-castable-defensives.md)
+- [0413. Each line of a pattern reading and of the default list has a name of its own](0413-engine-replay-pattern-line-names.md)
+- [0414. An enemy has an attack speed, and an auto-attack line's interval is over it](0414-core-engine-enemy-attack-speed.md)
 
 ## Core: Domain
 
@@ -97,6 +107,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0081. Polynomial roots by turning points, and crossings by whole milliseconds](0081-core-apl-polynomial-roots-and-crossing.md)
 - [0082. Property paths resolve in one order, with SimulationCraft's names](0082-core-apl-property-path-resolution.md)
 - [0396. Ardeos's dots by an enemy's slot, and bound expressions' aura, dot and cooldown lookups by handle: an Ardeos sim 19% faster](0396-core-apl-typed-lookup-speed.md)
+- [0403. `incoming_hit.<name>.in` is the time to the damage pattern's next hit of a line, from the hit's warning](0403-core-apl-incoming-hit-countdown.md)
 
 ## Core: Customization
 
@@ -141,6 +152,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0121. Voidbringer's Touch erupts at the Main Stat cap with all the owner's crit chance and no Expertise](0121-core-customization-voidbringers-touch.md)
 - [0122. Weapon abilities: logged hit timing, area falloff, channels and a cooldown outside Cooldown Recovery](0122-core-customization-weapon-ability-timing-and-cooldowns.md)
 - [0123. A weapon is identified by its weapon ability, one class per weapon power](0123-core-customization-weapon-classes.md)
+- [0401. A protective enchant's trigger ability for each hero comes from its description in the game data](0401-core-customization-protective-enchant-triggers.md)
 
 ## Core: Dungeons
 
@@ -154,6 +166,8 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0131. Ultimatum's cooldown reduction adds to the hero's](0131-core-dungeons-ultimatum-cooldown-reduction.md)
 - [0132. The White Witch's Boon: Shield has Winter Rune Shield's damage taken](0132-core-dungeons-winter-rune-shield.md)
 - [0389. Greater Warpstones slows cooldowns and Spirit](0389-core-dungeons-greater-warpstones.md)
+- [0408. Beguiler's Presence: illusions with Befuddle and Mirror Image, Warped Senses and Clear Minded](0408-core-dungeons-beguilers-presence.md)
+- [0410. Storm Surge: a lightning storm, Static Charge and Lightning Strike](0410-core-dungeons-storm-surge.md)
 
 ## Core: Import
 
@@ -231,6 +245,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0196. The replay verifier widens its ranges for server frames and reads the hero's own state](0196-engine-replay-verifier-tolerances.md)
 - [0197. A whole-fight file gives the document of a dungeon fight](0197-engine-replay-whole-fight-dungeon-document.md)
 - [0388. A logged level 1 is Eternal 1 in game modes 5 and 6 alone](0388-engine-replay-logged-difficulty.md)
+- [0405. The default damage pattern is patch 5.2.0's measure, a hit's base amount has no level, and a logged level before 5.2.0 is another table's](0405-engine-replay-incoming-hit-sizes-by-level.md)
 
 ## UI
 
@@ -272,6 +287,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0233. The value pickers split work between the component and JavaScript](0233-ui-value-pickers.md)
 - [0234. A visitor's files are keys in the IBlobStore, and the data folder's apls folder is shared](0234-ui-visitor-files.md)
 - [0235. VisitorJobs.Changed is handled through InvokeAsync](0235-ui-visitor-jobs-changed.md)
+- [0417. Game entities have the codex's tooltip card, with the build's stats, talents and legendary](0417-ui-codex-tooltips.md)
 
 ## Apps and services
 
@@ -320,6 +336,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0271. worker-memory.mjs runs a sim worker as the browser app does](0271-build-tools-worker-memory-harness.md)
 - [0390. NuGet package versions are central, in Directory.Packages.props](0390-build-tools-central-package-management.md)
 - [0397. The code conventions: the build checks `var` in a `.cs` file, and tools/conventions.cs checks the rest](0397-build-tools-code-conventions-check.md)
+- [0406. An empty Bind is a build error, and `#pragma warning disable` keeps an intentional one](0406-build-tools-empty-bind-analyzer.md)
 
 ## Tests
 
@@ -350,7 +367,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0296. Tests read named log fights and a FellowshipLogs double with the service's paging and selection](0296-tests-log-fixtures-and-fellowship-logs-double.md)
 - [0297. Log measure tests compare the engine's heals, shields, auras and stats with the combat logs of data/fights](0297-tests-log-measure-tests.md)
 - [0298. Test fixtures and skips name their logged fights](0298-tests-logged-fights-of-test-fixtures.md)
-- [0299. Monte Carlo tests check chunk merging, thread spread and the pinned totals of each seed](0299-tests-monte-carlo-tests.md)
+- [0299. Monte Carlo tests check chunk merging and the pinned totals of each seed](0299-tests-monte-carlo-tests.md)
 - [0300. Functional tests force random outcomes through decorators of the outcome source](0300-tests-outcome-decorators.md)
 - [0301. RawFightMemoryTests caps a replay script build's allocation on two long fights](0301-tests-raw-fight-memory.md)
 - [0302. ReactionTimeTests measures a hero's delay to cast from the end of the last hold](0302-tests-reaction-time-measure.md)
@@ -378,6 +395,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0324. Weapon ability tests: one file per weapon ability, cooldowns in WeaponCooldowns](0324-tests-weapon-ability-tests.md)
 - [0325. SigilWillfulMomentum empties Spirit Points and forces Spirit Refunds](0325-tests-willful-momentum-tests.md)
 - [0326. Xavian talent smoke tests run one logged hero on one thread](0326-tests-xavian-talent-smoke-tests.md)
+- [0416. Log tests of Helena, Meiko and Xavian read named slices of patch 5.2.0](0416-tests-log-test-fights.md)
 
 ## Hero: Aeona
 
@@ -413,6 +431,8 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0344. The Empowered Shield Slam barrier's duration, amount and consumption follow the game data and the logs](0344-hero-helena-empowered-shield-slam-barrier.md)
 - [0345. Helena's Shield Throw targets, Siegebreaker's damage taken and Defiance differ between a sim and a replay](0345-hero-helena-sim-and-replay-targets-and-auras.md)
 - [0346. Helena's Toughness is a share of a maximum built on Strength and the secondary stats](0346-hero-helena-toughness.md)
+- [0402. Helena's Toughness gains are a share of the maximum once a cast, and a block is one slot of the outcome draw](0402-hero-helena-toughness-gains-blocks-and-master-of-war.md)
+- [0415. Shield Mastery reduces Shield Throw's and Shields Up's cooldowns by a share of their full cooldowns from the damage Toughness mitigates](0415-hero-helena-shield-mastery.md)
 
 ## Hero: Mara
 

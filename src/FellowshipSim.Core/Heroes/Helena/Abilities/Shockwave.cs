@@ -5,7 +5,7 @@ public partial class Shockwave : HelenaAbility
     public const int DamageEffectId = 1272;
     public const int SlowEffectId = 1270;
     public const double SlowSeconds = 5.0;
-    public const double ToughnessShare = 0.25;
+    public const double ToughnessShare = ShieldSlam.Constants.ToughnessMeleeAoeSlowStrengthScalerPerHit / ShieldSlam.Constants.ToughnessMaxToughnessStrengthScaler;
     public const double ShieldsUpReductionSeconds = 6.0;
 
     public static readonly AuraDef Slow = AuraDef.Effect("Shockwave", SlowEffectId, SlowSeconds);

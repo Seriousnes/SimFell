@@ -41,6 +41,8 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
 
     public virtual bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => Inner.RollAbsorbCrit(absorb, chance, ctx);
 
+    public virtual double RollDeathPrevention(double lowest, double highest, SimulationContext ctx) => Inner.RollDeathPrevention(lowest, highest, ctx);
+
     public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
         Inner.SelectMembers(healLogId, candidates, members, ctx);
 }

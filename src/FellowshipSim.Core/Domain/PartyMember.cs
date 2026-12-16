@@ -70,15 +70,32 @@ public sealed class PartyMember
         return taken;
     }
 
-    internal double ReduceHit(double amount, SimulationContext ctx)
+    private double _staggeredInHit;
+
+    internal void AddStaggered(double amount) => _staggeredInHit += amount;
+
+    internal double ReduceHit(double amount, SimulationContext ctx, out double staggered)
     {
+        _staggeredInHit = 0.0;
+        staggered = 0.0;
         if (HitReductions == null) return 0.0;
         var removed = 0.0;
         foreach (Func<PartyMember, double, SimulationContext, double> handler in HitReductions.GetInvocationList())
         {
             removed += Math.Clamp(handler(this, amount - removed, ctx), 0.0, amount - removed);
         }
+        staggered = Math.Min(_staggeredInHit, removed);
         return removed;
+    }
+
+    public event Action<PartyMember, double, double, SimulationContext>? SelfDamageTaken;
+
+    internal void TakeSelfDamage(double amount, SimulationContext ctx)
+    {
+        var absorbed = TakeByAbsorbs(amount, ctx);
+        var lost = Math.Max(0.0, amount - absorbed);
+        Health.Lose(lost, ctx);
+        SelfDamageTaken?.Invoke(this, lost, absorbed, ctx);
     }
 
     internal void RaiseDamageTaken(in DamageTaken taken, in IncomingHit hit, SimulationContext ctx)
@@ -132,8 +149,11 @@ public sealed class PartyMember
         return absorbed;
     }
 
-    internal double TakeByAbsorbs(double amount, SimulationContext ctx)
+    internal double TakeByAbsorbs(double amount, SimulationContext ctx) => TakeByAbsorbs(amount, ctx, out _);
+
+    internal double TakeByAbsorbs(double amount, SimulationContext ctx, out double othersAbsorbed)
     {
+        othersAbsorbed = 0.0;
         var now = ctx.CurrentTime;
         _absorbs.RemoveAll(a => !a.IsActive(now));
         if (_absorbs.Count == 0) return 0.0;
@@ -171,6 +191,7 @@ public sealed class PartyMember
         }
         foreach (var absorb in taking)
         {
+            if (!ReferenceEquals(absorb.Caster, Actor)) othersAbsorbed += absorb.TakenInHit;
             if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit, ctx);
         }
         return absorbed;

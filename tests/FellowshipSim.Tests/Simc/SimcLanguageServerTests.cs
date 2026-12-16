@@ -143,12 +143,12 @@ public class SimcLanguageServerTests
     [Fact]
     public void A_Party_Member_Line_Has_Tokens_And_A_Bad_Role_Has_Its_Diagnostic()
     {
-        const string text = "rime=\"x\"\nparty_member=Gwen,role=tank,stamina=900\nparty_member=Sam,role=wizard";
+        const string text = "rime=\"x\"\nparty_member=Gwen,role=tank,stamina=900\nparty_member=Sam,role=wizard\nparty_member=Ada";
         var check = Language.Check(null, text)!;
         string[] words(AplTokenKind kind) => check.Tokens.Where(t => t.Kind == kind).Select(t => text.Substring(t.Start, t.Length)).ToArray();
 
-        Assert.Equal(["party_member", "role", "stamina", "party_member", "role"], words(AplTokenKind.Keyword).Skip(0).Where(w => w != "true").ToArray());
-        Assert.Equal(["Gwen", "tank", "Sam", "wizard"], words(AplTokenKind.Named).Where(w => w != "\"x\"").ToArray());
+        Assert.Equal(["party_member", "role", "stamina", "party_member", "role", "party_member"], words(AplTokenKind.Keyword).Skip(0).Where(w => w != "true").ToArray());
+        Assert.Equal(["Gwen", "tank", "Sam", "wizard", "Ada"], words(AplTokenKind.Named).Where(w => w != "\"x\"").ToArray());
         Assert.Equal(["900"], words(AplTokenKind.Number));
         Assert.Contains(new SimProfileProblem(3, "'wizard' is not a role (tank, healer, dps)"), check.Problems);
         var diagnostic = SimcLanguageServer.Diagnostics(text, check).Single()!;
@@ -160,7 +160,7 @@ public class SimcLanguageServerTests
     public void A_Party_Member_Line_Has_Its_Keys_And_Their_Values()
     {
         Assert.Contains("party_member", Items(Hero + "party_member=A\npart|"));
-        Assert.Equal(["none"], Items(Hero + "party_member=|"));
+        Assert.Empty(Items(Hero + "party_member=|"));
         Assert.Empty(Items(Hero + "party_member=A,|"));
         Assert.Equal([.. PartyMemberLine.Keys.Where(k => k != "role"), "party_member"],
             Items(Hero + "party_member=A\nrole=tank\n|").Where(i => PartyMemberLine.Keys.Contains(i) || i == "party_member"));

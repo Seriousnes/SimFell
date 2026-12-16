@@ -55,6 +55,12 @@ public static class PartyBuffs
 
         new(EiraTheWhiteWitch.BoonShield),
 
+        new(BeguilersPresence.WarpedSenses),
+
+        new(BeguilersPresence.ClearMinded),
+
+        new(StormSurge.StaticCharge),
+
         new(Core.Dungeons.RunicAegis.Aura),
 
         new(Core.Dungeons.ShadowLordsWeakness.Aura),

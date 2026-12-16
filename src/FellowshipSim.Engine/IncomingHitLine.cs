@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine;
 
@@ -11,11 +12,11 @@ public static class IncomingHitLine
 
     public const string TargetKey = "target", CountKey = "count", SchoolKey = "school", PresetKey = "preset", AmountKey = "amount",
         IntervalKey = "interval", FirstKey = "first", BurstKey = "burst", BurstGapKey = "burst_gap", PeriodKey = "period",
-        DurationKey = "duration", PhaseKey = "phase", SpreadKey = "spread", IntervalSpreadKey = "interval_spread", IntervalSigmaKey = "interval_sigma";
+        DurationKey = "duration", PhaseKey = "phase", SpreadKey = "spread", IntervalSpreadKey = "interval_spread", IntervalSigmaKey = "interval_sigma", AutoAttackKey = "auto_attack";
 
     public static IReadOnlyList<string> Keys { get; } =
         [TargetKey, CountKey, SchoolKey, PresetKey, AmountKey, IntervalKey, FirstKey, BurstKey, BurstGapKey, PeriodKey, DurationKey, PhaseKey,
-         SpreadKey, IntervalSpreadKey, IntervalSigmaKey];
+         SpreadKey, IntervalSpreadKey, IntervalSigmaKey, AutoAttackKey];
 
     public const double MaxIntervalSigma = 3;
 
@@ -56,6 +57,7 @@ public static class IncomingHitLine
         if (kind.Spread is { } spread) Add(SpreadKey, Text(spread));
         if (kind.IntervalSpread is { } intervalSpread) Add(IntervalSpreadKey, Text(intervalSpread));
         if (kind.IntervalSigma is { } intervalSigma) Add(IntervalSigmaKey, Text(intervalSigma));
+        if (kind.AutoAttack) Add(AutoAttackKey, SimcProfile.TrueText);
         return line.ToString();
     }
 
@@ -98,11 +100,21 @@ public static class IncomingHitLine
             values.TryGetValue(PhaseKey, out var phaseText) ? Word<IncomingHitPhase>(phaseText, PhaseNames, "a phase") : IncomingHitPhase.Any,
             Optional(SpreadKey, Spread),
             Optional(IntervalSpreadKey, Spread),
-            Optional(IntervalSigmaKey, Sigma));
+            Optional(IntervalSigmaKey, Sigma),
+            values.TryGetValue(AutoAttackKey, out var autoAttackText) && Bool(autoAttackText));
     }
+
+    private static bool Bool(string value) => value switch
+    {
+        SimcProfile.TrueText => true,
+        SimcProfile.FalseText => false,
+        _ => throw new FormatException($"'{value}' is not {SimcProfile.TrueText} or {SimcProfile.FalseText}"),
+    };
 
     private static double Sigma(string value) =>
         Number(value) is >= 0 and <= MaxIntervalSigma and var sigma ? sigma : throw new FormatException($"'{value}' is not an interval sigma from 0 to {Text(MaxIntervalSigma)}");
+
+    public static string WordOf<T>(T value) where T : struct, Enum => Snake(value.ToString());
 
     private static string Snake(string name) =>
         string.Concat(name.Select((ch, i) => char.IsUpper(ch) ? (i > 0 ? "_" : "") + char.ToLowerInvariant(ch) : ch.ToString()));

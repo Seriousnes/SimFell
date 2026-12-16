@@ -160,6 +160,9 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
 
 ## Unverified
 
+- Rowdy Rootsap's sphere ends with the Rootsap debuff, taken as export effect 2232 (10 s); the match of that ID to the
+  Blueprint's debuff is unconfirmed.
+
 - Petal Germination's Life Petal cooldown reductions are ability 1052's `CooldownReductionInSecondsDamage` 1.5 at each
   Nettlebolt damage event and `CooldownReductionInSecondsCrit` 3 at a crit.
 - Saving Grace (talent 664) is effects 3133 (the buff) and 3134 (Saving Grace: Exhausted, 30 s) on the ally. No Sylvie in
@@ -308,3 +311,21 @@ Sylvie slices of patch 0.5.1.0 of `docs/accuracy/sylvie-accuracy-v1.md`. Game da
   death prevention (0x14527E150), a damage modification task (0x145114290), or a Stagger component with no entry
   (0x1452C85F0). None of her own abilities, traits or talents has one beside the two enchants; a hook another character
   puts on her is outside this work.
+
+## Rowdy Rootsap
+
+Rowdy Rootsap (talent 196): Enfeebling Rootsap gives the target and every enemy within 700 radius of it 50% reduced
+Attack Speed and 50% reduced Movement Speed while active (`AttackSpeedDivider` 2, `MovementSpeedDivider` 2,
+`TalentRadius` 700). Effect 2309 is Infinite, with child 3129 (AttackSpeed Division 2) and child 3128 (MoveSpeed). A
+Continuous 700-radius sphere on the Enfeebling Rootsap target applies it, and the sphere ends when the target loses the
+Rootsap debuff (Blueprint and binary reads, build 27319798). Effect 3129 is no crowd control, so it slows a boss with
+effect 142.
+
+The engine puts `RowdyRootsap.Debuff` (Division 2, so AttackSpeed 0.5) on every active enemy at each Enfeebling
+Rootsap, for the Rootsap debuff's 10 s, since the engine has no positions and a trash pack is stacked within 700.
+It comes off every enemy when the Rootsap target dies with no other enemy under the Rootsap debuff. It lowers the
+auto-attack lines of the damage pattern (ADR 0414).
+
+The logs have effect 2309 as log ID 1002309, applied by Sylvie to each enemy in the sphere and removed as it leaves:
+6,563 applications and 6,545 removals over 57 files of `data/fights` (3M2vWr8taxVfTQFY fight 53 the first). The pattern
+reader counts each auto-attack swing of an enemy under it twice in its line's rate (ADR 0414).

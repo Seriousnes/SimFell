@@ -8,7 +8,7 @@ import type { DamageTakenReport } from './simReport'
 
 const props = defineProps<{ rows: DamageTakenReport[]; mitigation: boolean; duration: number }>()
 const amount = (row: DamageTakenReport) => (props.mitigation ? row.mitigated : row.amount)
-const avoided = (row: DamageTakenReport) => row.misses + row.dodges + row.parries + row.blocks
+const avoided = (row: DamageTakenReport) => row.misses + row.dodges + row.parries
 const sorted = computed(() => descending(props.rows, amount))
 const total = computed(() => sum(props.rows, amount))
 const top = computed(() => most(props.rows, amount))
@@ -16,11 +16,12 @@ const all = (value: (row: DamageTakenReport) => number) => sum(props.rows, value
 const rate = (value: number) => whole(props.duration > 0 ? value / props.duration : 0)
 const shareOf = (part: number, unmitigated: number) => (unmitigated > 0 ? percent(part / unmitigated) : '–')
 
-const avoidedTip = (misses: number, dodges: number, parries: number, blocks: number) =>
-  `${upTo(misses, 2)} misses, ${upTo(dodges, 2)} dodges, ${upTo(parries, 2)} parries, ${upTo(blocks, 2)} blocks a fight`
+const avoidedTip = (misses: number, dodges: number, parries: number) =>
+  `${upTo(misses, 2)} misses, ${upTo(dodges, 2)} dodges, ${upTo(parries, 2)} parries a fight`
 
-const avoidedHeading = 'Hits missed, dodged, parried or blocked: hover a row for each'
-const mitigatedHeading = 'Damage armor, avoidance, resistances and blocks took'
+const avoidedHeading = 'Hits missed, dodged or parried: hover a row for each'
+const blocksHeading = 'Hits blocked. A blocked hit lands with the part the block took mitigated'
+const mitigatedHeading = 'Damage avoided hits, enemy debuffs, armor, Avoidance, damage reduction and blocks took'
 </script>
 
 <template>
@@ -38,11 +39,12 @@ const mitigatedHeading = 'Damage armor, avoidance, resistances and blocks took'
           <template v-else>
             <th class="amount-cell" data-tooltip="Damage that reached the hero's health: unmitigated less mitigated and absorbed">Amount</th>
             <th>Hits</th>
-            <th data-tooltip="Damage before armor, avoidance, blocks and absorbs">Unmitigated</th>
+            <th data-tooltip="Damage before enemy debuffs, avoided hits, armor, Avoidance, damage reduction, blocks and absorbs">Unmitigated</th>
             <th :data-tooltip="mitigatedHeading">Mitigated</th>
           </template>
           <th data-tooltip="Damage absorbs took">Absorbed</th>
           <th :data-tooltip="avoidedHeading">Avoided</th>
+          <th :data-tooltip="blocksHeading">Blocks</th>
           <th v-if="mitigation" data-tooltip="Mitigated damage a second">MPS</th>
         </tr>
       </thead>
@@ -61,7 +63,8 @@ const mitigatedHeading = 'Damage armor, avoidance, resistances and blocks took'
             <td>{{ whole(row.mitigated) }}</td>
           </template>
           <td>{{ whole(row.absorbed) }}</td>
-          <td :data-tooltip="avoidedTip(row.misses, row.dodges, row.parries, row.blocks)">{{ count(avoided(row)) }}</td>
+          <td :data-tooltip="avoidedTip(row.misses, row.dodges, row.parries)">{{ count(avoided(row)) }}</td>
+          <td>{{ count(row.blocks) }}</td>
           <td v-if="mitigation">{{ rate(row.mitigated) }}</td>
         </tr>
         <tr class="total">
@@ -78,7 +81,8 @@ const mitigatedHeading = 'Damage armor, avoidance, resistances and blocks took'
             <td>{{ whole(all((r) => r.mitigated)) }}</td>
           </template>
           <td>{{ whole(all((r) => r.absorbed)) }}</td>
-          <td :data-tooltip="avoidedTip(all((r) => r.misses), all((r) => r.dodges), all((r) => r.parries), all((r) => r.blocks))">{{ count(all(avoided)) }}</td>
+          <td :data-tooltip="avoidedTip(all((r) => r.misses), all((r) => r.dodges), all((r) => r.parries))">{{ count(all(avoided)) }}</td>
+          <td>{{ count(all((r) => r.blocks)) }}</td>
           <td v-if="mitigation">{{ rate(total) }}</td>
         </tr>
       </tbody>

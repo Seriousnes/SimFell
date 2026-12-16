@@ -27,10 +27,23 @@ Status: Accepted
 
 ## Decision
 
-- `AbsorbCritReadingTests` counts a hit with one absorb of the hero's alone in its absorbed events, paired as the replay
-  pairs them, with the log's pool left above 0 after it and after the hit before, and with no absorb event on the hero
-  between the two. A hit whose log fall is neither 1 nor 0.5 of part x scaler is out of the count.
-  `The_Exact_Replay_Has_The_Logs_Absorb_Crits` has each hero's compared and agreeing counts.
+- `AbsorbCritReadingTests.The_Exact_Replay_Has_The_Logs_Absorb_Crits` compares an enemy hit with one absorb of the
+  hero's in the engine's pass and the log's absorbed events of that absorb alone, paired as the replay pairs them
+  (ADR 0161), with the log's pool above 0 before the hit (`LogHitTaken.AbsorbBefore`, the player's latest reading) and
+  after it. The log's crit factor is `AbsorbCritReading.Read` of the hit's part and the pool's fall (ADR 0148), and a hit
+  it leaves open is out of the comparison. The engine's factor is its pool's fall over its part × the consumption scaler,
+  from the hero's `OnIncomingHit` to its `OnDamageTaken`. The test asserts the engine's factor is the log's at each
+  compared hit, and lists each hit with another factor: fight, time, ability, log factor and engine factor. Over the
+  slices of `LogTestFights` it compares 1,430 Helena hits and 940 Xavian hits.
+- The test reads the oracle's input (`AbsorbCritReading.Read` of the log's pools), so it checks the deduction the engine
+  makes with the log's crit. The `AbsorbCritReading` facts of this test class check the reading itself.
+- A hit from a player (a Stagger tick, an Aura of Solace transfer) goes to the hero's absorbs through
+  `HealthReplay.TakeFromPlayer`, with `OnAbsorbed` and no `OnIncomingHit`. ZyYj3NDb4pa7GhwQ fight 4 has 3,980 such
+  parts on Xavian's absorbs, 2,632 of them from 700 s to 900 s, in bursts of Thorns (2212) hits and their transfers in
+  one millisecond. The engine's part of a hit is therefore the sum of its `OnAbsorbed` amounts from its `OnIncomingHit`
+  to its `OnDamageTaken` alone.
+- A part of up to 12 has a fall of a few points, and the truncated part and pools fit factor 1 and factor 0.5 alike. The
+  reading leaves such a hit open, and the replay rolls its crit.
 - `AbsorbCritReadingTests` has the 1cAfr4DvZKzMqV76 fight 10 hit as a case with no crit on either absorb.
 - `AbsorbRowPairingTests` checks the measure's absorbs row of Helena's barrier (effect 2229) over the Helena slices of
   data/fights. The engine's applied amount counts the applications at the log's `applybuff` events alone, and the

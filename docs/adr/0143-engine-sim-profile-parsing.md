@@ -18,9 +18,8 @@ cards show each problem on its own line of that text.
   text has, `dungeon` for the dungeon's lines. A missing setting is the `SimSettings` default, with
   `SimProfile.DefaultIterations` and `SimProfile.DefaultDurationSeconds`.
 - A missing `enemy_difficulty` is `FightOptions.DefaultEnemyDifficulty` (Eternal 38), and a dungeon's missing `difficulty`
-  is `DungeonProfile.DefaultDifficulty` (Eternal 14). On the scales of patch 5.2.0, 38 has the enemy damage nearest to the
-  default of the patch before (173.77 and 175.45), and 14 has the health scale nearest to the dungeon default of the
-  patch before (59.22 and 58.26).
+  is `DungeonProfile.DefaultDifficulty` (Eternal 40, ADR 0399). On the scales of patch 5.2.0, 38 has the enemy damage
+  nearest to the default of the patch before (173.77 and 175.45).
 - A `party_member=` line starts a party member's block up to the next `party_member` line. The hero's lines go above the
   first.
 - `SimProfile.PatternSettings` is declared before `SimProfile.SettingNames`, because `SettingNames`' static initializer

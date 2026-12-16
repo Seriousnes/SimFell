@@ -151,7 +151,7 @@ public class DamageTakenTermTests
         Assert.Equal(1.0, Hit(elarion, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
         Assert.Equal(0.5, Hit(TheDune.BuffOf(Vigour.HeroId)) / Hit(null), 6);
         Assert.Equal(0.75, Hit(TheDune.BuffOf(Helena.HeroId)) / Hit(null), 6);
-        Assert.Null(TheDune.BuffOf(Rime.HeroId));
+        Assert.Equal(0.6, Hit(TheDune.BuffOf(Rime.HeroId)) / Hit(null), 6);
     }
 
     [Fact]

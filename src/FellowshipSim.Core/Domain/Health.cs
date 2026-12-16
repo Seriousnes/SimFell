@@ -31,18 +31,19 @@ public sealed class Health
             _member.RaiseHealthChanged(before, ctx);
             return amount;
         }
-        if (!ctx.Deaths || _member.KeptFromDeath(ctx))
+        var kept = ctx.Deaths && _member.KeptFromDeath(ctx);
+        if (!kept && ctx.ExternalHealing is { } external && ReferenceEquals(external.Member, _member) && !external.OneShot)
+        {
+            Current = external.LandingHealth(ctx);
+            external.Rescue(Current - (before - amount), ctx);
+            if (Current != before) _member.RaiseHealthChanged(before, ctx);
+            return before;
+        }
+        if (kept || !ctx.Deaths)
         {
             Current = Math.Min(Current, 1.0);
             if (Current < before) _member.RaiseHealthChanged(before, ctx);
             return before - Current;
-        }
-        if (ctx.ExternalHealing is { } external && ReferenceEquals(external.Member, _member))
-        {
-            Current = Max;
-            external.Death(ctx);
-            if (Current != before) _member.RaiseHealthChanged(before, ctx);
-            return before;
         }
         Current = 0;
         IsDead = true;

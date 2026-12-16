@@ -2,6 +2,7 @@
 @inject SimPageState State
 @inject ISimEngine Engine
 <FightCards State="State" OnChanged="OnChanged" DungeonLogLink="!State.IncomingDamageOn" />
+<PartyCompositionCard State="State" OnChanged="OnChanged" />
 <IncomingDamageCards State="State" OnChanged="OnChanged" />
 @if (!BuildHeroes.IsBuildOnly(State.Build.Hero))
 {

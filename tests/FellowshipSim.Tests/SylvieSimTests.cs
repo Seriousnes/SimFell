@@ -124,7 +124,6 @@ public class SylvieSimTests(ITestOutputHelper output)
             var amount = 0.0;
             var rawHealing = 0.0;
             var absorbed = 0.0;
-            var applied = 0.0;
             var damage = 0.0;
             var deaths = 0.0;
             var casts = new Dictionary<string, int>();
@@ -150,9 +149,6 @@ public class SylvieSimTests(ITestOutputHelper output)
                     case "absorbed" when source == sylvie:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" or "refreshbuff" when source == sylvie && logEvent.TryGetProperty("absorb", out _):
-                        applied += Num("absorb");
-                        break;
                     case "damage" when source == sylvie && !players.Contains(target):
                         damage += Num("amount");
                         break;
@@ -171,7 +167,7 @@ public class SylvieSimTests(ITestOutputHelper output)
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Sylvie"), names.GetValueOrDefault(sylvie, "Sylvie"),
                 heals.ToDictionary(h => h.Key, h => h.Value / seconds), seconds, (amount + absorbed) / seconds,
-                (rawHealing + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
+                (rawHealing + absorbed) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.PerSecond(seconds));
         }
     }

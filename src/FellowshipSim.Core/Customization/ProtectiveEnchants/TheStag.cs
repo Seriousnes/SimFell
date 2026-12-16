@@ -20,4 +20,18 @@ public partial class TheStag : ProtectiveEnchant
 
     public override int Id => ProtectiveEnchantId;
     public override string Name => ProtectiveEnchantName;
+
+    public override void Bind(Hero hero)
+    {
+        if (TriggerAbilityIdOf(hero.Record.Id) is not { } triggerId) return;
+        if (hero.Record.Role == Role.Tank)
+        {
+            hero.OnCastCompleted += (ability, _, now) =>
+            {
+                if (ability.Id == triggerId) hero.Auras.Apply(TankBuff, now);
+            };
+            return;
+        }
+        TriggerAuraWatch.Bind(hero, triggerId, Buff);
+    }
 }

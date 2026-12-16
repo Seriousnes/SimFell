@@ -42,7 +42,7 @@ public static partial class SimcProfileEdits
         var value = trimmed[(assignAt + 1)..];
         var valueStart = at - value.Length;
         if (key.StartsWith(DungeonProfile.PullPrefix, StringComparison.Ordinal)) return PullList(file, text, at, valueStart, key, value, always);
-        if (key == SimProfile.Party) return PartyList(text, at, value, always);
+        if (key == SimProfile.Party) return null;
         if (block != null && key is PartyMemberLine.RoleKey or PartyMemberLine.HeroKey) return MemberValueList(text, at, key, value.Trim(), always);
         if (key == SimProfile.IncomingHit) return IncomingHitList(text, at, value, always);
 
@@ -124,6 +124,7 @@ public static partial class SimcProfileEdits
     {
         partial = PartBefore().Match(value).Value;
         if (SimProfile.BoolSettingNames.Contains(key) || key == SimcProfile.StatsFromOldProfileKey) return Words(Bools);
+        if (key == SimProfile.Composition) return Words([PartyCompositionLine.Default]);
         if (key == SimProfile.Dungeon) return Words([.. DefaultDungeons.Names, .. GameDungeon.All.Where(d => d.Name.Length > 0 && d.Placements.Count > 0).Select(d => d.Name)]);
         if (key == DungeonProfile.AffixesKey)
         {
@@ -231,9 +232,6 @@ public static partial class SimcProfileEdits
         }
         return name == DungeonProfile.NameKey ? Creatures(partial, at, valueStart + start + assignAt + 1, always) : null;
     }
-
-    private static CompletionList? PartyList(string text, int at, string value, bool always) =>
-        value.Contains(',') ? null : List([Item(PartyMemberLine.None, AplTokenKind.Named)], value.Trim(), text, at, always);
 
     private static CompletionList? IncomingHitList(string text, int at, string value, bool always)
     {

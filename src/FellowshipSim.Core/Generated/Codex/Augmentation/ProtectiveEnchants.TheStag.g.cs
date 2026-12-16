@@ -15,4 +15,21 @@ partial class TheStag
     public const int ProtectiveEnchantRandomChance = 0;
 
     public override string? Icon => ProtectiveEnchantIcon;
+
+    public static int? TriggerAbilityIdOf(int heroId) => heroId switch
+    {
+        2 => 1302,
+        7 => 1258,
+        9 => 2300,
+        10 => 1218,
+        11 => 1133,
+        13 => 1122,
+        14 => 116,
+        17 => 1015,
+        20 => 111,
+        22 => 984,
+        24 => 1890,
+        25 => 1848,
+        _ => null,
+    };
 }

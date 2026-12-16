@@ -1,3 +1,7 @@
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Heroes.Meiko.Abilities;
+using FellowshipSim.Core.Heroes.Sylvie.Abilities;
+using FellowshipSim.Core.Heroes.Sylvie.Talents;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -20,6 +24,8 @@ public class PatternReaderTests(ITestOutputHelper output)
     private readonly record struct BaseHit(IncomingHitPhase Phase, int Target, bool Landed, double Base);
 
     private readonly record struct PhaseTarget(IncomingHitPhase Phase, int Target);
+
+    private readonly record struct EnemyDebuff(EnemyInstance Enemy, int LogId);
 
     private readonly record struct HitKey(IncomingHitPhase Phase, int Target, bool Landed) : IComparable<HitKey>
     {
@@ -64,14 +70,89 @@ public class PatternReaderTests(ITestOutputHelper output)
         var kinds = reading.Kinds();
         output.WriteLine(string.Join("\n", kinds.Select(IncomingHitLine.Format)));
         foreach (var hitGroup in reading.Groups) output.WriteLine($"{hitGroup.Phase} {hitGroup.Name} {hitGroup.Target} {hitGroup.Count}: {hitGroup.Hits} hits, {hitGroup.Casts} casts");
-        Assert.Contains(kinds, k => k is { Name: PatternReader.AutoAttack, Target: IncomingHitTarget.Tank, Phase: IncomingHitPhase.Trash });
-        Assert.Contains(kinds, k => k is { Name: PatternReader.Aoe, Target: IncomingHitTarget.All, Phase: IncomingHitPhase.Boss });
-        Assert.Contains(kinds, k => k is { Name: PatternReader.PhysicalHit, Target: IncomingHitTarget.Tank, Phase: IncomingHitPhase.Boss });
-        Assert.All(kinds, k => Assert.Contains(k.Name, PatternReader.KindNames));
+        string Line(string kind, IncomingHitTarget target, IncomingHitPhase phase) => PatternReader.LineName(kind, target, 1, phase, null);
+        string KindOf(IncomingHitKind kind) => reading.Groups.First(g => PatternReading.LineNameOf(g) == kind.Name).Name;
+        Assert.Contains(kinds, k => k.Name == Line(PatternReader.AutoAttack, IncomingHitTarget.Tank, IncomingHitPhase.Trash));
+        Assert.Contains(kinds, k => k.Name == Line(PatternReader.Aoe, IncomingHitTarget.All, IncomingHitPhase.Boss));
+        Assert.Contains(kinds, k => k.Name == Line(PatternReader.PhysicalHit, IncomingHitTarget.Tank, IncomingHitPhase.Boss));
+        Assert.All(kinds, k => Assert.Contains(KindOf(k), PatternReader.KindNames));
+        Assert.Equal(kinds.Count, kinds.Select(k => k.Name).Distinct().Count());
         Assert.All(kinds, k => Assert.NotEqual(IncomingHitPhase.Any, k.Phase));
-        Assert.All(kinds.Where(k => k.Name == PatternReader.Dot), k => Assert.True(k.Periodic));
-        Assert.All(kinds.Where(k => k.Name == PatternReader.Aoe), k => Assert.Equal(IncomingHitTarget.All, k.Target));
-        Assert.All(kinds.Where(k => k.Name == PatternReader.TankBuster), k => Assert.True(k.Amount >= PatternReader.TankBusterBaseAmount));
+        Assert.All(kinds.Where(k => KindOf(k) == PatternReader.Dot), k => Assert.True(k.Periodic));
+        Assert.All(kinds.Where(k => KindOf(k) == PatternReader.Aoe), k => Assert.Equal(IncomingHitTarget.All, k.Target));
+        Assert.All(kinds.Where(k => KindOf(k) == PatternReader.TankBuster), k => Assert.True(k.Amount >= PatternReader.TankBusterBaseAmount));
+    }
+
+    private static readonly Dictionary<int, double> EnfeebledAndRootsap = new()
+    {
+        [LogIds.Effect(SpiritedVortex.EnfeebledEffectId)] = 0.9,
+        [LogIds.Effect(EnfeeblingRootsap.DebuffEffectId)] = 0.8,
+    };
+
+    private static readonly Dictionary<int, double> RowdyRootsapSpeed = new()
+    {
+        [LogIds.Effect(RowdyRootsap.DebuffEffectId)] = 0.5,
+    };
+
+    private readonly record struct Swing(double Seconds, int Target);
+
+    private static List<Swing> SlowedSwings(byte[] raw)
+    {
+        var head = RawFightHead.Read(raw);
+        var start = RawFightValue.Num(head["fight"]["startTime"]);
+        var creatureOf = head["fight"]["enemyNPCs"].Items.ToDictionary(n => (int)RawFightValue.Num(n["id"]), n => (int)RawFightValue.Num(n["gameID"]));
+        var slowed = new HashSet<EnemyInstance>();
+        var swings = new List<Swing>();
+        RawEvents.ForEach(raw, head.EventsStart, (in RawEvent e) =>
+        {
+            if (e.TargetId is { } debuffed && RowdyRootsapSpeed.ContainsKey((int)e.AbilityGameId))
+            {
+                if (e.Type is RawEventType.ApplyDebuff or RawEventType.RefreshDebuff) slowed.Add(new EnemyInstance(debuffed, e.TargetInstance));
+                else if (e.Type == RawEventType.RemoveDebuff) slowed.Remove(new EnemyInstance(debuffed, e.TargetInstance));
+                return;
+            }
+            if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
+            if (!slowed.Contains(new EnemyInstance(source, e.SourceInstance))) return;
+            var ability = (long)e.AbilityGameId;
+            if (GameCreatures.ById(creatureOf.GetValueOrDefault(source)) is not { } creature
+                || !creature.Abilities.Any(s => s.AutoAttack && s.AbilityId == ability)) return;
+            swings.Add(new Swing(Math.Round((e.Timestamp - start) / 1000, 6), target));
+        });
+        return swings;
+    }
+
+    [Theory]
+    [InlineData("Z1KpFzgALDNTjrGx_fight7")]
+    [InlineData("zyVWqf3r9h2PXFZw_fight15")]
+    public void A_Swing_Under_Rowdy_Rootsap_Counts_Twice_In_Its_Lines_Rate_At_Its_Own_Amount(string fight)
+    {
+        if (Path(fight) is not { } path) return;
+        var raw = File.ReadAllBytes(path);
+        var swings = SlowedSwings(raw);
+        Assert.NotEmpty(swings);
+        var reading = PatternReader.Read(raw);
+        var matched = 0;
+        foreach (var group in reading.Groups)
+        {
+            if (group.Name != PatternReader.AutoAttack)
+            {
+                Assert.Equal(group.BaseAmount, group.RateAmount, 6);
+                continue;
+            }
+            var left = swings.CountBy(s => s).ToDictionary(p => p.Key, p => p.Value);
+            var extra = 0.0;
+            foreach (var hit in group.CastList.SelectMany(c => c.Hits))
+            {
+                var swing = new Swing(Math.Round(hit.Seconds, 6), hit.Target);
+                if (left.GetValueOrDefault(swing) == 0) continue;
+                left[swing]--;
+                matched++;
+                extra += hit.Base * (1 / 0.5 - 1);
+            }
+            Assert.Equal(group.BaseAmount + extra, group.RateAmount, 6);
+        }
+        output.WriteLine($"{fight}: {swings.Count} swings under Rowdy Rootsap, {matched} in the auto-attack lines");
+        Assert.True(matched > 0);
     }
 
     private static List<BaseHit> LoggedHits(byte[] raw, double damageScale)
@@ -82,8 +163,15 @@ public class PatternReaderTests(ITestOutputHelper output)
         var enemies = head["fight"]["enemyNPCs"].Items.Select(n => (int)RawFightValue.Num(n["id"])).ToHashSet();
         var (boss, combat, _) = PatternReader.PhaseWindows(raw);
         var hits = new List<BaseHit>();
+        var debuffs = new Dictionary<EnemyDebuff, double>();
         RawEvents.ForEach(raw, head.EventsStart, (in RawEvent e) =>
         {
+            if (e.TargetId is { } debuffed && EnfeebledAndRootsap.TryGetValue((int)e.AbilityGameId, out var scale))
+            {
+                if (e.Type is RawEventType.ApplyDebuff or RawEventType.RefreshDebuff) debuffs[new EnemyDebuff(new EnemyInstance(debuffed, e.TargetInstance), (int)e.AbilityGameId)] = scale;
+                else if (e.Type == RawEventType.RemoveDebuff) debuffs.Remove(new EnemyDebuff(new EnemyInstance(debuffed, e.TargetInstance), (int)e.AbilityGameId));
+                return;
+            }
             if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
             if (!enemies.Contains(source) || !members.Contains(target) || (long)e.AbilityGameId == IncomingHitTerms.ThornsAbilityId) return;
             var at = (e.Timestamp - start) / 1000;
@@ -91,23 +179,25 @@ public class PatternReaderTests(ITestOutputHelper output)
             if (!In(combat)) return;
             var unmitigated = e.UnmitigatedAmount.IsNone ? 0 : double.Parse(e.UnmitigatedAmount.Of(raw), System.Globalization.CultureInfo.InvariantCulture);
             var avoided = e.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || unmitigated <= 0;
-            hits.Add(new BaseHit(In(boss) ? IncomingHitPhase.Boss : IncomingHitPhase.Trash, target, !avoided, unmitigated / damageScale));
+            var attacker = new EnemyInstance(source, e.SourceInstance);
+            hits.Add(new BaseHit(In(boss) ? IncomingHitPhase.Boss : IncomingHitPhase.Trash, target, !avoided,
+                unmitigated / damageScale / debuffs.Where(d => d.Key.Enemy == attacker).Aggregate(1.0, (product, d) => product * d.Value)));
         });
         return hits;
     }
 
     [Theory]
-    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7", 45.7)]
-    [InlineData("KXvaNWGpZqRVwQ6g_fight13", 47.94)]
-    [InlineData("PCyzqnLDHxkdfwFB_fight15", 41.55)]
-    [InlineData("8N9xTJktWgZXKmwq_fight1", 37.37)]
-    public void A_Fights_Groups_Have_Each_Logged_Hit_Once_At_Its_Base_Amount(string fight, double damageScale)
+    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7", 45.7, 1.0)]
+    [InlineData("KXvaNWGpZqRVwQ6g_fight13", 47.94, 1.0)]
+    [InlineData("PCyzqnLDHxkdfwFB_fight15", 41.55, 1.1)]
+    [InlineData("8N9xTJktWgZXKmwq_fight1", 37.37, 1.0)]
+    public void A_Fights_Groups_Have_Each_Logged_Hit_Once_At_Its_Base_Amount(string fight, double damageScale, double enemyPrimaryStat)
     {
         if (Path(fight) is not { } path) return;
         var raw = File.ReadAllBytes(path);
         var reading = PatternReader.Read(raw);
         output.WriteLine(string.Join("; ", reading.Groups.Select(g => $"{g.Phase} {g.Name} {g.Target} {g.Count} {g.Hits}/{g.Casts}")));
-        var logged = LoggedHits(raw, damageScale);
+        var logged = LoggedHits(raw, damageScale * enemyPrimaryStat);
         Assert.NotEmpty(logged);
         var read = reading.Groups.SelectMany(g => g.CastList.SelectMany(c => c.Hits.Select(h => new BaseHit(g.Phase, h.Target, !h.Avoided, h.Base)))).ToList();
         Assert.Equal(logged.CountBy(h => new HitKey(h.Phase, h.Target, h.Landed)).Order(Comparer), read.CountBy(h => new HitKey(h.Phase, h.Target, h.Landed)).Order(Comparer));
@@ -164,7 +254,7 @@ public class PatternReaderTests(ITestOutputHelper output)
         var kinds = reading.Kinds();
         foreach (var kind in kinds)
         {
-            var host = reading.Folded().Keys.Single(g => g.Name == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase
+            var host = reading.Folded().Keys.Single(g => PatternReading.LineNameOf(g) == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase
                 && (kind.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == kind.Count));
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
             var landed = casts.SelectMany(c => c.Hits).Where(h => !h.Avoided).Select(h => h.Base).ToList();
@@ -197,17 +287,9 @@ public class PatternReaderTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_Default_List_Is_The_Readers_Over_Every_Whole_Fight_File_Of_The_Patch()
+    public void The_Default_List_Is_The_Readers_Over_The_36_Whole_Fight_Files_Of_ADR_0405()
     {
-        var readings = new List<PatternReading>();
-        foreach (var path in WholeFightFiles.All())
-        {
-            var raw = File.ReadAllBytes(path);
-            using var summary = WholeFight.ToDungeonFight(raw);
-            var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-            if (!GamePatch.Current.Covers(start, null) || WholeFightFiles.DifficultyOf(summary) == null) continue;
-            readings.Add(PatternReader.Read(raw, fight: System.IO.Path.GetFileName(path)));
-        }
+        var readings = DefaultPatternFights.Files().Select(f => PatternReader.Read(f.Raw, fight: System.IO.Path.GetFileName(f.Path))).ToList();
         output.WriteLine($"{readings.Count} files of {GamePatch.Current.Name}");
         if (readings.Count == 0) return;
         var all = PatternReading.Combine(readings);
@@ -217,9 +299,8 @@ public class PatternReaderTests(ITestOutputHelper output)
         var (log, pattern) = Rates(all);
         output.WriteLine($"log {log:F2}, pattern {pattern:F2} ({pattern / log:F5})");
         Assert.InRange(pattern / log, 0.98, 1.02);
-        if (readings.Count != 41) return;
-        Assert.Equal(14_570, (int)Math.Round(all.BossSeconds));
-        Assert.Equal(25_435, (int)Math.Round(all.TrashSeconds));
+        Assert.Equal(11_079, (int)Math.Round(all.BossSeconds));
+        Assert.Equal(19_512, (int)Math.Round(all.TrashSeconds));
         Assert.Equal(DamagePatternDefaults.Hits, all.Kinds());
     }
 }

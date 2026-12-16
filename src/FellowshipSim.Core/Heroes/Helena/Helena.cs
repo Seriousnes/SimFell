@@ -74,8 +74,7 @@ public sealed partial class Helena : Hero
     public double ToughnessStatMultiplier(SimTime now) =>
         1.0 + SecondWind.Constants.MaxToughnessTotalSecondaryStatModifier * (CritChance(now) + GetHaste(now) + Expertise(now) + SpiritPercent(now));
 
-    public void GainToughness(double strengthShare, SimulationContext ctx) =>
-        GainResource(Toughness, strengthShare / ToughnessStatMultiplier(ctx.CurrentTime) * Toughness.Max, ctx);
+    public void GainToughness(double maximumShare, SimulationContext ctx) => GainResource(Toughness, maximumShare * Toughness.Max, ctx);
 
     internal void VeteranOfWar(SimulationContext ctx, HelenaAbility source)
     {
@@ -130,6 +129,8 @@ public sealed partial class Helena : Hero
 
     public event Action<double, SimulationContext>? ToughnessReduced;
 
+    public event Action<double, SimulationContext>? HealthLossMitigated;
+
     public double LingeringConcussionFactor(EnemyTarget? enemy, SimTime now) =>
         enemy == null ? 1.0 : Math.Pow(LingeringConcussionMultiplierPerStack, enemy.Auras.GetStacks(ShieldSlam.LingeringConcussion, now));
 
@@ -177,10 +178,13 @@ public sealed partial class Helena : Hero
             var reduction = BaseReduction(_toughnessTier);
             var damage = taken.Amount + taken.Absorbed;
             if (reduction <= 0 || damage <= 0) return;
-            var prevented = damage * reduction / (1.0 - reduction);
-            ToughnessReduced?.Invoke(prevented, ctx);
+            ToughnessReduced?.Invoke(damage * reduction / (1.0 - reduction), ctx);
             if (taken.Outcome == IncomingHitOutcome.Block || ToughnessLossProtected(ctx.CurrentTime)) return;
-            LoseToughness(prevented, ctx);
+            var healthChange = damage - taken.HitReduced;
+            if (healthChange <= 0) return;
+            var mitigated = healthChange * reduction / (1.0 - reduction);
+            HealthLossMitigated?.Invoke(mitigated, ctx);
+            LoseToughness(mitigated, ctx);
         };
     }
 

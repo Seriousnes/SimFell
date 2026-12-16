@@ -360,6 +360,11 @@
             State.Status = MessageState.Error("Iterations and training dummies are at least 1, the duration is above 0 seconds, and the target error is at least 0.");
             return;
         }
+        if (State.CompositionProblem is { } composition)
+        {
+            State.Status = MessageState.Error(composition);
+            return;
+        }
         if (State.Mode == SimMode.Dungeon && State.Dungeon.Problem() is { } problem)
         {
             State.Status = MessageState.Error(problem);

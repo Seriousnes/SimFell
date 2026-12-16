@@ -8,10 +8,14 @@ actions+=/aura_of_solace,if=!buff.aura_of_solace.up
 # The logged tanks interrupt a cast of the enemy they fight, and taunt an enemy that attacks another member.
 actions+=/interrupt,if=target.casting
 actions+=/taunt,if=!target.targets_hero
-actions+=/decree_of_the_sun
+# Decree of the Sun's 3 s immunity covers a tank buster cast from its 1.5 s warning, and a boss spell on Xavian below 40%
+# health. Against a boss Xavian keeps it for those; on trash he casts it when ready.
+actions+=/decree_of_the_sun,if=incoming_hit.boss_tank_buster_magic.in<1.5|incoming_hit.boss_tank_buster_physical.in<1.5|incoming_hit.boss_spell_tank.in<1.5&health.pct<40
+actions+=/decree_of_the_sun,if=!target.is_boss
 actions+=/omega_reprieval
 actions+=/solar_shield
-actions+=/shining_halo,if=active_enemies>=8|target.is_boss
+# Shining Halo on cooldown: 20% less damage taken while it is up, as the logged Xavian tanks cast it (2.14 a minute).
+actions+=/shining_halo
 # Weapon powers on cooldown. Every logged Xavian has Al'zerac's Shackle and casts it on cooldown, after Shining Halo
 # when both are ready; a list leaves out the powers of other weapons.
 actions+=/alzeracs_shackle
@@ -25,5 +29,6 @@ actions+=/sky_crash
 actions+=/ruptured_dawn
 actions+=/blinding_slash
 actions+=/brilliant_flash
-actions+=/brilliant_flare,target_if=min:member.health.pct,if=member.health.pct<80
+# Brilliant Flare's 1.5 s cast holds Solar Shield, so Xavian casts it while Solar Shield is more than 2 s from ready.
+actions+=/brilliant_flare,target_if=min:member.health.pct,if=member.health.pct<80&cooldown.solar_shield.remains>2
 actions+=/sun_strike

@@ -38,7 +38,7 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
     [InlineData(TemperedDescent.TalentId, "aura:Tempered Descent")]
     [InlineData(LightsOath.TalentId, "aura:Light's Oath")]
     [InlineData(RisingSun.TalentId, "more:damage:Solar Blades")]
-    [InlineData(ImposingPresence.TalentId, "dps")]
+    [InlineData(ImposingPresence.TalentId, "debuff:Imposing Presence")]
     [InlineData(CelestialFavor.TalentId, "more:damage:Brilliant Flash")]
     [InlineData(GleamingStrikes.TalentId, "more:damage:Omnistrike")]
     [InlineData(SunsVerdict.TalentId, "damage:Sun Beams")]

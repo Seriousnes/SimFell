@@ -89,11 +89,9 @@ export function healingGroups(rows: HealingReport[], self: boolean, duration: nu
   return descending(healed, (a) => a.damage).map((row) => ({ row, parts: [] }))
 }
 
-export function overhealOf(rows: HealingReport[], self: boolean): Overheal {
+export function overhealOf(rows: HealingReport[], self: boolean, all: number | undefined): Overheal {
   const over = (h: HealingReport) => (self ? h.heroOverheal : h.overheal)
-  const healed = (h: HealingReport) => (self ? h.heroAmount : h.amount)
-  const raw = (h: HealingReport) => healed(h) + over(h)
+  const raw = (h: HealingReport) => (self ? h.heroAmount + h.heroOverheal + h.heroAbsorbed : h.amount + h.overheal + h.absorbed)
   const byName = new Map(rows.filter((h) => raw(h) > 0).map((h) => [h.name, over(h) / raw(h)]))
-  const total = sum(rows, raw)
-  return { byName, all: total > 0 ? sum(rows, over) / total : undefined }
+  return { byName, all }
 }

@@ -1,6 +1,6 @@
 # 0346. Helena's Toughness is a share of a maximum built on Strength and the secondary stats
 
-Status: Accepted
+Status: Accepted. ADR 0402 replaces its decision on `Helena.GainToughness`.
 
 ## Context
 

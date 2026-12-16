@@ -177,8 +177,8 @@ public sealed class SimPageState
         if (whole || keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (whole || keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
         if (whole || keys.Contains(SimProfile.Party)) Party = settings.Party;
+        if (whole || keys.Contains(SimProfile.Composition)) Composition = settings.Composition;
         if (whole || keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
-        if (whole || keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
         var pattern = settings.Pattern ?? DamagePattern.Default;
         if (whole)
         {
@@ -208,7 +208,32 @@ public sealed class SimPageState
 
     public IReadOnlyList<PartyMemberLine>? Party { get; set; }
 
-    public IReadOnlyList<PartyMemberLine> PartyMembers => Party ?? StandardParty.For(HeroRole, Build.Hero);
+    public IReadOnlyList<PartyMemberLine> PartyMembers => Party ?? StandardParty.For(Others, Build.Hero);
+
+    public PartyComposition? Composition { get; set; }
+
+    public bool CompositionFromParty => Party != null;
+
+    public bool CustomComposition => CompositionFromParty ? Others != StandardParty.OthersOf(HeroRole) : Composition != null;
+
+    public PartyComposition Others => Party is { } members ? PartyComposition.Of(members.Select(MemberRole)) : Composition ?? StandardParty.OthersOf(HeroRole);
+
+    public void SetCustomComposition(bool custom) => Composition = custom ? Others : null;
+
+    public void SetOthers(Role role, int count)
+    {
+        var others = Others;
+        Composition = role switch
+        {
+            Role.Tank => others with { Tanks = count },
+            Role.Healer => others with { Healers = count },
+            _ => others with { Dps = count },
+        };
+    }
+
+    public string? CompositionProblem => Others.Count == StandardParty.Members && Others.Tanks >= 0 && Others.Healers >= 0 && Others.Dps >= 0
+        ? null
+        : $"The members besides the hero add up to {Others.Count}: a party has {StandardParty.Members} members besides the hero.";
 
     public static string MemberHero(PartyMemberLine member) => member.Hero ?? StandardParty.HeroOf(member.Role ?? Role.Dps);
 
@@ -223,28 +248,9 @@ public sealed class SimPageState
         Party = members;
     }
 
-    public void AddMember()
-    {
-        var members = PartyMembers.ToList();
-        if (members.Count >= PartyMemberLine.MaxMembers) return;
-        var number = members.Count + 1;
-        while (members.Any(m => m.Name == $"Member {number}")) number++;
-        members.Add(new PartyMemberLine($"Member {number}", Role.Dps, StandardParty.HeroOf(Role.Dps)));
-        Party = members;
-    }
-
-    public void RemoveMember(int index)
-    {
-        var members = PartyMembers.ToList();
-        members.RemoveAt(index);
-        Party = members;
-    }
-
-    public void UseStandardParty() => Party = StandardParty.For(HeroRole, Build.Hero);
+    public void UseCompositionParty() => Party = null;
 
     public int EnemyDifficulty { get; set; } = FightOptions.DefaultEnemyDifficulty;
-
-    public double ExternalHealingInterval { get; set; } = ExternalHealing.DefaultInterval;
 
     public DamagePattern Pattern { get; set; } = DamagePattern.Default;
 
@@ -322,7 +328,7 @@ public sealed class SimPageState
     public MessageState UseImportedParty(ImportedProfile imported)
     {
         if (imported.Text is not { } text) return MessageState.Error(imported.Problem ?? "The fight gave no profile.");
-        Party = SimProfile.Parse(text).Settings.Party ?? [];
+        Party = SimProfile.Parse(text).Settings.Party;
         NotifyChanged();
         return imported.CurrentPatch == false
             ? new MessageState($"This log is from before patch {GamePatch.Current.Name}: its party may have changed.", MessageKind.Warning)
@@ -330,15 +336,18 @@ public sealed class SimPageState
     }
 
     public static IReadOnlyList<string> IncomingKeys { get; } =
-        [SimProfile.IncomingDamage, SimProfile.Deaths, SimProfile.ExternalHealingInterval, SimProfile.EnemyDifficulty];
+        [SimProfile.IncomingDamage, SimProfile.Deaths, SimProfile.EnemyDifficulty];
 
     public static IReadOnlyList<string> PartyKeys { get; } = [SimProfile.Party, .. PartyMemberLine.Keys];
+
+    public static IReadOnlyList<string> CompositionKeys { get; } = [SimProfile.Composition];
 
     public static IReadOnlyList<string> PatternKeys { get; } = [SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
 
     public string LinesOf(IReadOnlyCollection<string> keys)
     {
         if (keys.Contains(SimProfile.Party)) return SimProfile.FormatParty(PartyMembers).TrimEnd('\n');
+        if (keys.Contains(SimProfile.Composition)) return $"{SimProfile.Composition}={PartyCompositionLine.Format(CompositionFromParty ? Others : Composition)}";
         var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
         var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
             .Select(l => l.TrimEnd('\r'))
@@ -351,9 +360,9 @@ public sealed class SimPageState
         var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{text}").Settings;
         if (keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
-        if (keys.Contains(SimProfile.ExternalHealingInterval)) ExternalHealingInterval = settings.ExternalHealingInterval;
         if (keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
         if (keys.Contains(SimProfile.Party)) Party = settings.Party;
+        if (keys.Contains(SimProfile.Composition)) Composition = settings.Composition;
         if (keys.Contains(SimProfile.IncomingHit)) Pattern = settings.Pattern ?? DamagePattern.Default;
     }
 
@@ -430,8 +439,8 @@ public sealed class SimPageState
         Party: Party,
         IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,
-        ExternalHealingInterval: ExternalHealingInterval,
-        Pattern: PatternFor(role ?? HeroRole));
+        Pattern: PatternFor(role ?? HeroRole),
+        Composition: Party == null ? Composition : null);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

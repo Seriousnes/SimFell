@@ -44,7 +44,7 @@ public class SimProfileReportRowTests
             Assert.Equal(row.Role is Role.Tank or Role.Healer, row.Hps != null);
             Assert.Equal(row.Role is Role.Dps ? null : result.MeanHps, row.Hps);
             Assert.Equal(row.Role is Role.Tank, row.Dtps != null);
-            Assert.Equal(row.Role is Role.Tank ? result.MeanDtps : null, row.Dtps);
+            Assert.Equal(row.Role is Role.Tank ? result.Dtps?.Dtps : null, row.Dtps);
         }
     }
 
@@ -62,7 +62,7 @@ public class SimProfileReportRowTests
             Assert.Equal(row.Dps, result.MeanDps);
             Assert.Equal(row.Iterations, result.Iterations);
             if (row.Hps != null) Assert.Equal(row.Hps, result.MeanHps);
-            if (row.Dtps != null) Assert.Equal(row.Dtps, result.MeanDtps);
+            if (row.Dtps != null) Assert.Equal(row.Dtps, result.Dtps?.Dtps);
         }
     }
 

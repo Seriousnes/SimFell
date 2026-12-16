@@ -19,6 +19,7 @@ import { hasFightEvents } from './sequence'
 import type { SimReportData } from './simReport'
 import SummaryTiles from './SummaryTiles.vue'
 import TakenTable from './TakenTable.vue'
+import TankSection from './TankSection.vue'
 
 const props = withDefaults(defineProps<{ data: SimReportData; prefix?: string }>(), { prefix: 'section' })
 const outline = reactive<OutlineEntry[]>([])
@@ -36,7 +37,9 @@ const abilities = computed(() => abilityGroups(result.value.abilities ?? []))
 const plainAbilities = computed(() => descending(Object.entries(result.value.abilityDps), ([, dps]) => dps))
 const healing = computed(() => result.value.healing ?? [])
 const heals = computed(() => healingGroups(healing.value, tank.value, result.value.durationSeconds))
-const overheal = computed(() => overhealOf(healing.value, tank.value))
+const overheal = computed(() =>
+  overhealOf(healing.value, tank.value, tank.value ? result.value.healingByTarget?.selfOverhealShare : result.value.overhealShare),
+)
 const selfRate = computed(() => (result.value.durationSeconds > 0 ? sum(heals.value, (g) => g.row.damage) / result.value.durationSeconds : 0))
 const taken = computed(() => result.value.damageTaken ?? [])
 const casts = computed(() => result.value.casts ?? [])
@@ -96,6 +99,8 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
           </div>
         </ReportSection>
 
+        <TankSection v-if="result.tank && result.dtps" :tank="result.tank" :dtps="result.dtps" :deaths="result.deaths" />
+
         <template v-if="!tank && healing.length > 0">
           <ReportSection v-if="series && series.healing.length > 1" name="hps" title="HPS">
             <template #legend>
@@ -115,13 +120,13 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
           </ReportSection>
         </template>
 
-        <ReportSection v-if="tank && series && series.taken.length > 1 && result.meanDtps !== undefined" name="dtps" title="Damage taken">
+        <ReportSection v-if="tank && series && series.taken.length > 1 && result.meanDtps !== undefined" name="dtps" title="Normal damage taken">
           <template #legend>
             <span :data-tooltip="`Damage that reached the hero's health, over the last ${whole(data.windowSeconds)} seconds`">
-              <i class="mean"></i>Mean of every fight <i class="average"></i>Mean DTPS
+              <i class="mean"></i>Mean of every fight <i class="average"></i>Mean Normal
             </span>
           </template>
-          <LineChart label="Damage taken a second: the mean of every fight" :average="result.meanDtps" :lines="[{ values: rolled(series.taken), kind: 'mean' }]" />
+          <LineChart label="Normal damage taken a second, the health lost: the mean of every fight" :average="result.meanDtps" :lines="[{ values: rolled(series.taken), kind: 'mean' }]" />
         </ReportSection>
 
         <ReportSection v-if="taken.length > 0" name="taken" title="Damage taken by ability">
@@ -132,7 +137,7 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
         <ReportSection v-if="tank && series && series.mitigated.length > 1" name="sustain" title="Self-sustain">
           <template #legend>
             <span :data-tooltip="`Each over the last ${whole(data.windowSeconds)} seconds`">
-              <i class="mean"></i>Mitigated <i class="party"></i>Self healing <i class="average"></i>Mean DTPS
+              <i class="mean"></i>Mitigated <i class="party"></i>Self healing <i class="average"></i>Mean Normal
             </span>
           </template>
           <LineChart
@@ -157,13 +162,13 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
           <AbilityTable :groups="heals" :rate="selfRate" :columns="healingColumns" :overheal="overheal" />
         </ReportSection>
 
-        <ReportSection v-if="result.externalHealingTimeline && result.externalHealingTimeline.length > 1" name="external" title="External healing required">
+        <ReportSection v-if="result.externalHealingTimeline && result.externalHealingTimeline.length > 1" name="external" title="Death-prevention healing">
           <template #legend>
-            <i class="mean"></i>Mean of every fight <i class="average"></i>Mean external healing required
-            <span data-tooltip="Each hit's amount at its second, less the hero's own heals. A second with more healing than damage shows as 0.">· lower is better</span>
+            <i class="mean"></i>Mean of every fight <i class="average"></i>Mean death-prevention healing
+            <span data-tooltip="The heal that leaves the hero at 30% to 70% of its health when a hit would kill it, at its second. EHRPS has it with the health lost over the fight.">· lower is better</span>
           </template>
           <LineChart
-            label="External healing required: the mean of every fight"
+            label="Death-prevention healing: the mean of every fight"
             :average="result.meanExternalHealingRequired ?? 0"
             :lines="[{ values: result.externalHealingTimeline.map((v) => Math.max(0, v)), kind: 'mean' }]"
           />

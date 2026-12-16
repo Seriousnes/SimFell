@@ -22,9 +22,12 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public const int DefaultEnemyDifficulty = 38;
 
-    public double ExternalHealingInterval { get; init; } = ExternalHealing.DefaultInterval;
 
     public DamagePattern Pattern { get; init; } = DamagePattern.Default;
+
+    public PartyComposition Composition { get; init; } = PartyComposition.Default;
+
+    public int CompositionDifficulty => Dungeon?.Difficulty ?? EnemyDifficulty;
 
     public SimTime Length(SimTime duration, int seed)
     {

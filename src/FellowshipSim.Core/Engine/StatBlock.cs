@@ -37,6 +37,7 @@ public enum StatType
     OutgoingAbsorptionMultiplier,
     SpiritGenerationDamage,
     SpiritRegenPeriod,
+    AttackSpeed,
 }
 
 public enum ModifierOp
@@ -44,6 +45,7 @@ public enum ModifierOp
     Additive,
     MultiplyAdditive,
     MultiplyCompound,
+    Division,
 }
 
 public readonly record struct StatModifier(StatType Type, double Value, ModifierOp Operation = ModifierOp.Additive)
@@ -51,12 +53,14 @@ public readonly record struct StatModifier(StatType Type, double Value, Modifier
     public static StatModifier Add(StatType type, double value) => new(type, value, ModifierOp.Additive);
     public static StatModifier Increased(StatType type, double multiplier) => new(type, multiplier, ModifierOp.MultiplyAdditive);
     public static StatModifier More(StatType type, double multiplier) => new(type, multiplier, ModifierOp.MultiplyCompound);
+    public static StatModifier Divided(StatType type, double divisor) => new(type, divisor, ModifierOp.Division);
 }
 
 public struct ModifierFold
 {
     private double _add;
     private double _increased;
+    private double _divided;
     private double _more;
     private bool _hasMore;
 
@@ -74,10 +78,13 @@ public struct ModifierFold
                 _more = (_hasMore ? _more : 1.0) * Math.Pow(mod.Value, stacks);
                 _hasMore = true;
                 break;
+            case ModifierOp.Division:
+                _divided += (mod.Value - 1.0) * stacks;
+                break;
         }
     }
 
-    public readonly double Apply(double baseValue) => (baseValue + _add) * (1.0 + _increased) * (_hasMore ? _more : 1.0);
+    public readonly double Apply(double baseValue) => (baseValue + _add) * (1.0 + _increased) / (1.0 + _divided) * (_hasMore ? _more : 1.0);
 }
 
 public static class StatDiminishingReturns

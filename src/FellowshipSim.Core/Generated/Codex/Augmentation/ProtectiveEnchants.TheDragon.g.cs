@@ -17,4 +17,21 @@ partial class TheDragon
     public const int ProtectiveEnchantDuration = 12;
 
     public override string? Icon => ProtectiveEnchantIcon;
+
+    public static int? TriggerAbilityIdOf(int heroId) => heroId switch
+    {
+        2 => 1302,
+        7 => 1258,
+        9 => 2300,
+        10 => 1218,
+        11 => 1133,
+        13 => 1122,
+        14 => 1071,
+        17 => 1015,
+        20 => 1003,
+        22 => 984,
+        24 => 1864,
+        25 => 1859,
+        _ => null,
+    };
 }

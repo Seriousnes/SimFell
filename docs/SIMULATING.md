@@ -14,13 +14,12 @@ than the gear's sum.
 A sim's profile also has the sim settings: `iterations`, `target_error`, `threads`, `seed`, `duration` and `targets` (training
 dummies), `length_variance` (a fraction), `health_follows_time`, `boss`, `starting_spirit`,
 `reaction_delays`, `proc_reaction` (seconds), `deaths` (`true` by default; `false` stops a party member's health at
-1), `incoming_damage` (`true` by default; `false` turns off a tank's or a healer's incoming damage, and a DPS hero has none),
-`external_healing_interval` (seconds, [External healing required](#external-healing-required)), and
+1, and a tank in its own sim then never dies), `incoming_damage` (`true` by default; `false` turns off a tank's or a healer's incoming damage, and a DPS hero has none),
 `enemy_difficulty` and the damage pattern's settings ([The damage pattern](#the-damage-pattern)).
 `target_error` is SimulationCraft's: the sim ends once the margin of
 error of the mean DPS at 95% confidence is below that percent of the mean, checked from 100 fights on, and `iterations`
 is the most fights (1,000,000 without an `iterations` line). In a tank's sim with `incoming_damage=true` it reads
-external healing required in place of DPS. A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
+EHRPS in place of DPS. A dungeon fight has a dungeon's lines in place of `duration` and `targets`. The lines are in any
 order. The last line of a setting is the setting, and a `dungeon=` line starts a dungeon that replaces the one before. Each
 `party_member=` line starts a member's block in the party ([The party](#the-party)), and each `incoming_hit=` line a kind of hit to
 the damage pattern.
@@ -35,7 +34,12 @@ end, has the sim's profile. **Load** puts its build, action list and settings in
 Each section of the result folds to its title line, and the outline beside the sections (above them in a narrow window)
 links to each section the result has. A healer's result has the healing sections in the layout of the damage
 sections: **HPS** over the fight, **HPS distribution** (the fights by HPS) and **Healing by ability** (amount, casts,
-average cast, heals, average heal, crit share, HPS and overheal share). A tank's result has **Damage taken** over the
+average cast, heals, average heal, crit share, HPS and overheal share). A tank's result has **Tank**: DTPS with its Normal, Absorbed and Blocked or Staggered, Mitigated %, EHRPS with its
+Mitigated %, Active %, the self-sustain share, the effective self-healing, the incoming damage as shares (prevented,
+absorbed by its own absorbs, self-healed and EHR), and the mitigation by
+kind (avoided hits, armor, Avoidance, block, damage reduction, enemy debuffs and absorbs) as a share of the unmitigated
+damage. **Damage taken by ability** counts misses, dodges and parries under Avoided and blocks under Blocks. A tank's
+result also has **Damage taken** over the
 fight beside **Damage taken by ability**, and its self-sustain: **Self-sustain** over the fight (the damage its mitigation
 took and its heals and absorbs on itself), **Mitigation by ability** and **Self healing by ability**.
 
@@ -78,15 +82,39 @@ A member's stats have the hero's keys, each the member's total, as its character
 gems and talents is counted in. The members do not cast, and each member's stats are on its actor (`PartyActor.Stats`).
 A block's keys are each given once.
 
-The blocks name every member other than the hero, of any roles and any count from 0 to 4: two tanks and no healer, or four
-DPS heroes. A name with a comma is quoted. The hero's lines go above the first `party_member` line: a line of the hero's
+The blocks name the 3 members other than the hero, of any roles: two tanks and no healer, or three DPS heroes. A profile
+with another count of blocks has a problem on its last `party_member` line. A name with a comma is quoted. The hero's lines go above the first `party_member` line: a line of the hero's
 under one is a problem, and so is `role`, `hero`, `damage_taken` or `sustain` above the first. The settings, the dungeon's
 lines and the `incoming_hit` lines go anywhere, and every hero's profile reads and writes the blocks.
-`party_member=none` is a party of the hero alone. A `party_member` line also reads the keys after the name, split by
+A `party_member` line also reads the keys after the name, split by
 commas (`party_member=Tom,role=healer`), the form of a profile saved before the blocks.
 
-With `incoming_damage=true` and no `party_member` line, the party is the game's standard one: a tank (Helena), a healer
-(Vigour) and two DPS heroes (Elarion and Mara), with the simulated hero in the place of its role.
+With `incoming_damage=true` and no `party_member` line, the members are the party composition's: each role's standard
+heroes first (Helena; Vigour; Elarion and Mara), then the role's other heroes, never the simulated hero.
+
+### Party composition
+
+A party has 4 heroes. `party_composition=default` is the game's holy trinity: one tank, one healer and two DPS heroes,
+with the simulated hero in the place of its role. `party_composition=<tanks>/<healers>/<dps>` is the roles of the 3
+members besides the hero, adding up to 3: `party_composition=0/2/1` for a DPS hero is no tank, two healers and two DPS
+heroes. With `party_member` lines the composition is their roles, and a `party_composition` line that differs from them
+is a problem.
+
+Every other composition scales the fight, by the game's `HolyTrinityNerf` rows (ADR 0398):
+
+| Count | Scales | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tanks | enemy max health | 1.2 | 1 | 0.9 | 0.75 | 0.65 |
+| DPS heroes | enemy damage | 1.25 | 1.1 | 1 | 0.85 | 0.65 |
+| Healers | the heroes' damage | 0.85 | 1 | 1.15 | 1.35 | 1.65 |
+| Healers | the healing and absorbs each hero takes | 1.2 | 1 | 0.85 | 0.7 | 0.55 |
+
+With no tank, each hero takes physical hits × 0.8, magic hits × 0.9 and area hits × 1.0 at difficulty 1, moving in a
+line to × 0.5, × 0.75 and × 1.7 at difficulty 19 and beyond. With 3 or 4 healers, an enemy takes the hero's damage ×
+`1 + (1 − health share) × amp`, with amp 0.4 at 3 healers and 1 at 4.
+
+The **Party composition** card on the **Modes** tab has **Default** and **Custom**, for every hero; Custom has the
+number of tanks, healers and DPS heroes besides the hero. With `party_member` lines the card shows their composition.
 
 `damage_taken` is a key of a member with role `tank` alone; on another member it is a problem of its line.
 
@@ -96,7 +124,7 @@ and sustain, and a tank member's damage taken shares. **Import** takes a Fellows
 player and puts the fight's other players in the party, with the rest of the page as it was. The **Text** tab has the
 card's `party_member` blocks, coloured and completed as a `.simc` file's: a text with no problem is the party at each
 edit. The **Incoming damage** card and the **Damage pattern** card have a **Text** tab of their own lines too:
-`incoming_damage`, `deaths`, `external_healing_interval` and `enemy_difficulty`; and `incoming_hit`, `damage_scale`,
+`incoming_damage`, `deaths` and `enemy_difficulty`; and `incoming_hit`, `damage_scale`,
 `damage_spread` and `damage_interval_spread`.
 
 ### The party in a healer's sim
@@ -177,6 +205,7 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 | `phase` | `any`, `boss` or `trash` | `any` |
 | `spread`, `interval_spread` | the kind's spreads, from 0 to 2 | `damage_spread` and `damage_interval_spread` |
 | `interval_sigma` | the log-normal sigma of the kind's intervals, from 0 to 3, in place of `interval_spread` | none |
+| `auto_attack` | `true` for an auto attack: each interval is over its enemy's attack speed, a boss line's the boss's and another line's the mean of the active enemies' | `false` |
 
 - **Amounts.** A hit is `amount` × the damage scale of the fight's difficulty × `damage_scale` × its spread roll, an
   unmitigated amount: `enemy_difficulty` in a training fight (an Eternal level, 38 unless given, 173.77), the dungeon's
@@ -205,26 +234,32 @@ incoming_hit=dot,target=not_tank,school=physical,preset=EnemyPhysicalOT,amount=6
 ### The default list
 
 A profile with `incoming_damage=true` and no `incoming_hit` line has the built-in default list
-(`DamagePatternDefaults`): the pattern reader's lines over the 41 whole-fight files of patch 0.5.1.0 in 11 dungeons,
-14,570 boss seconds and 25,435 trash seconds (`tools/measure-damage-pattern.cs`). Its base damage a second is 515.03
-against the logs' 515.39.
+(`DamagePatternDefaults`): the pattern reader's lines over the 36 whole-fight files of patch 5.2.0 at levels 1 to 38 in
+11 dungeons, 11,079 boss seconds and 19,512 trash seconds (`tools/measure-damage-pattern.cs`, ADRs 0405 and 0409). Its base damage
+a second is 487.64, equal to the logs'.
 
 | Phase | Name | Target | School, preset | Amount | Interval | Spread | Interval sigma |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| boss | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 285.3 | 1.391 s | 2 | 1.51 |
-| boss | `tank_buster` | tank | magic, `EnemyMagicalArea` | 1218.8 | 130.092 s | 0.46 | 0.57 |
-| boss | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 323.8 | 9.596 s | 2 | 1.29 |
-| boss | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 264.3 | 32.97 s | 1.69 | 1.03 |
-| boss | `spell` | tank | magic, `EnemyMagicalArea` | 315.7 | 16.391 s | 2 | 1.1 |
-| boss | `spell` | not_tank | magic, `EnemyMagicalDirect` | 223.7 | 18.5 s | 2 | 1.18 |
-| boss | `aoe` | all | magic, `EnemyMagicalArea` | 121.6 | 5.226 s | 2 | 1.24 |
-| boss | `dot` | not_tank | physical, `EnemyPhysicalOT` | 76 every 1.2 s for 5 s | 50.94 s | 2 | 0.96 |
-| trash | `auto_attack` | tank | physical, `EnemyPhysicalAutoAttack` | 173.2 | 0.379 s | 1.67 | 1.25 |
-| trash | `physical_hit` | tank | physical, `EnemyPhysicalAutoAttack` | 253.6 | 3.426 s | 2 | 1.28 |
-| trash | `physical_hit` | not_tank | physical, `EnemyPhysicalDirect` | 94.2 | 3.695 s | 2 | 1.31 |
-| trash | `spell` | tank | magic, `EnemyMagicalDirect` | 124.3 | 15.417 s | 2 | 1.21 |
-| trash | `aoe` | all | magic, `EnemyMagicalArea` | 115.1 | 34.637 s | 2 | 1.21 |
-| trash | `dot` | all | magic, `EnemyMagicalOT` | 60.5 every 1 s for 2 s | 45.132 s | 2 | 1.02 |
+| boss | `boss_auto_attack_tank` | tank | physical, `EnemyPhysicalAutoAttack` | 337.9 | 1.131 s | 2 | 1.14 |
+| boss | `boss_auto_attack_not_tank` | not_tank | physical, `EnemyPhysicalAutoAttack` | 196.9 | 20.736 s | 2 | 1.13 |
+| boss | `boss_tank_buster_physical` | tank | physical, `EnemyPhysicalDirect` | 1231 | 395.66 s | 0.55 | 0.8 |
+| boss | `boss_tank_buster_magic` | tank | magic, `EnemyMagicalArea` | 1436.5 | 98.919 s | 0.75 | 0.53 |
+| boss | `boss_physical_hit_tank` | tank | physical, `EnemyPhysicalAutoAttack` | 257.2 | 14.925 s | 2 | 1.24 |
+| boss | `boss_physical_hit_not_tank` | not_tank | physical, `EnemyPhysicalArea` | 284 | 56.572 s | 2 | 1.12 |
+| boss | `boss_spell_tank` | tank | magic, `EnemyMagicalArea` | 308 | 29.385 s | 1.63 | 1.04 |
+| boss | `boss_spell_not_tank` | not_tank | magic, `EnemyMagicalDirect` | 320.4 | 24.73 s | 2 | 0.99 |
+| boss | `boss_aoe` | all | magic, `EnemyMagicalArea` | 142.5 | 11.83 s | 2 | 1.29 |
+| boss | `boss_dot_tank` | tank | magic, `EnemyMagicalOT` | 198.9 every 1.5 s for 4.5 s | 48.02 s | 2 | 0.8 |
+| boss | `boss_dot_all` | all | magic, `EnemyMagicalOT` | 83.1 every 1 s for 2 s | 87.64 s | 1.77 | 0.8 |
+| boss | `boss_dot_not_tank` | not_tank | magic, `EnemyMagicalOT` | 92.6 every 1.5 s for 2 s | 9.376 s | 2 | 1.01 |
+| trash | `trash_auto_attack_tank` | tank | physical, `EnemyPhysicalAutoAttack` | 170.9 | 0.475 s | 1.84 | 1.34 |
+| trash | `trash_auto_attack_not_tank` | not_tank | physical, `EnemyPhysicalAutoAttack` | 157.2 | 5.29 s | 2 | 1.26 |
+| trash | `trash_physical_hit_tank` | tank | physical, `EnemyPhysicalAutoAttack` | 248.3 | 4.842 s | 2 | 1.41 |
+| trash | `trash_physical_hit_random_2` | random, count 2 | physical, `EnemyPhysicalArea` | 199.2 | 41.846 s | 2 | 1.21 |
+| trash | `trash_physical_hit_not_tank` | not_tank | physical, `EnemyPhysicalDirect` | 182.3 | 16.828 s | 2 | 1.39 |
+| trash | `trash_spell_tank` | tank | magic, `EnemyMagicalDirect` | 320.9 | 15.389 s | 1.03 | 1.2 |
+| trash | `trash_aoe` | all | magic, `EnemyMagicalArea` | 162.9 | 36.405 s | 2 | 1.32 |
+| trash | `trash_dot_all` | all | magic, `EnemyMagicalOT` | 68.8 every 1 s for 2 s | 59.062 s | 2 | 1.1 |
 
 ### The pattern reader
 
@@ -234,16 +269,22 @@ fight](#import-a-logged-fight)) writes them for a tank or a healer hero.
 - **Hits.** A hit is a `damage` event of an enemy of the fight on a party member while an enemy is in combat, from its
   first contact to its death or last contact. Thorns' hits are left out: they reflect the party's own hits. A hit within a
   boss's time in combat is of phase boss, any other of phase trash. A hit's base amount is its `unmitigatedAmount` over
-  the damage scale of the fight's difficulty. A miss, dodge or parry counts in its line's rate at the mean base amount of
+  the damage scale of the fight's difficulty times its party's enemy primary stat level (`PartyComposition.EnemyPrimaryStat`)
+  times the damage scale of the enemy damage debuffs on its source at its time (`EnemyDamageDebuffs`: Enfeebled, 0.9, and
+  Enfeebling Rootsap, 0.8). A logged `unmitigatedAmount` has those debuffs in it, and a sim applies its own hero's debuffs.
+  A miss, dodge or parry counts in its line's rate at the mean base amount of
   its ability's landed hits on its member, and a crit counts in the rate alone.
 - **Casts.** Hits of one source and ability within 0.1 s of each other are one cast. A member's ticks of one source and
   ability are one damage over time while each comes within two periods of the one before, and those starting together
   are one cast.
 - **Kinds.** A cast is, in order: `dot` (periodic hits: a tick, or a creature hit with a period and a duration),
   `auto_attack` (an auto attack slot of its creature), `aoe` (three members or more), `tank_buster` (the tank alone, a base
-  amount of 1000 or more: above 99% of the auto attacks, 841 at their 99th percentile), and `physical_hit` or `spell` by
+  amount of 1000 or more: above 99% of the auto attacks, 841 at their 99th percentile; a line for each school), and `physical_hit` or `spell` by
   its school. Its target is `all` on three members or more, `tank` on the tank alone, `random` with count 2 on the tank
   and one other, and `not_tank` on others alone.
+- **Names.** A line's name is its phase, its kind, the school of a `tank_buster`, its target and a count above 1, joined by
+  `_` (`PatternReader.LineName`). A `tank_buster` on the tank and an `aoe` on all have no target in the name. Each line of
+  a reading has a name of its own: `boss_tank_buster_magic`, `boss_spell_tank`, `trash_physical_hit_random_2`.
 - **Values.** A line's `amount` is the mean base amount of its landed hits, crits among them, and its `interval` the amount
   × the members a cast hits × the hits a member takes of an event, over its base amount a second in its phase, so the line
   has the logs' base damage a second and its casts a second. The import measures each line's spreads from the log:
@@ -384,7 +425,7 @@ A `#` line is a comment. A comment above a `pull.X+=/` enemy group line belongs 
 pull line or after the last pull belongs to the pull, and any other comment belongs to the dungeon. A pull whose first
 group has a comment starts with its options line, or with an empty `pull.X=/` line.
 
-`difficulty` is an Eternal level from 1 to 50, 14 unless given. Each difficulty multiplies creature health and damage by the game's scale
+`difficulty` is an Eternal level from 1 to 50, 40 unless given. Each difficulty multiplies creature health and damage by the game's scale
 for it: 2.6 at Eternal 1, 47.06 at Eternal 10 and 468.45 at Eternal 50 for health.
 
 `affixes` names the run's dungeon affixes, separated by commas. A text without it has none. The dungeon editor has a
@@ -398,6 +439,18 @@ checkbox for each.
   power of the orb's gem colour for 60 seconds, 3 stacks of a colour at most.
 - `storm_shield` (Storm Shield): every 59 to 72 seconds of the run, the hero has Storm Shield for 8 seconds, then
   Storm's Fury for 20 seconds: 20% crit chance.
+- `beguilers_presence` (Beguiler's Presence): up to four trash combats of the run each have an illusion, an enemy of
+  the name of one of the combat's enemies with half its health, for 14.6 seconds. It casts Befuddle (2 seconds) and,
+  every 4 to 6 seconds, Mirror Image (4 seconds), and the party stops some casts. Each Befuddle gives the party a stack
+  of Warped Senses for 15 seconds: dodge, block, parry and crit chance 5% lower per stack. Each Mirror Image adds a
+  copy of another enemy until the illusion dies. The illusion's death gives the party Clear Minded for 90 seconds: 10%
+  Haste, Expertise, crit chance and Spirit.
+- `storm_surge` (Storm Surge): every 50 to 70 seconds of the run, a 4-second lightning storm gives each party member a
+  stack of Static Charge every 0.8 seconds, 5 stacks at most. Static Charge lasts 6 seconds and loses one stack each
+  time it runs out. Every 2 seconds, and 2 seconds after each stack gained, the hero's Static Charge hits up to 5
+  enemies in combat for 150% of primary stat, plus 10% per stack, less beyond 3 enemies. The storm's lightning strikes
+  some members: a strike takes all of a member's Static Charge, and a tank or healer with incoming damage takes its
+  damage.
 - `ultimatum` (Ultimatum): the hero's cooldown reduction is 10% more, added to the hero's other cooldown reduction.
 - `vayrs_legacy`, `ashas_regret`, `blood_shards`, `challenge`, `binding_ice`, `empowered_minions`, `meteor_rain`,
   `stone_skin`, `shadow_lords_trial`, `ghorn_the_avalanche` and `eira_the_white_witch` change no enemy or member of a
@@ -462,18 +515,35 @@ shows and saves the new names.
 A sim in which enemies hit the hero, or the hero heals or gives an absorb, has these in its result beside DPS. A sim
 with none of them has each of them null.
 
-- **Damage taken.** DTPS (`MeanDtps`) is the hero's damage taken amount a second, after mitigation and absorbs, and
-  `MeanUnmitigatedDtps` the amount before them. A killing hit counts whole. `DamageTaken` has a row for each enemy
-  ability and its creature: hits a fight, unmitigated, mitigated, blocked, absorbed and amount, the misses, dodges,
-  parries, blocks and crits, and the ability's share of the amount. Hits count every hit, the avoided ones among them,
-  and unmitigated is amount + mitigated + absorbed.
+- **Damage taken as FellowshipLogs has it** (ADR 0407). `Dtps` has DTPS: Normal, the health the hero lost to hits and
+  to its own damage (Deferred Fate's ticks), and Absorbed, the damage absorbs and hit reductions took, each a second
+  over the fights' seconds. Blocked or Staggered, the share Deferred Fate moves out of a hit, is apart from DTPS.
+  Mitigated % is the mitigated amount over the mitigated amount and DTPS; the mitigated amount is the landed hits'
+  mitigation and the staggered share, less the hero's own damage. EHRPS, external healing required a second, is Normal
+  and the damage other players' absorbs took, less the hero's effective heals on itself up to the health it lost since it was last at full health or dead; its Mitigated % is the
+  mitigated amount over the mitigated amount and EHRPS. Active % is the share of the fight inside gaps of 10 seconds or
+  less between hits on the hero.
+- **Damage taken.** Normal DTPS (`MeanDtps`) is the hero's damage taken amount a second from hits, after mitigation and
+  absorbs, and `MeanUnmitigatedDtps` the amount before them. A killing hit counts whole. The unmitigated amount has each missed,
+  dodged or parried hit at its whole amount, and each hit before the enemy's damage debuffs (ADR 0404). `DamageTaken`
+  has a row for each enemy ability and its creature: hits a fight, unmitigated, mitigated, blocked, absorbed and
+  amount, the misses, dodges, parries, blocks and crits, the ability's share of the amount, and the mitigated amount by
+  kind: avoided hits (`Avoided`), enemy debuffs (`Debuffed`), armor, Avoidance, damage reduction and blocks (`Blocked`).
+  Hits count every hit, the avoided ones among them, and unmitigated is amount + mitigated + absorbed.
 - **Healing.** HPS (`MeanHps`) is the hero's healing amount and the amount its absorbs took, a second. `MeanRawHps` adds
-  the overhealing and counts each absorb's whole amount. `OverhealShare` is overhealing over healing with overhealing.
-  `Healing` has a row for each ability: casts, heals, crits, amount and overhealing, on the hero and on the other
-  members, and the ability's absorbs, their amount applied and the amount they took, and of it the amount on the hero
-  (`HeroAbsorbed`). `HpsDistribution` is the fights by HPS.
+  the overhealing. `OverhealShare` is overhealing over `MeanRawHps`'s amount. `HealingByTarget` has the heals,
+  overhealing and absorbs consumed on the hero and on the other members a second, the overheal share of each, and the
+  absorb pool applied a second. A member who takes no damage (the other members in a sim of a hero other than a healer)
+  is out of these values; heals and absorbs on such a member are in the `Undamaged...` values. `Healing` has a row for
+  each ability: casts, heals, crits, amount and overhealing, on the hero and on the other members, the ability's
+  absorbs, their pool applied and the damage they took, of it the amount on the hero (`HeroAbsorbed`), and its heals on
+  members who take no damage. `HpsDistribution` is the fights by HPS.
+- **A tank.** A tank's result has `Tank`: the self-sustain share (the hero's heals on itself and the damage its own
+  absorbs on itself took, over its damage taken and absorbed), the mitigation by kind a second and the effective
+  self-healing a second. Its report has DTPS, Mitigated %, EHRPS and Active %, and the incoming damage as shares:
+  prevented, absorbed by its own absorbs, self-healed and EHR.
 - **Over the fight.** `HeroSeries` has the hero's values at each second, the mean over the fights going then: its
-  healing and the damage its absorbs took, its damage taken, the damage armor, avoidance and blocks took from it, and its
+  healing and the damage its absorbs took, its damage taken, its mitigated damage, and its
   heals and absorbs on itself.
 - **Deaths.** `Deaths` has the hero's deaths a fight, the share of fights with one, the mean time of the first, the
   seconds dead a fight (to a revive or the fight's end), and the deaths by the enemy ability whose hit killed the hero.
@@ -485,35 +555,50 @@ with none of them has each of them null.
 - **The typical fight** has its hits on the hero (`HitsTaken`), its heals and absorbs (`Heals`) and its deaths
   (`DeathEvents`) in order, beside its casts and hits.
 
-Each value a second is the total over the fights' seconds. The command line's text summary has the DTPS, HPS, overheal
-and deaths lines, and the DTPS of each enemy ability, for a result with them.
+Each value a second is the total over the fights' seconds. The command line's text summary has the DTPS with its Normal,
+Absorbed and Blocked or Staggered, Mitigated % and Active %, the HPS, overheal,
+HPS by target, absorb, deaths and tank lines, and the DTPS of each enemy ability, for a result with them.
 
 ### External healing required
 
-A sim of a hero with role tank and `incoming_damage=true` has one number for the healing the hero needs from outside
-itself: external healing required a second. Lower is better.
+A sim of a hero with role tank and `incoming_damage=true` has EHRPS, external healing required a second as
+FellowshipLogs has it (ADR 0407). Lower is better. In a tank's sim no other player's absorb takes damage, so a fight's
+EHR is its health lost less its own effective heals: its death-prevention heals, its heals before boss mechanics, its
+refills after a counted death, the overkill of the hits that caused those deaths, and the health it ended the fight
+below its start.
 
-- **The rule.** The hero's health drops by each hit's amount, after its mitigation and absorbs, and rises by its own
-  heals; a heal on a full hero is overhealing. A hit leaving the hero under full health with no restore due makes one
-  due `external_healing_interval` seconds later, and the restore gives the hero full health. The restore is no heal: it
-  has no caster, no roll and no aura, and it is in no healing row. A hit of more than the hero's health is a death of
-  the fight's count: the hero's health is full again at once, the restore due is gone, and the fight goes on with the
-  hero's auras, cooldowns and resources. `deaths=false` stops the hero's health at 1 with no death.
-- **The number.** A fight's external healing is the hero's damage taken (a killing hit whole) less the health its own
-  heals restore. `MeanExternalHealingRequired` is the mean over the fights of each fight's external healing over its
-  seconds, and `MeanExternalHealingRequiredShare` the same as a share of the hero's max health a second; each has its
-  standard deviation. `ExternalHealingTimeline` has the mean external healing at each second, each hit at its time and
-  each own heal at its time, over the fights going then. `ExternalHealingInterval` is the interval. `Deaths` counts the
-  killing hits by enemy ability, with no seconds dead.
-- **The interval.** `external_healing_interval` defaults to 0.171 s: the median seconds from a hit with a health loss on a tank to the
-  next heal on it from another player, over six tank slices of the logs (`tools/measure-external-healing-interval.cs`).
-  The interval decides the missing health a self-heal has to restore, and the hits a death takes; mitigation and absorbs
-  lower the number at every interval. Two results compare at one interval.
-- **`target_error`** reads external healing required: its margin is 1.96 standard errors over the larger of its mean
-  and 1% of `MeanUnmitigatedDtps`, so a sim with every hit absorbed ends at its margin too.
+- **The rule** (ADR 0400). No party member heals the tank, and its own heals restore its missing health; a heal on a
+  full tank is overhealing. A hit that would take the tank to 0 health or below leaves it at a random 30% to 70% of its
+  max health instead. The heal is that health less the health the hit would have left. The tank's own effects that
+  keep it from death come first. The heal raises the tank's health-changed hooks and is in no healing row.
+- **Lethal tank busters** (ADR 0411). A boss mechanic is a kind of the damage pattern with phase `boss`, target `tank`,
+  no period and a preset with no dodge (in the built-in pattern, `boss_tank_buster_physical`, `boss_tank_buster_magic`
+  and `boss_spell_tank`). A boss mechanic whose hit, after the tank's mitigation and own absorbs, is at least the tank's health is a
+  lethal tank buster: it leaves the tank at 30% to 70% of its health as any lethal hit does, and the tank section counts
+  it a fight by the hit's ability.
+- **The one death: a missed defensive** (ADRs 0411 and 0412). A lethal tank buster is a death when the tank can cast one
+  of its own defensives at the hit (a charge of its cooldown and its resource cost) and it is off, and the hit under
+  that defensive would have left the tank alive. A defensive is an ability of the hero with a cooldown or a resource
+  cost whose game data effects lower its incoming damage or absorb it, or with its own effect on a hit in the hero's code
+  (Helena's Grand Melee, Siegebreaker and Shield Slam with an Empowered Shield Slam stack, Meiko's Stone Shield and Twin
+  Souls: Bulwark, Xavian's Solar Shield, Shining Halo and Decree of the Sun). The death ends
+  the tank's cast, absorbs and auras as any death does, and `Deaths` counts it with its time and ability, and the tank
+  section with the defensive. At the same time the tank returns at full health and fights on. The return is no heal:
+  it is in no healing row, no HPS and no external healing. `deaths=false` heals this hit like any other.
+- **The heal before a boss mechanic** (ADR 0409). At each hit of a boss mechanic, before its damage, the tank is healed
+  to full health: the logged tank is at full health just before 80% of the boss tank busters of patch 5.2.0. The heal is
+  external healing, raises the tank's health-changed hooks and is in no healing row.
+- **The external healing.** A fight's external healing is the sum of its death-prevention heals and its heals before boss mechanics. `MeanExternalHealingRequired` is
+  the mean over the fights of each fight's external healing over its seconds, and `MeanExternalHealingRequiredShare`
+  the mean of each fight's external healing over its damage taken after mitigation and the tank's own absorbs; each has
+  its standard deviation. `ExternalHealingTimeline` has the mean external healing at each second over the fights going
+  then.
+- **`target_error`** reads EHRPS (ADR 0407): its margin is 1.96 standard errors of the fights' EHRPS over the larger of
+  its mean and 1% of `MeanUnmitigatedDtps`.
 
-Every other sim has each of these members null. The command line's text summary has the external healing required,
-its share of max health and the interval.
+Every other sim has each of these members null. The command line's text summary has EHRPS, its Mitigated %, the
+death-prevention healing, the lethal tank busters a fight and the deaths by ability and by defensive ready. Every margin
+of a tank's sim is that of EHRPS.
 
 Each finished sim is saved in `data/results/` (the desktop app) or `data/visitors/<visitor id>/results/` (the web app),
 so it stays after a restart.
@@ -615,7 +700,11 @@ the profile's hero line (`rime="winter-reset_rime"`).
 - **Damage per second** (`SimResult.MeanDps`): a bar for each row, highest first.
 - **Healing per second** (`MeanHps`): a bar for each healer and for each tank, highest first in each group. A healer's
   or a tank's profile has HPS unless it has the line `incoming_damage=false`.
-- **Damage taken per second** (`MeanDtps`): a bar for each tank, lowest first.
+- **Damage taken per second** (`Dtps.Dtps`, ADR 0407): a bar for each tank, lowest first. A bar's tooltip has its
+  Normal, Absorbed, Blocked or Staggered, Mitigated % and EHRPS.
+
+The table has each row's DPS and HPS, and for a tank its DTPS, Mitigated % and EHRPS; the command line's table has the
+same columns.
 
 The page's head has the fight, the iterations, the target error and the seed where every row has the same one.
 
@@ -659,7 +748,7 @@ landing page has three parts:
 - **Welcome**: SimFell in two sentences, the content of a report, the `profiles/` folder of each report, and a request
   to open an issue about a profile or a number that looks wrong.
 - **Sim results**: the reports by patch, newest patch first. Each report has its name (`winter-reset`) as a heading and one link
-  to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 14`), and
+  to its page. The link's text is the report's count of heroes and its fight (`12 heroes, Default, Eternal 40`), and
   the line under it has the iterations and the day of the sim.
 
 Every fact of a link comes from the report's record, `reports/<patch>.json`: the patch, the rows' heroes, the fight

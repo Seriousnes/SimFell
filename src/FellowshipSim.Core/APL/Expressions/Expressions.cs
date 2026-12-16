@@ -26,6 +26,8 @@ public partial class PropertyExpression : IAplExpression
     public const string CooldownScope = "cooldown";
     public const string ActionScope = "action";
     public const string ChannelScope = "channel";
+    public const string IncomingHitScope = "incoming_hit";
+    public const string InProperty = "in";
     public const string TalentScope = "talent";
     public const string BlessingScope = "blessing";
     public const string LegendaryScope = "legendary";
@@ -284,6 +286,7 @@ public partial class PropertyExpression : IAplExpression
         CooldownScope => CooldownProperties.GetValueOrDefault(property)?.Doc,
         ActionScope => ActionProperties.GetValueOrDefault(property)?.Doc,
         ChannelScope => ChannelProperties.GetValueOrDefault(property),
+        IncomingHitScope => IncomingHitProperties.GetValueOrDefault(property),
         MemberScope => MemberValues.GetValueOrDefault(property)?.Doc,
         MemberBuffScope => MemberAuraProperties.Contains(property) ? AuraProperties[property].Doc : null,
         _ => null,

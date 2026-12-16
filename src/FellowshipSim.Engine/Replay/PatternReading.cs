@@ -14,7 +14,7 @@ public sealed class PatternReading
     private readonly Dictionary<GroupKey, PatternGroup> _groups = [];
 
     public IReadOnlyList<PatternGroup> Groups => [.. _groups.Values
-        .OrderBy(g => g.Phase).ThenBy(g => PatternReader.KindNames.ToList().IndexOf(g.Name)).ThenBy(g => g.Target).ThenBy(g => g.Count)];
+        .OrderBy(g => g.Phase).ThenBy(g => PatternReader.KindNames.ToList().IndexOf(g.Name)).ThenBy(g => g.Target).ThenBy(g => g.Count).ThenBy(g => g.School)];
 
     public double BossSeconds { get; private set; }
 
@@ -43,10 +43,10 @@ public sealed class PatternReading
         return seconds > 0 ? memberSeconds / seconds : 0;
     }
 
-    internal PatternGroup Group(string name, IncomingHitTarget target, int count, IncomingHitPhase phase)
+    internal PatternGroup Group(string name, IncomingHitTarget target, int count, IncomingHitPhase phase, DamageSchool? school = null)
     {
-        var key = new GroupKey(name, target, count, phase);
-        if (!_groups.TryGetValue(key, out var group)) _groups[key] = group = new PatternGroup(name, target, count, phase);
+        var key = new GroupKey(name, target, count, phase, school);
+        if (!_groups.TryGetValue(key, out var group)) _groups[key] = group = new PatternGroup(name, target, count, phase, school);
         return group;
     }
 
@@ -69,12 +69,12 @@ public sealed class PatternReading
             all.TrashSeconds += reading.TrashSeconds;
             all._bossMemberSeconds += reading._bossMemberSeconds;
             all._trashMemberSeconds += reading._trashMemberSeconds;
-            foreach (var group in reading._groups.Values) all.Group(group.Name, group.Target, group.Count, group.Phase).Add(group);
+            foreach (var group in reading._groups.Values) all.Group(group.Name, group.Target, group.Count, group.Phase, group.School).Add(group);
         }
         return all;
     }
 
-    public double BaseRate(PatternGroup group) => Seconds(group.Phase) is > 0 and var seconds ? group.BaseAmount / seconds : 0;
+    public double BaseRate(PatternGroup group) => Seconds(group.Phase) is > 0 and var seconds ? group.RateAmount / seconds : 0;
 
     public double MembersACast(IncomingHitTarget target, int count, IncomingHitPhase phase) => target switch
     {
@@ -124,12 +124,13 @@ public sealed class PatternReading
                 period = Math.Round(PatternGroup.Median(group.Periods), 1);
                 duration = Math.Max(period, Math.Round(PatternGroup.Median(group.Durations), 1));
             }
-            var school = group.Schools.MaxBy(s => s.Value).Key;
+            var school = group.School ?? group.Schools.MaxBy(s => s.Value).Key;
             var preset = group.SchoolPresets.Where(p => p.Key.School == school).OrderByDescending(p => p.Value)
                 .ThenBy(p => p.Key.Preset, StringComparer.Ordinal).First().Key.Preset;
-            var kind = new IncomingHitKind(group.Name, group.Target, school, preset, Math.Round(amount, 1), 1,
-                group.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? group.Count : 1,
-                Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase, Spread: spread, IntervalSigma: sigma);
+            var count = CountOf(group);
+            var kind = new IncomingHitKind(LineNameOf(group), group.Target, school, preset, Math.Round(amount, 1), 1, count,
+                Burst: burst, BurstGap: burstGap, Period: period, Duration: duration, Phase: group.Phase, Spread: spread, IntervalSigma: sigma,
+                AutoAttack: group.Name == PatternReader.AutoAttack);
             var interval = kind.Amount * MembersACast(kind.Target, kind.Count, kind.Phase) * kind.HitsAnEvent / rate;
             if (kind.Periodic && interval < duration)
             {
@@ -140,6 +141,10 @@ public sealed class PatternReading
         }
         return kinds;
     }
+
+    public static int CountOf(PatternGroup group) => group.Target is IncomingHitTarget.Random or IncomingHitTarget.NotTank ? group.Count : 1;
+
+    public static string LineNameOf(PatternGroup group) => PatternReader.LineName(group.Name, group.Target, CountOf(group), group.Phase, group.School);
 
     public static readonly double SpreadOfCv = 2 * Math.Sqrt(3);
 
@@ -179,7 +184,7 @@ public sealed class PatternReading
         {
             var groups = phase.ToList();
             var total = groups.Sum(BaseRate);
-            bool Big(PatternGroup candidate) => candidate.Amounts.Count > 0 && BaseRate(candidate) >= FoldShare * total;
+            bool Big(PatternGroup candidate) => candidate.Amounts.Count > 0 && (BaseRate(candidate) >= FoldShare * total || candidate is { Name: PatternReader.TankBuster, Phase: IncomingHitPhase.Boss });
             foreach (var group in groups)
             {
                 var host = Big(group) ? group
@@ -193,5 +198,5 @@ public sealed class PatternReading
         return hosts;
     }
 
-    private readonly record struct GroupKey(string Name, IncomingHitTarget Target, int Count, IncomingHitPhase Phase);
+    private readonly record struct GroupKey(string Name, IncomingHitTarget Target, int Count, IncomingHitPhase Phase, DamageSchool? School);
 }

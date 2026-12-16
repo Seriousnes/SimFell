@@ -1,0 +1,67 @@
+@using FellowshipSim.Core.Domain
+<Card Title="Party composition">
+    <SettingLinesTabs State="State" Keys="SimPageState.CompositionKeys" FieldsTitle="Composition" OnChanged="OnChanged"
+                      Placeholder="party_composition=default">
+        <p class="hint">The roles of the @StandardParty.Members members besides the hero. Any party other than one tank, one healer and two DPS heroes
+            changes enemy health, enemy damage, the heroes' damage and the healing they take.</p>
+        @if (State.CompositionFromParty)
+        {
+            <p class="meta">From the party_member lines.
+                <button type="button" class="link-button" @onclick="() => ChangeAsync(State.UseCompositionParty)">Remove the lines</button></p>
+        }
+        <div class="choices" role="radiogroup" aria-label="Party composition">
+            <label class="choice @(State.CustomComposition ? "" : "on")">
+                <input type="radio" name="@_group" checked="@(!State.CustomComposition)" disabled="@State.CompositionFromParty"
+                       @onchange="() => ChangeAsync(() => State.SetCustomComposition(false))" />
+                <strong>Default</strong>
+                <span class="meta">The holy trinity: one tank, one healer and two DPS heroes.</span>
+            </label>
+            <label class="choice @(State.CustomComposition ? "on" : "")">
+                <input type="radio" name="@_group" checked="@State.CustomComposition" disabled="@State.CompositionFromParty"
+                       @onchange="() => ChangeAsync(() => State.SetCustomComposition(true))" />
+                <strong>Custom</strong>
+                <span class="meta">The number of each role besides the hero.</span>
+            </label>
+        </div>
+        @if (State.CustomComposition)
+        {
+            <div class="fields">
+                @foreach (var role in Roles)
+                {
+                    <label @key="role" class="field">
+                        @RoleTitle(role)
+                        <input type="number" min="0" max="@StandardParty.Members" step="1" disabled="@State.CompositionFromParty"
+                               @bind:get="State.Others.CountOf(role)" @bind:set="v => ChangeAsync(() => State.SetOthers(role, Math.Clamp(v, 0, StandardParty.Members)))" />
+                    </label>
+                }
+            </div>
+            @if (State.CompositionProblem is { } problem)
+            {
+                <Message Kind="MessageKind.Error">@problem</Message>
+            }
+        }
+    </SettingLinesTabs>
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private static readonly Role[] Roles = [Role.Tank, Role.Healer, Role.Dps];
+
+    private readonly string _group = $"composition-{Guid.NewGuid():N}";
+
+    private static string RoleTitle(Role role) => role switch
+    {
+        Role.Tank => "Tanks",
+        Role.Healer => "Healers",
+        _ => "DPS",
+    };
+
+    private Task ChangeAsync(Action change)
+    {
+        change();
+        return OnChanged.InvokeAsync();
+    }
+}

@@ -45,7 +45,7 @@ public class DefaultListFitTests(ITestOutputHelper output)
             return;
         }
         var runs = int.TryParse(Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_RUNS"), out var configured) ? configured : 40;
-        var files = PatchFiles();
+        var files = DefaultPatternFights.Files();
         var candidates = Candidates(files);
         var text = new StringBuilder();
         text.AppendLine($"{files.Count} whole-fight files of {GamePatch.Current.Name}, {runs} runs a file and candidate.");
@@ -123,22 +123,9 @@ public class DefaultListFitTests(ITestOutputHelper output)
         Directory.CreateDirectory(dir);
         File.WriteAllText(Path.Combine(dir, $"default-list-fit-{Environment.GetEnvironmentVariable("PATTERN_DEFAULT_FIT_LABEL") ?? "run"}.txt"), text.ToString());
 
-        if (files.Count != 41) return;
+        if (files.Count == 0) return;
         Assert.Equal(DamagePatternDefaults.Hits, candidates.Single(c => c.Name == "equal").Kinds);
         foreach (var role in Roles) Assert.InRange(Median(ratios[new CandidateSpikeKey("equal", role, IncomingHitPhase.Any, 0)]), 0.80, 1.20);
-    }
-
-    internal static List<PatchFile> PatchFiles()
-    {
-        var files = new List<PatchFile>();
-        foreach (var path in WholeFightFiles.All())
-        {
-            var raw = File.ReadAllBytes(path);
-            using var summary = WholeFight.ToDungeonFight(raw);
-            var start = DateTimeOffset.FromUnixTimeMilliseconds((long)summary.RootElement.GetProperty("report_start_time").GetDouble()).UtcDateTime;
-            if (GamePatch.Current.Covers(start, null) && WholeFightFiles.DifficultyOf(summary) != null) files.Add(new PatchFile(path, raw));
-        }
-        return files;
     }
 
     private static List<Candidate> Candidates(List<PatchFile> files)
@@ -146,12 +133,12 @@ public class DefaultListFitTests(ITestOutputHelper output)
         var readings = files.Select(f => PatternReader.Read(f.Raw, fight: Path.GetFileName(f.Path))).ToList();
         var all = PatternReading.Combine(readings);
         var lines = all.Kinds();
-        string Key(IncomingHitKind kind) => $"{kind.Phase} {kind.Name} {kind.Target} {kind.Count}";
+        string Key(IncomingHitKind kind) => $"{kind.Phase} {kind.Name} {kind.Target} {kind.Count} {kind.School}";
         var perFight = readings.SelectMany(r => r.Kinds()).GroupBy(Key).ToDictionary(g => g.Key, g => g.ToList());
         var hosts = all.Hosts();
         IncomingHitKind Pool(IncomingHitKind kind, Func<int, double> weight)
         {
-            var host = all.Folded().Keys.Single(g => g.Name == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase
+            var host = all.Folded().Keys.Single(g => PatternReading.LineNameOf(g) == kind.Name && g.Target == kind.Target && g.Phase == kind.Phase && (g.School == null || g.School == kind.School)
                 && (kind.Target is IncomingHitTarget.Tank or IncomingHitTarget.All || g.Count == kind.Count));
             var casts = hosts.Where(h => h.Value == host).SelectMany(h => h.Key.CastList).ToList();
             var amounts = new List<WeightedValue>();

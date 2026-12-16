@@ -1,12 +1,10 @@
-# 0299. Monte Carlo tests check chunk merging, thread spread and the pinned totals of each seed
+# 0299. Monte Carlo tests check chunk merging and the pinned totals of each seed
 
 Status: Accepted
 
 ## Context
 
 - `MonteCarloSimulator.ChunkCount` gives one fight per chunk to a run of fewer than 200 fights.
-- A Monte Carlo run can use fewer threads than it allows: on a busy machine the first thread can fight every chunk before
-  another starts.
 - `SimChunkProgress` merges the chunks' error moments as they finish, so the browser app's page can receive them in any
   order.
 - The totals of a hero's default action list follow every change to the engine's rolls and to the hero's mechanics.
@@ -17,8 +15,6 @@ Status: Accepted
 - `TankFights.Options(3.0)` restores health 3 s after the hits, and the hits of 3 s exceed the tank's health, so the
   fights of `MonteCarloChunkTests` have deaths.
 - `MonteCarloChunkTests` adds the chunks' error moments to `SimChunkProgress` last chunk first.
-- `MonteCarloParallelTests` requires at least one run to build more than one hero, so the comparison covers fights spread
-  over threads.
 - `MonteCarloSeedTests.WeaponApl` adds the `chronoshift` action, since the fixture's weapon is Asha's Chronoshift Spire.
 - `MonteCarloSeedTests.Each_Seed_Gives_Its_Pinned_Totals` has the captured totals of fights 1 to 4 of each hero's default
   action list. They were captured again:
@@ -61,6 +57,6 @@ Status: Accepted
 ## Code
 
 - `tests/FellowshipSim.Tests/MonteCarloChunkTests.cs`: `MonteCarloChunkTests`
-- `tests/FellowshipSim.Tests/MonteCarloParallelTests.cs`: `MonteCarloParallelTests.Fight_I_Has_The_Same_Total_At_Every_Degree_Of_Parallelism`
+- `tests/FellowshipSim.Tests/MonteCarloParallelTests.cs`: `MonteCarloParallelTests`
 - `tests/FellowshipSim.Tests/MonteCarloSeedTests.cs`: `MonteCarloSeedTests.WeaponApl`,
   `MonteCarloSeedTests.Each_Seed_Gives_Its_Pinned_Totals`

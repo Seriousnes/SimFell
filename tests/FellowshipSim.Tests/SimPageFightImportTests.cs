@@ -20,7 +20,7 @@ public sealed class SimPageFightImportTests : IDisposable
     private const int Player = 7;
     private const string Link = "https://www.fellowshiplogs.com/reports/aBcD1234?fight=3&source=7";
     private const string Swing = "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=200,interval=1.5,phase=boss";
-    private const string Party = "party_member=Mender,role=healer,hero=Vigour";
+    private const string Party = "party_member=Mender,role=healer,hero=Vigour\nparty_member=Ada\nparty_member=Bo";
 
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-fight-import-{Guid.NewGuid():N}");
     private readonly ReplayLibrary _library;
@@ -83,7 +83,7 @@ public sealed class SimPageFightImportTests : IDisposable
         Assert.Equal(MessageState.None, status);
         Assert.Equal(SimMode.Dungeon, page.Mode);
         Assert.Equal("Cithrels Fall 12", page.Dungeon.Name);
-        Assert.Equal(["Mender"], page.PartyMembers.Select(m => m.Name));
+        Assert.Equal(["Mender", "Ada", "Bo"], page.PartyMembers.Select(m => m.Name));
         Assert.Equal(["swing"], page.Pattern.Kinds.Select(k => k.Name));
         Assert.Equal(PatternList.Custom, page.PatternList);
         Assert.Equal(SimTab.Modes, page.Tab);

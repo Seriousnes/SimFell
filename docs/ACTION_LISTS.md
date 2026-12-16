@@ -19,7 +19,7 @@ or `!` typed in the editor becomes its word when you leave the field. Parenthese
 condition as rows: each row has its `and` or `or`, its `not`, and a value compared in turn to further values. A
 **Group** is a box of rows in parentheses; its chevron closes it to one line of its text, and **Close all groups** closes
 every group. Each value is terms joined by `+`, `-`, `*`, `%` or `%%`. Each term's picker lists the names by kind (buff,
-debuff, dot, cooldown, action, resource, fight value, party member value, buff on party member, value of the action itself, talent, blessing, legendary, weapon
+debuff, dot, cooldown, action, incoming hit, resource, fight value, party member value, buff on party member, value of the action itself, talent, blessing, legendary, weapon
 trait, weapon, enemies with a debuff, variable, previous action; a debuff's and a dot's properties include the shortest and
 longest time remaining on any enemy, `min:` and `max:`), then **Number** and **Group** for a condition in
 parentheses, then each **Function**, then `not` or `-` before the term; typing filters the list. A function takes the term
@@ -81,6 +81,13 @@ These values read the hero's health and the party:
 - `tank.health.pct` and `healer.health.pct`: the health in percent of the first living member of that role, 100 with none
 - `tank.incoming_damage_<n>s`, `tank.incoming_hits_<n>s` and their `.pct` forms: the values of `incoming_damage_<n>s` and
   `incoming_hits_<n>s` for the first living member with the tank role, 0 with none (`tank.incoming_damage_3s.pct>40`)
+- `incoming_hit.<name>.in`: seconds until the next hit of the damage pattern's lines with that name: the profile's
+  `incoming_hit` lines, or the default lines without them (`incoming_hit.boss_tank_buster_magic.in<1`). Each default line
+  has a name of its own ([The default list](SIMULATING.md#the-default-list)), so a condition on both tank busters names
+  each (`incoming_hit.boss_tank_buster_magic.in<1.5|incoming_hit.boss_tank_buster_physical.in<1.5`). The value is the seconds to
+  the hit from 1.5 s before it, the hit's warning (a boss's cast bar or alert), and 10000 before the warning. It is 10000
+  too while every line of the name waits for its phase (a boss line in a trash pull), for a name of no line, and in a
+  fight without incoming damage
 
 The hero's target is one enemy until that enemy dies, and then the first enemy in combat. `switch_target` (**Switch
 target** as the action's **Type**) sets the target to its `target_if` pick among the enemies in combat, and casts nothing:

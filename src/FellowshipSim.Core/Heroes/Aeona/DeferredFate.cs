@@ -79,6 +79,7 @@ public sealed class DeferredFate
         var part = amount * share;
         Add(ctx, member, pool, Math.Min(part, Math.Max(0.0, MaxHealthShare * member.Health.Max - Held(pool))));
         Staggered?.Invoke(ctx, member, part);
+        member.AddStaggered(part);
         return part;
     }
 
@@ -122,8 +123,7 @@ public sealed class DeferredFate
         if (amount > 0)
         {
             Ticked?.Invoke(ctx, member, amount);
-            var absorbed = member.TakeByAbsorbs(amount, ctx);
-            member.Health.Lose(Math.Max(0.0, amount - absorbed), ctx);
+            member.TakeSelfDamage(amount, ctx);
         }
         if (pool.Parts.Count == 0)
         {

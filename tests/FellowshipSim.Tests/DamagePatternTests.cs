@@ -1,8 +1,10 @@
 using FellowshipSim.Core.APL;
+using FellowshipSim.Core.APL.Expressions;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Replay;
 using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
@@ -164,6 +166,29 @@ public class DamagePatternTests(ITestOutputHelper output)
         output.WriteLine($"{taken.Count / (double)fights:F3} hits a fight against {expected:F3}; {gaps.Count(g => g < 7.5 * 0.6065):N0} of {gaps.Count:N0} gaps under the median");
         Assert.InRange(taken.Count / (double)fights, expected * 0.99, expected * 1.01);
         Assert.InRange(gaps.Count(g => g < 7.5 * 0.6065) / (double)gaps.Count, 0.49, 0.53);
+    }
+
+    private static readonly AuraDef HalfSpeed = AuraDef.Internal("Half Speed", 0, 1, StatModifier.Divided(StatType.AttackSpeed, 2));
+
+    [Fact]
+    public void An_Auto_Attack_Lines_Interval_Is_Over_Its_Enemys_Attack_Speed_And_Another_Lines_Keeps_Its_Cadence()
+    {
+        void Slow(SimulationContext ctx) => ctx.AllEnemies[0].Auras.Apply(HalfSpeed, ctx.CurrentTime);
+        var swings = Fights(Of(Kind("swing", interval: 2) with { AutoAttack = true }, Kind("buster", interval: 2)), 1, 9, Vigour, Party, setup: Slow);
+        Assert.Equal([4.0, 8], swings.Where(t => t.Hit.AbilityName == "swing").Select(t => t.At));
+        Assert.Equal([2.0, 4, 6, 8], swings.Where(t => t.Hit.AbilityName == "buster").Select(t => t.At));
+    }
+
+    [Fact]
+    public void A_Trash_Auto_Attack_Lines_Speed_Is_The_Mean_Of_Its_Active_Enemies()
+    {
+        void SlowOne(SimulationContext ctx)
+        {
+            var slowed = ctx.AddEnemy(102, 1, "Training Dummy 2", maxHealth: 100_000_000);
+            slowed.Auras.Apply(AuraDef.Internal("Slow", 0, 1, StatModifier.More(StatType.AttackSpeed, 0.6)), ctx.CurrentTime);
+        }
+        var swings = Fights(Of(Kind("swing", interval: 2) with { AutoAttack = true }), 1, 9, Vigour, Party, setup: SlowOne);
+        Assert.Equal([2.5, 5, 7.5], swings.Select(t => t.At));
     }
 
     [Fact]
@@ -388,16 +413,58 @@ public class DamagePatternTests(ITestOutputHelper output)
     public void The_Default_List_Has_Its_Lines_And_Base_Damage_A_Second()
     {
         var hits = DamagePatternDefaults.Hits;
-        Assert.Equal(14, hits.Count);
-        Assert.Equal(8, hits.Count(h => h.Phase == IncomingHitPhase.Boss));
-        Assert.Equal(6, hits.Count(h => h.Phase == IncomingHitPhase.Trash));
-        Assert.Equal(["auto_attack", "tank_buster", "physical_hit", "spell", "aoe", "dot"], hits.Select(h => h.Name).Distinct());
+        Assert.Equal(20, hits.Count);
+        Assert.Equal(12, hits.Count(h => h.Phase == IncomingHitPhase.Boss));
+        Assert.Equal(8, hits.Count(h => h.Phase == IncomingHitPhase.Trash));
+        Assert.Equal(hits.Count, hits.Select(h => h.Name).Distinct().Count());
+        Assert.All(hits, h => Assert.Contains(PatternReader.KindNames,
+            kind => PatternReader.LineName(kind, h.Target, h.Count, h.Phase, kind == PatternReader.TankBuster ? h.School : null) == h.Name));
         double Rate(IncomingHitKind kind) => kind.Amount * (kind.Target == IncomingHitTarget.All ? 4 : kind.Count) * kind.HitsAnEvent / kind.Interval;
-        var total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 14_570 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 25_435) / 40_005;
+        var total = (hits.Where(h => h.Phase == IncomingHitPhase.Boss).Sum(Rate) * 11_079 + hits.Where(h => h.Phase == IncomingHitPhase.Trash).Sum(Rate) * 19_512) / 30_591;
         output.WriteLine($"{total:F2} base a second");
-        Assert.InRange(total, 515.39 * 0.995, 515.39 * 1.005);
+        Assert.InRange(total, 492.28 * 0.995, 492.28 * 1.005);
         Assert.Equal(DamagePatternDefaults.Hits, DamagePattern.Default.Kinds);
         Assert.All(hits, h => Assert.True(h.Spread is >= 0 and <= 2 && h.IntervalSigma is > 0 and <= 3 && h.IntervalSpread == null));
+    }
+
+    [Fact]
+    public void Incoming_Hit_In_Is_The_Seconds_To_The_Next_Hit_Of_Its_Lines_From_Its_Warning_On()
+    {
+        Assert.Equal(1.5, DamagePatternRun.WarningSeconds);
+        var hero = PatternHero.Create(Unavoiding);
+        hero.Stats.Stamina = 500;
+        var ctx = new SimulationContext(hero) { Deaths = false };
+        ctx.SeedRolls(1);
+        hero.ResetForIteration();
+        hero.BeginFight(ctx);
+        ctx.MakeParty(Party);
+        ctx.FightEnd = SimTime.FromSeconds(30);
+        var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 100_000_000);
+        dummy.IsTrainingDummy = true;
+        ctx.Player.CurrentTarget = dummy;
+        var buster = BoundExpression.Bind(AplParser.ParseExpression("incoming_hit.tank_buster.in"), hero);
+        double Read(string path) => BoundExpression.Bind(AplParser.ParseExpression(path), hero).EvaluateNumeric(ctx);
+        Assert.Equal(PropertyExpression.NeverIn, buster.EvaluateNumeric(ctx));
+
+        DamagePatternHits.BeginTraining(ctx, Of(Kind("tank_buster", interval: 5), Kind("tank_buster", interval: 7) with { First = 3 },
+            Kind("trash_hit", interval: 1) with { Phase = IncomingHitPhase.Trash }), dummy, DifficultyScaling.WithDifficulty(47)!);
+        Assert.Equal(PropertyExpression.NeverIn, buster.EvaluateNumeric(ctx));
+        var soon = BoundExpression.Bind(AplParser.ParseExpression("incoming_hit.tank_buster.in<1"), hero);
+        Assert.False(soon.Evaluate(ctx));
+        Assert.InRange(soon.NextChange(ctx).TotalSeconds, 1.5 - 0.002, 1.5 + 0.002);
+        ctx.RunUntil(SimTime.FromSeconds(1));
+        Assert.Equal(PropertyExpression.NeverIn, buster.EvaluateNumeric(ctx));
+        ctx.RunUntil(SimTime.FromSeconds(1.5));
+        Assert.Equal(1.5, buster.EvaluateNumeric(ctx), 9);
+        Assert.InRange(soon.NextChange(ctx).TotalSeconds, 2 - 0.002, 2 + 0.002);
+        ctx.RunUntil(SimTime.FromSeconds(3));
+        Assert.Equal(PropertyExpression.NeverIn, buster.EvaluateNumeric(ctx));
+        ctx.RunUntil(SimTime.FromSeconds(4));
+        Assert.Equal(1, buster.EvaluateNumeric(ctx), 9);
+        ctx.RunUntil(SimTime.FromSeconds(5));
+        Assert.Equal(PropertyExpression.NeverIn, buster.EvaluateNumeric(ctx));
+        Assert.Equal(PropertyExpression.NeverIn, Read("incoming_hit.trash_hit.in"));
+        Assert.Equal(PropertyExpression.NeverIn, Read("incoming_hit.no_such_hit.in"));
     }
 
     [Fact]
@@ -410,7 +477,7 @@ public class DamagePatternTests(ITestOutputHelper output)
             return hero;
         }, AplParser.ParseScript("actions=wait"));
         var result = sim.Run(SimTime.FromSeconds(600), 5, 3, degreeOfParallelism: 1, fight: new FightOptions { IncomingDamage = true, Deaths = false, Party = Party });
-        Assert.Equal(["aoe", "auto_attack", "dot", "physical_hit", "spell", "tank_buster"],
+        Assert.Equal(DamagePatternDefaults.Hits.Where(h => h.Phase != IncomingHitPhase.Trash).Select(h => h.Name).Order(StringComparer.Ordinal),
             result.PartyDamageTaken!.ByAbility.Select(r => r.Name).Distinct().Order(StringComparer.Ordinal));
         Assert.All(result.PartyDamageTaken.ByAbility, r => Assert.Equal("Training Dummy 1", r.Creature));
     }

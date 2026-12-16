@@ -67,25 +67,35 @@ public sealed class MonteCarloChunk
         public double FirstDeathSeconds { get; init; }
         public double DeadSeconds { get; init; }
         public List<DeathCauseTotals> DeathCauses { get; init; } = [];
+        public List<DeathCauseTotals> LethalCauses { get; init; } = [];
+        public List<DeathCauseTotals> MissedDefensives { get; init; } = [];
         public List<TakenTotals> PartyByAbility { get; init; } = [];
         public List<TakenTotals> PartyByMember { get; init; } = [];
         public List<MemberDeathTotals> MemberDeaths { get; init; } = [];
         public long EveryMemberDeadFights { get; init; }
         public long OtherMemberHits { get; init; }
         public long HealthChangedFights { get; init; }
+        public long TankFights { get; init; }
+        public DpsMoments Ehr { get; init; }
+        public double SelfDamageAmount { get; init; }
+        public double SelfDamageAbsorbed { get; init; }
+        public double ActiveSeconds { get; init; }
+        public double HealingDeduction { get; init; }
         public ExternalHealingTotals? ExternalHealing { get; init; }
         public HeroSeriesTotals? Series { get; init; }
     }
 
     public sealed record HeroSeriesTotals(double[] Healing, double[] Taken, double[] Mitigated, double[] Self, int[] Fights, double[] FightHps);
 
-    public sealed record ExternalHealingTotals(double Interval, DpsMoments Amount, DpsMoments Share, double[] Sum, int[] Fights);
+    public sealed record ExternalHealingTotals(DpsMoments Amount, DpsMoments Share, double[] Sum, int[] Fights);
 
     public sealed record TakenTotals(string Name, int Id, string? Creature, long Hits, double Unmitigated, double Mitigated, double Blocked,
-        double Absorbed, double Amount, long Misses, long Dodges, long Parries, long Blocks, long Crits);
+        double Absorbed, double Amount, long Misses, long Dodges, long Parries, long Blocks, long Crits, double Avoided = 0, double Debuffed = 0,
+        double Armor = 0, double Avoidance = 0, double DamageReduction = 0, double Staggered = 0, double OthersAbsorbed = 0);
 
     public sealed record HealingTotals(string Name, int Id, long Heals, long HeroHeals, long Crits, double Amount, double Overheal,
-        double HeroAmount, double HeroOverheal, long AbsorbApplications, double AbsorbApplied, double Absorbed, double HeroAbsorbed = 0);
+        double HeroAmount, double HeroOverheal, long AbsorbApplications, double AbsorbApplied, double Absorbed, double HeroAbsorbed = 0, long UndamagedHeals = 0, double UndamagedAmount = 0,
+        double UndamagedOverheal = 0, double UndamagedAbsorbApplied = 0);
 
     public sealed record DeathCauseTotals(string Name, int Id, long Deaths);
 

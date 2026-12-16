@@ -1,7 +1,9 @@
 using FellowshipSim.Core.Heroes.Aeona.Abilities;
+using FellowshipSim.Core.Heroes.Gunde.Abilities;
 using FellowshipSim.Core.Heroes.Helena.Abilities;
 using FellowshipSim.Core.Heroes.Mara.Abilities;
 using FellowshipSim.Core.Heroes.Meiko.Abilities;
+using FellowshipSim.Core.Heroes.Rime.Abilities;
 using FellowshipSim.Core.Heroes.Sylvie.Abilities;
 using FellowshipSim.Core.Heroes.Vigour.Abilities;
 using FellowshipSim.Core.Heroes.Xavian.Abilities;
@@ -10,7 +12,7 @@ namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
 public partial class TheTower : ProtectiveEnchant
 {
-    public const double ShadowWardBonusSeconds = 4.0;
+    public const double IncreasedDurationInSeconds = 4.0;
 
     public const double ReducedCooldownInSeconds = 3.0;
 
@@ -27,7 +29,9 @@ public partial class TheTower : ProtectiveEnchant
 
     public override void Bind(Hero hero)
     {
-        if (hero.GetAbility<ShadowWard>() is { } shadowWard) shadowWard.BonusDurationSeconds += ShadowWardBonusSeconds;
+        if (hero.GetAbility<ShadowWard>() is { } shadowWard) shadowWard.BonusDurationSeconds += IncreasedDurationInSeconds;
+        if (hero.GetAbility<FrostWard>() is { } frostWard) frostWard.BonusDurationSeconds += IncreasedDurationInSeconds;
+        if (hero.GetAbility<RecklessAbandon>() is { } recklessAbandon) recklessAbandon.BonusDurationSeconds += IncreasedDurationInSeconds;
         foreach (var ability in hero.Abilities) ability.AddCooldownPostAdditive(-ReducedCooldownSeconds(ability));
     }
 

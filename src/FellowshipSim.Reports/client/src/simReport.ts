@@ -54,9 +54,11 @@ export interface SimResult {
   externalHealingRequiredStandardDeviation?: number
   externalHealingRequiredShareStandardDeviation?: number
   externalHealingTimeline?: number[]
-  externalHealingInterval?: number
   heroSeries?: HeroSeries
   hpsDistribution?: DpsDistribution
+  healingByTarget?: HealingByTarget
+  tank?: TankReport
+  dtps?: DtpsReport
 }
 
 export interface SimReportIcons {
@@ -147,6 +149,11 @@ export interface DamageTakenReport {
   blocks: number
   crits: number
   share: number
+  avoided: number
+  debuffed: number
+  armor: number
+  avoidance: number
+  damageReduction: number
 }
 
 export interface HealingReport {
@@ -167,6 +174,10 @@ export interface HealingReport {
   absorbApplied: number
   absorbed: number
   heroAbsorbed: number
+  undamagedHeals: number
+  undamagedAmount: number
+  undamagedOverheal: number
+  undamagedAbsorbApplied: number
 }
 
 export interface DeathsReport {
@@ -229,6 +240,49 @@ export interface HeroSeries {
   selfHealing: number[]
 }
 
+export interface HealingByTarget {
+  selfHealing: number
+  selfOverheal: number
+  selfAbsorbed: number
+  otherHealing: number
+  otherOverheal: number
+  otherAbsorbed: number
+  absorbApplied: number
+  undamagedHealing: number
+  undamagedOverheal: number
+  undamagedAbsorbApplied: number
+  selfOverhealShare?: number
+  otherOverhealShare?: number
+}
+
+export interface TankReport {
+  selfSustainShare?: number
+  selfHealing: number
+  selfOverheal: number
+  selfAbsorbed: number
+  damageTaken: number
+  absorbed: number
+  mitigation: MitigationReport
+  lethalTankBusters: number
+  lethalTankBustersByAbility?: DeathCauseReport[]
+  missedDefensives?: DeathCauseReport[]
+}
+
+export interface DtpsReport {
+  dtps: number
+  normal: number
+  absorbed: number
+  staggered: number
+  mitigated: number
+  mitigatedShare?: number
+  ehrps: number
+  ehrpsMitigatedShare?: number
+  activeShare: number
+  othersAbsorbed: number
+  selfHealingDeducted: number
+  ehrpsStandardDeviation?: number
+}
+
 export interface DeathCauseReport {
   name: string
   id: number
@@ -249,4 +303,16 @@ export interface PartyDamageTakenRow {
   absorbed: number
   amount: number
   dtps: number
+}
+
+export interface MitigationReport {
+  unmitigated: number
+  avoided: number
+  armor: number
+  avoidance: number
+  blocked: number
+  damageReduction: number
+  debuffed: number
+  absorbed: number
+  amount: number
 }

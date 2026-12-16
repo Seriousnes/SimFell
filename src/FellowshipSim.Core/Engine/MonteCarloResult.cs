@@ -33,6 +33,9 @@ public class MonteCarloResult
     public double? MeanHps { get; init; }
     public double? MeanRawHps { get; init; }
     public double? OverhealShare { get; init; }
+    public HealingByTarget? HealingByTarget { get; init; }
+    public TankReport? Tank { get; init; }
+    public DtpsReport? Dtps { get; init; }
     public IReadOnlyList<DamageTakenReport>? DamageTaken { get; init; }
     public IReadOnlyList<HealingReport>? Healing { get; init; }
     public DeathsReport? Deaths { get; init; }
@@ -49,7 +52,6 @@ public class MonteCarloResult
     public double? ExternalHealingRequiredStandardDeviation { get; init; }
     public double? ExternalHealingRequiredShareStandardDeviation { get; init; }
     public IReadOnlyList<double>? ExternalHealingTimeline { get; init; }
-    public double? ExternalHealingInterval { get; init; }
 
     public HeroSeries? HeroSeries { get; init; }
 

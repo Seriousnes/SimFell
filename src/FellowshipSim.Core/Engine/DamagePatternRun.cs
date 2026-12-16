@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.Engine;
 
 public sealed class DamagePatternRun
 {
+    public const double WarningSeconds = 1.5;
+
     private readonly SimulationContext _ctx;
     private readonly DamagePattern _pattern;
     private readonly DifficultyLevel _difficulty;
@@ -20,9 +22,20 @@ public sealed class DamagePatternRun
         _active = active;
         _enemy = enemy;
         _lines = [.. pattern.Kinds.Where(k => k.Amount * pattern.Scale > 0 && k.Interval > 0).Select(k => new Line(this, k))];
+        ctx.DamagePattern = this;
     }
 
     public int Kinds => _lines.Count;
+
+    internal SimTime NextAt(TallyName name)
+    {
+        var next = SimTime.Infinite;
+        foreach (var line in _lines)
+        {
+            if (line.Kind.TallyName.Folded == name.Folded && line.Due < next) next = line.Due;
+        }
+        return next;
+    }
 
     public void Update()
     {
@@ -34,7 +47,19 @@ public sealed class DamagePatternRun
     private SimTime RolledInterval(IncomingHitKind kind) =>
         SimTime.FromSeconds(kind.Interval * (kind.IntervalSigma is { } sigma
             ? IncomingRolls.LogNormal(_ctx.PartyRng, sigma)
-            : IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread)));
+            : IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread)) / SwingRate(kind));
+
+    private double SwingRate(IncomingHitKind kind)
+    {
+        if (!kind.AutoAttack) return 1.0;
+        var now = _ctx.CurrentTime;
+        if (kind.Phase == IncomingHitPhase.Boss) return _enemy(kind.Phase)?.SwingRate(now) ?? 1.0;
+        var active = _ctx.ActiveEnemies;
+        if (active.Count == 0) return _enemy(kind.Phase)?.SwingRate(now) ?? 1.0;
+        var sum = 0.0;
+        foreach (var enemy in active) sum += enemy.SwingRate(now);
+        return sum / active.Count;
+    }
 
     private void Cast(Line line)
     {
@@ -50,9 +75,11 @@ public sealed class DamagePatternRun
 
     private void Hit(IncomingHitKind kind, EnemyTarget enemy, PartyMember member, bool periodic)
     {
-        var raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemy.DamageScale(_ctx.CurrentTime)
-            * _ctx.Outcomes.RollIncomingSpread(SpreadOf(kind), _ctx);
-        _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic, kind.TallyName));
+        var enemyScale = enemy.DamageScale(_ctx.CurrentTime);
+        var raw = kind.Amount * _difficulty.Damage * _pattern.Scale * enemyScale
+            * _ctx.Composition.EnemyPrimaryStat * _ctx.Outcomes.RollIncomingSpread(SpreadOf(kind), _ctx);
+        _ctx.DealDamageTo(member, new IncomingHit(enemy, DamagePattern.AbilityId, kind.Name, raw, kind.School, kind.Flags, periodic, kind.TallyName,
+            enemyScale, kind));
     }
 
     private List<PartyMember> Members(IncomingHitKind kind)
@@ -103,6 +130,8 @@ public sealed class DamagePatternRun
         private ScheduledEvent? _due;
         private SimTime? _left;
         private readonly Dictionary<PartyMember, MemberDot> _dots = new(ReferenceEqualityComparer.Instance);
+
+        public SimTime Due => _due is { IsPending: true } due ? due.Time : SimTime.Infinite;
 
         public void Update()
         {

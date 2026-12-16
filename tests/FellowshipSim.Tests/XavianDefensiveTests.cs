@@ -155,6 +155,22 @@ public class XavianDefensiveTests
     }
 
     [Fact]
+    public void Imposing_Presence_Takes_A_Fifth_Off_Each_Enemys_Attack_Speed_While_Shining_Halo_Is_Up()
+    {
+        var ctx = Fight(ImposingPresence.TalentId);
+        var boss = ctx.AddEnemy(2, 1, "Boss");
+        boss.CrowdControlImmune = true;
+        Cast(ctx, ((Xavian)ctx.Player).ShiningHalo, 0.1);
+        Assert.All(ctx.ActiveEnemies, e => Assert.Equal(0.8, e.AttackSpeed(ctx.CurrentTime), 9));
+        var late = ctx.AddEnemy(3, 1, "Late");
+        ctx.RunUntil(SimTime.FromSeconds(1.7));
+        Assert.Equal(0.8, late.AttackSpeed(ctx.CurrentTime), 9);
+        ctx.RunUntil(SimTime.FromSeconds(13.6));
+        Assert.All(ctx.ActiveEnemies, e => Assert.Equal(1.0, e.AttackSpeed(ctx.CurrentTime), 9));
+        Assert.Equal(1_002_657, ImposingPresence.Debuff.LogId);
+    }
+
+    [Fact]
     public void Parry_Is_The_Records_0_05_Aura_Of_Solaces_0_08_And_Vanguards_0_10()
     {
         var ctx = Fight(VanguardOfVengeance.TalentId);

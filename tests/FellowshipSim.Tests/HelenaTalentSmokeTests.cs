@@ -131,6 +131,19 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Shield_Mastery_Throws_More_Shields_In_A_Fight_With_Incoming_Damage()
+    {
+        var fight = new FightOptions { IncomingDamage = true, Deaths = false };
+        var without = Run(BaseTalents, 3, fight: fight).Result;
+        var (with, hero, _) = Run([.. BaseTalents, ShieldMastery.TalentId], 3, fight: fight);
+        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
+        var before = without.Abilities.Single(a => a.Name == ShieldThrow.AbilityName).Casts;
+        var after = with.Abilities.Single(a => a.Name == ShieldThrow.AbilityName).Casts;
+        output.WriteLine($"Shield Mastery: Shield Throw {before:F1} -> {after:F1} casts a fight");
+        Assert.True(after > before, $"Shield Throw {before:F1} -> {after:F1} casts a fight");
+    }
+
+    [Fact]
     public void Lingering_Rush_Lengthens_Blood_Rally()
     {
         var without = Import(BaseTalents).GetAbility<SweepingStrike>()!;
@@ -192,13 +205,13 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     private readonly record struct AuraGain(string Name, int Stacks);
 
     private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
-        int[]? legendaryItemIds = null)
+        int[]? legendaryItemIds = null, FightOptions? fight = null)
     {
         var hero = Import(talentIds, legendaryItemIds);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
-            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
+            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1, fight: fight);
         return new(result, hero, gained);
     }
 }

@@ -20,9 +20,10 @@ SimFell runs in the following ways:
 
 - **Sim**: fights a `.simc` profile many times against training dummies or the pulls of a dungeon, and gives the DPS
   with its margin of error, the fights by DPS, and the DPS of each ability. A `party_member=<name>,role=...,hero=...,stamina=...,armor=...`
-  line of the profile adds a member to the hero's party, in any composition of up to four members; `party_member=none` is
-  the hero alone. With incoming damage and no such line the party is the game's standard one: a tank, a healer and two
-  DPS heroes, the hero in the place of its role. With incoming damage (`incoming_damage`, on by default) a tank's or a healer's training fight and
+  line of the profile adds a member to the hero's party of 4, three lines in all. `party_composition=default` (a tank, a
+  healer and two DPS heroes) or `party_composition=<tanks>/<healers>/<dps>` sets the roles of the 3 members besides the
+  hero, and any composition other than the default scales enemy health, enemy damage, the heroes' damage and their
+  healing taken by the game's role counts. With incoming damage (`incoming_damage`, on by default) a tank's or a healer's training fight and
   dungeon fight have a damage pattern of generic hits, each an `incoming_hit=<name>,target=...,school=...,preset=...,amount=...,interval=...`
   line (a built-in default list measured from logged fights with no line; a dungeon import writes the fight's own), at
   `enemy_difficulty=<n>` (38 unless given) in a training fight and the dungeon's difficulty in a dungeon fight, with
@@ -30,9 +31,10 @@ SimFell runs in the following ways:
   hero's measured share of the hit's class, `damage_taken=<physical auto attack>/<physical>/<magic>` on its line, and
   every other member takes the damage-taken formula, a DPS member times its hero's measured mitigation. Each member's
   `sustain=<share>` is the part of each hit the other players' heals and absorbs leave to the hero. A tank's sim
-  with incoming damage gives the external healing the tank requires a second, lower being better: each hit leaving the
-  tank under full health has a restore to full health `external_healing_interval=<seconds>` later (0.171 unless given,
-  from the logs), and a hit of more than its health is a death of the count. The tank then goes on at full health.
+  with incoming damage gives the external healing the tank requires a second, lower being better: a hit that would kill
+  the tank leaves it at a random 30% to 70% of its health, and that heal is the external healing. A boss mechanic's hit
+  of at least the tank's max health after its mitigation and absorbs is a death of the count, and the tank then goes on
+  at full health.
 - **Log Replay**: replays a FellowshipLogs fight with the log's own crits, procs and targets, and lists each logged
   value outside the range the engine computes for it.
 - **APL Editor**: edits an action list as rows or as text, with colours, checks and completion.

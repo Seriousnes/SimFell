@@ -1,6 +1,6 @@
 # 0008. The damage pattern's default list is the pattern reader's measure of patch 0.5.1.0's whole-fight files
 
-Status: Accepted
+Status: Superseded by [0405](0405-engine-replay-incoming-hit-sizes-by-level.md)
 
 ## Context
 

@@ -3,16 +3,20 @@ using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Engine.Replay;
 
-public sealed class PatternGroup(string name, IncomingHitTarget target, int count, IncomingHitPhase phase)
+public sealed class PatternGroup(string name, IncomingHitTarget target, int count, IncomingHitPhase phase, DamageSchool? school = null)
 {
     public string Name { get; } = name;
     public IncomingHitTarget Target { get; } = target;
     public int Count { get; } = count;
     public IncomingHitPhase Phase { get; } = phase;
 
+    public DamageSchool? School { get; } = school;
+
     public List<double> Amounts { get; } = [];
 
     public double BaseAmount { get; set; }
+
+    public double RateAmount { get; set; }
 
     public int Hits { get; set; }
 
@@ -40,6 +44,7 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
     {
         Amounts.AddRange(other.Amounts);
         BaseAmount += other.BaseAmount;
+        RateAmount += other.RateAmount;
         Hits += other.Hits;
         Casts += other.Casts;
         Bursts.AddRange(other.Bursts);

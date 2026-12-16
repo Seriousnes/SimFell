@@ -14,6 +14,19 @@ public static class PatternReader
 
     public const string AutoAttack = "auto_attack", TankBuster = "tank_buster", PhysicalHit = "physical_hit", Spell = "spell", Aoe = "aoe", Dot = "dot";
 
+    public const string LineNameSeparator = "_";
+
+    public static string LineName(string kind, IncomingHitTarget target, int count, IncomingHitPhase phase, DamageSchool? busterSchool)
+    {
+        var parts = new List<string>();
+        if (phase != IncomingHitPhase.Any) parts.Add(IncomingHitLine.WordOf(phase));
+        parts.Add(kind);
+        if (busterSchool is { } school) parts.Add(IncomingHitLine.WordOf(school));
+        if (!(kind == TankBuster && target == IncomingHitTarget.Tank) && !(kind == Aoe && target == IncomingHitTarget.All)) parts.Add(IncomingHitLine.WordOf(target));
+        if (count > 1) parts.Add(count.ToString(CultureInfo.InvariantCulture));
+        return string.Join(LineNameSeparator, parts);
+    }
+
     public const double CastSeconds = 0.1;
 
     public const int AreaMembers = 3;
@@ -59,9 +72,10 @@ public static class PatternReader
         {
             var (school, preset, _) = prepared.Terms[h];
             var flags = EffectCalculationPresets.ByName(preset)?.Flags ?? default;
-            var counted = (h.Avoided ? prepared.Landed.GetValueOrDefault(new TargetAbility(h.Target, h.Ability)) : h.Base) * prepared.Difficulty;
+            var logged = prepared.Difficulty * h.DebuffScale;
+            var counted = (h.Avoided ? prepared.Landed.GetValueOrDefault(new TargetAbility(h.Target, h.Ability)) : h.Base) * logged;
             return new LoggedHit(h.Time / SimTime.MillisecondsPerSecond, h.Phase, h.Target, h.Ability, DamageTakenShares.ClassOf(school, flags), h.Avoided,
-                h.Base * prepared.Difficulty, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags, h.HitType == (int)RawHitType.Immune);
+                h.Base * logged, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags, h.HitType == (int)RawHitType.Immune);
         })];
     }
 
@@ -136,19 +150,43 @@ public static class PatternReader
 
         var members = party.Members.ToDictionary(m => m.ActorId);
         var tank = party.Members.FirstOrDefault(m => GameHeroData.ByName(m.Hero)?.Role == Role.Tank)?.ActorId;
+        var damageScale = difficulty.Damage * CompositionOf(party).EnemyPrimaryStat;
 
         var hits = new List<Hit>();
+        var debuffs = new HashSet<EnemyDebuff>();
+        var slows = new HashSet<EnemyDebuff>();
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
         {
+            if (e.Type is RawEventType.ApplyDebuff or RawEventType.ApplyDebuffStack or RawEventType.RefreshDebuff or RawEventType.RemoveDebuff
+                && e.TargetId is { } debuffed && EnemyDamageDebuffs.Of((int)e.AbilityGameId) != null)
+            {
+                var debuff = new EnemyDebuff(new EnemyInstance(debuffed, e.TargetInstance), (int)e.AbilityGameId);
+                if (e.Type == RawEventType.RemoveDebuff) debuffs.Remove(debuff);
+                else debuffs.Add(debuff);
+                return;
+            }
+            if (e.Type is RawEventType.ApplyDebuff or RawEventType.ApplyDebuffStack or RawEventType.RefreshDebuff or RawEventType.RemoveDebuff
+                && e.TargetId is { } slowed && EnemyAttackSpeedDebuffs.Of((int)e.AbilityGameId) != null)
+            {
+                var slow = new EnemyDebuff(new EnemyInstance(slowed, e.TargetInstance), (int)e.AbilityGameId);
+                if (e.Type == RawEventType.RemoveDebuff) slows.Remove(slow);
+                else slows.Add(slow);
+                return;
+            }
             if (e.Type != RawEventType.Damage || e.SourceId is not { } source || e.TargetId is not { } target) return;
             if (!creatureOf.ContainsKey(source) || !members.ContainsKey(target) || (long)e.AbilityGameId == IncomingHitTerms.ThornsAbilityId) return;
             if (PhaseAt(e.Timestamp) is not { } phase) return;
             var unmitigated = Number(e.UnmitigatedAmount, wholeFight.Span);
             var hitType = e.HitType ?? (int)RawHitType.Hit;
             var ability = (long)e.AbilityGameId;
-            hits.Add(new Hit(e.Timestamp, phase, source, e.SourceInstance, target, ability, unmitigated / difficulty.Damage, hitType,
+            var debuffScale = 1.0;
+            var attacker = new EnemyInstance(source, e.SourceInstance);
+            foreach (var debuff in debuffs) if (debuff.Enemy == attacker) debuffScale *= EnemyDamageDebuffs.Of(debuff.LogId)!.Value;
+            hits.Add(new Hit(e.Timestamp, phase, source, e.SourceInstance, target, ability, unmitigated / (damageScale * debuffScale), hitType,
                 e.Tick, abilityTypes.GetValueOrDefault(ability))
             {
+                DebuffScale = debuffScale,
+                SwingWeight = 1.0 / EnemyAttackSpeedDebuffs.SwingRateOf(slows.Where(s => s.Enemy == attacker).Select(s => EnemyAttackSpeedDebuffs.Of(s.LogId)!)),
                 Amount = Number(e.Amount, wholeFight.Span),
                 Absorbed = Number(e.Absorbed, wholeFight.Span),
                 AbsorbLeft = e.TargetResources.Absorb,
@@ -171,9 +209,12 @@ public static class PatternReader
             return new PatternTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalArea.Name, null);
         }
         var terms = hits.ToDictionary(h => h, Terms);
-        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, difficulty.Damage, bossWindows, combatWindows,
+        return new Prepared(hits, terms, landed, bossSeconds, trashSeconds, tank, creatureOf, damageScale, bossWindows, combatWindows,
             Num(head[RawFightFile.Fight][FellowshipLogsFields.StartTime]));
     }
+
+    internal static PartyComposition CompositionOf(FightParty party) =>
+        PartyComposition.Of(party.Members.Select(m => GameHeroData.ByName(m.Hero)?.Role ?? Role.Dps));
 
     private static PatternReading Group(PatternReading reading, List<Hit> hits,
         Dictionary<Hit, PatternTerms> terms, Func<Hit, double> BaseOf,
@@ -187,6 +228,7 @@ public static class PatternReader
                 : onTank && on.Count == 1 ? new CastTarget(IncomingHitTarget.Tank, 1)
                 : onTank ? new CastTarget(IncomingHitTarget.Random, on.Count)
                 : new CastTarget(IncomingHitTarget.NotTank, on.Count);
+            DamageSchool? busterSchool = null;
             if (name == null)
             {
                 var school = cast.GroupBy(h => terms[h].School).MaxBy(g => g.Count())!.Key;
@@ -194,8 +236,9 @@ public static class PatternReader
                 name = on.Count >= AreaMembers ? Aoe
                     : target == IncomingHitTarget.Tank && castBase >= TankBusterBaseAmount ? TankBuster
                     : school == DamageSchool.Magic ? Spell : PhysicalHit;
+                if (name == TankBuster) busterSchool = school;
             }
-            var group = reading.Group(name, target, count, cast[0].Phase);
+            var group = reading.Group(name, target, count, cast[0].Phase, busterSchool);
             group.Casts++;
             group.Fights.Add(fight);
             group.CastList.Add(new PatternCast(fight, phaseSeconds(cast[0]), (cast[0].Time - start) / SimTime.MillisecondsPerSecond,
@@ -204,6 +247,7 @@ public static class PatternReader
             {
                 group.Hits++;
                 group.BaseAmount += BaseOf(hit);
+                group.RateAmount += BaseOf(hit) * (name == AutoAttack ? hit.SwingWeight : 1.0);
                 if (!hit.Avoided && hit.HitType != (int)RawHitType.Critical) group.Amounts.Add(hit.Base);
                 var (school, preset, _) = terms[hit];
                 group.Presets[preset] = group.Presets.GetValueOrDefault(preset) + 1;
@@ -328,7 +372,7 @@ public static class PatternReader
         public readonly long Ability = ability;
         public readonly bool Tick = tick;
 
-        public double Amount, Absorbed, AbsorbLeft;
+        public double Amount, Absorbed, AbsorbLeft, DebuffScale = 1.0, SwingWeight = 1.0;
 
         public bool Avoided => HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry || Base <= 0;
     }
@@ -336,6 +380,8 @@ public static class PatternReader
     private readonly record struct PatternTerms(DamageSchool School, string Preset, CreatureAbilityHit? Creature);
 
     private readonly record struct TargetAbility(int Target, long Ability);
+
+    private readonly record struct EnemyDebuff(EnemyInstance Enemy, int LogId);
 
     private readonly record struct DotApplication(double Period, double Duration);
 

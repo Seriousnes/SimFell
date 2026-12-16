@@ -331,11 +331,44 @@ internal sealed class HealthReplay
                 taken.Add(absorbed);
                 sum += absorbed.Amount;
             }
+            if (!reflected && FittingParts(candidates, hit) is { } fitting) taken = fitting;
             if (taken.Count == 0) continue;
             foreach (var part in taken) claimed.Add(part);
             shares[hit] = taken.OrderBy(e => e.Time).ToList();
         }
         return shares;
+    }
+
+    public const int MostFittedParts = 12;
+
+    private static bool Fits(double sum, int parts, double absorbed) => sum <= absorbed + Tolerance.Rounding && sum >= absorbed - parts - Tolerance.Rounding;
+
+    private static List<LogAbsorbed>? FittingParts(List<LogAbsorbed> candidates, LogHitTaken hit)
+    {
+        var parts = candidates.Where(e => e.Amount > 0).ToList();
+        if (hit.Absorbed <= 0 || parts.Count == 0 || parts.Count > MostFittedParts) return null;
+        var best = 0;
+        var bestSum = 0.0;
+        var bestDistance = double.PositiveInfinity;
+        for (var mask = 1; mask < 1 << parts.Count; mask++)
+        {
+            var sum = 0.0;
+            var count = 0;
+            var distance = 0.0;
+            for (var i = 0; i < parts.Count; i++)
+            {
+                if ((mask & (1 << i)) == 0) continue;
+                sum += parts[i].Amount;
+                count++;
+                distance += Math.Abs(parts[i].Time - hit.Time);
+            }
+            if (!Fits(sum, count, hit.Absorbed) || sum < bestSum || (sum == bestSum && distance >= bestDistance)) continue;
+            best = mask;
+            bestSum = sum;
+            bestDistance = distance;
+        }
+        if (best == 0) return null;
+        return candidates.Where(e => e.Amount <= 0 || (best & (1 << parts.IndexOf(e))) != 0).ToList();
     }
 
     public const double ReflectedSeconds = 0.005;

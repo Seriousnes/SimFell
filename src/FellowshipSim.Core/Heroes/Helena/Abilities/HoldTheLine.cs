@@ -26,11 +26,15 @@ public partial class HoldTheLine : HelenaAbility
 
     public bool BarrierUp(SimTime now) => Helena.Auras.HasAura(Barrier, now) && (Helena.FollowsLog || BarrierAbsorb?.IsActive(now) == true);
 
+    public double BarrierAmount(SimTime now) => BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
+
+    public double BarrierDamage(SimTime now) => BarrierAmount(now) / BarrierConsumptionScaler;
+
     public Absorb? ApplyBarrier(SimulationContext ctx)
     {
         var source = _barrierSource ??= new BarrierAbility(Helena);
         var now = ctx.CurrentTime;
-        var amount = BarrierStrengthCoefficient * Helena.PrimaryAttribute(now) * (1.0 + Helena.Expertise(now));
+        var amount = BarrierAmount(now);
         Helena.Auras.Apply(Barrier, now);
         return BarrierAbsorb = ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, amount, BarrierSeconds, BarrierConsumptionScaler, source);
     }

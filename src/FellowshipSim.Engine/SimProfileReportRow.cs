@@ -16,7 +16,9 @@ public sealed record SimProfileReportRow(
     double Dps,
     double DpsMargin,
     double? Hps = null,
-    double? Dtps = null)
+    double? Dtps = null,
+    double? MitigatedShare = null,
+    double? Ehrps = null)
 {
     public static SimProfileReportRow Of(string profile, SimProfile sim, SimResult result)
     {
@@ -24,10 +26,11 @@ public sealed record SimProfileReportRow(
             ?? throw new SimEngineException($"{sim.Profile.Build.Hero} is no hero of the engine ({string.Join(", ", Catalog.Heroes.Keys.Order(StringComparer.Ordinal))}).");
         var role = GameHeroData.ByName(name)?.Role ?? throw new SimEngineException($"{name} has no hero record.");
         var hero = Catalog.Heroes[name];
+        var tank = role is Role.Tank ? result.Dtps : null;
         return new SimProfileReportRow(name, role, Constant(hero, "HeroColor"), Constant(hero, "HeroPortrait"), sim.Profile.Build.Name, profile,
             result.Iterations, result.MeanDps, result.Margin,
             role is Role.Tank or Role.Healer ? result.MeanHps : null,
-            role is Role.Tank ? result.MeanDtps : null);
+            tank?.Dtps, tank?.MitigatedShare, tank?.Ehrps);
     }
 
     private static string Constant(Type hero, string name) =>

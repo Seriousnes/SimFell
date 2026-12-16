@@ -178,7 +178,6 @@ public class SimEngineContractTests
         Assert.Null(result.ExternalHealingRequiredStandardDeviation);
         Assert.Null(result.ExternalHealingRequiredShareStandardDeviation);
         Assert.Null(result.ExternalHealingTimeline);
-        Assert.Null(result.ExternalHealingInterval);
     }
 
     [Fact]
@@ -187,18 +186,16 @@ public class SimEngineContractTests
         var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
             DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0])!);
         var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format()
-            + "incoming_damage=true\nexternal_healing_interval=2\n");
+            + "incoming_damage=true\n");
         var request = new SimRequest(profile.Profile, profile.Settings);
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
 
-        Assert.Equal(2, sent.Settings.ExternalHealingInterval);
         var result = await _engine.SimulateAsync(sent.Profile, sent.Settings);
         Assert.NotNull(result.MeanExternalHealingRequired);
         Assert.NotNull(result.MeanExternalHealingRequiredShare);
         Assert.NotNull(result.ExternalHealingRequiredStandardDeviation);
         Assert.NotNull(result.ExternalHealingRequiredShareStandardDeviation);
         Assert.NotEmpty(result.ExternalHealingTimeline!);
-        Assert.Equal(2, result.ExternalHealingInterval);
         Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(request.Profile, request.Settings), Web));
         AssertRoundTrip(result);
         AssertRoundTrip(result, SimChunks.Json);
@@ -244,18 +241,19 @@ public class SimEngineContractTests
     [Fact]
     public void A_Tank_Members_Damage_Taken_Key_Round_Trips_Through_Json()
     {
-        const string party = "party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3\n";
+        const string party = "party_member=Gwen,role=tank,hero=Helena,damage_taken=0.05/0.125/0.3\nparty_member=Ada\nparty_member=Bo\n";
         var profile = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + party);
         var request = new SimRequest(profile.Profile, profile.Settings);
 
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
 
-        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), sent.Settings.Party!.Single().DamageTaken);
+        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), sent.Settings.Party![0].DamageTaken);
         Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
         var options = sent.Settings.FightFor(sent.Profile);
         var read = JsonSerializer.Deserialize<FightOptions>(JsonSerializer.Serialize(options, Web), Web)!;
         Assert.Equal(options.Party, read.Party);
-        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), read.Party.Single().DamageTaken);
+        Assert.Equal(new Core.Domain.DamageTakenShares(0.05, 0.125, 0.3), read.Party[0].DamageTaken);
+        Assert.Equal(options.Composition, read.Composition);
     }
 
     [Fact]

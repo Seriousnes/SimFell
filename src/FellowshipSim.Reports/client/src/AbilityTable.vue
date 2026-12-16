@@ -45,7 +45,7 @@ function overhealText(name: string): string {
           <th :data-tooltip="columns.averageHitTip">{{ columns.averageHit }}</th>
           <th :data-tooltip="columns.critTip">Crit %</th>
           <th>{{ columns.rate }}</th>
-          <th v-if="overheal" data-tooltip="Healing past full health, as a share of the heals' raw amount">Overheal %</th>
+          <th v-if="overheal" data-tooltip="Healing past full health, as a share of the raw healing: heals, overhealing and the damage absorbs took">Overheal %</th>
         </tr>
       </thead>
       <tbody>

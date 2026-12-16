@@ -28,7 +28,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public const string EnemyDifficulty = "enemy_difficulty";
 
-    public const string ExternalHealingInterval = "external_healing_interval";
 
     public const string DamageSpread = "damage_spread", DamageIntervalSpread = "damage_interval_spread", DamageScale = "damage_scale";
 
@@ -39,6 +38,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string Dungeon = "dungeon";
 
     public const string Party = "party_member";
+
+    public const string Composition = "party_composition";
 
     public const int DefaultIterations = 1000;
 
@@ -57,7 +58,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
-         ExternalHealingInterval, .. PatternSettingNames];
+         Composition, .. PatternSettingNames];
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
@@ -72,6 +73,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         using var document = WholeFight.ToDungeonFight(wholeFight);
         var dungeon = DungeonReader.FromFight(document.RootElement);
         var party = PartyReader.FromFight(wholeFight, playerId);
+        if (party.Count != PartyMemberLine.Members) throw new FormatException(PartyMemberLine.CountProblem);
         var pattern = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer
             ? (settings.Pattern ?? DamagePattern.Default) with { Hits = PatternReader.FromFight(wholeFight, playerId) }
             : settings.Pattern;
@@ -192,10 +194,18 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             ReadParty(party),
             Read(IncomingDamage, true, Bool),
             Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
-            Read(ExternalHealingInterval, ExternalHealing.DefaultInterval, Seconds),
-            ReadPattern(Read, ReadHits(hits)));
+            ReadPattern(Read, ReadHits(hits)),
+            Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (checkHeroRole && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
+        if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);
+        if (settings.Party != null && values.TryGetValue(Composition, out var given))
+        {
+            var others = settings.Composition ?? StandardParty.OthersOf(role ?? Role.Dps);
+            var listed = settings.OthersFor(role ?? Role.Dps);
+            if (others != listed)
+                throw Error(given.Line, given.Text, $"{Composition} is {PartyCompositionLine.Format(others)}, and the {Party} lines are {PartyCompositionLine.Format(listed)}");
+        }
         return new SimProfile(profile, settings, keys);
     }
 
@@ -245,19 +255,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         if (blocks.Count == 0) return null;
         var members = new List<PartyMemberLine>();
-        var none = false;
         foreach (var block in blocks)
         {
             try
             {
-                if (block.Value == PartyMemberLine.None)
-                {
-                    none = true;
-                    if (block.Lines.Count > 0) throw Error(block.Lines[0].Line, block.Lines[0].Text, $"'{PartyMemberLine.None}' is a party of the hero alone and has no members' keys");
-                }
-                if (none && (members.Count > 0 || block.Value != PartyMemberLine.None))
-                    throw new FormatException($"'{PartyMemberLine.None}' is a party of the hero alone and has no other members");
-                if (none) continue;
                 var seen = new HashSet<string>();
                 var member = PartyMemberLine.ParseHead(block.Value, seen);
                 foreach (var (line, text, key, value) in block.Lines)
@@ -280,7 +281,6 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 {
                     throw Error(shares.Line, shares.Text, exception.Message);
                 }
-                if (members.Count > PartyMemberLine.MaxMembers) throw new FormatException($"a party has at most {PartyMemberLine.MaxMembers} members besides the hero");
             }
             catch (FormatException exception) when (exception is not SimcLineException)
             {
@@ -312,8 +312,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
-        if (Settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) text.AppendLine($"{ExternalHealingInterval}={Text(Settings.ExternalHealingInterval)}");
         foreach (var setting in GivenPatternSettings(Settings)) text.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
+        if (Settings.Party == null && Settings.Composition is { } others) text.AppendLine($"{Composition}={PartyCompositionLine.Format(others)}");
         if (Settings.Party is { } members)
         {
             text.AppendLine();
@@ -353,6 +353,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 Parse(heroLine + string.Join('\n', lines), checkHeroRole: !standIn);
                 return problems;
             }
+            catch (SimcLineException exception) when (exception.Problem == PartyMemberLine.CountProblem)
+            {
+                if (!problems.Any(p => p.Line is { } line && IsPartyLine(textLines[line - 1]))) problems.Add(new SimProfileProblem(exception.Line - offset, exception.Problem));
+                return problems;
+            }
             catch (SimcLineException exception)
             {
                 problems.Add(new SimProfileProblem(exception.Line - offset, exception.Problem));
@@ -378,8 +383,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             && key != IncomingHit;
     }
 
-    public static string FormatParty(IReadOnlyList<PartyMemberLine> members) =>
-        members.Count == 0 ? $"{Party}={PartyMemberLine.None}\n" : string.Join("\n", members.Select(m => m.Format()));
+    public static string FormatParty(IReadOnlyList<PartyMemberLine> members) => string.Join("\n", members.Select(m => m.Format()));
 
     private static bool HasHeroLines(IEnumerable<string> lines)
     {
@@ -412,8 +416,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (!settings.IncomingDamage) keys.Add(IncomingDamage);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);
         if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
-        if (settings.ExternalHealingInterval != ExternalHealing.DefaultInterval) keys.Add(ExternalHealingInterval);
         if (settings.Party != null) keys.Add(Party);
+        else if (settings.Composition != null) keys.Add(Composition);
         if (settings.Pattern?.Hits != null) keys.Add(IncomingHit);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);

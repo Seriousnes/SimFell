@@ -146,7 +146,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     private static void Table(StringBuilder html, SimProfileReport report, IReadOnlyDictionary<SimProfileReportRow, View> views)
     {
         html.Append("<section id=\"profiles\"><h2>Profiles</h2>\n<div class=\"scroll\"><table><thead><tr>");
-        html.Append("<th>Hero</th><th>Role</th><th>Profile</th><th class=\"num\">DPS</th><th class=\"num\">HPS</th><th class=\"num\">DTPS</th><th class=\"num\">Iterations</th>");
+        html.Append("<th>Hero</th><th>Role</th><th>Profile</th><th class=\"num\">DPS</th><th class=\"num\">HPS</th><th class=\"num\">DTPS</th>");
+        html.Append("<th class=\"num\">Mitigated %</th><th class=\"num\">EHRPS</th><th class=\"num\">Iterations</th>");
         html.Append("</tr></thead><tbody>\n");
         foreach (var row in report.Rows.OrderBy(r => r.Hero, StringComparer.Ordinal).ThenBy(r => r.ProfileName, StringComparer.Ordinal))
         {
@@ -157,8 +158,10 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             html.Append("<td class=\"num\" data-label=\"DPS\">").Append(FormatNumber(row.Dps)).Append(" <span class=\"margin\">± ").Append(FormatNumber(row.DpsMargin)).Append("</span></td>");
             html.Append("<td class=\"num\" data-label=\"HPS\">").Append(Optional(row.Hps)).Append("</td>");
             html.Append("<td class=\"num\" data-label=\"DTPS\">").Append(Optional(row.Dtps)).Append("</td>");
+            html.Append("<td class=\"num\" data-label=\"Mitigated %\">").Append(OptionalPercent(row.MitigatedShare)).Append("</td>");
+            html.Append("<td class=\"num\" data-label=\"EHRPS\">").Append(Optional(row.Ehrps)).Append("</td>");
             html.Append("<td class=\"num\" data-label=\"Iterations\">").Append(FormatNumber(row.Iterations)).Append("</td></tr>\n");
-            html.Append("<tr class=\"profile-row\"><td colspan=\"7\"><details><summary>Profile of ").Append(Encoded(report.LabelOf(row))).Append("</summary><pre>")
+            html.Append("<tr class=\"profile-row\"><td colspan=\"9\"><details><summary>Profile of ").Append(Encoded(report.LabelOf(row))).Append("</summary><pre>")
                 .Append(Encoded(row.Profile)).Append("</pre></details></td></tr>\n");
         }
         html.Append("</tbody></table></div></section>\n");
@@ -211,7 +214,11 @@ tr.profile-row td{padding:6px 0 12px;border:none}
                 break;
             default:
                 Line("Mean", view.Row.Dtps);
-                Line("Unmitigated", result.MeanUnmitigatedDtps);
+                Line("Normal", result.Dtps?.Normal);
+                Line("Absorbed", result.Dtps?.Absorbed);
+                Line("Blocked or Staggered", result.Dtps?.Staggered);
+                if (view.Row.MitigatedShare is { } share) lines.Add($"Mitigated: {(share * Percentage.PerFraction).ToString("N1", Inv)}%");
+                Line("EHRPS", view.Row.Ehrps);
                 break;
         }
         return string.Join('\n', lines);
@@ -225,6 +232,9 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     };
 
     private static string Optional(double? value) => value is { } number ? FormatNumber(number) : "—";
+
+    private static string OptionalPercent(double? share) =>
+        share is { } number ? Encoded((number * Percentage.PerFraction).ToString("N1", Inv) + "%") : "—";
 
     private static string Color(string color) =>
         color.Length == HexColorLength && color.All(Uri.IsHexDigit) ? color : "a1a1aa";

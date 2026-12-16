@@ -35,23 +35,41 @@ const partyTip = computed(() => {
   return parts.length > 1 ? `Share of group damage: ${parts.join(', ')}` : undefined
 })
 
-const externalTip = computed(() => {
-  const interval = result.value.externalHealingInterval
-  const wait = interval === undefined ? 'a moment' : `${upTo(interval, 3)} s`
-  return `Lower is better. The healing a second the hero needs from outside itself: its damage taken less its own heals, with the hero restored to full health ${wait} after a hit.`
+const ehrps = computed(() => (result.value.meanExternalHealingRequired === undefined ? undefined : result.value.dtps))
+
+const ehrpsTip = computed(() => {
+  const text =
+    "Lower is better. External healing required a second, as FellowshipLogs has it: the health the hero lost and the damage others' absorbs took, less its own effective heals on itself up to the health it lost since it was last at full health."
+  const prevention = result.value.meanExternalHealingRequired
+  return prevention === undefined
+    ? text
+    : `${text} A death-prevention heal leaves it at 30% to 70% of its health when a hit would kill it. Death-prevention healing: ${whole(prevention)} a second.`
 })
 
 const dtpsTip = computed(() => {
-  const unmitigated = result.value.meanUnmitigatedDtps
-  const text = 'Damage taken a second after mitigation and absorbs.'
-  return unmitigated === undefined ? text : `${text} Unmitigated: ${whole(unmitigated)} a second.`
+  const { meanUnmitigatedDtps, dtps } = result.value
+  const parts = ['Damage taken a second as FellowshipLogs has it: the health lost (Normal) and the damage absorbs took (Absorbed).']
+  if (dtps !== undefined) {
+    parts.push(`Normal: ${whole(dtps.normal)}. Absorbed: ${whole(dtps.absorbed)}. Blocked or Staggered: ${whole(dtps.staggered)}.`)
+    if (dtps.mitigatedShare !== undefined) parts.push(`Mitigated: ${percent(dtps.mitigatedShare)}.`)
+  }
+  if (meanUnmitigatedDtps !== undefined) parts.push(`Unmitigated: ${whole(meanUnmitigatedDtps)} a second.`)
+  return parts.join(' ')
 })
 
 const hpsTip = computed(() => {
-  const { meanRawHps, overhealShare } = result.value
-  const parts = ["The hero's healing and absorbs a second, overhealing out."]
+  const { meanRawHps, overhealShare, healingByTarget } = result.value
+  const parts = ["The hero's heals and the damage its absorbs took a second, overhealing out, on members who take damage."]
   if (meanRawHps !== undefined) parts.push(`Raw HPS, overhealing in: ${whole(meanRawHps)}.`)
-  if (overhealShare !== undefined) parts.push(`Overhealing: ${percent(overhealShare)} of the heals' raw amount.`)
+  if (overhealShare !== undefined) parts.push(`Overhealing: ${percent(overhealShare)} of raw HPS.`)
+  if (healingByTarget !== undefined) {
+    const { selfHealing, selfAbsorbed, selfOverheal, otherHealing, otherAbsorbed, otherOverheal, absorbApplied } = healingByTarget
+    parts.push(`On the hero: ${whole(selfHealing + selfAbsorbed)}, ${whole(selfOverheal)} overhealing.`)
+    parts.push(`On others: ${whole(otherHealing + otherAbsorbed)}, ${whole(otherOverheal)} overhealing.`)
+    parts.push(`Absorbs applied: ${whole(absorbApplied)} of absorb pool a second.`)
+    const undamaged = healingByTarget.undamagedHealing + healingByTarget.undamagedOverheal
+    if (undamaged > 0) parts.push(`Heals on members who take no damage, out of HPS: ${whole(undamaged)}.`)
+  }
   return parts.join(' ')
 })
 
@@ -61,17 +79,14 @@ const note = (value: number | undefined, text: (value: number) => string) => (va
 <template>
   <div :id="id" class="tiles">
     <SummaryTile
-      v-if="result.meanExternalHealingRequired !== undefined"
+      v-if="ehrps"
       main
-      name="External healing required"
-      :value="whole(result.meanExternalHealingRequired)"
-      :tip="externalTip"
-      :notes="[
-        note(result.meanExternalHealingRequiredShare, (v) => `${percent(v, 2)} of max health a second`),
-        note(result.externalHealingInterval, (v) => `restored every ${upTo(v, 3)} s`),
-      ]"
+      name="EHRPS"
+      :value="whole(ehrps.ehrps)"
+      :tip="ehrpsTip"
+      :notes="[note(ehrps.ehrpsMitigatedShare, (v) => `${percent(v)} mitigated`)]"
     />
-    <SummaryTile :main="result.meanExternalHealingRequired === undefined" name="Mean DPS" :value="whole(result.meanDps)" :notes="['DPS']" />
+    <SummaryTile :main="!ehrps" name="Mean DPS" :value="whole(result.meanDps)" :notes="['DPS']" />
     <SummaryTile v-if="mainTarget !== undefined" name="Main target DPS" :value="whole(mainTarget)" :notes="[`${ofMean(mainTarget)} of damage`]" />
     <SummaryTile v-if="boss" name="Boss DPS" :value="whole(boss.value)" :notes="[boss.note]" />
     <SummaryTile
@@ -82,18 +97,18 @@ const note = (value: number | undefined, text: (value: number) => string) => (va
       :notes="[note(result.groupDamageShare, (v) => `${percent(v)} of group damage`)]"
     />
     <SummaryTile
-      v-if="result.meanDtps !== undefined"
+      v-if="result.dtps !== undefined"
       name="DTPS"
-      :value="whole(result.meanDtps)"
+      :value="whole(result.dtps.dtps)"
       :tip="dtpsTip"
-      :notes="['damage taken a second', note(result.meanPartyDtps, (v) => `${whole(v)} party DTPS`)]"
+      :notes="[`${whole(result.dtps.normal)} Normal`, note(result.meanPartyDtps, (v) => `${whole(v)} party DTPS`)]"
     />
     <SummaryTile
       v-if="result.meanHps !== undefined"
       name="HPS"
       :value="whole(result.meanHps)"
       :tip="hpsTip"
-      :notes="[note(result.overhealShare, (v) => `${percent(v)} overhealing`)]"
+      :notes="[note(result.overhealShare, (v) => `${percent(v)} of raw HPS overhealing`)]"
     />
     <SummaryTile
       v-if="result.deaths"
@@ -113,9 +128,7 @@ const note = (value: number | undefined, text: (value: number) => string) => (va
       name="Margin of error"
       :value="data.marginPercent === undefined ? '±–' : `±${percent(data.marginPercent / 100, 2)}`"
       :notes="[
-        result.meanExternalHealingRequired === undefined
-          ? `±${perSecond(data.margin)} DPS`
-          : `±${perSecond(data.externalMargin)} external healing required`,
+        ehrps ? `±${perSecond(data.externalMargin)} EHRPS` : `±${perSecond(data.margin)} DPS`,
         note(result.targetError, (v) => `target ±${upTo(v, 3)}%`),
       ]"
     />

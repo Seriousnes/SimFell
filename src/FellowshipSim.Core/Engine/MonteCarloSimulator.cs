@@ -231,6 +231,9 @@ public class MonteCarloSimulator
             MeanHps = health.MeanHps(seconds),
             MeanRawHps = health.MeanRawHps(seconds),
             OverhealShare = health.OverhealShare(),
+            HealingByTarget = health.ByTarget(seconds),
+            Tank = health.Tank(seconds, fights),
+            Dtps = health.Dtps(seconds),
             DamageTaken = health.DamageTaken(fights),
             Healing = health.HealingRows(fights, name => total.Report.Sources.TryGetValue(name, out var source) ? source.Casts : 0),
             Deaths = health.Deaths(fights),
@@ -246,7 +249,6 @@ public class MonteCarloSimulator
             ExternalHealingRequiredStandardDeviation = external ? health.External.StandardDeviation : null,
             ExternalHealingRequiredShareStandardDeviation = external ? health.ExternalShare.StandardDeviation : null,
             ExternalHealingTimeline = health.ExternalHealingTimeline(),
-            ExternalHealingInterval = external ? health.ExternalInterval : null,
             HeroSeries = health.Series(),
             HpsDistribution = health.Healing.Count > 0 ? DpsDistribution.Of(health.FightHps) : null,
         };
@@ -277,7 +279,8 @@ public class MonteCarloSimulator
         hero.BeginFight(ctx);
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party, options.PartyRecords);
-        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx, options.ExternalHealingInterval);
+        ctx.UseComposition(options.Composition, options.CompositionDifficulty);
+        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx);
         ctx.FightEnd = duration;
 
         double targetSeconds;
@@ -298,6 +301,7 @@ public class MonteCarloSimulator
             {
                 var enemy = ctx.AddEnemy(TrainingDummyIdBase + i, i, $"Training Dummy {i}", maxHealth: TrainingDummyHealth);
                 enemy.IsBoss = options.Boss;
+                enemy.CrowdControlImmune = CrowdControlImmunity.Of(null, options.Boss);
                 enemy.IsTrainingDummy = true;
                 if (options.HealthFollowsTime) enemy.FollowTime(ctx, SimTime.Zero, duration);
             }

@@ -72,21 +72,20 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void The_One_Line_Form_Of_A_Saved_Profile_Reads_And_Writes_As_Blocks()
     {
-        var read = Profile("party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900.5\nparty_member=Ada,hero=Rime");
+        var read = Profile("party_member=Gwen,role=tank,hero=Helena,stamina=1200,armor=900.5\nparty_member=Ada,hero=Rime\nparty_member=Bo");
 
-        Assert.Equal([new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5), new PartyMemberLine("Ada", Hero: "Rime")], read.Settings.Party);
+        Assert.Equal([new PartyMemberLine("Gwen", Role.Tank, "Helena", 1200, 900.5), new PartyMemberLine("Ada", Hero: "Rime"), new PartyMemberLine("Bo")], read.Settings.Party);
         Assert.Contains("party_member=Gwen\nrole=tank\nhero=Helena\nstamina=1200\narmor=900.5\n\nparty_member=Ada\nhero=Rime\n", read.Format().ReplaceLineEndings("\n"));
-        Assert.Equal("'role' is given twice", Assert.Single(SimProfile.Problems("rime=\"x\"\nparty_member=A,role=tank\nrole=dps")).Problem);
+        Assert.Equal("'role' is given twice", Assert.Single(SimProfile.Problems("rime=\"x\"\nparty_member=A,role=tank\nrole=dps\nparty_member=Y\nparty_member=Z")).Problem);
     }
 
     [Theory]
-    [InlineData("hero=Helena\nparty_member=A", 2, SimProfile.MemberKeyProblem)]
+    [InlineData("hero=Helena\nparty_member=A\nparty_member=Y\nparty_member=Z", 2, SimProfile.MemberKeyProblem)]
     [InlineData("role=tank", 2, SimProfile.MemberKeyProblem)]
-    [InlineData("party_member=A\ntalents=x", 3, SimProfile.HeroLineAfterPartyProblem)]
-    [InlineData("party_member=A\nrime=\"y\"", 3, SimProfile.HeroLineAfterPartyProblem)]
-    [InlineData("party_member=none\nrole=tank", 3, "'none' is a party of the hero alone and has no members' keys")]
-    [InlineData("party_member=A\ndamage_taken=0.1/0.2/0.3", 3, PartyMemberLine.DamageTakenRoleProblem)]
-    [InlineData("party_member=A\nhero=Rime\nstamina=1\nstamina=2", 5, "'stamina' is given twice")]
+    [InlineData("party_member=A\ntalents=x\nparty_member=Y\nparty_member=Z", 3, SimProfile.HeroLineAfterPartyProblem)]
+    [InlineData("party_member=A\nrime=\"y\"\nparty_member=Y\nparty_member=Z", 3, SimProfile.HeroLineAfterPartyProblem)]
+    [InlineData("party_member=A\ndamage_taken=0.1/0.2/0.3\nparty_member=Y\nparty_member=Z", 3, PartyMemberLine.DamageTakenRoleProblem)]
+    [InlineData("party_member=A\nhero=Rime\nstamina=1\nstamina=2\nparty_member=Y\nparty_member=Z", 5, "'stamina' is given twice")]
     public void A_Members_Key_Out_Of_Its_Block_Has_Its_Problem(string party, int line, string problem)
     {
         var found = Assert.Single(SimProfile.Problems("rime=\"x\"\n" + party));
@@ -98,7 +97,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void A_Tank_Role_Under_Its_Shares_Reads()
     {
-        var member = SimProfile.Parse("rime=\"x\"\nparty_member=A\ndamage_taken=0.1/0.2/0.3\nrole=tank").Settings.Party!.Single();
+        var member = SimProfile.Parse("rime=\"x\"\nparty_member=A\ndamage_taken=0.1/0.2/0.3\nrole=tank\nparty_member=Y\nparty_member=Z").Settings.Party![0];
 
         Assert.Equal(new DamageTakenShares(0.1, 0.2, 0.3), member.DamageTaken);
     }
@@ -123,8 +122,6 @@ public class PartyTextTests(ITestOutputHelper output)
     [InlineData("party_member=A,role=tank,role=healer", "'role' is given twice")]
     [InlineData("party_member=A,tank", "expected option=value, not 'tank'")]
     [InlineData("party_member=,role=tank", "a party member needs a name")]
-    [InlineData("party_member=A\nparty_member=none", "'none' is a party of the hero alone and has no other members")]
-    [InlineData("party_member=A\nparty_member=B\nparty_member=C\nparty_member=D\nparty_member=E", "a party has at most 4 members besides the hero")]
     public void A_Bad_Line_Has_Its_Problem(string party, string problem)
     {
         var problems = SimProfile.Problems("rime=\"x\"\n" + party);
@@ -183,7 +180,7 @@ public class PartyTextTests(ITestOutputHelper output)
     [Fact]
     public void A_Member_Has_Each_Default()
     {
-        PartyMemberSpec Resolve(string line) => SimProfile.Parse($"rime=\"x\"\n{line}").Settings.Party!.Single().Resolve(heroStamina: 1000, heroArmor: 800);
+        PartyMemberSpec Resolve(string line) => SimProfile.Parse($"rime=\"x\"\n{line}\nparty_member=Y\nparty_member=Z").Settings.Party![0].Resolve(heroStamina: 1000, heroArmor: 800);
 
         Assert.Equal(new PartyMemberSpec("T", Role.Tank, "Helena", 1000, 800, TankMemberShares.Helena, Sustain: TankMemberShares.HelenaSustain), Resolve("party_member=T,role=tank"));
         Assert.Equal(new PartyMemberSpec("H", Role.Healer, "Vigour", 1000, 800), Resolve("party_member=H,role=healer"));
@@ -284,37 +281,33 @@ public class PartyTextTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_Party_Can_Be_Four_Dps_Heroes_And_Has_No_Healer()
+    public void A_Party_Can_Be_Three_Dps_Heroes_And_Has_No_Healer()
     {
-        var read = Profile("party_member=A,hero=Mara\nparty_member=B,hero=Gunde\nparty_member=C,hero=Tariq\nparty_member=D,hero=Ardeos");
+        var read = Profile("party_member=A,hero=Mara\nparty_member=B,hero=Gunde\nparty_member=C,hero=Tariq");
 
         Assert.Empty(SimProfile.Problems(read.Format()));
         Assert.All(read.Settings.FightFor(read.Profile).Party, m => Assert.Equal(Role.Dps, m.Role));
-        Assert.Equal(4, read.Settings.Party!.Count);
+        Assert.Equal(PartyMemberLine.Members, read.Settings.Party!.Count);
+    }
+
+    [Theory]
+    [InlineData("party_member=A\nparty_member=B\nparty_member=C\nparty_member=D", 5)]
+    [InlineData("party_member=A\nparty_member=B", 3)]
+    public void A_Party_Of_Other_Than_Three_Members_Has_Its_Problem(string party, int line)
+    {
+        var problem = Assert.Single(SimProfile.Problems("rime=\"x\"\n" + party));
+
+        Assert.Equal(PartyMemberLine.CountProblem, problem.Problem);
+        Assert.Equal(line, problem.Line);
     }
 
     [Fact]
-    public void No_Member_Is_A_Party_Of_The_Hero_Alone()
+    public void A_Member_Can_Be_Named_None()
     {
-        var read = Profile("party_member=none\nincoming_damage=true", "Helena");
+        var read = Profile("party_member=none,role=tank\nparty_member=Y\nparty_member=Z");
 
-        Assert.True(read.Settings.IncomingDamage);
-        Assert.NotNull(read.Settings.Party);
-        Assert.Empty(read.Settings.Party);
-        Assert.Contains(SimProfile.Party, read.SettingKeys);
-        Assert.Contains("party_member=none", read.Format());
-        Assert.Empty(SimProfile.Parse(read.Format()).Settings.Party!);
-        Assert.Empty(read.Settings.PartyFor(Role.Tank, "Helena"));
-        Assert.Empty(read.Settings.FightFor(read.Profile).Party);
-    }
-
-    [Fact]
-    public void A_Quoted_None_Is_A_Member_Named_None()
-    {
-        var read = Profile("party_member=\"none\",role=tank");
-
-        Assert.Equal("none", read.Settings.Party!.Single().Name);
-        Assert.Equal("party_member=\"none\"\nrole=tank\n", read.Settings.Party!.Single().Format());
+        Assert.Equal("none", read.Settings.Party![0].Name);
+        Assert.Equal("party_member=none\nrole=tank\n", read.Settings.Party![0].Format());
     }
 
     [Fact]
@@ -332,7 +325,7 @@ public class PartyTextTests(ITestOutputHelper output)
     public void A_Sim_Of_A_Hero_Runs_With_Each_Party()
     {
         var engine = new LocalSimEngine();
-        foreach (var party in new[] { "party_member=none", "party_member=T,role=tank,stamina=900\nparty_member=H,role=healer,armor=0", "" })
+        foreach (var party in new[] { "party_member=A\nparty_member=B\nparty_member=C", "party_member=T,role=tank,stamina=900\nparty_member=H,role=healer,armor=0\nparty_member=D", "" })
         {
             var read = Profile(party);
             var settings = read.Settings with { Iterations = 3, DegreeOfParallelism = 1 };

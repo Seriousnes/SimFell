@@ -61,6 +61,39 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 - Second Wind (effect 1215) comes 176 times in 4 fights; its build-up is effect 1214. Talent 219: when Toughness has
   reduced damage equal to 30% of Maximum Health, Helena gains 20% increased Strength (effect 1215, Strength x1.2) for 14
   sec.
+- Shield Mastery (talent 208): "The cooldown of your Shields Up and Shield Throw abilities are reduced relative to the
+  amount of damage you mitigate with Toughness." Blueprint and binary reads, build 27319798 (`ReduceToughness` of
+  `GA_Warmaster_ToughnessMonitor`, on each `Event.Incoming.Damage` and `Event.Incoming.Damage.CriticalHit`):
+  - H is `-HealthChangedInfo.TotalHealthChange`: the hit's health damage plus its absorbed part, after Toughness's
+    reduction. A hit the absorbs take whole still sends the damage event and counts its absorbed amount. A hit reduction
+    of a hook (stagger, redirect) is not in H. A crit runs it once. A block, stagger damage, environmental damage and an
+    effect tagged `EffectLogic.NoLogging` give nothing.
+  - DR is `BPL_Warmaster.ToughnessToDamageReductionCalc` of her Toughness before the hit: 0.05, 0.15, 0.25 and 0.35 from
+    0.001, 0.25, 0.5 and 0.75 of the maximum. It has no Front Line Defender term, so with that talent the talent's
+    cooldown reduction reads the lower damage reduction.
+  - The mitigated damage is H × DR / (1 − DR), and the factor is that over the Toughness maximum × 0.1
+    (`ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor`).
+  - Toughness drops by the same mitigated damage, H × DR / (1 − DR), with or without the talent. A hook's hit reduction
+    is outside the drop as well (Blueprint and binary reads, build 27319798: `ReduceToughness` of
+    `GA_Warmaster_ToughnessMonitor`).
+  - Shield Throw (985) and Shields Up (984) each lose the factor × their full cooldown with Cooldown Reduction applied
+    (`GetCooldownTimeForAbility`), with no cap and no internal cooldown. The codex has Shield Throw's cooldown duration
+    scaling with Cooldown Reduction and Haste, and Shields Up's with Cooldown Reduction alone (Haste is its rate).
+  - `ReduceCooldownForAbility` on an ability not on cooldown does nothing and stores nothing. On Shields Up, a reduction
+    of at least the recharging charge's time left restores floor(L / D) + 1 charges for a leftover L and a recharge D;
+    the next recharging charge restarts at D less the rest of the leftover, and the leftover is lost only when no charge
+    is still recharging. On Shield Throw the leftover is lost.
+  - `CustomGrantedTags.Warmaster.NoResourceLossSelfBuffActive` sets the mitigated damage to 0. Effects 1254 (Iron Wall),
+    2229 (Empowered Shield Slam: Barrier) and 2475 (Shields Up's 1.1 s Toughness loss protection) are its only grantors
+    (`grantedTags`, entities.jsonl v27319798).
+  - `ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionPassiveAddedBlockChance` 0.1 is no part of the talent.
+    Its one reader is the effect of a talent "Guarded Veteran (old)" outside the build's talent slots, and the export
+    gives the row to talent 208 by mistake.
+  - Three fights of `data/fights` have the talent. Their exact replays find Shield Throw or Shields Up on cooldown at 1
+    logged cast with the talent and at 3 without it: 7x26DLN9GzgMqZwT fight 3 (Shield Throw, 0.35 s left without it),
+    D1fBhVPkwYKXWbpr fight 1 (Shield Throw, 0.31 s left with it and 0.38 s without) and dwVcDAaP9phZnzJg fight 2
+    (Shields Up, 0.04 s left without it). Their logged casts a minute: Shields Up 3.81, 5.96 and 13.82, Shield Throw
+    3.73, 4.70 and 9.35.
 - Skull Cracker (talent 214): Shield Throw has +20% critical strike chance and deals 100% increased damage to the first
   target it hits.
 - Attack: a 2.5s swing shortened by Haste. The median swings are 2.004s apart at 24.6% Haste and 1.670s at 49.2%
@@ -90,18 +123,35 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   hits alike, though 18 of the 19 slices have Front Line Defender (`toughness-drops.txt`). A blocked hit lowers it by
   nothing.
 - A hit's Toughness tier is that of the higher of two readings: the hit event's `targetResources` and Helena's event
-  before it. Over the Helena slices of patch 0.5.1.0, the exact replay's damage after mitigation is 1.000 of the log's at
-  the median on the 463 hits whose reading at the hit is of the higher tier and on the 1,457 whose reading before it is
-  (`HelenaToughnessTierLogTests`). With the tier of her Toughness at her latest cast less her hits since, the hits of a
-  tier below the log's read 1.10 to 1.33.
+  before it. Over the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena` (ADR 0416), the exact replay's damage
+  after mitigation is 1.000 of the log's at the median on the 215 hits whose reading at the hit is of the higher tier and
+  on the 865 whose reading before it is. With the tier of her Toughness at her latest cast less her hits since, the hits
+  of a tier below the log's read 1.10 to 1.33. The replay's damage after mitigation is more than 2 from the log's at 61
+  of the 215, 313 of the 865 and 2,961 of the 11,836 hits with one tier (`HelenaToughnessTierLogTests`).
 - Bluey's Gambit (effect 1422, × 0.95) has no log event. Fluttercall: Protect (1001485) on Helena from a Sylvie with
-  talent 26 stands for it: her hits under it read 1.000 of the log's damage after mitigation with the term
-  (bpjNZLD3v2GJAkWB fight 2, 2,484 hits), and on patch 0.5.0.0 they read 1.053 without it (dBgbn8wD1RxL7Kma fight 9,
-  pWmcV42K39GHTLQX fight 23). Her 8,538 hits under it from a Sylvie without the talent read 1.000 (`BlueysGambitLogTests`).
+  talent 26 stands for it: her 1,718 hits under it read 1.000 of the log's damage after mitigation at the median with the
+  term, over the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena`, and on patch 0.5.0.0 they read 1.053 without
+  it (dBgbn8wD1RxL7Kma fight 9, pWmcV42K39GHTLQX fight 23). Her 2,082 hits under it from a Sylvie without the talent read
+  1.000 at the median. The replay's damage after mitigation is more than 2 from the log's at 493 of the 1,718 and 778 of
+  the 2,082 (`BlueysGambitLogTests`).
 - Hits not blocked, (`amount` + `absorbed`) / `unmitigatedAmount` falls with the Toughness tier at the hit:
   physical 0.285, 0.255, 0.217, 0.187, 0.160 at tiers 0 to 4; magic ticks 0.872 to 0.404 (`helena-logs.txt`).
 - Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and
-  Shields Up's 0.25 and Guarded Veteran's 0.05 more). Shields Up is up 92.8% of the time.
+  Shields Up's 0.25 and Guarded Veteran's 0.05 more). Shields Up is up 92.8% of the time. Those shares include physical
+  hits of presets with no block.
+- Blocks of enemy auto attacks, 15 Helena fights of patch 5.2.0 with Guarded Veteran (ADR 0402): under
+  Shields Up 47.2% of 16,973 attempts and 55.4% of the landed hits, outside it 18.7% of 943 attempts and 21.3% of the
+  landed hits. Miss, dodge and parry are 5.1%, 4.7% and 5.2% of the attempts. Block is one slot of the one outcome draw,
+  after parry. Under Shields Up block is 0.944 of its 0.50 chance per attempt and dodge 0.94 of its 0.05; the winter-reset
+  profile sim at Eternal 14 blocks 50.4% of its auto attack attempts and 59.2% of the landed ones.
+- Toughness gains, as a share of the logged maximum between two readings below it (ADR 0402):
+  Shield Slam 0.150 a cast for 1 to 6 or more enemies hit (411 casts), Shockwave 0.350
+  a cast with Greater Shockwave (272 casts), Shields Up 0.300. A blocked hit changes Toughness by 0 in 8,728 of 8,767
+  intervals; ability 984's tooltip's 3% a Block has no gain in the logs.
+- Master of War (talent 647): each Block takes 0.2 s off Grand Melee's cooldown. Every Helena of the 15 fights has the
+  talent. Their Grand Melee casts come 66.9 to 128 s apart with 9 to 142 blocks between, under the 150 s cooldown less
+  0.2 s a block. The Monarch's Cooldown Acceleration on Major abilities shortens the cooldowns in the sim; the logged
+  glyphs are unchecked.
 - Self-healing: Blood Rally 101.8 a second (5.97 heals a Sweeping Strike cast, so its period is not hasted), The Viper's
   Strike 279 a second where the build has the enchant (each heal 0.3 of the hit of its timestamp). Absorbs: the barrier 767
   a second (`duration` 12000), The Dragon's Embrace 496 a second (0.0600 of max health each).
@@ -120,8 +170,21 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   12 s with no refresh between, absorbed over applied is 1.000 at p10, 1.258 at the median, and 1.98 or more in 32; Sentinel's
   Bastion - II (scaler 0.5) has 1.98 or more in 301 of 306 (every Helena slice of `data/fights`). A refresh of the barrier
   logs a `refreshbuff` with no `absorb`: 2,296 of them against 1,432 `applybuff`s.
+- The barrier as a defensive at a lethal boss mechanic (ADR 0412): a Shield Slam with an Empowered Shield Slam stack up
+  puts up the barrier, 17.43 × Strength × (1 + Expertise) (`AbsorbProcStrCoefficient` of ability 977), and the barrier's
+  pool loses each part it takes times its consumption scaler (1, or 0.5 with Sentinel's Bastion - II). Its absorb on the
+  hit is the pool over the scaler. A Shield Slam with no Empowered Shield Slam stack puts up no barrier.
 - Casts a minute: Shields Up 10.9, Hold the Line 5.9, Shield Slam 19.9, Sweeping Strike 1.8, Siegebreaker 0.81, Taunt 0.94,
-  Bash 1.12, Iron Wall 0.46, Grand Melee 0.41.
+  Bash 1.12, Iron Wall 0.46, Grand Melee 0.41. In the 15 fights of patch 5.2.0 (12,279 s): Iron
+  Wall 0.49 and Grand Melee 0.43. Iron Wall comes at full Toughness in most casts, 61 to 247 s apart, two in five of them
+  with a boss hitting her; three in four Grand Melee casts come on trash with three or more enemies hitting her.
+- Defensives at boss tank busters: the 51 boss tank buster hits on Helena of `TankBusterMeasureTests` (8 whole-fight files
+  of patch 5.2.0), each matched to its log `damage` event by ability and `unmitigatedAmount`, with her buffs at the hit. At
+  levels 30 to 40 (33 hits, 27 magic; 25 of them in rDRtgqawPMzAQ1BW fight 22 and tXRH14pmTMJLcbdg fight 36): Shields Up
+  up at 32, The Stag 31, Siegebreaker 17, Iron Wall 10, the barrier 7, Grand Melee 5. Iron Wall is cast in the 3 s before
+  4 of them and Grand Melee before 3. Over each buff's uptime (Iron Wall 0.49 × 12 s, Grand Melee 0.43 × 10 s and
+  Siegebreaker 0.81 × 20 s a minute), Iron Wall is up at three times its share of the time, Grand Melee twice, and
+  Siegebreaker twice.
 - Replay of the damage taken (`data/accuracy/Helena/wp14-helena-t7-presets.txt`): the engine's amount is 1.005 of the log's
   over the 18 fights. Per hit, the engine's share over the log's is one constant for every row of a school within a fight
   (1.12 to 1.16 in xkGbdm8aNDwTcgjF fight 2; physical 1.00 to 1.05 and magic 1.14 to 1.20 in Prvc4XmbdHBaVRKy fight 12,
@@ -177,6 +240,10 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
   seconds for 12 seconds. Cooldown 30s; the hits lose damage as sqrt(1/N) beyond one enemy (effect 1274).
 - Sweeping Strike's bleed is effect 1276 (EffectType.Dot, EffectLogic.CarryOverDuration): 60% of Strength physical
   damage every 1.5 s for 12 s, one bleed per enemy, ticking every hasted period with a partial final tick.
+- **The Stag** (protective enchant 58): her description names Shields Up, "+12% damage reduction for 8 seconds". Each
+  Shields Up cast applies effect 2862 (IncomingDamageMultiplier 0.88 MultiplyCompound, `duration` 8): JQ31WV9rwXykTxRh
+  fight 8 (player 2) has 24 `applybuff` of 1002862 with `duration` 8000 and 169 `refreshbuff` at 193 Shields Up casts
+  (ADR 0401).
 
 ## Unverified
 

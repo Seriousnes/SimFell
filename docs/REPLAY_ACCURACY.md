@@ -44,7 +44,8 @@ ability's FellowshipLogs type (1024 is Magic), and the auto attack's preset for 
 in the fight. A heal of
 another player's on the hero restores the log's `amount + overheal`. An absorb of another player's on the hero takes the
 log's part of each hit, before the hero's own absorbs take theirs. A hit's `absorbed` events are those of its attacker and
-ability within 50 ms, nearest first, while their sum stays within the hit's `absorbed`: a hit's events straddle a
+ability within 50 ms whose sum fits the hit's `absorbed` A (A − n ≤ sum ≤ A for n truncated parts), the largest such sum
+and then the nearest such set, else nearest first while their sum stays within the hit's `absorbed`: a hit's events straddle a
 millisecond. Each absorb's deduction crit in a hit is the log's where the hit's pools settle it (`AbsorbCritReading`):
 the player's pool before the hit (`absorb_before`, the latest reading) less the pool after it is Σ part × scaler × crit
 factor over the hit's absorbs, and an absorb whose factor every fitting assignment shares has that crit. An absorb left

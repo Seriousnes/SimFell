@@ -15,4 +15,20 @@ partial class TheDune
     public const int ProtectiveEnchantRandomChance = 0;
 
     public override string? Icon => ProtectiveEnchantIcon;
+
+    public static int? TriggerAbilityIdOf(int heroId) => heroId switch
+    {
+        2 => 1302,
+        7 => 1258,
+        9 => 2300,
+        10 => 1218,
+        11 => 1133,
+        13 => 1120,
+        14 => 1071,
+        17 => 1015,
+        20 => 1003,
+        24 => 1969,
+        25 => 1917,
+        _ => null,
+    };
 }

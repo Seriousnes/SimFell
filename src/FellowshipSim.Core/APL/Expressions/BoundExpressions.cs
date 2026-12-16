@@ -74,6 +74,10 @@ public abstract class BoundExpression
                     : property.Property is PropertyExpression.ChannelSecondsProperty or PropertyExpression.ChannelPercentProperty
                         ? new BoundChannelTime(hero, channeled, percent: property.Property == PropertyExpression.ChannelPercentProperty)
                         : new BoundConstant(0.0);
+            case PropertyExpression.IncomingHitScope:
+                if (property.Property != PropertyExpression.InProperty) return new BoundConstant(0.0);
+                var hit = TallyName.Of(property.Name!);
+                return new BoundIncomingHitCountdown(hit);
             case PropertyExpression.PrevScope:
                 return AplNames.FindAbility(hero, property.Name!) is { } previous ? new BoundPrevious(previous) : new BoundConstant(0.0);
             case PropertyExpression.PrevGcdScope:

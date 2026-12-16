@@ -1,4 +1,5 @@
 using System.Text.Json;
+using FellowshipSim.Core.Dungeons.Affixes;
 
 using static FellowshipSim.Engine.Replay.RawFightValue;
 
@@ -19,6 +20,7 @@ public static class WholeFight
 
         var contacts = new Dictionary<EnemyInstance, EnemyContact>();
         var deaths = new List<EnemyDeath>();
+        var illusions = new HashSet<EnemyInstance>();
         JsonDocument? start = null;
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
         {
@@ -26,6 +28,10 @@ public static class WholeFight
             {
                 case RawEventType.DungeonStart when start == null:
                     start = JsonDocument.Parse(wholeFight[e.Start..(e.Start + e.Length)]);
+                    break;
+                case RawEventType.BeginCast or RawEventType.Cast when e.SourceId is { } caster
+                    && (int)e.AbilityGameId is BeguilersPresence.BefuddleAbilityId or BeguilersPresence.MirrorImageAbilityId:
+                    illusions.Add(new EnemyInstance(caster, e.SourceInstance));
                     break;
                 case RawEventType.Death when e.TargetId is { } dead && creatureOf.ContainsKey(dead):
                     deaths.Add(new EnemyDeath(dead, e.TargetInstance, e.Timestamp));
@@ -94,6 +100,7 @@ public static class WholeFight
             writer.WriteStartArray(DungeonFightFile.EnemyDeaths);
             foreach (var (id, instance, timestamp) in deaths)
             {
+                if (illusions.Contains(new EnemyInstance(id, instance))) continue;
                 writer.WriteStartObject();
                 writer.WriteNumber(FellowshipLogsFields.Id, id);
                 writer.WriteNumber(FellowshipLogsFields.Instance, instance);
@@ -105,7 +112,7 @@ public static class WholeFight
             writer.WriteEndArray();
             writer.WriteNull(DungeonFightFile.ContactPlayer);
             writer.WriteStartArray(DungeonFightFile.EnemyContacts);
-            foreach (var (key, contact) in contacts.OrderBy(c => c.Value.First))
+            foreach (var (key, contact) in contacts.Where(c => !illusions.Contains(c.Key)).OrderBy(c => c.Value.First))
             {
                 writer.WriteStartObject();
                 writer.WriteNumber(FellowshipLogsFields.Id, key.Id);

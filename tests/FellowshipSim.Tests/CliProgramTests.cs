@@ -61,7 +61,7 @@ public sealed class CliProgramTests : IDisposable
             Assert.Equal(2, report.Rows[i].Iterations);
             Assert.Equal(result.MeanDps, report.Rows[i].Dps);
             Assert.Equal(report.Rows[i].Role is Role.Dps ? null : result.MeanHps, report.Rows[i].Hps);
-            Assert.Equal(report.Rows[i].Role is Role.Tank ? result.MeanDtps : null, report.Rows[i].Dtps);
+            Assert.Equal(report.Rows[i].Role is Role.Tank ? result.Dtps?.Dtps : null, report.Rows[i].Dtps);
         }
     }
 
@@ -81,7 +81,7 @@ public sealed class CliProgramTests : IDisposable
             Assert.Equal(row.Dps, result.MeanDps);
             Assert.Equal(row.Iterations, result.Iterations);
             if (row.Hps != null) Assert.Equal(row.Hps, result.MeanHps);
-            if (row.Dtps != null) Assert.Equal(row.Dtps, result.MeanDtps);
+            if (row.Dtps != null) Assert.Equal(row.Dtps, result.Dtps?.Dtps);
         }
     }
 

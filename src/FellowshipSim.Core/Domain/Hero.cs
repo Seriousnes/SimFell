@@ -161,6 +161,8 @@ public abstract class Hero : Actor
 
     public List<Func<EnemyTarget, SimTime, double>> TargetDamageMultipliers { get; } = new();
 
+    public double EnemyDamageTakenAmp { get; set; }
+
     public List<Func<Ability, SimTime, double>> AbilityDamageMultipliers { get; } = new();
 
     public List<Func<Ability, SimTime, double>> AbilityHealMultipliers { get; } = new();
@@ -543,8 +545,8 @@ public abstract class Hero : Actor
     public double CritChance(SimTime now) =>
         IsCurrent(ref _critChance, StatType.CritRating, StatType.CritChance, now)
             ? _critChance.Value
-            : _critChance.Value = StatBlock.WithExtraRating(Stats.CritPercent, Stats.CritRating, Auras.Fold(StatType.CritRating, 0.0, now))
-                                  + Auras.Fold(StatType.CritChance, 0.0, now);
+            : _critChance.Value = Auras.Fold(StatType.CritChance,
+                StatBlock.WithExtraRating(Stats.CritPercent, Stats.CritRating, Auras.Fold(StatType.CritRating, 0.0, now)), now);
 
     public double CritChanceAgainst(EnemyTarget? target, SimTime now)
     {
@@ -610,6 +612,7 @@ public abstract class Hero : Actor
         {
             foreach (var multiplier in TargetDamageMultipliers) mult *= multiplier(target, now);
             if (incoming) mult *= target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, now);
+            if (incoming && EnemyDamageTakenAmp > 0) mult *= PartyComposition.EnemyDamageTakenFactor(EnemyDamageTakenAmp, target.HealthFraction);
         }
         return mult;
     }

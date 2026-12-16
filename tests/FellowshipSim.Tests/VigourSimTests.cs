@@ -120,7 +120,6 @@ public class VigourSimTests(ITestOutputHelper output)
             var amount = 0.0;
             var rawHealing = 0.0;
             var absorbed = 0.0;
-            var applied = 0.0;
             var damage = 0.0;
             var deaths = 0.0;
             var casts = new Dictionary<string, int>();
@@ -143,9 +142,6 @@ public class VigourSimTests(ITestOutputHelper output)
                     case "absorbed" when source == vigour:
                         absorbed += Num("amount");
                         break;
-                    case "applybuff" when source == vigour && logEvent.TryGetProperty("absorb", out _):
-                        applied += Num("absorb");
-                        break;
                     case "damage" when source == vigour && !players.Contains(target):
                         damage += Num("amount");
                         break;
@@ -163,7 +159,7 @@ public class VigourSimTests(ITestOutputHelper output)
                 }
             }
             return new LogSide(combatant ?? throw new ArgumentException("no combatantinfo for Vigour"), names.GetValueOrDefault(vigour, "Vigour"), seconds, (amount + absorbed) / seconds,
-                (rawHealing + applied) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
+                (rawHealing + absorbed) / seconds, damage / seconds, deaths, casts.ToDictionary(c => c.Key, c => c.Value / seconds * 60.0),
                 taken.PerSecond(seconds));
         }
     }

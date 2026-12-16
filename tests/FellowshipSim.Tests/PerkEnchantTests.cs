@@ -127,12 +127,25 @@ public class PerkEnchantTests
     }
 
     [Fact]
-    public void A_Hero_With_No_Row_Read_Has_No_Trigger()
+    public void Rimes_Frost_Ward_Triggers_The_Dragons_10_Percent_Absorb_And_The_Viper()
     {
         var (ctx, enemy) = Fight("Rime", TheDragon.ProtectiveEnchantId, TheViper.ProtectiveEnchantId);
-        Assert.Null(ctx.Player.PerkRow);
-        Cast(ctx, ctx.Player.Abilities.First(a => a.Category == AbilityCategory.Defensive), enemy);
-        Assert.Empty(ctx.HeroMember.Absorbs);
-        Assert.False(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        var max = ctx.HeroMember.Health.Max;
+        Cast(ctx, ctx.Player.GetAbility<Core.Heroes.Rime.Abilities.FrostWard>()!, enemy);
+        var absorb = Assert.Single(ctx.HeroMember.Absorbs);
+        Assert.Equal(0.1 * max, absorb.Amount, 6);
+        Assert.Equal(12.0, (absorb.EndTime - ctx.CurrentTime).TotalSeconds, 1);
+        Assert.True(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Sylvies_Viper_Trigger_Is_Life_Petal_And_Aeonas_Dragon_Absorb_Is_6_Percent_For_8_Seconds()
+    {
+        Assert.Equal(Core.Heroes.Sylvie.Abilities.LifePetal.AbilityId, TheViper.TriggerAbilityIdOf(Core.Heroes.Sylvie.Sylvie.HeroId));
+        var aeona = GameHeroData.ByName("Aeona")!;
+        Assert.Equal(0.06, TheDragon.MaxHealthShareOf(aeona));
+        Assert.Equal(8.0, TheDragon.DurationOf(aeona));
+        Assert.Equal(0.1, TheDragon.MaxHealthShareOf(GameHeroData.ByName("Xavian")!));
+        Assert.Equal(0.06, TheDragon.MaxHealthShareOf(GameHeroData.ByName("Meiko")!));
     }
 }

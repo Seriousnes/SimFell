@@ -9,5 +9,7 @@ public partial class CovetousGreed : RelicPassive
     public override IReadOnlyList<RelicItem> Items => RelicPassiveItems;
     public override double GemPowerMultiplier => GemPowerBonus;
 
+#pragma warning disable SIMFELL001
     public override void Bind(Hero hero) { }
+#pragma warning restore SIMFELL001
 }

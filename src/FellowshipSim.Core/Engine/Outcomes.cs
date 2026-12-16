@@ -67,6 +67,8 @@ public interface IOutcomeSource
 
     bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx);
 
+    double RollDeathPrevention(double lowest, double highest, SimulationContext ctx) => lowest + (ctx.PartyRng.NextDouble() * (highest - lowest));
+
     IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
         MemberRolls.Select(ctx.PartyRng, candidates, members);
 }

@@ -50,14 +50,12 @@ public class SimPageSettingLinesTests
     public void The_Incoming_Damage_Text_Sets_Its_Settings_And_A_Missing_Line_Is_The_Default()
     {
         var state = Page("Helena");
-        state.UseLines("incoming_damage=true\ndeaths=false\nexternal_healing_interval=4", SimPageState.IncomingKeys);
+        state.UseLines("incoming_damage=true\ndeaths=false", SimPageState.IncomingKeys);
         Assert.True(state.IncomingDamage);
         Assert.False(state.Deaths);
-        Assert.Equal(4, state.ExternalHealingInterval);
 
         state.UseLines("incoming_damage=true", SimPageState.IncomingKeys);
         Assert.True(state.Deaths);
-        Assert.Equal(ExternalHealing.DefaultInterval, state.ExternalHealingInterval);
     }
 
     [Fact]
@@ -68,12 +66,12 @@ public class SimPageSettingLinesTests
         var pattern = state.Pattern;
         var mode = state.Mode;
         var text = state.SimProfileText(state.Build, "") + "dungeon=Imported\ntime_limit=600\npull.1=/duration=40\npull.1+=/count=2,name=Imp,hit_points=5000\n"
-            + "party_member=Gwen,hero=Helena,stamina=1200\nparty_member=Ada,hero=Ardeos\n" + Swing + "\n";
+            + "party_member=Gwen,hero=Helena,stamina=1200\nparty_member=Ada,hero=Ardeos\nparty_member=Bo,hero=Mara\n" + Swing + "\n";
 
         var status = state.UseImportedParty(new ImportedProfile(text, null, true));
 
         Assert.Equal(MessageState.None, status);
-        Assert.Equal(["Gwen", "Ada"], state.Party!.Select(m => m.Name));
+        Assert.Equal(["Gwen", "Ada", "Bo"], state.Party!.Select(m => m.Name));
         Assert.Equal(1200, state.Party![0].Stamina);
         Assert.Equal(dungeon, state.Dungeon);
         Assert.Equal(pattern, state.Pattern);
@@ -116,7 +114,7 @@ public class SimPageSettingLinesTests
     {
         var list = SimcLanguage.CompleteLines("deaths=false\n", "deaths=false\n".Length, always: true, SimPageState.IncomingKeys)!;
 
-        Assert.Equal(["enemy_difficulty", "external_healing_interval", "incoming_damage"], list.Items.Select(i => i.Text).Order());
+        Assert.Equal(["enemy_difficulty", "incoming_damage"], list.Items.Select(i => i.Text).Order());
     }
 
     [Fact]

@@ -79,7 +79,7 @@ public class FightImportTests(ITestOutputHelper output)
         var xavian = FightParty.Read(raw).Members.Single(m => m.Hero == "Xavian");
         var own = SimProfile.Parse(new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 },
             "actions=auto_attack\n"), new SimSettings(2, 300)).Format()
-            + "party_member=Gwen,role=healer\nparty_member=Sam,role=dps\nincoming_hit=none\ndamage_scale=1.5\n");
+            + "party_member=Gwen,role=healer\nparty_member=Sam,role=dps\nparty_member=Bo,role=dps\nincoming_hit=none\ndamage_scale=1.5\n");
 
         var imported = await _engine.ImportFightAsync(raw, xavian.ActorId, own.Profile, own.Settings);
 

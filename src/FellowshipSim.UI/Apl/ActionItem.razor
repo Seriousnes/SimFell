@@ -1,4 +1,5 @@
 @using FellowshipSim.Core.APL
+@inject SimPageState State
 <li class="@ClassName"
     @ondragenter="DragEnter" @ondragenter:preventDefault="CanDrop"
     @ondragover:preventDefault="CanDrop"
@@ -12,7 +13,7 @@
                 @onclick="() => Editor.Toggle(Action.Key)">
             <Icon Shape="IconShape.Chevron" Class="chevron" />
             <span class="number">@(Index + 1)</span>
-            <span class="ability">@ActionListModel.ActionTitle(Vocabulary, Action)</span>
+            <span class="ability" @attributes="AbilityTooltip">@ActionListModel.ActionTitle(Vocabulary, Action)</span>
             @if (!Open && !string.IsNullOrWhiteSpace(Action.Comment))
             {
                 <span class="comment">@CommentLine</span>
@@ -76,6 +77,12 @@
     private string CommentLine => string.Join(" ", (Action.Comment ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
 
     private int CommentRows => Math.Max(1, CommentText.Split('\n').Length);
+
+    private IReadOnlyDictionary<string, object>? AbilityTooltip => ActionListModel.AbilityId(Vocabulary, Action.Ability) is { } id
+        ? (State.Build.Hero.Equals(Vocabulary.Hero, StringComparison.OrdinalIgnoreCase)
+            ? CodexTooltips.Ability(State.Editor, id)
+            : CodexTooltips.Ability(Vocabulary.Hero, id)).Attributes
+        : null;
 
     private bool CanDrop => DragFrom != null && DragFrom.List == List.Name && DragFrom.Index != Index;
 

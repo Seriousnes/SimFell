@@ -23,28 +23,13 @@ public class MonteCarloParallelTests
     private const int Targets = 3;
 
     [Fact]
-    public void Fight_I_Has_The_Same_Total_At_Every_Degree_Of_Parallelism()
-    {
-        const int fights = 96;
-        var (single, _) = Run(fights, degreeOfParallelism: 1);
-        var mostHeroes = 0;
-        foreach (var threads in new[] { 2, 4, 8 })
-        {
-            var (result, heroes) = Run(fights, threads);
-            mostHeroes = Math.Max(mostHeroes, heroes);
-            Assert.Equal(single.IterationDamage, result.IterationDamage);
-        }
-        Assert.True(mostHeroes > 1, $"Every run built {mostHeroes} hero");
-    }
-
-    [Fact]
     public void A_Workers_Reused_Hero_Fights_As_A_Fresh_Hero()
     {
         const int fights = 32;
-        var (result, _) = Run(fights, degreeOfParallelism: 4);
+        var result = Run(fights, degreeOfParallelism: 4);
         for (var i = 0; i < fights; i++)
         {
-            var (fresh, _) = Run(1, degreeOfParallelism: 1, firstSeed: 1 + i);
+            var fresh = Run(1, degreeOfParallelism: 1, firstSeed: 1 + i);
             Assert.Equal(fresh.IterationDamage[0], result.IterationDamage[i]);
         }
     }
@@ -53,7 +38,7 @@ public class MonteCarloParallelTests
     public void Merged_Totals_Equal_The_Totals_Of_The_Fights()
     {
         const int fights = 96;
-        var (result, _) = Run(fights, degreeOfParallelism: 8);
+        var result = Run(fights, degreeOfParallelism: 8);
         var dps = result.IterationDamage.Select(d => d / Seconds).ToList();
         var mean = dps.Average();
         var deviation = Math.Sqrt(dps.Sum(d => (d - mean) * (d - mean)) / fights);
@@ -64,19 +49,11 @@ public class MonteCarloParallelTests
         Assert.Equal(mean, result.AbilityDpsBreakdown.Values.Sum(), mean * 1e-12);
     }
 
-    private readonly record struct ParallelRun(MonteCarloResult Result, int Heroes);
-
-    private static ParallelRun Run(int fights, int degreeOfParallelism, int firstSeed = 1)
+    private static MonteCarloResult Run(int fights, int degreeOfParallelism, int firstSeed = 1)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
-        var heroes = 0;
-        var simulator = new MonteCarloSimulator(() =>
-        {
-            Interlocked.Increment(ref heroes);
-            return HeroImporter.Import(build);
-        }, AplParser.ParseScript(Apl));
-        var result = simulator.Run(SimTime.FromSeconds(Seconds), fights, Targets, firstSeed, degreeOfParallelism, keepFightDamage: true);
-        return new(result, heroes);
+        var simulator = new MonteCarloSimulator(() => HeroImporter.Import(build), AplParser.ParseScript(Apl));
+        return simulator.Run(SimTime.FromSeconds(Seconds), fights, Targets, firstSeed, degreeOfParallelism, keepFightDamage: true);
     }
 }

@@ -17,4 +17,21 @@ partial class TheWolf
     public const int ProtectiveEnchantDuration = 12;
 
     public override string? Icon => ProtectiveEnchantIcon;
+
+    public static int? TriggerAbilityIdOf(int heroId) => heroId switch
+    {
+        2 => 1310,
+        7 => 1267,
+        9 => 2293,
+        10 => 1235,
+        11 => 1206,
+        13 => 1115,
+        14 => 1071,
+        17 => 1009,
+        20 => 1003,
+        22 => 981,
+        24 => 1876,
+        25 => 1859,
+        _ => null,
+    };
 }
