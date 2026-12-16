@@ -367,7 +367,7 @@ Each record gives one decision of the code and the facts behind it. Code has no 
 - [0296. Tests read named log fights and a FellowshipLogs double with the service's paging and selection](0296-tests-log-fixtures-and-fellowship-logs-double.md)
 - [0297. Log measure tests compare the engine's heals, shields, auras and stats with the combat logs of data/fights](0297-tests-log-measure-tests.md)
 - [0298. Test fixtures and skips name their logged fights](0298-tests-logged-fights-of-test-fixtures.md)
-- [0299. Monte Carlo tests check chunk merging, thread spread and the pinned totals of each seed](0299-tests-monte-carlo-tests.md)
+- [0299. Monte Carlo tests check chunk merging and the pinned totals of each seed](0299-tests-monte-carlo-tests.md)
 - [0300. Functional tests force random outcomes through decorators of the outcome source](0300-tests-outcome-decorators.md)
 - [0301. RawFightMemoryTests caps a replay script build's allocation on two long fights](0301-tests-raw-fight-memory.md)
 - [0302. ReactionTimeTests measures a hero's delay to cast from the end of the last hold](0302-tests-reaction-time-measure.md)
