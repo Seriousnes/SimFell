@@ -23,8 +23,18 @@ Status: Accepted
 ## Decision
 
 - `HealthReplay.Prepare` gives each hit the absorbed events of the hit's attacker and ability within `pairSeconds` of it
-  that no earlier hit took, nearest first, while their sum stays within the hit's `absorbed` (`HealthReplay.PairAbsorbed`).
-  The limit is the absorbs' parts and the hooks' parts (answer.md (b)) plus 1 per event, for the truncated parts.
+  that no earlier hit took (`HealthReplay.PairAbsorbed`). Of these events, the hit takes the set whose sum S fits its
+  `absorbed` A: A − n ≤ S ≤ A for n events of the set, since each part is truncated (`HealthReplay.FittingParts`). The set
+  with the largest S fits best, and of sets with one S the one nearest the hit in time. Events of 0 go with the set. With
+  more than `HealthReplay.MostFittedParts` events above 0, with no fitting set, or with an `absorbed` of 0, the hit takes
+  the events nearest first while their sum stays within the hit's `absorbed` plus 1 per event. The limit is the absorbs'
+  parts and the hooks' parts (answer.md (b)).
+- Two hits of one attacker and ability in one millisecond have their parts in that millisecond and the one before it.
+  ZyYj3NDb4pa7GhwQ fight 4 at 173.580 s has two hits of 6,404 and 6,190 absorbed, with parts of 3,202, 3,202, 3,095 and
+  3,095. The parts of 3,202 fit the first hit and the parts of 3,095 the second. Nearest first gives both 3,095 parts to
+  the first hit, and no part fits the second.
+- An absorbed event with no hit of its attacker and ability to fit stays unpaired. ZyYj3NDb4pa7GhwQ fight 4 at 140.920 s
+  has one Aura of Solace transfer of 1 absorbed and two absorbed events of 1.
 - Logged hits come before heals at one time, each kind in the log's order.
 - `HealthReplay.PairAbsorbed` reads `ReplayObservations.HitsFromPlayers` together with `HitsTaken`, so a hit from a player
   has its attacker's absorbed events paired the same way as an enemy's hit.
@@ -45,5 +55,6 @@ Status: Accepted
 ## Code
 
 - `src/FellowshipSim.Engine/Replay/HealthReplay.cs`: `HealthReplay.Prepare`, `HealthReplay.PairAbsorbed`,
+  `HealthReplay.FittingParts`, `HealthReplay.MostFittedParts`,
   `HealthReplay.HitKey`, `HealthReplay.HookEffects`, `HealthReplay.HookParts`, `HealthReplay.BoonShieldLogId`,
   `HealthReplay.TakeFromPlayer`, `HealthReplay.IsReflected`

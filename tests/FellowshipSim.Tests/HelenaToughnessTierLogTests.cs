@@ -1,5 +1,4 @@
 using FellowshipSim.Core.Heroes.Helena;
-using FellowshipSim.Core.Domain;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
 using Xunit.Abstractions;
@@ -12,9 +11,10 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
     public async Task A_Hit_Takes_The_Tier_Of_The_Higher_Of_Its_Two_Readings()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        var atHigher = new List<double>();
-        var beforeHigher = new List<double>();
-        var same = new List<double>();
+        var atHigher = 0;
+        var beforeHigher = 0;
+        var same = 0;
+        var disagreements = new List<HitDisagreement>();
         foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(nameof(LogTestFights.Helena)))
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
@@ -27,24 +27,23 @@ public class HelenaToughnessTierLogTests(ITestOutputHelper output)
                 foreach (var pair in result.HitsTaken)
                 {
                     var log = pair.Log;
-                    if (!log.SumHolds || log.Overkill > 0 || pair.LogAfterMitigation < 20 || pair.EngineAfterMitigation <= 0) continue;
-                    if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
+                    if (!log.SumHolds || log.Overkill > 0 || pair.LogAfterMitigation < 20) continue;
                     if (log.ResourceSharesAt?.GetValueOrDefault(3) is not { } at || log.ResourceSharesBefore?.GetValueOrDefault(3) is not { } before) continue;
-                    var ratio = pair.EngineAfterMitigation / pair.LogAfterMitigation;
                     var tierAt = Helena.ToughnessTier(at);
                     var tierBefore = Helena.ToughnessTier(before);
-                    (tierAt > tierBefore ? atHigher : tierBefore > tierAt ? beforeHigher : same).Add(ratio);
+                    var kind = tierAt > tierBefore ? "tier at the hit higher" : tierBefore > tierAt ? "tier before the hit higher" : "one tier";
+                    if (tierAt > tierBefore) atHigher++;
+                    else if (tierBefore > tierAt) beforeHigher++;
+                    else same++;
+                    if (HitDisagreement.Of($"{reportCode} fight {fightId}", pair, kind) is { } disagreement) disagreements.Add(disagreement);
                 }
             }
         }
-        static double Median(List<double> ratios) => ratios.Order().ElementAt(ratios.Count / 2);
-        output.WriteLine($"tier at the hit higher: {atHigher.Count}, median {(atHigher.Count > 0 ? Median(atHigher) : 0):F4}; before higher: {beforeHigher.Count}, median {(beforeHigher.Count > 0 ? Median(beforeHigher) : 0):F4}; same tier: {same.Count}");
-        if (same.Count == 0) return;
-        Assert.Equal(1.0, Median(atHigher), 3);
-        Assert.Equal(1.0, Median(beforeHigher), 3);
-        Assert.Equal(1.0, Median(same), 3);
-        Assert.Equal(215, atHigher.Count);
-        Assert.Equal(865, beforeHigher.Count);
-        Assert.Equal(11836, same.Count);
+        output.WriteLine($"tier at the hit higher: {atHigher}; before higher: {beforeHigher}; same tier: {same}; engine not the log's {disagreements.Count}");
+        if (same == 0) return;
+        Assert.Equal(215, atHigher);
+        Assert.Equal(865, beforeHigher);
+        Assert.Equal(11836, same);
+        Assert.True(disagreements.Count == 0, LogDisagreements.Message("Helena's damage after mitigation", atHigher + beforeHigher + same, disagreements));
     }
 }

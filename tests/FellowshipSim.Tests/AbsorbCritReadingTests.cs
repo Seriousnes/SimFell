@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
 using Xunit.Abstractions;
@@ -43,14 +44,15 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("Helena", 962, 929)]
-    [InlineData("Xavian", 899, 666)]
-    public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName, int compared, int agree)
+    [InlineData("Helena")]
+    [InlineData("Xavian")]
+    public async Task The_Exact_Replay_Has_The_Logs_Absorb_Crits(string heroName)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        var hitsCompared = 0;
-        var same = 0;
-        foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(heroName))
+        var compared = 0;
+        var disagreements = new List<CritDisagreement>();
+        var fights = LogTestFights.Of(heroName);
+        foreach (var (reportCode, fightId, playerId) in fights)
         {
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(heroName, StringComparison.OrdinalIgnoreCase)))
@@ -61,41 +63,44 @@ public class AbsorbCritReadingTests(ITestOutputHelper output)
                 var hits = new List<AbsorbHit>();
                 Dictionary<int, double> parts = new();
                 Dictionary<int, AbsorbPool> before = new();
-                Dictionary<int, AbsorbPool> Pools(Core.Engine.SimulationContext context) => context.HeroMember.Absorbs
+                Dictionary<int, AbsorbPool> Pools(SimulationContext context) => context.HeroMember.Absorbs
                     .Where(a => a.IsActive(context.CurrentTime) && ReferenceEquals(a.Caster, hero))
                     .GroupBy(a => LogIds.Effect(a.EffectId)).ToDictionary(g => g.Key, g => new AbsorbPool(g.Sum(a => a.Amount), g.First().ConsumptionScaler));
-                hero.OnIncomingHit += (_, c) => { before = Pools(c); parts = new(); };
+                var open = false;
+                hero.OnIncomingHit += (_, c) => { before = Pools(c); parts = new(); open = true; };
                 hero.OnAbsorbed += (absorb, member, amount, c) =>
                 {
-                    if (ReferenceEquals(member, c.HeroMember)) parts[LogIds.Effect(absorb.EffectId)] = parts.GetValueOrDefault(LogIds.Effect(absorb.EffectId)) + amount;
+                    if (open && ReferenceEquals(member, c.HeroMember)) parts[LogIds.Effect(absorb.EffectId)] = parts.GetValueOrDefault(LogIds.Effect(absorb.EffectId)) + amount;
                 };
-                hero.OnDamageTaken += (_, _, c) => hits.Add(new AbsorbHit(before, Pools(c).ToDictionary(p => p.Key, p => p.Value.Amount), parts));
+                hero.OnDamageTaken += (_, _, c) => { open = false; hits.Add(new AbsorbHit(before, Pools(c).ToDictionary(p => p.Key, p => p.Value.Amount), parts)); };
                 var result = new ReplayDriver(hero, script, new ReplayOptions { StopOnFirstFailure = false }).Run();
-                if (hits.Count != result.HitsTaken.Count) continue;
+                Assert.Equal(result.HitsTaken.Count, hits.Count);
                 var logParts = HealthReplay.PairAbsorbed(script, new ReplayOptions().AbsorbedPairSeconds);
-                for (var i = 1; i < hits.Count; i++)
+                for (var i = 0; i < hits.Count; i++)
                 {
                     var hit = result.HitsTaken[i].Log;
-                    var previous = result.HitsTaken[i - 1].Log;
-                    if (previous.AbsorbLeft is not > 0 || hit.AbsorbLeft is not > 0 || hits[i].Parts.Count != 1) continue;
+                    if (hit.AbsorbBefore is not > 0 || hit.AbsorbLeft is not > 0 || hits[i].Parts.Count != 1) continue;
                     var id = hits[i].Parts.Keys.First();
                     if (!logParts.TryGetValue(hit, out var logged)) continue;
                     if (logged.Any(a => a.AbilityId != id) || logged.Any(a => a.Source != playerId)) continue;
-                    if (script.Observations.Absorbs.Any(a => a.Target == playerId && a.Time > previous.Time - 0.0005 && a.Time < hit.Time + 0.0005)) continue;
                     if (!hits[i].Before.TryGetValue(id, out var pool) || !hits[i].After.TryGetValue(id, out var poolAfter)) continue;
-                    var logFactor = (previous.AbsorbLeft.Value - hit.AbsorbLeft.Value) / (logged.Sum(a => a.Amount) * pool.Scaler);
+                    var reading = AbsorbCritReading.Read([new AbsorbPart(id, logged.Sum(a => a.Amount))], hit.AbsorbBefore.Value, hit.AbsorbLeft.Value, _ => pool.Scaler);
+                    if (reading == null || !reading.TryGetValue(id, out var logCrit)) continue;
+                    var logFactor = logCrit ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0;
                     var engineFactor = (pool.Amount - poolAfter) / (hits[i].Parts[id] * pool.Scaler);
-                    string Kind(double factor) => Math.Abs(factor - 1) < 0.03 ? "1" : Math.Abs(factor - 0.5) < 0.03 ? "0.5" : "other";
-                    if (Kind(logFactor) == "other") continue;
-                    hitsCompared++;
-                    if (Kind(logFactor) == Kind(engineFactor)) same++;
+                    compared++;
+                    if (Math.Abs(engineFactor - logFactor) > Tolerance.Rounding) disagreements.Add(new CritDisagreement($"{reportCode} fight {fightId}", hit.Time, hit.AbilityName, logFactor, engineFactor));
                 }
             }
         }
-        output.WriteLine($"{heroName}: hits compared {hitsCompared}, the engine's crit the log's {same}");
-        if (hitsCompared == 0) return;
-        Assert.Equal(compared, hitsCompared);
-        Assert.Equal(agree, same);
+        output.WriteLine($"{heroName}: hits whose log settles the crit {compared}, engine factor not the log's {disagreements.Count}");
+        Assert.True(fights.Count == 0 || compared > 0, $"{heroName}: no hit of the listed fights has a crit the log settles");
+        Assert.True(disagreements.Count == 0, LogDisagreements.Message($"{heroName}'s absorb deduction factors", compared, disagreements));
+    }
+
+    private readonly record struct CritDisagreement(string Fight, double Time, string Ability, double LogFactor, double EngineFactor)
+    {
+        public override string ToString() => $"{Fight} @ {Time:F3} {Ability}: log factor {LogFactor}, engine factor {EngineFactor:F4}";
     }
 
     private readonly record struct AbsorbPool(double Amount, double Scaler);

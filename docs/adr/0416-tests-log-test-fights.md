@@ -5,7 +5,7 @@ Status: Accepted
 ## Context
 
 - `AbsorbedPairingTests`, `AbsorbCritReadingTests`, `HitsFromPlayersLogTests`, `HelenaToughnessTierLogTests`,
-  `BlueysGambitLogTests` and `NaturalSelectionLogTests` count events over player slices of patch 5.2.0. Each download
+  `BlueysGambitLogTests` and `NaturalSelectionLogTests` read player slices of patch 5.2.0. Each download
   of a slice into data/fights changes their counts.
 - On 2026-12-15 data/fights has 15 Helena, 32 Meiko and 5 Xavian slices of patch 5.2.0:
   - Helena: byNz9dfL2THQJmqG fight 14, CTxb1K6ZHQMpXhAV fights 33 and 35, JQ31WV9rwXykTxRh fight 8, jwLJdt3kXK2qPRcx
@@ -24,16 +24,25 @@ Status: Accepted
 - None of the 15 Helena slices has an Aeona in the party. Stagger ticks (1002696) are the ticks of Aeona's Aura of
   Deferred Fate, so the Helena slices have none. Each slice with an Aeona has them: the Xavian slices with an Aeona 185
   to 383, and the Helena slices before patch 5.2.0 with an Aeona 182 to 289.
-- `AbsorbCritReadingTests`: the engine's absorb crit is the log's at 264 of Xavian's 276 compared hits in four of the
-  slices, and at 402 of 623 in ZyYj3NDb4pa7GhwQ fight 4. 185 of that fight's 221 others are between 700 s and 900 s, in
-  bursts of several hits on Xavian in one millisecond.
+- `AbsorbCritReadingTests`: the engine's absorb deduction factor is the log's at each of Helena's 1,430 and Xavian's 940
+  hits whose log settles the crit (ADR 0287).
 
 ## Decision
 
 - `LogTestFights` names each hero's slices above by report, fight and player: `LogTestFights.Helena`,
   `LogTestFights.Meiko` and `LogTestFights.Xavian`. The six tests read those slices alone through `LogTestFights.Of`.
   With no slice in data/fights the tests do nothing, and with slices in data/fights a missing named slice fails them.
-- The tests' counts are the counts of those slices.
+- A test of the engine's agreement with the log asserts the agreement at each compared event and lists each event that
+  disagrees (`LogDisagreements.Message`, the first `LogDisagreements.MostListed` of them):
+  - `AbsorbCritReadingTests`: each hit's absorb deduction factor.
+  - `AbsorbedPairingTests`: each absorbed event of an enemy pairs with a hit (`UnpairedEvent`).
+  - `HitsFromPlayersLogTests`: no unpaired absorbed event of a player's hit has a hit with room for it.
+  - `HelenaToughnessTierLogTests` and `BlueysGambitLogTests`: each hit's outcome, and its damage after mitigation within 2
+    of the log's (`HitDisagreement`).
+  - `NaturalSelectionLogTests`: each max health reading in the aura's spans within 1 of the log's.
+- A count of the log's events over the slices stays pinned: the absorbed events, the hits from players by kind, the hits
+  of each Toughness tier group, the hits under Fluttercall: Protect by talent, and the health readings in Natural
+  Selection's spans.
 
 ## Code
 
@@ -45,3 +54,6 @@ Status: Accepted
 - `tests/FellowshipSim.Tests/HelenaToughnessTierLogTests.cs`: `HelenaToughnessTierLogTests`
 - `tests/FellowshipSim.Tests/BlueysGambitLogTests.cs`: `BlueysGambitLogTests`
 - `tests/FellowshipSim.Tests/NaturalSelectionLogTests.cs`: `NaturalSelectionLogTests`
+- `tests/FellowshipSim.Tests/LogDisagreements.cs`: `LogDisagreements.Message`, `LogDisagreements.MostListed`
+- `tests/FellowshipSim.Tests/UnpairedEvent.cs`: `UnpairedEvent`
+- `tests/FellowshipSim.Tests/HitDisagreement.cs`: `HitDisagreement`, `HitDisagreement.LoggedTermsTolerance`

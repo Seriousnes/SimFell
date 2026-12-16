@@ -16,8 +16,9 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
     public async Task The_Protected_Ally_Takes_Five_Percent_Less_From_A_Sylvie_With_The_Talent()
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
-        var withTalent = new List<double>();
-        var without = new List<double>();
+        var withTalent = 0;
+        var without = 0;
+        var disagreements = new List<HitDisagreement>();
         var protectId = LogIds.Effect(FluttercallProtect.ProtectEffectId);
         foreach (var (reportCode, fightId, playerId) in LogTestFights.Of(nameof(LogTestFights.Helena)))
         {
@@ -49,21 +50,20 @@ public class BlueysGambitLogTests(ITestOutputHelper output)
                 foreach (var pair in result.HitsTaken)
                 {
                     var log = pair.Log;
-                    if (!log.SumHolds || log.Overkill > 0 || pair.LogAfterMitigation < 20 || pair.EngineAfterMitigation <= 0) continue;
-                    if (pair.Engine.Outcome != IncomingOutcomes.FromHitType(log.HitType)) continue;
+                    if (!log.SumHolds || log.Overkill > 0 || pair.LogAfterMitigation < 20) continue;
                     var span = spans.FirstOrDefault(s => log.Time > s.From && log.Time < s.To);
                     if (span.Giver == 0) continue;
                     var talent = script.Players.TryGetValue(span.Giver.ToString(), out var giver) && giver.Talents.Contains(BlueysGambit.TalentId);
-                    (talent ? withTalent : without).Add(pair.EngineAfterMitigation / pair.LogAfterMitigation);
+                    if (talent) withTalent++;
+                    else without++;
+                    if (HitDisagreement.Of($"{reportCode} fight {fightId}", pair, talent ? "Protect from a Sylvie with the talent" : "Protect from a Sylvie without the talent") is { } disagreement) disagreements.Add(disagreement);
                 }
             }
         }
-        static double Median(List<double> values) => values.Order().ElementAt(values.Count / 2);
-        output.WriteLine($"under Protect from a Sylvie with the talent: {withTalent.Count}, median {(withTalent.Count > 0 ? Median(withTalent) : 0):F4}; without: {without.Count}, median {(without.Count > 0 ? Median(without) : 0):F4}");
-        if (withTalent.Count + without.Count == 0) return;
-        Assert.Equal(1.0, Median(withTalent), 3);
-        Assert.Equal(1.0, Median(without), 3);
-        Assert.Equal(1718, withTalent.Count);
-        Assert.Equal(2082, without.Count);
+        output.WriteLine($"under Protect from a Sylvie with the talent: {withTalent}; without: {without}; engine not the log's {disagreements.Count}");
+        if (withTalent + without == 0) return;
+        Assert.Equal(1718, withTalent);
+        Assert.Equal(2082, without);
+        Assert.True(disagreements.Count == 0, LogDisagreements.Message("Helena's damage after mitigation under Fluttercall: Protect", withTalent + without, disagreements));
     }
 }

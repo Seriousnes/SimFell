@@ -24,16 +24,21 @@ Status: Accepted
 - `HealingTests.Xavians_Damage_Rolls_Are_The_Same_With_And_Without_The_Heals_Rolls` compares the hits of a rolled and a
   scripted fight by name, time, amount and crit, with each Solaris amount read as 0.
 - `HitsFromPlayersLogTests.The_Replay_Has_Each_Hit_From_A_Player` counts, per tank hero, the Stagger ticks, transfers,
-  other hits from players, absorbed events and unpaired absorbed events over the hero's slices of patch 5.2.0 in
-  `LogTestFights` (ADR 0416). Each hit's `absorbed` events pair with it as an enemy hit's do. An unpaired event belongs to
-  a hit the log has no damage event of, to a transfer with no `absorbed` field, or to a transfer whose events another
-  transfer of the same millisecond took. The expected counts are Meiko 2291, 0, 1320, 837, 45 over 32 slices, Helena 0,
-  0, 983, 1278, 165 over 15 slices, and Xavian 1268, 6065, 901, 8914, 16 over 5 slices. No Helena slice has an Aeona in
-  the party, so none has a Stagger tick. Without the fights the test does nothing.
+  other hits from players and absorbed events of players' hits over the hero's slices of patch 5.2.0 in `LogTestFights`
+  (ADR 0416). The counts are the log's: Meiko 2291, 0, 1320, 837 over 32 slices, Helena 0, 0, 983, 1278 over 15 slices,
+  and Xavian 1268, 6065, 901, 8914 over 5 slices. No Helena slice has an Aeona in the party, so none has a Stagger tick.
+  Each hit's `absorbed` events pair with it as an enemy hit's do (ADR 0161). The test asserts that no unpaired event has
+  a hit of its attacker and ability within `ReplayOptions.AbsorbedPairSeconds` with room for it (the hit's paired parts
+  plus the event at most its `absorbed`), and lists each such event. An unpaired event has no hit to take it: 165 of
+  Helena's and 45 of Meiko's are Fluttercall: Jubilee (1055) with no damage event of their attacker within 60 ms, and
+  Xavian's 9 are Aura of Solace parts of 1 beside transfers of 1 absorbed with a part of 1 each. Without the fights the
+  test does nothing.
 
 - `ReflectedHitTests` pairs a reflected hit, and leaves a hit with the `absorbed` or `unmitigatedAmount` field, with no hit on an
   enemy at its time, or of Aura of Solace at its limit.
-- `AbsorbedPairingTests` checks the limit on every hit but the reflected ones.
+- `AbsorbedPairingTests` checks the limit on every hit but the reflected ones. It asserts that each absorbed event of an
+  enemy on the hero pairs with a hit and lists each unpaired event. Its counts of those events are the log's: Helena
+  40,826, Meiko 17,275 and Xavian 23,370 over their slices in `LogTestFights`.
 
 ## Code
 

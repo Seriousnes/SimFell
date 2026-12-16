@@ -11,8 +11,11 @@ Status: Accepted
 - In the Helena slices of data/fights a hit's event has her Toughness (resource type 3) in `targetResources`, and her event
   before it has the reading before. Where the two readings are of different tiers, the hit's reduction is the higher
   tier's. With the hit taking the higher reading (`LogHitTaken.ResourceShare`), the exact replay's damage after mitigation
-  over the log's is 1.000 at the median, over 215 hits whose reading at the hit is the higher and 865 whose reading before
-  it is, in the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena` (ADR 0416). 11,836 hits have one tier. With the tier from the Toughness of her latest cast less her hits since, hits of a tier
+  over the log's is 1.000 at the median. The 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena` (ADR 0416) have
+  215 hits whose reading at the hit is the higher, 865 whose reading before it is and 11,836 with one tier, of a log
+  damage after mitigation of 20 or more, no overkill and parts that sum to the unmitigated amount. The replay's damage
+  after mitigation is more than 2 from the log's at 3,335 of those 12,916 hits, across every slice and every tier group.
+  With the tier from the Toughness of her latest cast less her hits since, hits of a tier
   below the log's read 1.10 to 1.33 (data/research/tank-healer/tank-residue/Helena-mit-before.txt).
 
 ## Decision
@@ -41,7 +44,10 @@ Status: Accepted
   fights of the Helena of Prvc4XmbdHBaVRKy fight 12 (its `combatantinfo` build), 500 fights at 4 threads, against the
   default damage pattern. The default list casts Shields Up, Hold the Line, Iron Wall and Grand Melee, and its external
   healing required is lower than that of the same fights with `HelenaTankFightTests.DefensiveLines` removed.
-- `HelenaToughnessTierLogTests` checks the Toughness tier rule above.
+- `HelenaToughnessTierLogTests` checks the Toughness tier rule above. It counts the hits of each tier group, a fact of
+  the log, and asserts that the replay's outcome of each hit is the log's and its damage after mitigation is within 2 of
+  the log's (`HitDisagreement.LoggedTermsTolerance`: the log's `amount` and `absorbed` are whole numbers), listing each
+  other hit.
 
 ## Code
 

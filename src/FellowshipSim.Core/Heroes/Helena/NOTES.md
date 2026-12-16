@@ -125,13 +125,15 @@ The fights are the 18 Helena fights of patch 0.5.0.0 in `data/fights`, from `too
 - A hit's Toughness tier is that of the higher of two readings: the hit event's `targetResources` and Helena's event
   before it. Over the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena` (ADR 0416), the exact replay's damage
   after mitigation is 1.000 of the log's at the median on the 215 hits whose reading at the hit is of the higher tier and
-  on the 865 whose reading before it is (`HelenaToughnessTierLogTests`). With the tier of her Toughness at her latest
-  cast less her hits since, the hits of a tier below the log's read 1.10 to 1.33.
+  on the 865 whose reading before it is. With the tier of her Toughness at her latest cast less her hits since, the hits
+  of a tier below the log's read 1.10 to 1.33. The replay's damage after mitigation is more than 2 from the log's at 61
+  of the 215, 313 of the 865 and 2,961 of the 11,836 hits with one tier (`HelenaToughnessTierLogTests`).
 - Bluey's Gambit (effect 1422, × 0.95) has no log event. Fluttercall: Protect (1001485) on Helena from a Sylvie with
-  talent 26 stands for it: her 1,718 hits under it read 1.000 of the log's damage after mitigation with the term, over
-  the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena`, and on patch 0.5.0.0 they read 1.053 without it
-  (dBgbn8wD1RxL7Kma fight 9, pWmcV42K39GHTLQX fight 23). Her 2,082 hits under it from a Sylvie without the talent read
-  1.000 (`BlueysGambitLogTests`).
+  talent 26 stands for it: her 1,718 hits under it read 1.000 of the log's damage after mitigation at the median with the
+  term, over the 15 Helena slices of patch 5.2.0 in `LogTestFights.Helena`, and on patch 0.5.0.0 they read 1.053 without
+  it (dBgbn8wD1RxL7Kma fight 9, pWmcV42K39GHTLQX fight 23). Her 2,082 hits under it from a Sylvie without the talent read
+  1.000 at the median. The replay's damage after mitigation is more than 2 from the log's at 493 of the 1,718 and 778 of
+  the 2,082 (`BlueysGambitLogTests`).
 - Hits not blocked, (`amount` + `absorbed`) / `unmitigatedAmount` falls with the Toughness tier at the hit:
   physical 0.285, 0.255, 0.217, 0.187, 0.160 at tiers 0 to 4; magic ticks 0.872 to 0.404 (`helena-logs.txt`).
 - Blocks: 18.8% of the landed physical hits outside Shields Up and 52.2% inside it (base 0.15, Guarded Veteran 0.05, and
