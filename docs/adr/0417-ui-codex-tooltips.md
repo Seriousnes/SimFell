@@ -1,4 +1,4 @@
-# 0398. Game entities have the codex's tooltip card, with the build's stats, talents and legendary
+# 0417. Game entities have the codex's tooltip card, with the build's stats, talents and legendary
 
 Status: Accepted
 
