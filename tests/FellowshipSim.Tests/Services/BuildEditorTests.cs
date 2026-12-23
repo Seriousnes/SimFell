@@ -39,6 +39,39 @@ public sealed class BuildEditorTests : IDisposable
         Assert.Equal(gear, SimcProfile.Parse(new SimcProfile(editor.Build, "").Format()).Build.GemPower[GemColor.Topaz]);
     }
 
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(79, 0)]
+    [InlineData(80, 1)]
+    [InlineData(599, 5)]
+    [InlineData(600, 6)]
+    [InlineData(1500, 10)]
+    [InlineData(2000, 10)]
+    public void A_Gem_Level_Is_The_Number_Of_Nodes_Its_Power_Unlocks(double power, int level)
+    {
+        var editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
+        foreach (var color in BuildCatalog.GemColors)
+        {
+            editor.SetGem(color, power);
+            Assert.Equal(level, editor.GemLevel(color));
+        }
+    }
+
+    [Fact]
+    public void A_Gem_Level_Has_Covetous_Greed_And_Its_Text_Names_The_Next_Level()
+    {
+        var editor = new BuildEditor(BuildEditor.NewBuild("Rime"));
+        Assert.StartsWith("Level 1 at 80 gem power", editor.GemLevelText(GemColor.Topaz));
+        editor.SetGem(GemColor.Topaz, 640);
+        Assert.Equal(6, editor.GemLevel(GemColor.Topaz));
+
+        editor.Relic1 = CovetousGreed.RelicItemId;
+        Assert.Equal(7, editor.GemLevel(GemColor.Topaz));
+        Assert.StartsWith("Level 7 of 10: Thief's Alacrity - II. Level 8 at ", editor.GemLevelText(GemColor.Topaz));
+        editor.SetGem(GemColor.Topaz, 1200);
+        Assert.EndsWith("Every level reached", editor.GemLevelText(GemColor.Topaz));
+    }
+
     [Fact]
     public void The_Catalog_Has_Rimes_Tree_With_Icons_And_Every_Weapon()
     {
