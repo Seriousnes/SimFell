@@ -2,6 +2,7 @@
 @implements IDisposable
 @inject VisitorJobs Jobs
 @inject SimResultLibrary Results
+@inject SavedReports SavedReports
 @inject IAppViews Views
 <div class="results" @onkeydown="OnKeyDown">
     <button type="button" class="toggle" aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
@@ -70,11 +71,15 @@
 </div>
 
 @code {
-    private const int RecentCount = 50;
+    private const int RecentCount = 100;
 
     private bool _open;
     private IReadOnlyList<RecentResult> _recent = [];
     private IReadOnlyList<RecentResult> _favorites = [];
+    private IReadOnlyList<SavedSimSummary> _browser = [];
+    private IReadOnlyList<SavedReport<SavedSimSummary>> _reports = [];
+    private bool _listed;
+    private bool _listing;
 
     private RenderFragment ResultItems(IReadOnlyList<RecentResult> results) => __builder =>
     {
@@ -93,6 +98,7 @@
                             <span class="item-head">
                                 <span class="kind">@result.Kind</span>
                                 <span class="item-title" data-tooltip="@result.Title">@result.Title</span>
+                                <SavedPlace Id="@result.Sim.Id" Listed="@(_listed ? HasReport(result.Sim.Id) : null)" Loading="_listing" />
                             </span>
                             <span class="item-meta">
                                 <span>@result.Value</span>
@@ -132,7 +138,18 @@
 
     private int Running => Jobs.List().Count(j => j.Kind == SimJobKind.Sim && j.Status == SimJobStatus.Running);
 
-    protected override void OnInitialized() => Jobs.Changed += OnChanged;
+    protected override void OnInitialized()
+    {
+        Jobs.Changed += OnChanged;
+        SavedReports.Changed += OnReportChanged;
+    }
+
+    private void OnReportChanged(string id) => _ = InvokeAsync(async () =>
+    {
+        if (!_open || SavedReports.SaveOf(id) is not ReportSaveState.Saved) return;
+        await LoadRecent();
+        StateHasChanged();
+    });
 
     [CascadingParameter] private ToastProvider Toasts { get; set; } = null!;
 
@@ -165,19 +182,48 @@
     {
         try
         {
-            var results = (await Results.ListAsync(Jobs.Visitor)).Select(RecentResult.Of)
-                .OrderByDescending(r => r.CreatedAt)
-                .ToList();
-            _favorites = results.Where(r => r.Sim.Favorite).ToList();
-            _recent = results.Where(r => !r.Sim.Favorite).Take(RecentCount).ToList();
+            _browser = await Results.ListAsync(Jobs.Visitor);
         }
         catch (IOException)
         {
         }
+        var listed = SavedReports.SavesSims;
+        if (!listed) _reports = [];
+        _listed &= listed;
+        _listing = listed && !_listed;
+        ShowResults();
+        StateHasChanged();
+        if (!listed) return;
+        try
+        {
+            _reports = await SavedReports.ListAsync();
+            _listed = true;
+        }
+        catch (SavedReportException)
+        {
+            _listed = false;
+        }
+        _listing = false;
+        ShowResults();
     }
 
+    private void ShowResults()
+    {
+        var results = SavedSimList.Of(_browser, _reports).Select(RecentResult.Of).ToList();
+        _favorites = results.Where(r => r.Sim.Favorite).ToList();
+        _recent = results.Where(r => !r.Sim.Favorite).Take(RecentCount).ToList();
+    }
+
+    private bool HasReport(string id) => _reports.Any(report => report.Id == id);
+
+    private Task Edit(SavedSimSummary sim, SavedReportEdit edit) => Change(async () =>
+    {
+        if (HasReport(sim.Id)) await SavedReports.EditAsync(sim.Id, edit);
+        await Results.UpdateAsync(Jobs.Visitor, sim);
+    });
+
     private async Task ToggleFavorite(RecentResult result) =>
-        await Change(() => Results.UpdateAsync(Jobs.Visitor, result.Sim with { Favorite = !result.Sim.Favorite }));
+        await Edit(result.Sim with { Favorite = !result.Sim.Favorite }, new SavedReportEdit(Favorite: !result.Sim.Favorite));
 
     private void StartRename(RecentResult result)
     {
@@ -198,10 +244,14 @@
         _renaming = null;
         var title = _newTitle.Trim();
         if (title.Length == 0 || title == result.Title) return;
-        await Change(() => Results.UpdateAsync(Jobs.Visitor, result.Sim with { Title = title }));
+        await Edit(result.Sim with { Title = title }, new SavedReportEdit(Title: title));
     }
 
-    private async Task Delete(RecentResult result) => await Change(() => Results.DeleteAsync(Jobs.Visitor, result.Sim.Id));
+    private async Task Delete(RecentResult result) => await Change(async () =>
+    {
+        if (HasReport(result.Sim.Id)) await SavedReports.DeleteAsync(result.Sim.Id);
+        await Results.DeleteAsync(Jobs.Visitor, result.Sim.Id);
+    });
 
     private async Task Change(Func<Task> change)
     {
@@ -210,6 +260,9 @@
             await change();
         }
         catch (IOException)
+        {
+        }
+        catch (SavedReportException)
         {
         }
         await LoadRecent();
@@ -233,10 +286,14 @@
         SavedSim? sim = null;
         try
         {
-            sim = await Results.GetAsync(Jobs.Visitor, result.Sim.Id);
+            sim = await Results.GetAsync(Jobs.Visitor, result.Sim.Id) ?? await SavedReports.GetAsync(result.Sim.Id);
         }
         catch (IOException)
         {
+        }
+        catch (SavedReportException)
+        {
+            return;
         }
         if (sim == null)
         {
@@ -247,5 +304,9 @@
         Views.ShowSavedSim(sim);
     }
 
-    public void Dispose() => Jobs.Changed -= OnChanged;
+    public void Dispose()
+    {
+        Jobs.Changed -= OnChanged;
+        SavedReports.Changed -= OnReportChanged;
+    }
 }

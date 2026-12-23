@@ -1,0 +1,584 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  SimFell's saved sim reports. An HTTP API and one Lambda function save a
+  signed-in FellowshipLogs user's reports to a private S3 bucket and list them in
+  a DynamoDB table. A CloudFront distribution serves each report to anyone with
+  its ID. A report and its row expire 90 days after its save. A second function switches the
+  service off when the month's cost reaches its limit or requests flood the API.
+
+Parameters:
+  FellowshipLogsClientId:
+    Type: String
+    Default: 01a184e8-f34e-721e-9067-1fe8884bc1ca
+    Description: SimFell's public FellowshipLogs client. The function accepts tokens issued to this client alone.
+  FellowshipLogsUserApi:
+    Type: String
+    Default: https://www.fellowshiplogs.com/api/v2/user
+    Description: API that names the user of a token.
+  Architecture:
+    Type: String
+    Default: arm64
+    AllowedValues:
+      - arm64
+      - x86_64
+    Description: Processor the functions' native build is for.
+  SiteOrigins:
+    Type: CommaDelimitedList
+    Default: https://simfelldev.github.io,http://127.0.0.1:5000
+    Description: Origins of the pages that call the API.
+  ReportsPerUser:
+    Type: Number
+    Default: 100
+    MinValue: 1
+    Description: Reports each user keeps, apart from their favourites.
+  FavoritesPerUser:
+    Type: Number
+    Default: 50
+    MinValue: 0
+    Description: Favourites each user keeps on top of ReportsPerUser.
+  RequestsPerSecond:
+    Type: Number
+    Default: 10
+    Description: Steady request rate of the whole API, every caller together.
+  RequestBurst:
+    Type: Number
+    Default: 20
+    Description: Requests the API takes at once above the steady rate.
+  RequestsPerHour:
+    Type: Number
+    Default: 10000
+    Description: Requests in an hour that close the API until the next opening check.
+  BudgetLimit:
+    Type: Number
+    Default: 5
+    Description: Monthly account cost, in USD, that switches the service off.
+  PermissionsBoundaryName:
+    Type: String
+    Default: simfell-reports-boundary
+    Description: Policy from simfell-github.yaml that limits this stack's roles.
+
+Resources:
+  Bucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "simfell-reports-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: expire-reports
+            Status: Enabled
+            Prefix: reports/
+            ExpirationInDays: 90
+
+  BucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Bucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowCloudFrontToReadReports
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub "${Bucket.Arn}/reports/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+
+  Table:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref AWS::StackName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: N
+        - AttributeName: reportId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+        - AttributeName: reportId
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}"
+      RetentionInDays: 14
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-function"
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: reports
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: WriteReports
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:DeleteObject
+                Resource: !Sub "${Bucket.Arn}/reports/*"
+              - Sid: ListReports
+                Effect: Allow
+                Action:
+                  - dynamodb:Query
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                Resource: !GetAtt Table.Arn
+              - Sid: WriteLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt FunctionLogs.Arn
+
+  Function:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Ref AWS::StackName
+      Description: Saves, lists, edits and deletes a FellowshipLogs user's sim reports.
+      Runtime: provided.al2023
+      Architectures:
+        - !Ref Architecture
+      Handler: reports
+      MemorySize: 512
+      Timeout: 15
+      Role: !GetAtt FunctionRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
+      Environment:
+        Variables:
+          AWS_LAMBDA_HANDLER_LOG_FORMAT: Unformatted
+          BUCKET: !Ref Bucket
+          TABLE: !Ref Table
+          USER_API: !Ref FellowshipLogsUserApi
+          CLIENT_ID: !Ref FellowshipLogsClientId
+          REPORTS_PER_USER: !Ref ReportsPerUser
+          FAVORITES_PER_USER: !Ref FavoritesPerUser
+      Code: ../../artifacts/reports-service/function.zip
+
+  Api:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Ref AWS::StackName
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins: !Ref SiteOrigins
+        AllowMethods:
+          - GET
+          - PUT
+          - PATCH
+          - DELETE
+        AllowHeaders:
+          - authorization
+          - content-type
+        MaxAge: 3600
+
+  ApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref Api
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt Function.Arn
+      PayloadFormatVersion: "2.0"
+
+  ListRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: GET /me/reports
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  SaveRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: PUT /reports/{id}
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  EditRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: PATCH /reports/{id}
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  DeleteRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref Api
+      RouteKey: DELETE /reports/{id}
+      Target: !Sub "integrations/${ApiIntegration}"
+
+  ApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref Api
+      StageName: $default
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref RequestsPerSecond
+        ThrottlingBurstLimit: !Ref RequestBurst
+
+  ApiPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref Function
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub "arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${Api}/*"
+
+  ReportCachePolicy:
+    Type: AWS::CloudFront::CachePolicy
+    Properties:
+      CachePolicyConfig:
+        Name: !Sub "${AWS::StackName}-reports"
+        Comment: Keep a report for 5 minutes, so a deleted report closes soon after.
+        DefaultTTL: 300
+        MinTTL: 0
+        MaxTTL: 300
+        ParametersInCacheKeyAndForwardedToOrigin:
+          EnableAcceptEncodingBrotli: false
+          EnableAcceptEncodingGzip: true
+          CookiesConfig:
+            CookieBehavior: none
+          HeadersConfig:
+            HeaderBehavior: none
+          QueryStringsConfig:
+            QueryStringBehavior: none
+
+  ReportHeadersPolicy:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${AWS::StackName}-report-headers"
+        Comment: Let SimFell's pages read a report.
+        CorsConfig:
+          OriginOverride: true
+          AccessControlAllowCredentials: false
+          AccessControlAllowOrigins:
+            Items: !Ref SiteOrigins
+          AccessControlAllowMethods:
+            Items:
+              - GET
+              - HEAD
+          AccessControlAllowHeaders:
+            Items:
+              - "*"
+          AccessControlMaxAgeSec: 3600
+        SecurityHeadersConfig:
+          ContentTypeOptions:
+            Override: true
+
+  OriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub "${AWS::StackName}-oac"
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: !Sub "SimFell reports (${AWS::StackName})"
+        Enabled: true
+        HttpVersion: http2and3
+        IPV6Enabled: true
+        PriceClass: PriceClass_All
+        ViewerCertificate:
+          CloudFrontDefaultCertificate: true
+        Origins:
+          - Id: Reports
+            DomainName: !GetAtt Bucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt OriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ErrorCachingMinTTL: 5
+          - ErrorCode: 404
+            ErrorCachingMinTTL: 5
+        DefaultCacheBehavior:
+          TargetOriginId: Reports
+          ViewerProtocolPolicy: https-only
+          AllowedMethods:
+            - GET
+            - HEAD
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: false
+          CachePolicyId: !Ref ReportCachePolicy
+          ResponseHeadersPolicyId: !Ref ReportHeadersPolicy
+
+  SwitchLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-switch"
+      RetentionInDays: 14
+
+  SwitchRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "${AWS::StackName}-switch"
+      PermissionsBoundary: !Sub "arn:aws:iam::${AWS::AccountId}:policy/${PermissionsBoundaryName}"
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: switch
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: SwitchApi
+                Effect: Allow
+                Action: apigateway:PATCH
+                Resource: !Sub "arn:aws:apigateway:${AWS::Region}::/apis/${Api}"
+              - Sid: SwitchDistribution
+                Effect: Allow
+                Action:
+                  - cloudfront:GetDistributionConfig
+                  - cloudfront:UpdateDistribution
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+              - Sid: ReadFloodAlarm
+                Effect: Allow
+                Action: cloudwatch:DescribeAlarms
+                Resource: "*"
+              - Sid: WriteLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !GetAtt SwitchLogs.Arn
+
+  SwitchFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${AWS::StackName}-switch"
+      Description: Switches the reports service off at its budget or in a flood of requests, and on again.
+      Runtime: provided.al2023
+      Architectures:
+        - !Ref Architecture
+      Handler: switch
+      MemorySize: 256
+      Timeout: 60
+      Role: !GetAtt SwitchRole.Arn
+      LoggingConfig:
+        LogGroup: !Ref SwitchLogs
+      Environment:
+        Variables:
+          AWS_LAMBDA_HANDLER_LOG_FORMAT: Unformatted
+          API_ID: !Ref Api
+          DISTRIBUTION_ID: !Ref Distribution
+          FLOOD_ALARM: !Ref FloodAlarm
+          BUDGET_TOPIC: !Ref BudgetTopic
+          FLOOD_TOPIC: !Ref FloodTopic
+      Code: ../../artifacts/reports-service/function.zip
+
+  BudgetTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-budget"
+
+  BudgetTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref BudgetTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowBudgetsToPublish
+            Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref BudgetTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub "arn:aws:budgets::${AWS::AccountId}:*"
+
+  BudgetSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref BudgetTopic
+      Protocol: lambda
+      Endpoint: !GetAtt SwitchFunction.Arn
+
+  BudgetPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref BudgetTopic
+
+  FloodTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "${AWS::StackName}-flood"
+
+  FloodTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref FloodTopic
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: AllowAlarmsToPublish
+            Effect: Allow
+            Principal:
+              Service: cloudwatch.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref FloodTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  FloodSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref FloodTopic
+      Protocol: lambda
+      Endpoint: !GetAtt SwitchFunction.Arn
+
+  FloodPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: sns.amazonaws.com
+      SourceArn: !Ref FloodTopic
+
+  FloodAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${AWS::StackName}-flood"
+      AlarmDescription: More requests in an hour than the reports API's users make.
+      Namespace: AWS/ApiGateway
+      MetricName: Count
+      Dimensions:
+        - Name: ApiId
+          Value: !Ref Api
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      ComparisonOperator: GreaterThanThreshold
+      Threshold: !Ref RequestsPerHour
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Ref FloodTopic
+
+  OpenAfterFloodSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${AWS::StackName}-open-after-flood"
+      Description: Open the API again after a flood.
+      ScheduleExpression: cron(0 0/6 * * ? *)
+      Targets:
+        - Id: switch
+          Arn: !GetAtt SwitchFunction.Arn
+          Input: '{"action":"open-after-flood"}'
+
+  OpenAfterFloodPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt OpenAfterFloodSchedule.Arn
+
+  NewMonthSchedule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "${AWS::StackName}-new-month"
+      Description: Switch the service on with the new month's budget.
+      ScheduleExpression: cron(30 12 1 * ? *)
+      Targets:
+        - Id: switch
+          Arn: !GetAtt SwitchFunction.Arn
+          Input: '{"action":"resume-all"}'
+
+  NewMonthPermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !Ref SwitchFunction
+      Action: lambda:InvokeFunction
+      Principal: events.amazonaws.com
+      SourceArn: !GetAtt NewMonthSchedule.Arn
+
+  Budget:
+    Type: AWS::Budgets::Budget
+    DependsOn:
+      - BudgetTopicPolicy
+      - BudgetSubscription
+      - BudgetPermission
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly"
+        BudgetType: COST
+        TimeUnit: MONTHLY
+        BudgetLimit:
+          Amount: !Ref BudgetLimit
+          Unit: USD
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref BudgetTopic
+
+Outputs:
+  ApiUrl:
+    Description: Address the app saves, lists, edits and deletes reports at.
+    Value: !GetAtt Api.ApiEndpoint
+  ReportsUrl:
+    Description: Address the app reads a report at, followed by its ID and .json.
+    Value: !Sub "https://${Distribution.DomainName}/reports/"
+  BucketName:
+    Description: Bucket of the reports.
+    Value: !Ref Bucket
+  TableName:
+    Description: Table with a row for each report of each user.
+    Value: !Ref Table
+  SwitchFunctionName:
+    Description: Function that switches the service off and on.
+    Value: !Ref SwitchFunction

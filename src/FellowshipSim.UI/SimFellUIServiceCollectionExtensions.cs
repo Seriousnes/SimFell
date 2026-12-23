@@ -14,10 +14,13 @@ public static class SimFellUIServiceCollectionExtensions
 {
     private const int LogsRequestTimeoutMinutes = 2;
 
+    private const int SavedReportsTimeoutMinutes = 1;
+
     public static IServiceCollection AddSimFellUI(this IServiceCollection services, string dataDirectory, SimJobQueueOptions? jobs = null)
     {
         var library = new ReplayLibrary(dataDirectory);
         services.AddHttpClient(LogsSettingsStore.HttpClientName, c => c.Timeout = TimeSpan.FromMinutes(LogsRequestTimeoutMinutes));
+        services.AddHttpClient(SavedReports.HttpClientName, c => c.Timeout = TimeSpan.FromMinutes(SavedReportsTimeoutMinutes));
         services.AddSingleton(library);
         services.TryAddSingleton<IBlobStore>(new DiskBlobStore(library.DataDirectory));
         services.AddSingleton<LogsSignIn>();
@@ -35,6 +38,8 @@ public static class SimFellUIServiceCollectionExtensions
         services.AddSingleton<ProfileStore>();
         services.AddSingleton<DungeonStore>();
         services.TryAddSingleton<SimResultLibrary>();
+        services.TryAddSingleton(new SavedReportsOptions());
+        services.AddSingleton<SavedReports>();
         services.AddSingleton<VisitorReviews>();
         services.AddScoped<VisitorJobs>();
         services.AddScoped<FollowedReviews>();

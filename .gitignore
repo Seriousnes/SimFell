@@ -6,7 +6,7 @@ obj/
 .vscode/
 .idea/
 
-# Local data: downloaded fights, replay scripts, review pages and your FellowshipLogs API settings
+# Local data: downloaded fights, replay scripts and review pages
 data/
 
 # BenchmarkDotNet results
@@ -42,3 +42,6 @@ src/FellowshipSim.Core/Generated/*
 
 # The reports of profiles/, written by tools/write-reports.sh (the Reports workflow sims them for the site)
 /reports/
+
+# The reports service functions, built by tools/build-reports-service.sh
+/artifacts/

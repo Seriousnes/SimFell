@@ -1,0 +1,99 @@
+@page "/report/{Id}"
+@implements IDisposable
+@inject VisitorJobs Jobs
+@inject SimResultLibrary Results
+@inject SavedReports SavedReports
+
+<PageTitle>Result - SimFell</PageTitle>
+
+<SectionContent SectionName="@MainLayout.SubtitleSection">
+    A sim: its progress, then its result
+</SectionContent>
+
+@if (SavedReports.SaveOf(Id) == ReportSaveState.Failed && Finished is { } unsaved)
+{
+    <button type="button" class="secondary-button report-action" @onclick="() => SavedReports.SaveAsync(unsaved)">Save online</button>
+}
+@if (_job is { } job)
+{
+    <JobView @key="job.Id" Job="job" />
+}
+else if (_sim is { } sim)
+{
+    <SavedSimView @key="sim.Id" Sim="sim" />
+}
+else if (_failed)
+{
+    <button type="button" class="secondary-button report-action" @onclick="LoadAsync">Try again</button>
+}
+else if (_loaded)
+{
+    <p class="hint">This report has expired or been deleted.</p>
+}
+
+@code {
+    [Parameter] public string Id { get; set; } = "";
+
+    private SimJob? _job;
+    private SavedSim? _sim;
+    private bool _loaded;
+    private bool _failed;
+    private string? _shown;
+
+    private SavedSim? Finished => _job?.Result as SavedSim ?? _sim;
+
+    public static string Href(string id) => $"report/{Uri.EscapeDataString(id)}";
+
+    protected override void OnInitialized()
+    {
+        Jobs.Changed += OnChanged;
+        SavedReports.Changed += OnReportChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (_shown == Id) return;
+        _shown = Id;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        var id = Id;
+        _loaded = false;
+        _failed = false;
+        _sim = null;
+        _job = Jobs.Get(id);
+        if (_job != null) return;
+        SavedSim? sim = null;
+        var failed = false;
+        try
+        {
+            sim = await Results.GetAsync(Jobs.Visitor, id) ?? await SavedReports.GetAsync(id);
+        }
+        catch (SavedReportException)
+        {
+            failed = true;
+        }
+        if (id != Id) return;
+        _sim = sim;
+        _failed = failed;
+        _loaded = true;
+    }
+
+    private void OnChanged(SimJob job)
+    {
+        if (job.Id == Id) _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void OnReportChanged(string id)
+    {
+        if (id == Id) _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        Jobs.Changed -= OnChanged;
+        SavedReports.Changed -= OnReportChanged;
+    }
+}
