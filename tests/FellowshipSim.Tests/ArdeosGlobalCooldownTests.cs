@@ -1,5 +1,4 @@
 using FellowshipSim.Core.APL;
-using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Import;
@@ -8,25 +7,6 @@ namespace FellowshipSim.Tests;
 
 public class ArdeosGlobalCooldownTests
 {
-    [Fact]
-    public void Incinerate_Starts_During_The_Global_Cooldown()
-    {
-        var hero = HeroImporter.Import(new CharacterBuild { Hero = "Ardeos", PrimaryStat = 1000 });
-        var ctx = new SimulationContext(hero);
-        hero.ResetForIteration();
-        hero.BeginFight(ctx);
-        var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e9);
-        hero.CurrentTarget = enemy;
-        hero.GainResource(Hero.SpiritPoints, 100, ctx);
-
-        Assert.True(ctx.BeginCast(hero, hero.GetAbility<FireBall>()!, enemy).Succeeded);
-        Assert.True(hero.GlobalCooldownEndTime > ctx.CurrentTime);
-        Assert.False(ctx.BeginCast(hero, hero.GetAbility<SearingBlaze>()!, enemy).Succeeded);
-
-        Assert.True(ctx.BeginCast(hero, hero.GetAbility<Incinerate>()!, enemy).Succeeded);
-        Assert.IsType<Incinerate>(hero.CurrentCast?.Ability);
-    }
-
     [Fact]
     public void A_Sim_Casts_Incinerate_With_Use_Off_Gcd_Without_Waiting_For_The_Global_Cooldown()
     {

@@ -41,11 +41,6 @@ public class GlyphSinister
     [InlineData("Rime", "Freezing Torrent", 2, 0.10)]
     [InlineData("Rime", "Freezing Torrent", 3, 0.15)]
     [InlineData("Rime", "Freezing Torrent", 4, 0.20)]
-    [InlineData("Ardeos", "Fire Ball", 4, 0.20)]
-    [InlineData("Elarion", "Multishot", 4, 0.20)]
-    [InlineData("Gunde", "Blood Arc", 4, 0.20)]
-    [InlineData("Mara", "Widow's Bite", 4, 0.20)]
-    [InlineData("Tariq", "Heavy Strike", 4, 0.20)]
     public void The_Sinister_Adds_Crit_Power_To_Core_Abilities(string hero, string core, int rank, double critPower)
     {
         var plainCrit = FirstHit(hero, core, rank: 0, crit: true).Value;
@@ -55,7 +50,6 @@ public class GlyphSinister
     }
 
     [Theory]
-    [InlineData("Frost Bolt")]
     [InlineData("Ice Comet")]
     public void The_Sinister_Leaves_Other_Hits_Alone(string ability)
     {

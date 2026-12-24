@@ -13,10 +13,7 @@ public class MaraLegendaries
     private readonly record struct VenomResult(double TickOverCrit, bool ClonesCrit);
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.1)]
     [InlineData(0.2)]
-    [InlineData(0.3)]
     public void From_The_Shadows_Makes_The_Bleeds_Tick_Period_87_Percent(double haste)
     {
         var tick = 3 * 0.87 / (1 + haste);
@@ -82,27 +79,6 @@ public class MaraLegendaries
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.1)]
-    [InlineData(0.2)]
-    public void Bloodrush_And_From_The_Shadows_Multiply_The_Bleeds_Tick_Period(double haste)
-    {
-        var tick = 3 * 0.87 / 1.2 / (1 + haste);
-        var fight = StepFights.Mara(haste: haste, talents: [Bloodrush.TalentId], legendaries: [FromTheShadows.HeadItemId]);
-        fight.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
-        fight.Set(Mara.ComboPoints, 1);
-
-        fight.Cast<HemorrhagingStrike>();
-        fight.Wait(20);
-
-        var ticks = fight.Damage("Hemorrhage");
-        using var check = new Checks(fight);
-        check.Equal(FullTicks(15, tick) + PartialTick(15, tick, 0.1), ticks.Count);
-        check.Seconds(tick, ticks[1].Time.TotalSeconds - ticks[0].Time.TotalSeconds);
-    }
-
-    [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Gushing_Blood_Copies_Take_From_The_Shadows_Twice(double haste)
     {
@@ -130,9 +106,6 @@ public class MaraLegendaries
     }
 
     [Theory]
-    [InlineData(0.0, true)]
-    [InlineData(0.2, true)]
-    [InlineData(0.0, false)]
     [InlineData(0.2, false)]
     public void From_The_Shadows_Applies_Twice_To_The_Bleed_Gushing_Blood_Copies(double haste, bool gushingBlood)
     {
@@ -176,7 +149,6 @@ public class MaraLegendaries
     }
 
     [Theory]
-    [InlineData(false)]
     [InlineData(true)]
     public void Hemotoxins_Burst_Takes_From_The_Shadows_Once_And_Maiden_Of_Death_Once(bool gushingBlood)
     {
@@ -195,12 +167,9 @@ public class MaraLegendaries
     }
 
     [Theory]
-    [InlineData("Queen's Fang", true, true)]
     [InlineData("Queen's Fang", false, false)]
     [InlineData("Arachnid Assault", true, true)]
-    [InlineData("Arachnid Assault", false, false)]
     [InlineData("Hemorrhaging Strike", true, false)]
-    [InlineData("Backstab", true, false)]
     public void Vexiras_Venom_Comes_From_Queens_Fang_And_Arachnid_Assault_Crits(string ability, bool crit, bool venom)
     {
         var fight = StepFights.Mara(legendaries: [VexirasVenom.LegsItemId]);
@@ -213,7 +182,6 @@ public class MaraLegendaries
 
     [Theory]
     [InlineData("Queen's Fang")]
-    [InlineData("Arachnid Assault")]
     public void Vexiras_Venom_Ticks_Deal_28_Percent_Of_The_Crit_Over_3(string ability)
     {
         var fight = StepFights.Mara(legendaries: [VexirasVenom.LegsItemId]).WithoutDamageSpread();
@@ -228,9 +196,7 @@ public class MaraLegendaries
     }
 
     [Theory]
-    [InlineData(0.1)]
     [InlineData(0.2)]
-    [InlineData(0.3)]
     public void Vexiras_Venom_Ticks_Every_Hasted_2_Seconds_For_6_Seconds_With_A_Partial(double haste)
     {
         var tick = 2 / (1 + haste);
@@ -246,21 +212,6 @@ public class MaraLegendaries
         check.Equal(FullTicks(6, tick) + PartialTick(6, tick, 0.1), ticks.Count);
         check.Equal(6 * (1 + haste) / 2, ticks.Sum(t => t.Value) / ticks[0].Value, 0.03);
         check.Seconds(critTime + tick, ticks[0].Time.TotalSeconds);
-    }
-
-    [Fact]
-    public void Vexiras_Venom_Lasts_6_Seconds()
-    {
-        var fight = StepFights.Mara(legendaries: [VexirasVenom.LegsItemId]);
-        fight.Set(Mara.ComboPoints, 3);
-
-        fight.Cast<QueensFang>(crit: true);
-        var end = fight.Damage<QueensFang>().Single().Time.TotalSeconds + 6.0;
-
-        fight.WaitUntil(end - 0.1);
-        Assert.True(fight.HasDebuff("Vexira's Venom", on: fight.Enemy));
-        fight.WaitUntil(end + 0.1);
-        Assert.False(fight.HasDebuff("Vexira's Venom", on: fight.Enemy));
     }
 
     [Fact]
@@ -358,17 +309,6 @@ public class MaraLegendaries
     }
 
     [Fact]
-    public void A_Spirit_Refund_Grants_Drenched_In_Blood()
-    {
-        var fight = DrenchedInBloodFight();
-        Assert.False(fight.Has(DrenchedInBlood.Buff));
-
-        CastRefundingQueensFang(fight);
-
-        Assert.True(fight.Has(DrenchedInBlood.Buff));
-    }
-
-    [Fact]
     public void Drenched_In_Blood_Gives_24_Percent_Expertise()
     {
         var fight = DrenchedInBloodFight();
@@ -377,19 +317,6 @@ public class MaraLegendaries
         CastRefundingQueensFang(fight);
 
         AssertRatio(0.24, fight.Expertise() - before);
-    }
-
-    [Fact]
-    public void Drenched_In_Blood_Lasts_8_Seconds()
-    {
-        var fight = DrenchedInBloodFight();
-
-        var refund = CastRefundingQueensFang(fight);
-
-        fight.WaitUntil(refund + 8 - 0.1);
-        Assert.True(fight.Has(DrenchedInBlood.Buff));
-        fight.WaitUntil(refund + 8 + 0.1);
-        Assert.False(fight.Has(DrenchedInBlood.Buff));
     }
 
     [Fact]

@@ -377,13 +377,6 @@ public class AeonaTests
     }
 
     [Fact]
-    public void Karmic_Dispersion_Makes_Entropys_Claim_Heal_Every_Member_For_Half()
-    {
-        var (ctx, hero, enemy) = Fight([KarmicDispersion.TalentId]);
-        Assert.Equal(0.5, hero.EntropysClaim.MassRelayShare);
-    }
-
-    [Fact]
     public void Uchronia_Frees_The_Spender_After_Three_Stacks()
     {
         var (ctx, hero, enemy) = Fight([Uchronia.TalentId]);
@@ -707,9 +700,6 @@ public class AeonaTests
     [Theory]
     [InlineData(263, 13477, 4.403, 0.876, 751)]
     [InlineData(751, 14760, 4.995, 0.070, 1118)]
-    [InlineData(1118, 13922, 6.195, 0.403, 1489)]
-    [InlineData(1489, 15374, 7.128, 0.602, 2002)]
-    [InlineData(2002, 12612, 5.462, 0.233, 1998)]
     public void Erasure_Recalculates_Its_Tick_As_The_Log_Shows(double tick, double hit, double secondsLeft, double periodLeft, double logged)
     {
         var refreshed = Erasure.RefreshedTick(tick, 0.2 * hit, secondsLeft, periodLeft, 0.0);

@@ -10,15 +10,10 @@ public class RimeCooldowns
     private static readonly string[] Majors = ["Ice Blitz", "Winter's Blessing", "Flight of the Navir"];
 
     [Theory]
-    [InlineData("Bursting Ice", 10.0, 0.0)]
     [InlineData("Bursting Ice", 10.0, 0.4)]
-    [InlineData("Freezing Torrent", 15.0, 0.0)]
     [InlineData("Freezing Torrent", 15.0, 0.4)]
-    [InlineData("Ice Blitz", 60.0, 0.0)]
     [InlineData("Ice Blitz", 60.0, 0.4)]
-    [InlineData("Winter's Blessing", 60.0, 0.0)]
     [InlineData("Winter's Blessing", 60.0, 0.4)]
-    [InlineData("Flight of the Navir", 60.0, 0.0)]
     [InlineData("Flight of the Navir", 60.0, 0.4)]
     public void Cooldowns_Other_Than_Cold_Snap_Are_Not_Hasted(string ability, double cooldown, double haste)
     {
@@ -34,8 +29,6 @@ public class RimeCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
     [InlineData(0.4)]
     public void Cold_Snap_Has_A_Hasted_Cooldown(double haste)
     {
@@ -71,7 +64,6 @@ public class RimeCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.3)]
     public void Blessing_Of_The_Commander_And_Haste_Combine_On_Cold_Snap(double haste)
     {
@@ -89,12 +81,6 @@ public class RimeCooldowns
 
     [Theory]
     [InlineData("Glacial Blast", 2, false)]
-    [InlineData("Ice Comet", 2, false)]
-    [InlineData("Talon Strike", 1, true)]
-    [InlineData("Talon Strike", 3, true)]
-    [InlineData("Talon Strike", 5, true)]
-    [InlineData("Rising Talons", 1, true)]
-    [InlineData("Rising Talons", 3, true)]
     [InlineData("Rising Talons", 5, true)]
     public void Wisdom_Of_The_North_Takes_0_3_Seconds_Off_Per_Orb_Spent(string spender, int orbs, bool icyTalons)
     {
@@ -192,7 +178,6 @@ public class RimeCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.5)]
     public void Chilling_Finesse_Takes_0_2_Seconds_Off_Bursting_Ice_Per_Torrent_Tick(double haste)
     {

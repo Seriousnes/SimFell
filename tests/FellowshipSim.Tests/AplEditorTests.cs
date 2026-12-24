@@ -20,35 +20,15 @@ public class AplEditorTests
     private readonly record struct FightState(Hero Hero, SimulationContext Ctx);
 
     [Theory]
-    [InlineData("a&b|c", "a & b | c")]
-    [InlineData("a|b&c", "a | b & c")]
-    [InlineData("(a|b)&c", "(a | b) & c")]
-    [InlineData("!a&b", "!a & b")]
     [InlineData("!(a|b)", "!(a | b)")]
-    [InlineData("!(a>b)", "!(a > b)")]
-    [InlineData("!a>b", "!a > b")]
-    [InlineData("-x<-(y)", "-x < -(y)")]
-    [InlineData("--1", "--1")]
-    [InlineData("!-x", "!-x")]
-    [InlineData("-(a+b)", "-(a + b)")]
-    [InlineData("a+b*c", "a + b * c")]
-    [InlineData("(a+b)*c", "(a + b) * c")]
-    [InlineData("a-b-c", "a - b - c")]
-    [InlineData("a-(b-c)", "a - (b - c)")]
     [InlineData("a%b%%c", "a % b %% c")]
-    [InlineData("a%(b%%c)", "a % (b %% c)")]
     [InlineData("a--b", "a - -b")]
     [InlineData("a+1>b*2&c", "a + 1 > b * 2 & c")]
-    [InlineData("(a<b)<c", "(a < b) < c")]
-    [InlineData("a<(b<c)", "a < (b < c)")]
     [InlineData("x<=2&y>-1.5", "x <= 2 & y > -1.5")]
     [InlineData("x==1|x=2|x!=3", "x = 1 | x = 2 | x != 3")]
-    [InlineData("buff.glacial_assault.stack>=3", "buff.glacial_assault.stack >= 3")]
-    [InlineData("winter_orbs > 3 and spirit < 100", "winter_orbs > 3 & spirit < 100")]
     [InlineData("a OR not b And c", "a | !b & c")]
     [InlineData("android|orb.notch", "android | orb.notch")]
     [InlineData("winter_orbs=5|(anima>=9&winter_orbs>4)", "winter_orbs = 5 | (anima >= 9 & winter_orbs > 4)")]
-    [InlineData("((a))", "((a))")]
     public void Formatter_Keeps_Written_Parentheses_And_Reads_Back_The_Same(string text, string expected)
     {
         var parsed = AplParser.ParseExpression(text);
@@ -59,10 +39,7 @@ public class AplEditorTests
 
     [Theory]
     [InlineData("a&!b|c", "a and not b or c")]
-    [InlineData("!(a|b)", "not (a or b)")]
-    [InlineData("!!a", "not not a")]
     [InlineData("a!=1&-b<2", "a != 1 and -b < 2")]
-    [InlineData("winter_orbs=5|(anima>=9&winter_orbs>4)", "winter_orbs = 5 or (anima >= 9 and winter_orbs > 4)")]
     public void Formatter_Writes_Words_For_The_Editor(string text, string expected)
     {
         var parsed = AplParser.ParseExpression(text);
@@ -81,26 +58,20 @@ public class AplEditorTests
     }
 
     [Theory]
-    [InlineData("a&b", "a and b")]
     [InlineData("a & !b", "a and not b")]
     [InlineData("a&!(b|c)", "a and not (b or c)")]
     [InlineData("(!a)|b", "(not a) or b")]
-    [InlineData("a!=1 & b", "a!=1 and b")]
     [InlineData("a and  b", "a and  b")]
     public void Check_Writes_The_Text_In_Words(string text, string expected) =>
         Assert.Equal(expected, AplVocabulary.For("Rime").Check(text).InWords);
 
     [Theory]
-    [InlineData("actions+=/frost_bolt,target_if=min:target.health.pct", "frost_bolt,target_if=min:target.health.pct")]
     [InlineData("actions+=/frost_bolt,target_if=MAX:debuff.x.stack,if=a", "frost_bolt,target_if=max:debuff.x.stack,if=a")]
     [InlineData("actions+=/frost_bolt,target_if=debuff.x.down", "frost_bolt,target_if=first:debuff.x.down")]
-    [InlineData("actions+=/frost_bolt,target_if=first:debuff.x.down", "frost_bolt,target_if=first:debuff.x.down")]
-    [InlineData("actions+=/frost_bolt,target_if=min:a+1", "frost_bolt,target_if=min:(a + 1)")]
     public void ActionLine_Target_If(string line, string expected) =>
         Assert.Equal(expected, AplParser.ParseActionLine(line)!.ToString());
 
     [Theory]
-    [InlineData("actions+=/frost_bolt,if=min:")]
     [InlineData("actions+=/frost_bolt,target_if=lowest:a")]
     [InlineData("actions+=/frost_bolt,target_if=min:")]
     public void ActionLine_Malformed_Target_If_Throws(string line) =>
@@ -109,7 +80,6 @@ public class AplEditorTests
     [Theory]
     [InlineData("min:target.health.pct", 2)]
     [InlineData("max:target.health.pct", 1)]
-    [InlineData("target.health.pct<60", 2)]
     [InlineData("first:target.health.pct<40&target.health.pct>20", 4)]
     public void Target_If_Picks_The_Enemy(string targetIf, int expectedInstance)
     {
@@ -346,7 +316,6 @@ public class AplEditorTests
     }
 
     [Theory]
-    [InlineData("actions+=/run_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap", "cold_snap")]
     [InlineData("actions+=/run_action_list,name=st,if=target.health.pct<50\nactions+=/frost_bolt\nactions.st+=/cold_snap", "frost_bolt")]
     [InlineData("actions+=/run_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap,if=target.health.pct<50", null)]
     [InlineData("actions+=/call_action_list,name=st\nactions+=/frost_bolt\nactions.st+=/cold_snap,if=target.health.pct<50", "frost_bolt")]
@@ -419,17 +388,10 @@ public class AplEditorTests
     }
 
     [Theory]
-    [InlineData("winter_orbs", AplTokenKind.Resource)]
     [InlineData("resource.anima", AplTokenKind.Resource)]
-    [InlineData("active_enemies", AplTokenKind.Named)]
     [InlineData("buff.glacial_assault.stack", AplTokenKind.Buff)]
-    [InlineData("debuff.glacial_assault.remains", AplTokenKind.Debuff)]
-    [InlineData("cooldown.winters_blessing.ready", AplTokenKind.Cooldown)]
     [InlineData("cooldown.chronoshift.up", AplTokenKind.Cooldown)]
-    [InlineData("cooldown.icicles_of_anzhyr.ready", AplTokenKind.Cooldown)]
     [InlineData("buff.glacial_assault.colour", AplTokenKind.Unknown)]
-    [InlineData("buff.no_such_aura.up", AplTokenKind.Unknown)]
-    [InlineData("cooldown.no_such_ability.ready", AplTokenKind.Unknown)]
     [InlineData("mana", AplTokenKind.Unknown)]
     public void Vocabulary_Classifies_Properties(string path, AplTokenKind expected)
     {

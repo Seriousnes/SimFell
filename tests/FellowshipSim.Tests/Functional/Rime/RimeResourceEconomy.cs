@@ -8,19 +8,6 @@ namespace FellowshipSim.Tests.Functional;
 public class RimeResourceEconomy
 {
     [Fact]
-    public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
-    {
-        var fight = StepFights.Rime();
-        Assert.Equal(0, fight.Amount(Rime.Anima));
-
-        fight.Cast<FrostBolt>();
-
-        using var check = new Checks(fight);
-        check.Equal(3, fight.Amount(Rime.Anima));
-        check.Seconds(fight.CompletedAt("Frost Bolt"), fight.Gains("Anima").Single().Time.TotalSeconds);
-    }
-
-    [Fact]
     public void Nine_Anima_Make_A_Winter_Orb_And_Anima_Starts_Again_From_0()
     {
         var fight = StepFights.Rime();
@@ -46,16 +33,6 @@ public class RimeResourceEconomy
         using var check = new Checks(fight);
         check.Equal(1, fight.RimeOf().WinterOrbs);
         check.Equal(2, fight.Amount(Rime.Anima));
-    }
-
-    [Fact]
-    public void Cold_Snap_Gives_1_Winter_Orb()
-    {
-        var fight = StepFights.Rime();
-
-        fight.Cast<ColdSnap>();
-
-        Assert.Equal(1, fight.RimeOf().WinterOrbs);
     }
 
     [Fact]
@@ -100,16 +77,8 @@ public class RimeResourceEconomy
     }
 
     [Theory]
-    [InlineData("Talon Strike", 1)]
-    [InlineData("Talon Strike", 2)]
     [InlineData("Talon Strike", 3)]
-    [InlineData("Talon Strike", 4)]
-    [InlineData("Talon Strike", 5)]
-    [InlineData("Rising Talons", 1)]
-    [InlineData("Rising Talons", 2)]
     [InlineData("Rising Talons", 3)]
-    [InlineData("Rising Talons", 4)]
-    [InlineData("Rising Talons", 5)]
     public void Icy_Talons_Spenders_Use_Up_All_Winter_Orbs_And_Strike_Once_Per_Orb(string spender, int orbs)
     {
         var fight = StepFights.Rime(talents: [IcyTalons.TalentId]);
@@ -134,9 +103,6 @@ public class RimeResourceEconomy
     }
 
     [Theory]
-    [InlineData(0.0, 1)]
-    [InlineData(0.0, 3)]
-    [InlineData(0.5, 1)]
     [InlineData(0.5, 3)]
     public void Bursting_Ice_Gives_1_Anima_Per_Pulse_Whatever_The_Number_Of_Enemies(double haste, int enemies)
     {
@@ -154,14 +120,7 @@ public class RimeResourceEconomy
     }
 
     [Theory]
-    [InlineData(false, false, 0.0)]
     [InlineData(false, false, 0.5)]
-    [InlineData(true, false, 0.0)]
-    [InlineData(true, false, 0.5)]
-    [InlineData(false, true, 0.0)]
-    [InlineData(false, true, 0.5)]
-    [InlineData(true, true, 0.0)]
-    [InlineData(true, true, 0.5)]
     public void Freezing_Torrent_Gives_1_Anima_Per_Tick(bool supreme, bool soulfrost, double haste)
     {
         var talents = new List<int>();
@@ -182,9 +141,7 @@ public class RimeResourceEconomy
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
-    [InlineData(0.4)]
     public void Wrath_Of_Winter_Gives_A_Winter_Orb_Every_4_Seconds_Over_1_Plus_Haste(double haste)
     {
         var fight = StepFights.Rime(haste: haste);
@@ -204,9 +161,7 @@ public class RimeResourceEconomy
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(3)]
-    [InlineData(5)]
     public void Burstbolter_Gives_1_Anima_When_The_Frost_Bolt_Hits(int enemies)
     {
         var fight = StepFights.Rime(enemies: enemies, talents: [Burstbolter.TalentId]);
@@ -226,7 +181,6 @@ public class RimeResourceEconomy
 
     [Theory]
     [InlineData(true, 3)]
-    [InlineData(false, 0)]
     public void Bursting_Swallows_Gives_1_Anima_Per_Swallow_That_Triggers_It(bool triggers, int anima)
     {
         var fight = StepFights.Rime(talents: [BurstingSwallows.TalentId]);

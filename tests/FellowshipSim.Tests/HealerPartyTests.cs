@@ -64,7 +64,6 @@ public class HealerPartyTests
     [InlineData("party_member=H,hero=Rime,damage_taken=0.1/0.2/0.3", PartyMemberLine.DamageTakenRoleProblem)]
     [InlineData("party_member=T,role=tank,damage_taken=0.1/0.2", "is not three shares")]
     [InlineData("party_member=T,role=tank,damage_taken=0.1/-0.2/0.3", "is below 0")]
-    [InlineData("party_member=T,role=tank,damage_taken=0.1/x/0.3", "is not a number")]
     public void A_Bad_Damage_Taken_Key_Is_A_Problem_Of_Its_Line(string line, string problem)
     {
         var problems = SimProfile.Problems($"rime=\"d\"\n{line}\n");

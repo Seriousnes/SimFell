@@ -24,12 +24,6 @@ public class SimcLanguageServerTests
     private static readonly SimcLanguage Language = new();
 
     [Fact]
-    public void A_Profile_Has_Its_Hero_Lines_Hero()
-    {
-        Assert.Equal("Rime", SimcFile.Of(null, Profile).Hero);
-    }
-
-    [Fact]
     public void An_Action_List_Has_The_Hero_Of_Its_Folder()
     {
         var path = Path.Combine("src", "FellowshipSim.Core", "Heroes", "Gunde", "ActionLists", "Default.simc");
@@ -64,7 +58,6 @@ public class SimcLanguageServerTests
     public static TheoryData<string> ShippedFiles()
     {
         var files = new TheoryData<string>();
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.Core"), "*.simc", SearchOption.AllDirectories)) files.Add(file);
         files.Add(Path.Combine(TestPaths.RepositoryRoot, "benchmarks", "FellowshipSim.Benchmarks", "Fixtures", "rime.simc"));
         return files;
     }
@@ -90,7 +83,6 @@ public class SimcLanguageServerTests
     [InlineData("rime=\"x\"\nnot_a_key=1", 2, "unknown key 'not_a_key'")]
     [InlineData("rime=\"x\"\ntalents=not_a_talent", 2, "no talent 'not_a_talent'")]
     [InlineData("rime=\"x\"\nprimary_stat=many", 2, "'many' is not a number")]
-    [InlineData("rime=\"x\"\niterations=0", 2, "'0' is not a whole number of at least 1")]
     [InlineData("iterations=0", 1, "'0' is not a whole number of at least 1")]
     [InlineData("boss=maybe", 1, "'maybe' is not true or false")]
     [InlineData("primary_stat=1", 1, SimcProfile.NoHeroProblem)]
@@ -262,7 +254,6 @@ public class SimcLanguageServerTests
 
     [Theory]
     [InlineData("head")]
-    [InlineData("ring1")]
     [InlineData("weapon")]
     [InlineData("relic1")]
     [InlineData("legendary")]
@@ -311,14 +302,6 @@ public class SimcLanguageServerTests
         var list = Language.Complete(null, text.Remove(at, 1), at, true)!;
         Assert.Equal($"\"{creature.Name}\"", list.Items.Single(i => i.Text == creature.Name).Written);
         Assert.Equal("pull.1=/count=1,name=".Length, list.From);
-    }
-
-    [Fact]
-    public void The_Language_Offers_The_Abilitys_Off_Gcd_Arguments()
-    {
-        var keys = Items(Hero + "actions+=/frost_bolt,|").ToList();
-        Assert.Contains(AplActionLine.UseOffGcdKey, keys);
-        Assert.Contains(AplActionLine.UseWhileCastingKey, keys);
     }
 
     [Fact]

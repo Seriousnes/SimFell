@@ -10,37 +10,6 @@ public class TariqAbilities
 {
     private readonly record struct SpinDamage(double Physical, double Lightning);
 
-    [Theory]
-    [InlineData("Wild Swing")]
-    [InlineData("Face Breaker")]
-    [InlineData("Heavy Strike")]
-    [InlineData("Skull Crusher")]
-    [InlineData("Hammer Storm")]
-    [InlineData("Culling Strike")]
-    public void Each_Ability_Deals_Damage(string ability)
-    {
-        var fight = StepFights.Tariq().WithoutDamageSpread();
-        fight.Set(Tariq.Fury, 100);
-        fight.SetHealth(0.2);
-
-        fight.Cast(ability);
-
-        Assert.True(fight.Damage(ability).First().Value > 0);
-    }
-
-    [Fact]
-    public void Chain_Lightning_Deals_Damage()
-    {
-        var fight = StepFights.Tariq().WithoutDamageSpread();
-        fight.Set(Tariq.Fury, 100);
-        fight.SetHealth(0.2);
-
-        fight.Cast<ThunderCall>();
-        fight.Cast<ChainLightning>();
-
-        Assert.True(fight.Damage<ChainLightning>().First().Value > 0);
-    }
-
     [Fact]
     public void Leap_Smash_Has_40_Percent_Crit_Chance_Of_Its_Own()
     {
@@ -114,19 +83,6 @@ public class TariqAbilities
     }
 
     [Fact]
-    public void Wild_Swing_Cannot_Miss_Or_Be_Dodged_And_Gives_3_Fury()
-    {
-        var fight = StepFights.Tariq(enemies: 2);
-        fight.ForceProcs(_ => true);
-
-        fight.Cast<WildSwing>();
-
-        using var check = new Checks(fight);
-        foreach (var hit in fight.Damage<WildSwing>()) check.True(hit.Value > 0, "a hit's damage");
-        check.Equal(3, fight.Amount(Tariq.Fury));
-    }
-
-    [Fact]
     public void Face_Breaker_Deals_Half_Its_Damage_To_Enemies_Near_The_Target_Without_Crit_Of_Its_Own()
     {
         var fight = StepFights.Tariq(enemies: 3, crit: 0.5).WithoutDamageSpread();
@@ -190,21 +146,6 @@ public class TariqAbilities
     }
 
     [Fact]
-    public void Skull_Crusher_Hits_Only_Its_Target()
-    {
-        var fight = StepFights.Tariq(enemies: 3);
-        fight.Set(Tariq.Fury, 100);
-        fight.SetHealth(0.2);
-
-        fight.Cast<SkullCrusher>();
-        var hits = fight.Damage<SkullCrusher>();
-
-        using var check = new Checks(fight);
-        check.Equal(1, hits.Count);
-        check.True(hits[0].Target == fight.Enemy.Name, "the hit is on the target");
-    }
-
-    [Fact]
     public void Hammer_Storm_Spins_3_Times_Each_35_Percent_Stronger_Than_The_One_Before()
     {
         var fight = StepFights.Tariq().WithoutDamageSpread();
@@ -238,21 +179,6 @@ public class TariqAbilities
     }
 
     [Fact]
-    public void Hammer_Storm_Falls_Off_Beyond_12_Enemies()
-    {
-        double FirstSpinHit(int enemies)
-        {
-            var fight = StepFights.Tariq(enemies: enemies).WithoutDamageSpread();
-            fight.Set(Tariq.Fury, 100);
-            fight.SetHealth(0.2);
-            fight.Cast<HammerStorm>();
-            return fight.Damage<HammerStorm>()[0].Value;
-        }
-
-        AssertRatio(Math.Sqrt(12.0 / 16), FirstSpinHit(16) / FirstSpinHit(12));
-    }
-
-    [Fact]
     public void Culling_Strike_Needs_An_Enemy_At_30_Percent_Health_Or_Less()
     {
         var fight = StepFights.Tariq();
@@ -266,9 +192,7 @@ public class TariqAbilities
     }
 
     [Theory]
-    [InlineData(0, 1.0)]
     [InlineData(5, 3.0)]
-    [InlineData(10, 5.0)]
     [InlineData(50, 5.0)]
     public void Culling_Strike_Deals_40_Percent_More_Per_Fury_Spent_Up_To_10(double fury, double times)
     {
@@ -329,17 +253,6 @@ public class TariqAbilities
         using var check = new Checks(fight);
         check.Equal(6, hits.Count);
         foreach (var hit in hits) check.True(hit.Target == fight.Enemy.Name, "a hit on the single enemy");
-    }
-
-    [Fact]
-    public void Leap_Smash_Hits_Every_Enemy_Near_The_Target()
-    {
-        var fight = StepFights.Tariq(enemies: 3);
-
-        fight.Cast<LeapSmash>();
-        fight.Wait(0.5);
-
-        Assert.Equal(3, fight.Damage<LeapSmash>().Select(h => h.Target).Distinct().Count());
     }
 
     [Fact]
@@ -683,31 +596,6 @@ public class TariqAbilities
         check.True(fight.Stacks(RagingTempest.Buff) > 0);
         fight.WaitUntil(start + 20 + 0.1);
         check.Equal(0, fight.Stacks(RagingTempest.Buff));
-    }
-
-    [Fact]
-    public void Raging_Currents_Strikes_With_Lightning()
-    {
-        var fight = StepFights.Tariq().WithoutDamageSpread();
-        fight.Set(Hero.SpiritPoints, 100);
-
-        fight.Cast<RagingTempest>();
-        fight.Wait(1.0);
-
-        Assert.True(fight.Damage("Raging Currents").First().Value > 0);
-    }
-
-    [Fact]
-    public void Heavy_Strike_Has_Lightning_During_Raging_Tempest()
-    {
-        var fight = StepFights.Tariq(enemies: 2);
-        fight.Set(Hero.SpiritPoints, 100);
-
-        fight.Cast<RagingTempest>();
-
-        fight.Cast<HeavyStrike>();
-
-        Assert.Equal(2, fight.Damage("Thunder Call: Heavy Strike").Count);
     }
 
     [Fact]

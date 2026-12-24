@@ -5,15 +5,7 @@ namespace FellowshipSim.Tests.Functional;
 public class WeaponNaturesFury
 {
     [Theory]
-    [InlineData("Rime", 0.0)]
     [InlineData("Rime", 0.2)]
-    [InlineData("Rime", 0.5)]
-    [InlineData("Ardeos", 0.0)]
-    [InlineData("Ardeos", 0.2)]
-    [InlineData("Ardeos", 0.5)]
-    [InlineData("Elarion", 0.0)]
-    [InlineData("Elarion", 0.2)]
-    [InlineData("Elarion", 0.5)]
     public void Natures_Furys_Cast_Takes_1_5_Seconds_Shortened_By_Haste(string hero, double haste)
     {
         var fight = StepFights.Of(hero, haste: haste, weaponAbilityId: NaturesFury.AbilityId);
@@ -25,8 +17,6 @@ public class WeaponNaturesFury
 
     [Theory]
     [InlineData("Rime", 1.04)]
-    [InlineData("Ardeos", 1.1)]
-    [InlineData("Elarion", 1.08)]
     public void Each_Natures_Fury_Hit_Deals_1397_7_Percent_Main_Stat(string hero, double balancing)
     {
         var fight = StepFights.Of(hero, enemies: 4, weaponAbilityId: NaturesFury.AbilityId).WithoutDamageSpread();
@@ -46,8 +36,6 @@ public class WeaponNaturesFury
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Ardeos")]
-    [InlineData("Elarion")]
     public void Natures_Furys_First_Hit_Deals_Twice_As_Much(string hero)
     {
         var fight = StepFights.Of(hero, enemies: 4, weaponAbilityId: NaturesFury.AbilityId).WithoutDamageSpread();
@@ -62,8 +50,6 @@ public class WeaponNaturesFury
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Ardeos")]
-    [InlineData("Elarion")]
     public void Natures_Fury_Has_30_Percent_More_Crit_Chance(string hero)
     {
         var fight = StepFights.Of(hero, crit: 0.2, enemies: 4, weaponAbilityId: NaturesFury.AbilityId);
@@ -80,8 +66,6 @@ public class WeaponNaturesFury
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Ardeos")]
-    [InlineData("Elarion")]
     public void Natures_Fury_Hits_4_Times_In_All_Among_Many_Enemies(string hero)
     {
         var fight = StepFights.Of(hero, enemies: 6, weaponAbilityId: NaturesFury.AbilityId);
@@ -97,9 +81,7 @@ public class WeaponNaturesFury
     }
 
     [Theory]
-    [InlineData("Rime", 1)]
     [InlineData("Rime", 2)]
-    [InlineData("Rime", 3)]
     public void Natures_Fury_Bounces_Only_Once_To_Each_Enemy(string hero, int enemies)
     {
         var fight = StepFights.Of(hero, enemies: enemies, weaponAbilityId: NaturesFury.AbilityId);

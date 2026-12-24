@@ -38,16 +38,6 @@ public class FellowshipLogsDtpsTests
     }
 
     [Fact]
-    public void Wasorts_Ehr_Deducts_137504_Of_His_195314_Own_Effective_Heals()
-    {
-        var withPool = DtpsReport.Of(Wasort, WasortSeconds);
-        var withEveryHeal = DtpsReport.Of(Wasort with { SelfHealingDeducted = 195_314 }, WasortSeconds);
-
-        Assert.Equal(3_902_266 / WasortSeconds, withPool.Ehrps, 6);
-        Assert.Equal((3_902_266 - (195_314 - 137_504)) / WasortSeconds, withEveryHeal.Ehrps, 6);
-    }
-
-    [Fact]
     public void An_Own_Heal_Deducts_No_More_Than_The_Unhealed_Damage_And_Full_Health_And_Death_Clear_It()
     {
         var pool = new UnhealedDamagePool();

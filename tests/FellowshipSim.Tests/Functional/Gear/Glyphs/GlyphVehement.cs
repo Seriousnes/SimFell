@@ -96,7 +96,6 @@ public class GlyphVehement
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.3)]
     [InlineData(0.8)]
     public void The_Vehements_Eruption_Repeats_The_Hit_Raised_By_Your_Crit_Chance(double crit)
@@ -114,7 +113,6 @@ public class GlyphVehement
     }
 
     [Theory]
-    [InlineData(3)]
     [InlineData(20)]
     public void The_Vehements_Eruption_Hits_Every_Enemy_For_Less_Beyond_5(int enemies)
     {

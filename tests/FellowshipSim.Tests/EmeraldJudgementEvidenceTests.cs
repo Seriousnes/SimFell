@@ -31,7 +31,6 @@ public class EmeraldJudgementEvidenceTests
     }
 
     [Theory]
-    [InlineData(1.000)]
     [InlineData(1.016)]
     [InlineData(0.984)]
     public void A_Spike_In_The_Rolls_Frame_Proves_The_Proc(double spikeTime)

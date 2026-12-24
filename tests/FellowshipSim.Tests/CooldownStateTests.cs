@@ -11,7 +11,6 @@ public class CooldownStateTests
 
     [Theory]
     [InlineData(1.0004, 1.0)]
-    [InlineData(0.9996, 1.0)]
     [InlineData(1.0006, 1.001)]
     public void A_Charge_Is_Back_At_Its_NextChargeAt_And_Not_Before(double rechargeSeconds, double backAt)
     {

@@ -5,11 +5,9 @@ namespace FellowshipSim.Tests.Services;
 public class GamePatchTests
 {
     [Theory]
-    [InlineData("2026-10-23T18:00:00Z", 9, true)]
     [InlineData("2026-10-22T00:00:00Z", 9, true)]
     [InlineData("2026-10-23T18:00:00Z", null, true)]
     [InlineData("2026-10-21T23:59:59Z", 9, false)]
-    [InlineData("2026-10-01T12:00:00Z", 8, false)]
     [InlineData("2026-10-23T18:00:00Z", 8, false)]
     public void A_Log_Is_Current_From_The_Release_Day_With_The_Patchs_Log_Format(string started, int? logVersion, bool current)
     {

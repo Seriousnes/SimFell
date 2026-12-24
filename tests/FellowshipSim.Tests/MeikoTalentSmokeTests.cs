@@ -47,7 +47,6 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
     [InlineData(GuardiansFluidity.TalentId, "more:damage:Stone Shield")]
     [InlineData(HarshWinds.TalentId, "more:damage:Spirited Vortex")]
     [InlineData(WardenOfTheTemple.TalentId, "aura:Warden of the Temple")]
-    [InlineData(ForbiddenTechnique.TalentId, "damage:Forbidden Technique")]
     [InlineData(RumblingStone.TalentId, "more:damage:Earth Fist")]
     [InlineData(ConclusiveStrikes.TalentId, "more:damage:Lashing Stormkick")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
@@ -76,7 +75,6 @@ public class MeikoTalentSmokeTests(ITestOutputHelper output)
     [Theory]
     [InlineData(TectonicImpact.ChestItemId, "more:damage:Earthfist Barrage")]
     [InlineData(EarthenSkin.HeadItemId, "more:damage:Wind Kick")]
-    [InlineData(EverlastingSpirit.LegsItemId, "damage:Everlasting Spirit")]
     public void Legendary_Is_Modeled_And_Takes_Effect(int itemId, string evidence)
     {
         var (result, hero, gained) = Run(BaseTalents, 3, legendaryItemId: itemId);

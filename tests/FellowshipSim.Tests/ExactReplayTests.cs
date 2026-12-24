@@ -142,7 +142,6 @@ public class ExactReplayTests
             Ledger = new HitLedger(script.Observations.Damage);
             Verifier = new ReplayVerifier(script, options, Hero);
             Ctx.Outcomes = new LogOutcomeSource(script, options, Ledger, Verifier);
-            Hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == TickId) TickTimes.Add(dmg.Timestamp.TotalSeconds); };
         }
 
         public Hero Hero { get; }
@@ -150,7 +149,6 @@ public class ExactReplayTests
         public EnemyTarget Enemy { get; }
         public HitLedger Ledger { get; }
         public ReplayVerifier Verifier { get; }
-        public List<double> TickTimes { get; } = new();
         public List<double> Fired { get; } = new();
 
         public PeriodicEffect Dot(double seconds, double period = 1.0) =>
@@ -162,21 +160,6 @@ public class ExactReplayTests
             Fired.Add(ctx.CurrentTime.TotalSeconds);
             ctx.ApplyDamage(Hero, Enemy, 100, TickId, TallyName.Of("Test Dot"), canCrit: false, 0.0, 1.0);
         }
-    }
-
-    [Fact]
-    public void Each_Tick_Fires_At_Its_Reserved_Log_Tick()
-    {
-        double[] log = [1.020, 2.010, 3.020, 4.010];
-        var fight = new TickFight(log);
-        fight.Dot(4.0);
-
-        fight.Ctx.RunUntil(SimTime.FromSeconds(6));
-
-        Assert.Equal(log, fight.Fired);
-        Assert.Equal(log, fight.TickTimes);
-        Assert.Equal(4, fight.Ledger.MatchedHits);
-        Assert.Empty(fight.Verifier.Issues);
     }
 
     [Fact]

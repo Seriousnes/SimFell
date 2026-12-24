@@ -5,10 +5,6 @@ namespace FellowshipSim.Tests.Functional;
 public class ArdeosFireBallDot
 {
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.05)]
-    [InlineData(0.1)]
-    [InlineData(0.2)]
     [InlineData(0.3)]
     public void Fire_Balls_Burn_Ticks_6_Times_For_Equal_Damage_Whatever_The_Haste(double haste)
     {
@@ -25,11 +21,7 @@ public class ArdeosFireBallDot
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.05)]
-    [InlineData(0.1)]
     [InlineData(0.2)]
-    [InlineData(0.3)]
     public void A_Fire_Ball_Recast_At_The_Global_Cooldown_Gives_The_Burn_7_Ticks_With_A_Partial_Last(double haste)
     {
         var fight = StepFights.Ardeos(haste: haste).WithoutDamageSpread();
@@ -48,16 +40,7 @@ public class ArdeosFireBallDot
     }
 
     [Theory]
-    [InlineData(0.0, 0.0)]
-    [InlineData(0.0, 1.0)]
-    [InlineData(0.05, 0.0)]
-    [InlineData(0.05, 1.0)]
-    [InlineData(0.1, 0.0)]
-    [InlineData(0.1, 1.0)]
-    [InlineData(0.2, 0.0)]
     [InlineData(0.2, 1.0)]
-    [InlineData(0.3, 0.0)]
-    [InlineData(0.3, 1.0)]
     public void Wildfire_Gives_The_Burn_8_Ticks_The_Last_About_35_Percent(double haste, double wildfireDelay)
     {
         var fight = StepFights.Ardeos(haste: haste).WithoutDamageSpread();

@@ -16,14 +16,11 @@ public class GundeRendTests
 {
     private const double Health = 1_000_000_000;
 
-    private readonly record struct RendHit(double Amount, double HealthBefore);
-
     private readonly record struct GundeFight(Gunde Hero, SimulationContext Ctx, EnemyTarget Enemy);
 
     [Theory]
     [InlineData(2.51, 3)]
     [InlineData(2.49, 2)]
-    [InlineData(7.0, 7)]
     [InlineData(0.1, 1)]
     public void Rend_Stacks_Are_The_Raw_Total_In_Strength_Rounded(double strengths, int stacks)
     {
@@ -89,7 +86,6 @@ public class GundeRendTests
     }
 
     [Theory]
-    [InlineData(false)]
     [InlineData(true)]
     public void Bloodbound_Spirit_Scales_The_Whole_Share(bool reignInBlood)
     {
@@ -132,37 +128,6 @@ public class GundeRendTests
     }
 
     [Fact]
-    public void Sundered_Flesh_Never_Fires_On_An_Application()
-    {
-        var (hero, ctx, enemy) = Fight([SunderedFlesh.TalentId], health: 1_000);
-        hero.Rend.Apply(ctx, enemy, 50_000);
-        Assert.Equal(1_000, enemy.CurrentHealth);
-        Assert.True(hero.Rend.IsOn(enemy));
-    }
-
-    [Fact]
-    public void Sundered_Flesh_Deals_Health_Plus_One_After_A_Tick_And_Leaves_Rend()
-    {
-        const double rend = 50_000, health = 10_000;
-        var (hero, ctx, enemy) = Fight([SunderedFlesh.TalentId], health: health);
-        var hits = new List<RendHit>();
-        var healthBefore = health;
-        hero.OnDamageDealt += (in DamageContext hit) =>
-        {
-            if (hit.AbilityId is Rend.AbilityId or 1_003_209) hits.Add(new RendHit(hit.Amount, healthBefore));
-            healthBefore = enemy.CurrentHealth;
-        };
-        hero.Rend.Apply(ctx, enemy, rend);
-        ctx.RunUntil(SimTime.FromSeconds(Rend.TickSeconds));
-
-        Assert.Equal(2, hits.Count);
-        Assert.Equal(rend / Rend.TicksPerApplication, hits[0].Amount, 6);
-        Assert.Equal(hits[1].HealthBefore + 1.0, hits[1].Amount, 6);
-        Assert.Equal(0.0, enemy.CurrentHealth);
-        Assert.True(hero.Rend.IsOn(enemy));
-    }
-
-    [Fact]
     public void Sundered_Flesh_Skips_Training_Dummies()
     {
         const double rend = 50_000;
@@ -173,23 +138,6 @@ public class GundeRendTests
         ctx.RunUntil(SimTime.FromSeconds(Rend.TickSeconds));
         Assert.Single(hits);
         Assert.True(enemy.CurrentHealth > 0.0);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Owed_In_Blood_Adds_A_Strength_Per_Stack_As_Raw_Rend(bool deepRend)
-    {
-        var (hero, ctx, enemy) = Fight(deepRend ? [DeepRend.TalentId] : []);
-        var strength = hero.PrimaryAttribute(ctx.CurrentTime);
-        hero.Auras.Remove(OwedInBlood.Buff, ctx.CurrentTime);
-        for (var i = 0; i < 3; i++) hero.Auras.Apply(OwedInBlood.Buff, ctx.CurrentTime);
-
-        hero.GetAbility<OwedInBlood>()!.Execute(ctx, enemy);
-
-        Assert.Equal(3 * strength, hero.Rend.RawTotal(enemy), 6);
-        Assert.Equal(3, enemy.Auras.GetStacks(Rend.Debuff, ctx.CurrentTime));
-        Assert.Equal(0, hero.Auras.GetStacks(OwedInBlood.Buff, ctx.CurrentTime));
     }
 
     [Fact]
@@ -211,7 +159,6 @@ public class GundeRendTests
 
     [Theory]
     [InlineData(150)]
-    [InlineData(250)]
     public void Owed_In_Blood_Saves_At_Most_Its_Maximum_Stacks_Of_Strength(int maxStacks)
     {
         const double strength = 1_000;

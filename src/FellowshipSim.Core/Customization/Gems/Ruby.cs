@@ -65,7 +65,7 @@ public class Ruby : Gem
                 hero.Stats.Stamina += node.Value(GemValue.StaminaBonus);
                 return true;
             case TitansBloodSlot:
-                hero.Stats.StaminaMultiplier *= 1.0 + node.Value(GemValue.StaminaIncrease);
+                hero.Stats.StaminaIncrease += node.Value(GemValue.StaminaIncrease);
                 return true;
             default:
                 return true;
@@ -141,7 +141,7 @@ public class Ruby : Gem
     protected override IEnumerable<StatModifier> StatEffects(GemNode node) => node.Slot switch
     {
         ChampionsHeartSlot => [StatModifier.Add(StatType.PrimaryAttribute, node.Value(GemValue.PrimaryStatBonus)), .. ChampionsHeartStamina(node)],
-        TitansBloodSlot => [StatModifier.More(StatType.Stamina, 1.0 + node.Value(GemValue.StaminaIncrease))],
+        TitansBloodSlot => [StatModifier.Increased(StatType.Stamina, 1.0 + node.Value(GemValue.StaminaIncrease))],
         _ => [],
     };
 

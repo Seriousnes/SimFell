@@ -1,5 +1,3 @@
-using FellowshipSim.Core.Heroes.Ardeos.Abilities;
-
 namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 
 public partial class Firestarter : Talent
@@ -9,10 +7,6 @@ public partial class Firestarter : Talent
 
     public override void Bind(Hero hero)
     {
-        ((Ardeos)hero).ForEveryDot(dot =>
-        {
-            dot.CritChanceBonus += Constants.IncreasedDotCritChanceCritChanceIncrease;
-            dot.TicksCanCrit = true;
-        });
+        ((Ardeos)hero).ForEveryDot(dot => dot.CritChanceBonus += Constants.IncreasedDotCritChanceCritChanceIncrease);
     }
 }

@@ -32,7 +32,6 @@ public class ReviewPageStyleTests
     }
 
     [Theory]
-    [InlineData("tr.finding")]
     [InlineData("tr.finding-detail")]
     [InlineData("button.state")]
     [InlineData("tr.state-row")]

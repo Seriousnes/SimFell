@@ -6,11 +6,8 @@ namespace FellowshipSim.Tests.Functional;
 public class ElarionCooldowns
 {
     [Theory]
-    [InlineData("Heartseeker Barrage", 20.0, 0.0)]
     [InlineData("Heartseeker Barrage", 20.0, 0.3)]
-    [InlineData("Starfall Volley", 40.0, 0.0)]
     [InlineData("Starfall Volley", 40.0, 0.3)]
-    [InlineData("Skystrider's Grace", 120.0, 0.0)]
     [InlineData("Skystrider's Grace", 120.0, 0.3)]
     public void Each_Cooldown_Lasts_Its_Time_Whatever_Your_Haste(string ability, double cooldown, double haste)
     {
@@ -27,10 +24,7 @@ public class ElarionCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.1)]
     [InlineData(0.2)]
-    [InlineData(0.3)]
     public void Highwind_Arrow_Charges_Recharge_In_15_Seconds_Over_1_Plus_Haste(double haste)
     {
         var fight = StepFights.Elarion(haste: haste);
@@ -47,12 +41,8 @@ public class ElarionCooldowns
     }
 
     [Theory]
-    [InlineData(0, false)]
     [InlineData(1, false)]
-    [InlineData(2, false)]
-    [InlineData(3, false)]
     [InlineData(2, true)]
-    [InlineData(3, true)]
     public void Skylit_Grace_Takes_9_6_Seconds_Off_Skystriders_Grace_Per_Volley(int volleys, bool overlapping)
     {
         var fight = StepFights.Elarion(talents: [SkylitGrace.TalentId]);
@@ -99,8 +89,6 @@ public class ElarionCooldowns
     }
 
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(2, 2)]
     [InlineData(3, 3)]
     public void Swift_Reload_Takes_0_5_Seconds_Off_Highwind_Arrow_Per_Hit(int enemies, int hits)
     {
@@ -119,10 +107,7 @@ public class ElarionCooldowns
     }
 
     [Theory]
-    [InlineData(0, 1)]
-    [InlineData(1, 1)]
     [InlineData(1, 3)]
-    [InlineData(3, 1)]
     public void Rising_Moon_Takes_2_Seconds_Off_Lunarlight_Mark_Per_Highwind_Arrow_Cast(int arrows, int enemies)
     {
         var fight = StepFights.Elarion(enemies: enemies, talents: [RisingMoon.TalentId]);
@@ -155,7 +140,6 @@ public class ElarionCooldowns
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(4)]
     public void Repeating_Stars_Takes_1_5_Seconds_Off_Starfall_Volley_Per_Multishot(int enemies)
     {

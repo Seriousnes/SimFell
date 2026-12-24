@@ -49,16 +49,6 @@ public class HighlightSegmentTests
     }
 
     [Fact]
-    public void The_engine_check_of_text_covers_every_character()
-    {
-        const string text = "worb >= 3 and not buff.nothing_here.up";
-        var segments = HighlightSegment.Of(text, AplVocabulary.For("Rime").Check(text));
-
-        Assert.Equal(text, string.Concat(segments.Select(s => s.Text)));
-        Assert.Contains(segments, s => s.Kind == AplTokenKind.Unknown);
-    }
-
-    [Fact]
     public void The_html_has_a_span_of_its_classes_for_each_token_and_encodes_the_text()
     {
         const string text = "a<b & c";

@@ -6,7 +6,7 @@ Rime (`src/FellowshipSim.Core/Heroes/Rime`) is the complete example to copy from
 src/FellowshipSim.Core/
   Domain/         Hero, Ability, Aura, resources, talents: the base classes
   Engine/         the simulation: time, events, damage, periodic effects, procs, cooldowns
-  Heroes/<Hero>/  <Hero>.cs, Abilities/, Talents/, ActionLists/, NOTES.md
+  Heroes/<Hero>/  <Hero>.cs, Abilities/, Talents/, ActionLists/
   Customization/  gear shared by all heroes
   Dungeons/       dungeons, difficulty and affixes
   Catalog.cs      every class above by its ID, with nothing to register
@@ -16,9 +16,9 @@ src/FellowshipSim.Engine/Replay/   everything only a replay needs (section 5)
 
 - One class per file, named after the class.
 - Game values are public constants at the top of the class, and nothing reads game data at runtime.
-- Code has no comments. A value's source (tooltip text, game data record, or combat logs with their fights) is in the
-  hero's `NOTES.md`, and a value no log has confirmed is under its `Unverified` heading. The source of an engine, replay,
-  UI or tooling decision is in the commit message of its change.
+- Code has no comments. The code explains each mechanic: its names, constants and structure state the rule. The evidence
+  for a value (tooltip text, game data record, or combat logs with their fights) and the source of an engine, replay, UI
+  or tooling decision are in the commit message of the change.
 - Core has no reference to logs or replays.
 
 ## Where game values come from

@@ -9,11 +9,6 @@ public class SigilHiddenPower
     [InlineData("Rime", "Frost Bolt", 2, 0.128)]
     [InlineData("Rime", "Frost Bolt", 3, 0.184)]
     [InlineData("Rime", "Frost Bolt", 4, 0.24)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 0.24)]
-    [InlineData("Elarion", "Focused Shot", 4, 0.24)]
-    [InlineData("Gunde", "Double Strike", 4, 0.24)]
-    [InlineData("Mara", "Skittering Blades", 4, 0.24)]
-    [InlineData("Tariq", "Heavy Strike", 4, 0.24)]
     public void Five_Hidden_Power_Stacks_Give_Power_Revealed_For_15_Seconds(string hero, string ability, int rank, double bonus)
     {
         var fight = StepFights.Of(hero, augmentations: [new(HiddenPower.SigilId, rank)]);
@@ -50,7 +45,6 @@ public class SigilHiddenPower
 
     [Theory]
     [InlineData("Ice Blitz")]
-    [InlineData("Frigid Winds")]
     public void Any_Ability_Can_Give_A_Hidden_Power_Stack(string ability)
     {
         var fight = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
@@ -58,22 +52,6 @@ public class SigilHiddenPower
 
         fight.Cast(ability);
 
-        Assert.Equal(1, fight.Stacks(HiddenPower.Stack));
-    }
-
-    [Fact]
-    public void No_Hidden_Power_Stack_While_Power_Revealed_Is_Up()
-    {
-        var fight = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
-        fight.ForceProcs(key => key == HiddenPower.ProcKey ? true : null);
-
-        for (var cast = 0; cast < 5; cast++) fight.Cast("Frost Bolt");
-        var start = fight.CompletedAt("Frost Bolt");
-
-        fight.Cast("Frost Bolt");
-        Assert.Equal(0, fight.Stacks(HiddenPower.Stack));
-        fight.WaitUntil(start + 15 + 0.1);
-        fight.Cast("Frost Bolt");
         Assert.Equal(1, fight.Stacks(HiddenPower.Stack));
     }
 

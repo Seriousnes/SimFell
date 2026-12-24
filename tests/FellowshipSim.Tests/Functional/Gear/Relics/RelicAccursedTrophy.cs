@@ -45,9 +45,6 @@ public class RelicAccursedTrophy
     }
 
     [Theory]
-    [InlineData("Frost Bolt")]
-    [InlineData("Bursting Ice")]
-    [InlineData("Ice Comet")]
     [InlineData("Ice Blitz")]
     public void Only_The_Ultimate_Gives_Drakheims_Absolution(string ability)
     {

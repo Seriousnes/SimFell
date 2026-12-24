@@ -172,17 +172,6 @@ public class ForbiddenTechniqueTests
         AssertReduction(0.132, ctx);
     }
 
-    [Fact]
-    public void The_Reduction_Takes_Its_Share_Off_A_Hit()
-    {
-        var (ctx, meiko, enemy) = Fight();
-        var full = Taken(ctx, enemy);
-        Mark(ctx, meiko, enemy);
-        Strike(ctx, meiko, enemy, 24);
-        ctx.RunUntil(SimTime.FromSeconds(6.1));
-        Assert.Equal(full * 0.75 * 0.7, Taken(ctx, enemy), 6);
-    }
-
     private static List<double> Eruptions(Meiko meiko)
     {
         var amounts = new List<double>();

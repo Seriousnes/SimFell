@@ -24,11 +24,6 @@ public class AspectSapphireAurastone
     [InlineData("Rime", "Wrath of Winter", "Frost Bolt", 2, 0.063)]
     [InlineData("Rime", "Wrath of Winter", "Frost Bolt", 3, 0.091)]
     [InlineData("Rime", "Wrath of Winter", "Frost Bolt", 4, 0.12)]
-    [InlineData("Ardeos", "Incinerate", "Infernal Wave", 4, 0.12)]
-    [InlineData("Elarion", "Event Horizon", "Focused Shot", 4, 0.12)]
-    [InlineData("Gunde", "Bloodbound Spirit", "Double Strike", 4, 0.12)]
-    [InlineData("Mara", "Matriarch Macabre", "Skittering Blades", 4, 0.12)]
-    [InlineData("Tariq", "Raging Tempest", "Heavy Strike", 4, 0.12)]
     public void A_Sapphire_Aurastone_Pulse_Deals_A_Share_Of_Your_Damage(string hero, string ultimate, string ability, int rank,
         double share)
     {

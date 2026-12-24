@@ -131,8 +131,23 @@ public sealed partial class Helena : Hero
 
     public event Action<double, SimulationContext>? HealthLossMitigated;
 
-    public double LingeringConcussionFactor(EnemyTarget? enemy, SimTime now) =>
-        enemy == null ? 1.0 : Math.Pow(LingeringConcussionMultiplierPerStack, enemy.Auras.GetStacks(ShieldSlam.LingeringConcussion, now));
+    private readonly List<LingeringConcussionLeak> _concussionLeaks = new();
+
+    public double LingeringConcussionFactor(EnemyTarget? enemy, SimTime now)
+    {
+        _concussionLeaks.RemoveAll(l => l.Enemy.Auras.Get(ShieldSlam.LingeringConcussion, now)?.GainedAt != l.GainedAt);
+        var stacks = enemy == null ? 0 : enemy.Auras.GetStacks(ShieldSlam.LingeringConcussion, now);
+        foreach (var leak in _concussionLeaks) stacks += leak.Stacks;
+        return Math.Pow(LingeringConcussionMultiplierPerStack, stacks);
+    }
+
+    private void TrackConcussionLeaks(DamageTaken taken, EnemyTarget enemy, SimTime now)
+    {
+        var stacks = enemy.Auras.GetStacks(ShieldSlam.LingeringConcussion, now);
+        if (stacks == 0) return;
+        if (taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) _concussionLeaks.Add(new LingeringConcussionLeak(enemy, stacks, enemy.Auras.Get(ShieldSlam.LingeringConcussion, now)!.GainedAt));
+        else _concussionLeaks.Clear();
+    }
 
     public bool ToughnessLossProtected(SimTime now) =>
         Auras.HasAura(IronWall.Buff, now) || GetAbility<HoldTheLine>()?.BarrierUp(now) == true || Auras.HasAura(ToughnessLossProtection, now);
@@ -145,6 +160,7 @@ public sealed partial class Helena : Hero
         {
             _toughnessTier = 0;
             _toughnessDecay = null;
+            _concussionLeaks.Clear();
             if (ReferenceEquals(_factorMember, ctx.HeroMember)) return;
             _factorMember = ctx.HeroMember;
             ctx.HeroMember.IncomingDamageFactors += (_, c) =>
@@ -172,8 +188,10 @@ public sealed partial class Helena : Hero
             if (tier > 0) Auras.Apply(ToughnessAura(tier), now);
             _toughnessTier = tier;
         };
-        OnDamageTaken += (taken, _, ctx) =>
+        OnDied += _ => _concussionLeaks.Clear();
+        OnDamageTaken += (taken, hit, ctx) =>
         {
+            TrackConcussionLeaks(taken, hit.Enemy, ctx.CurrentTime);
             if (taken.Outcome is IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry) return;
             var reduction = BaseReduction(_toughnessTier);
             var damage = taken.Amount + taken.Absorbed;

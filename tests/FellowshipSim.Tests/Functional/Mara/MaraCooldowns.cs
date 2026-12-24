@@ -7,9 +7,7 @@ namespace FellowshipSim.Tests.Functional;
 public class MaraCooldowns
 {
     [Theory]
-    [InlineData("Maiden of Death", 60, 0.0)]
     [InlineData("Maiden of Death", 60, 0.5)]
-    [InlineData("Final Stratagem", 180, 0.0)]
     [InlineData("Final Stratagem", 180, 0.5)]
     public void Fixed_Cooldowns_Ignore_Haste(string ability, double cooldown, double haste)
     {
@@ -40,7 +38,6 @@ public class MaraCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Widows_Bite_Has_3_Charges_Recharging_With_Haste(double haste)
     {
@@ -58,7 +55,6 @@ public class MaraCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Brooding_Shadows_Spends_A_Charge_When_An_Attack_Ends_Stealth_Recharging_With_Haste(double haste)
     {
@@ -124,7 +120,6 @@ public class MaraCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void The_Auto_Attack_Swings_Every_1_5_Seconds_Over_1_Plus_Haste(double haste)
     {

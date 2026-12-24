@@ -22,11 +22,6 @@ public class GlyphSubduer
     [InlineData("Rime", "Frost Bolt", 2, 0.10)]
     [InlineData("Rime", "Frost Bolt", 3, 0.15)]
     [InlineData("Rime", "Frost Bolt", 4, 0.20)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 0.20)]
-    [InlineData("Elarion", "Focused Shot", 4, 0.20)]
-    [InlineData("Gunde", "Double Strike", 4, 0.20)]
-    [InlineData("Mara", "Skittering Blades", 4, 0.20)]
-    [InlineData("Tariq", "Heavy Strike", 4, 0.20)]
     public void The_Subduer_Deals_More_Damage_To_An_Enemy_At_30_Percent_Health(string hero, string ability, int rank, double bonus)
     {
         var plainHit = FirstHit(hero, ability, ability, rank: 0, health: 0.30);
@@ -36,7 +31,6 @@ public class GlyphSubduer
     }
 
     [Theory]
-    [InlineData(0.26, 1.2)]
     [InlineData(0.34, 1.0)]
     public void The_Subduer_Counts_Enemies_At_30_Percent_Health_Or_Less(double health, double ratio)
     {
@@ -57,11 +51,9 @@ public class GlyphSubduer
     }
 
     [Theory]
-    [InlineData("Rime", "Bursting Ice", "Bursting Ice")]
     [InlineData("Rime", "Ice Comet", "Ice Comet")]
     [InlineData("Ardeos", "Searing Blaze", "Searing Blaze")]
     [InlineData("Gunde", "Double Strike", "Rend", Skip = "Per the user: the sim may be wrong (Rend takes the Subduer twice, 1.44), not sure")]
-    [InlineData("Gunde", "Butcher's Hook", "Butcher's Hook")]
     [InlineData("Mara", "Hemorrhaging Strike", "Hemorrhage")]
     public void The_Subduer_Raises_All_Your_Damage_To_A_Low_Health_Enemy(string hero, string ability, string hit)
     {

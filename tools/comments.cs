@@ -1625,7 +1625,7 @@ static class Commands
             Console.WriteLine("No file has a comment.");
             return 0;
         }
-        Console.WriteLine("Comments are banned in this repository. A hero mechanic's source belongs in the hero's NOTES.md, and any other reason for the code in the commit message.");
+        Console.WriteLine("Comments are banned in this repository. The code's names, constants and structure explain a hero mechanic, and the reason for a change belongs in its commit message.");
         foreach (var file in commented)
         {
             var commentLines = file.CommentLines();

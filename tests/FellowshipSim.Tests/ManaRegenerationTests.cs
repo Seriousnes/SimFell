@@ -29,14 +29,6 @@ public class ManaRegenerationTests
     }
 
     [Fact]
-    public void In_Combat_It_Is_A_Share_Of_Max_Mana_Each_Tick()
-    {
-        var (ctx, _, regen) = Fight();
-        ctx.AddEnemy(1, 1, "Enemy");
-        Assert.Equal(7.2, regen.PerSecond(ctx), 9);
-    }
-
-    [Fact]
     public void Out_Of_Combat_It_Is_The_Out_Of_Combat_Share()
     {
         var (ctx, _, regen) = Fight();

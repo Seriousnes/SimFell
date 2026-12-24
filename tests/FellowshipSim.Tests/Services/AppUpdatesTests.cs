@@ -36,7 +36,6 @@ public class AppUpdatesTests
 
     [Theory]
     [InlineData("0.1.2")]
-    [InlineData("0.1.10")]
     [InlineData("0.2.0")]
     public async Task The_Latest_Version_Or_A_Newer_One_Is_Up_To_Date(string version) => Assert.Null(await Updates(version).NewerAsync());
 

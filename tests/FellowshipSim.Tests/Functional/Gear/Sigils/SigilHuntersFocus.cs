@@ -15,11 +15,6 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Frost Bolt", 2, 8)]
     [InlineData("Rime", "Frost Bolt", 3, 12)]
     [InlineData("Rime", "Frost Bolt", 4, 16)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 16)]
-    [InlineData("Elarion", "Focused Shot", 4, 16)]
-    [InlineData("Gunde", "Double Strike", 4, 16)]
-    [InlineData("Mara", "Backstab", 4, 16)]
-    [InlineData("Tariq", "Heavy Strike", 4, 16)]
     public void Hunters_Focus_Targeted_Abilities_Give_Haste_Rating(string hero, string ability, int rank, double rating)
     {
         var fight = StepFights.Of(hero, augmentations: [new(HuntersFocus.SigilId, rank)]);

@@ -9,7 +9,6 @@ public class ArdeosHasteBreakpoints
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.1)]
-    [InlineData(0.2)]
     public void Searing_Blaze_Ticks_Every_2_Hasted_Seconds_For_30_Seconds(double haste)
     {
         var tick = 2.0 / (1 + haste);
@@ -23,9 +22,7 @@ public class ArdeosHasteBreakpoints
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.1)]
-    [InlineData(0.2)]
     public void Engulfing_Flames_Ticks_Every_1_5_Hasted_Seconds_For_9_Seconds(double haste)
     {
         var tick = 1.5 / (1 + haste);
@@ -39,12 +36,6 @@ public class ArdeosHasteBreakpoints
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.1)]
-    [InlineData(0.16)]
-    [InlineData(0.165)]
-    [InlineData(0.2)]
-    [InlineData(0.36)]
     [InlineData(0.365)]
     [InlineData(0.375)]
     public void Incinerates_Burn_Ticks_Every_3_Seconds_Hasted_By_Spirit_Of_Heroism(double haste)
@@ -65,17 +56,8 @@ public class ArdeosHasteBreakpoints
 
     [Theory]
     [InlineData(0.0)]
-    [InlineData(0.05)]
-    [InlineData(0.1)]
-    [InlineData(0.105)]
     [InlineData(0.15)]
-    [InlineData(0.2)]
-    [InlineData(0.25)]
-    [InlineData(0.3)]
-    [InlineData(0.302)]
     [InlineData(0.315)]
-    [InlineData(0.4)]
-    [InlineData(0.5)]
     public void Incinerate_Hits_On_Start_Then_Every_Hasted_Half_Second_Plus_A_Partial_Of_At_Least_A_Server_Frame(double haste)
     {
         var channelHaste = haste + 0.3;

@@ -15,7 +15,7 @@ The work stays on the current branch. Commits stay local: the skill pushes nothi
 
 ## The one hero
 
-The work covers `<Hero>` alone: `<Hero>`'s players in the fights, `<Hero>`'s classes and `NOTES.md`, and the game data of
+The work covers `<Hero>` alone: `<Hero>`'s players in the fights, `<Hero>`'s classes, and the game data of
 `<Hero>`'s abilities, effects, items and the shared systems they use. Every prompt and message states this. `dotnet test
 -c Release` passing is the check of a change in shared code, read as pass or fail. A run that names, measures or reads
 another hero is stopped with TaskStop, and a new run takes over with this section in its prompt.
@@ -110,10 +110,10 @@ A kept change is one commit, in the repository's style: `<Hero>: <what the game 
 with no attribution lines. Its label becomes `<accepted>`.
 
 A change that fails goes back to the same fixer once, by SendMessage, with the failed condition. A second failure ends the
-finding: the fixer undoes its edits with Edit, and the finding goes into the hero's `NOTES.md` under "Not yet explained".
+finding: the fixer undoes its edits with Edit, and the finding goes into the final report under "Not yet explained".
 
-For `not-yet-explained`, the session checks the `NOTES.md` line has the numbers, the pattern and every source checked,
-and commits it.
+For `not-yet-explained`, the session checks the fixer's report has the numbers, the pattern and every source checked,
+and copies them into the final report.
 
 ## 6. End
 

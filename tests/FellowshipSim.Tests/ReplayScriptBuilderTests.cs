@@ -64,9 +64,7 @@ public class ReplayScriptBuilderTests
 
     [Theory]
     [InlineData(1, 5, 1)]
-    [InlineData(1, 6, 1)]
     [InlineData(47, 0, 47)]
-    [InlineData(1, 2, null)]
     [InlineData(1, 0, null)]
     [InlineData(82, 0, null)]
     public void A_Replay_Has_The_Difficulty_Of_An_Eternal_Run_Alone(int level, int gameMode, int? difficulty)

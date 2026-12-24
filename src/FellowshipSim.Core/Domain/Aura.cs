@@ -26,6 +26,8 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 
     public bool ExpiryRemovesOneStack { get; init; }
 
+    public double ExpiryLagSeconds { get; init; } = AuraContainer.ExpiryLagSeconds;
+
     public bool IsProc { get; init; }
 
     public bool CrowdControl { get; init; }
@@ -192,7 +194,7 @@ public class AuraContainer
     public Aura Apply(AuraDef def, SimTime now, int stacks = 1, int? setStacks = null)
     {
         CleanExpired(now);
-        var expires = def.Duration == SimTime.Infinite ? SimTime.Infinite : now + def.Duration + SimTime.FromSeconds(ExpiryLagSeconds);
+        var expires = def.Duration == SimTime.Infinite ? SimTime.Infinite : now + def.Duration + SimTime.FromSeconds(def.ExpiryLagSeconds);
         if (Find(def) is { } existing)
         {
             var before = existing.Stacks;
@@ -451,7 +453,7 @@ public class AuraContainer
         var at = aura.ExpiresAt;
         var before = aura.Stacks;
         aura.Stacks--;
-        aura.ExpiresAt = at + aura.Duration + SimTime.FromSeconds(ExpiryLagSeconds);
+        aura.ExpiresAt = at + aura.Duration + SimTime.FromSeconds(aura.Def.ExpiryLagSeconds);
         StatsChanged(aura.Def.StatMask);
         ExpiryChanged(aura.ExpiresAt);
         OnGained?.Invoke(aura, before, at);
@@ -461,12 +463,15 @@ public class AuraContainer
     private List<Aura>? _expired;
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public double Fold(StatType type, double baseValue, SimTime now = default)
+    public double Fold(StatType type, double baseValue, SimTime now = default) => FoldOf(type, now).Apply(baseValue);
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public ModifierFold FoldOf(StatType type, SimTime now = default)
     {
         CleanExpired(now);
         var statIndex = (int)type;
         if (_foldVersions[statIndex] != _statVersions[statIndex]) Refold(type);
-        return _folds[statIndex].Apply(baseValue);
+        return _folds[statIndex];
     }
 
     private void Refold(StatType type)

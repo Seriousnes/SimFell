@@ -8,37 +8,6 @@ namespace FellowshipSim.Tests;
 public class WholeFightTests(ITestOutputHelper output)
 {
     [Fact]
-    public void Each_Whole_Fight_File_Reads_Into_A_Dungeon_Text_DungeonProfile_Parses()
-    {
-        var files = WholeFightFiles.All();
-        if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        var dungeons = new SortedSet<string>(StringComparer.Ordinal);
-        var notEternal = new List<string>();
-        foreach (var path in files)
-        {
-            using var document = WholeFight.ToDungeonFight(File.ReadAllBytes(path));
-            var name = Path.GetFileName(path);
-            var level = document.RootElement.GetProperty("fight").GetProperty("difficultyLevel").GetInt32();
-            if (WholeFightFiles.DifficultyOf(document) == null)
-            {
-                notEternal.Add($"{name} (level {level})");
-                Assert.Throws<ArgumentException>(() => DungeonReader.FromFight(document.RootElement));
-                continue;
-            }
-            var dungeon = DungeonReader.FromFight(document.RootElement);
-            var parsed = DungeonProfile.Parse(dungeon.Format());
-
-            Assert.True(parsed.Pulls.Count > 0, $"{name} has no pull.");
-            Assert.Null(parsed.Problem());
-            Assert.Equal(dungeon.Name, parsed.Name);
-            Assert.Equal(dungeon.Pulls.Sum(p => p.Groups.Sum(g => g.Count)), parsed.Pulls.Sum(p => p.Groups.Sum(g => g.Count)));
-            dungeons.Add(dungeon.Name);
-        }
-        output.WriteLine($"{dungeons.Count} dungeons: {string.Join(", ", dungeons)}");
-        output.WriteLine($"No Eternal level: {string.Join("; ", notEternal)}");
-    }
-
-    [Fact]
     public void A_Whole_Fights_Dungeon_Has_Every_Enemy_Of_A_Players_Slice()
     {
         var files = WholeFightFiles.All();

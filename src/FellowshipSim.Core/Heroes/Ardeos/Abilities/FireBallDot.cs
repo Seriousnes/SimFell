@@ -10,7 +10,6 @@ public sealed class FireBallDot : DamageOverTime
 
     public FireBallDot(Ardeos owner) : base(owner, EffectId, EffectName, PeriodSeconds, DurationSeconds, DotStacking.Accumulate)
     {
-        TicksCanCrit = false;
         CindersPerTick = CindersPerTickGenerated;
     }
 }

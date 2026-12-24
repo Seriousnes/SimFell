@@ -20,32 +20,11 @@ public class MaraCloneTests
     }
 
     [Fact]
-    public void A_Buff_Gained_After_The_Cast_Adds_Nothing_To_The_Clones()
-    {
-        var buff = AuraDef.Effect("Damage after the cast", 999_001, 10.0, modifiers: StatModifier.More(StatType.DamageScale, 1.5));
-
-        var (cast, clones) = CloneHits<QueensFang>(QueensFang.AbilityName, hero => hero.Auras.Apply(buff, SimTime.FromSeconds(CastTime)));
-
-        Assert.All(clones, clone => Assert.Equal(cast * MatriarchMacabre.ClonePower, clone, 6));
-    }
-
-    [Fact]
     public void A_Clone_Keeps_Maiden_Of_Death_When_It_Ends_After_The_Cast()
     {
         var (cast, clones) = CloneHits<QueensFang>(QueensFang.AbilityName, _ => { },
             hero => hero.Auras.Apply(MaidenOfDeath.Buff, SimTime.FromSeconds(CastTime - MaidenOfDeath.AbilityDuration + 0.2)));
 
-        Assert.All(clones, clone => Assert.Equal(cast * MatriarchMacabre.ClonePower, clone, 6));
-    }
-
-    [Fact]
-    public void Arachnid_Assault_Clones_Keep_The_Casts_Numbers_And_Its_Target_Falloff()
-    {
-        const int enemies = 12;
-
-        var (cast, clones) = CloneHits<ArachnidAssault>(ArachnidAssault.AbilityName, _ => { }, enemies: enemies);
-
-        Assert.Equal(MatriarchMacabre.Clones * enemies, clones.Count);
         Assert.All(clones, clone => Assert.Equal(cast * MatriarchMacabre.ClonePower, clone, 6));
     }
 

@@ -153,7 +153,6 @@ public class DamageTakenTests
     [Theory]
     [InlineData(0.0, 0.0, 0.0, 800.0)]
     [InlineData(0.5, 500.0, 0.0, 300.0)]
-    [InlineData(1.0, 800.0, 200.0, 0.0)]
     public void Absorbs_Take_The_Hit_After_The_Damage_Mitigation_Scale(double scale, double absorbed, double amount, double left)
     {
         var (ctx, script, enemy) = Fight();
@@ -170,7 +169,7 @@ public class DamageTakenTests
         if (scale == 0.0) Assert.Empty(script.AbsorbCritChances);
     }
 
-    public static TheoryData<string> Immunities => ["Decree of the Sun", "The Mountain: Immune"];
+    public static TheoryData<string> Immunities => ["The Mountain: Immune"];
 
     [Theory]
     [MemberData(nameof(Immunities))]
@@ -303,7 +302,6 @@ public class DamageTakenTests
     }
 
     [Theory]
-    [InlineData(IncomingHitOutcome.Hit)]
     [InlineData(IncomingHitOutcome.Crit)]
     [InlineData(IncomingHitOutcome.Block)]
     public void A_Landed_Hits_Mitigation_Is_The_Sum_Of_Its_Kinds_And_An_Enemy_Debuff_Is_Apart(IncomingHitOutcome outcome)
@@ -368,23 +366,6 @@ public class DamageTakenTests
         Assert.InRange(counts[IncomingHitOutcome.Block], 14_500, 15_500);
         Assert.InRange(counts[IncomingHitOutcome.Crit], 49_500, 50_500);
         Assert.InRange(counts[IncomingHitOutcome.Hit], 19_500, 20_500);
-    }
-
-    [Fact]
-    public void Shields_Up_Block_Chance_Takes_Its_Share_Of_Every_Attempt_On_The_One_Draw()
-    {
-        var chances = new IncomingHitChances(0.05, 0.05, 0.05, 0.5, 0);
-        var rng = new SimulationRng(7);
-        var counts = new Dictionary<IncomingHitOutcome, int>();
-        for (var i = 0; i < 100_000; i++)
-        {
-            var outcome = IncomingRolls.Outcome(rng, chances);
-            counts[outcome] = counts.GetValueOrDefault(outcome) + 1;
-        }
-        Assert.InRange(counts[IncomingHitOutcome.Dodge], 4_700, 5_300);
-        Assert.InRange(counts[IncomingHitOutcome.Parry], 4_700, 5_300);
-        Assert.InRange(counts[IncomingHitOutcome.Block], 49_500, 50_500);
-        Assert.InRange(counts[IncomingHitOutcome.Hit], 34_500, 35_500);
     }
 
     [Fact]

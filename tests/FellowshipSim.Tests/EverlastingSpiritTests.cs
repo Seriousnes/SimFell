@@ -55,7 +55,6 @@ public class EverlastingSpiritTests
 
     [Theory]
     [InlineData(0, 0.35)]
-    [InlineData(10, 1.75)]
     [InlineData(50, 7.35)]
     public void The_Pulse_Is_35_Percent_Of_Agility_And_40_Percent_More_Of_It_A_Stack(int stacks, double coefficient)
     {

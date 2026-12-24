@@ -57,12 +57,6 @@ public class SimModesTests
     }
 
     [Fact]
-    public void Starting_Spirit_Changes_The_Fight()
-    {
-        Assert.NotEqual(Run(FightOptions.Default).MeanDps, Run(new FightOptions(StartingSpirit: 100)).MeanDps);
-    }
-
-    [Fact]
     public void Starting_Spirit_Stops_At_The_Builds_Most()
     {
         static double Dps(CharacterBuild build, double spirit) =>

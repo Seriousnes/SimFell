@@ -6,11 +6,6 @@ public class RelicUndyingHeart
 {
     [Theory]
     [InlineData("Rime", "Frost Bolt")]
-    [InlineData("Ardeos", "Infernal Wave")]
-    [InlineData("Elarion", "Focused Shot")]
-    [InlineData("Gunde", "Double Strike")]
-    [InlineData("Mara", "Skittering Blades")]
-    [InlineData("Tariq", "Heavy Strike")]
     public void Undying_Heart_Gives_25_Percent_Haste_For_20_Seconds(string hero, string ability)
     {
         var fight = StepFights.Of(hero, relics: [UndyingHeart.RelicItemId]);

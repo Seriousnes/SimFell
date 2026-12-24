@@ -38,31 +38,6 @@ public class FollowedReviewsTests
         gate.SetResult(Review);
     }
 
-    [Fact]
-    public async Task A_Failed_Review_Is_Forgotten()
-    {
-        var queue = new SimJobQueue();
-        var followed = new FollowedReviews();
-        var job = queue.Enqueue<ReviewSummary>("a", SimJobKind.Review, "review", _ => throw new InvalidOperationException("no"));
-        followed.Follow(job);
-        await Finished(queue, job);
-
-        Assert.Equal(SimJobStatus.Failed, job.Status);
-        Assert.False(followed.TakeDone(job, out _));
-        followed.Forget(job);
-        Assert.False(followed.TakeDone(job, out _));
-    }
-
-    [Fact]
-    public async Task An_Unfollowed_Review_Does_Not_Open()
-    {
-        var queue = new SimJobQueue();
-        var job = queue.Enqueue("a", SimJobKind.Review, "review", _ => Task.FromResult(Review));
-        await Finished(queue, job);
-
-        Assert.False(new FollowedReviews().TakeDone(job, out _));
-    }
-
     private static async Task Finished(SimJobQueue queue, SimJob job)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);

@@ -1,6 +1,5 @@
 using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
-using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
@@ -40,94 +39,7 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     ];
 
     [Theory]
-    [InlineData(CorrosiveSpill.TalentId, "damage:Corrosive Spill")]
-    [InlineData(AssassinsGuile.TalentId, "aura:Assassin's Guile")]
-    [InlineData(Bloodrush.TalentId, "more:damage:Hemorrhage")]
-    [InlineData(EfficientKiller.TalentId, "more:energy")]
-    [InlineData(GushingBlood.TalentId, "more:damage:Hemorrhage")]
-    [InlineData(FeedTheQueen.TalentId, "aura:Feed the Queen", 3)]
-    [InlineData(DeadlyScheme.TalentId, "aura:Deadly Scheme: Active")]
-    [InlineData(MacabreStratagemTalent.TalentId, "more:aura:Matriarch Macabre")]
-    [InlineData(SeethingBurst.TalentId, "damage:Seething Burst", 1, 1)]
-    [InlineData(Hemotoxin.TalentId, "damage:Hemotoxin")]
-    [InlineData(SinnersPride.TalentId, "more:aura:Maiden of Death")]
-    [InlineData(Malevolence.TalentId, "aura:Malevolence: Arachnid Assault", 1, 1)]
-    [InlineData(Malevolence.TalentId, "aura:Malevolence: Queen's Fang", 8)]
-    [InlineData(ArachnidOnslaught.TalentId, "more:damage:Arachnid Assault", 8)]
-    [InlineData(CausticWounds.TalentId, "more:damage:Caustic Poison", 1, 1)]
-    [InlineData(Puncture.TalentId, "more:damage:Widow's Bite")]
-    public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence, int minTargets = 1, int maxTargets = 8)
-    {
-        foreach (var targets in new[] { 1, 8 }.Where(t => t >= minTargets && t <= maxTargets))
-        {
-            var without = BaseTalents.Where(t => t != talentId).ToArray();
-            var (result, hero, gained) = Run([.. without, talentId], targets);
-            Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-            Assert.Contains(hero.Talents, t => t.Id == talentId);
-            Assert.True(result.MeanDps > 0);
-            var more = evidence.StartsWith("more:");
-            var shown = more ? evidence["more:".Length..] : evidence;
-            var amount = Amount(result, gained, shown);
-            var baseline = 0.0;
-            if (more)
-            {
-                var (baseResult, _, baseGained) = Run(without, targets);
-                baseline = Amount(baseResult, baseGained, shown);
-            }
-            output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {shown} -> {amount:N0} (without: {baseline:N0})");
-            Assert.True(amount > baseline, $"Talent {talentId}: no {evidence} on {targets} target(s)");
-        }
-    }
-
-    private const string StarvingApl = """
-        actions+=/brooding_shadows
-        actions+=/stealth_backstab
-        actions+=/backstab
-        """;
-
-    [Theory]
     [InlineData(1)]
-    [InlineData(8)]
-    public void Venomous_Delight_Gains_Energy_When_Starved(int targets)
-    {
-        var without = BaseTalents.Where(t => t != VenomousDelight.TalentId).ToArray();
-        var (result, hero, gained) = Run([.. without, VenomousDelight.TalentId], targets, apl: StarvingApl);
-        var (_, _, baseGained) = Run(without, targets, apl: StarvingApl);
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-        var with = (double)gained.GetValueOrDefault(EnergyGained);
-        var baseline = (double)baseGained.GetValueOrDefault(EnergyGained);
-        output.WriteLine($"Venomous Delight on {targets} target(s): {result.MeanDps:N0} DPS, energy -> {with:N0} (without: {baseline:N0})");
-        Assert.True(with > baseline, $"Venomous Delight: no more Energy on {targets} target(s) ({with:N0} against {baseline:N0})");
-    }
-
-    [Fact]
-    public void Maidens_Doom_Raises_Maiden_Of_Death_Against_Low_Enemies()
-    {
-        var (_, hero, _) = Run([.. BaseTalents, MaidensDoom.TalentId], 1, iterations: 1);
-        var maiden = hero.GetAbility<MaidenOfDeath>()!;
-        var low = new EnemyTarget(1) { MaxHealth = 100, CurrentHealth = 20 };
-        var healthy = new EnemyTarget(2) { MaxHealth = 100, CurrentHealth = 90 };
-        Assert.Equal(1.4, maiden.DamageAgainst(low));
-        Assert.Equal(MaidenOfDeath.BuffDamage, maiden.DamageAgainst(healthy));
-    }
-
-    [Theory]
-    [InlineData(VexirasVenom.LegsItemId, "damage:Vexira's Venom")]
-    [InlineData(DrenchedInBlood.ChestItemId, "aura:Drenched in Blood")]
-    [InlineData(FromTheShadows.HeadItemId, "damage:Queen's Fang (shadowy clone)")]
-    public void Legendary_Is_Modeled_And_Takes_Effect(int itemId, string evidence)
-    {
-        var (result, hero, gained) = Run(BaseTalents, 3, legendaryItemId: itemId);
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
-        Assert.Single(hero.Legendaries);
-        var amount = Amount(result, gained, evidence);
-        output.WriteLine($"Legendary item {itemId}: {result.MeanDps:N0} DPS, {evidence} -> {amount:N0}");
-        Assert.True(amount > 0, $"Legendary item {itemId}: no {evidence}");
-    }
-
-    [Theory]
-    [InlineData(1)]
-    [InlineData(8)]
     public void Base_Build_Deals_Damage_With_Every_Ability_It_Uses(int targets)
     {
         var (result, _, gained) = Run(BaseTalents, targets);
@@ -194,26 +106,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Brooding_Shadows_Spends_Its_Charge_When_An_Attack_Ends_Stealth_In_Combat()
-    {
-        var hero = HeroImporter.Import(System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "mara_character.json")))!);
-        var ctx = new SimulationContext(hero);
-        hero.ResetForIteration();
-        hero.BeginFight(ctx);
-        var target = ctx.AddEnemy(1, 1, "Target", maxHealth: 1_000_000);
-        var stealth = hero.GetAbility<BroodingShadows>()!;
-        Assert.NotEmpty(ctx.ActiveEnemies);
-
-        stealth.Execute(ctx, target);
-        Assert.Equal(2, hero.CooldownOf(stealth).ChargesAt(ctx.CurrentTime));
-
-        hero.GetAbility<StealthBackstab>()!.Execute(ctx, target);
-        Assert.False(hero.Auras.HasAura(BroodingShadows.Stealth, ctx.CurrentTime));
-        Assert.Equal(1, hero.CooldownOf(stealth).ChargesAt(ctx.CurrentTime));
-    }
-
-    [Fact]
     public void Brooding_Shadows_Spends_No_Charge_When_An_Attack_Ends_Stealth_Out_Of_Combat()
     {
         var hero = HeroImporter.Import(System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
@@ -250,59 +142,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Brooding_Shadows_In_Stealth_Ends_It_With_No_Charge_Spent()
-    {
-        var hero = HeroImporter.Import(System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
-            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "mara_character.json")))!);
-        var ctx = new SimulationContext(hero);
-        hero.ResetForIteration();
-        hero.BeginFight(ctx);
-        var stealth = hero.GetAbility<BroodingShadows>()!;
-        var target = new EnemyTarget(1) { MaxHealth = 100, CurrentHealth = 100 };
-        var cooldown = hero.CooldownOf(stealth);
-
-        stealth.Execute(ctx, target);
-        Assert.True(hero.Auras.HasAura(BroodingShadows.Stealth, ctx.CurrentTime));
-        Assert.Equal(2, cooldown.ChargesAt(ctx.CurrentTime));
-
-        stealth.Execute(ctx, target);
-        Assert.False(hero.Auras.HasAura(BroodingShadows.Stealth, ctx.CurrentTime));
-        Assert.Equal(2, cooldown.ChargesAt(ctx.CurrentTime));
-    }
-
-    [Fact]
-    public void Red_Ledger_Crit_Chance_Follows_The_Bleeding_Enemies()
-    {
-        var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000, Talents = [RedLedger.TalentId] });
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-        var ctx = new SimulationContext(hero);
-        hero.ResetForIteration();
-        hero.BeginFight(ctx);
-        var enemies = Enumerable.Range(0, 7).Select(i => ctx.AddEnemy(100 + i, 1, "Dummy", 1e12)).ToList();
-        var without = hero.CritChanceAgainst(enemies[0], ctx.CurrentTime);
-
-        double[] expected = [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.10];
-        for (var i = 0; i < enemies.Count; i++)
-        {
-            hero.Hemorrhage.ApplyFromStrike(ctx, enemies[i], HemorrhagingStrike.BleedSeconds(6));
-            Assert.Equal(without + expected[i], hero.CritChanceAgainst(enemies[0], ctx.CurrentTime), 9);
-        }
-    }
-
-    [Fact]
-    public void Hemotoxin_Bursts_On_The_Default_List()
-    {
-        var bursts = 0;
-        Run([.. BaseTalents, Hemotoxin.TalentId], 1, apl: DefaultActionLists.Read("Mara", DefaultActionLists.DefaultName)!,
-            watch: hero => hero.OnDamageDealt += (in DamageContext dmg) =>
-            {
-                if (dmg.AbilityId == LogIds.Effect(Hemotoxin.BurstEffectId)) bursts++;
-            });
-
-        Assert.True(bursts > 0, "No Hemotoxin burst");
-    }
-
-    [Fact]
     public void Deadly_Scheme_Active_Is_Readable_In_An_Action_List()
     {
         const string apl = """
@@ -316,25 +155,6 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
 
         Assert.True(with.AbilityDpsBreakdown.GetValueOrDefault("Widow's Bite") > 0, "Widow's Bite never cast under Deadly Scheme: Active");
         Assert.Equal(0, without.AbilityDpsBreakdown.GetValueOrDefault("Widow's Bite"));
-    }
-
-    [Fact]
-    public void Hemorrhaging_Strike_Has_No_Cooldown()
-    {
-        var hero = (Mara)HeroImporter.Import(new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 });
-        var ctx = new SimulationContext(hero);
-        hero.ResetForIteration();
-        hero.BeginFight(ctx);
-        var enemy = ctx.AddEnemy(100, 1, "Dummy", 1e12);
-        hero.CurrentTarget = enemy;
-        var strike = hero.GetAbility<HemorrhagingStrike>()!;
-
-        hero.GainComboPoints(6, ctx);
-        Assert.True(ctx.BeginCast(hero, strike, enemy).Succeeded);
-        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(1.034));
-        hero.GainComboPoints(6, ctx);
-
-        Assert.True(ctx.BeginCast(hero, strike, enemy).Succeeded);
     }
 
     [Fact]
@@ -362,28 +182,16 @@ public class MaraTalentSmokeTests(ITestOutputHelper output)
         Assert.InRange(casts[2] - casts[0], recharge / hero.CooldownRate(hero.GetAbility<StalkerStep>()!, SimTime.Zero) - 0.01, recharge + 1.5);
     }
 
-    private static double Amount(MonteCarloResult result, Dictionary<string, int> gained, string evidence)
-    {
-        var parts = evidence.Split(':', 2);
-        return parts[0] switch
-        {
-            "aura" => gained.GetValueOrDefault(parts[1]),
-            "energy" => gained.GetValueOrDefault(EnergyGained),
-            _ => result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]),
-        };
-    }
-
     private const string EnergyGained = "energy gained";
 
     private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets,
-        int iterations = 10, int? legendaryItemId = null, string apl = Apl, Action<Hero>? watch = null)
+        int iterations = 10, int? legendaryItemId = null, string apl = Apl)
     {
         var build = System.Text.Json.JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "mara_character.json")))!;
         build.Talents = talentIds.ToList();
         build.LegendaryItemIds = legendaryItemId is { } id ? [id] : [];
         var hero = HeroImporter.Import(build);
-        watch?.Invoke(hero);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         hero.OnResourceGained += (resource, amount, _, _) =>

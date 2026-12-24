@@ -13,7 +13,7 @@ public partial class VengefulSoul : Sigil
 
     public override void Bind(Hero hero)
     {
-        var buff = Buff.WithModifiers(StatModifier.Increased(StatType.PrimaryAttributeMultiplier, ForRank(Constants.BuffAdditionalPrimaryStatByRank)));
+        var buff = hero.Register(Buff.WithModifiers(StatModifier.Increased(StatType.PrimaryAttributeMultiplier, ForRank(Constants.BuffAdditionalPrimaryStatByRank))));
         var rppm = new RealPpm(ProcKey, SigilProcsPerMinute);
         hero.OnDamageDealt += (in dmg) =>
         {

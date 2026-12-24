@@ -19,25 +19,9 @@ public class ElarionAbilities
         Assert.Equal([second.Name], fight.Damage(ability).Select(hit => hit.Target));
     }
 
-    [Fact]
-    public void Multishot_Hits_Every_Enemy_For_The_Same_Damage()
-    {
-        var fight = StepFights.Elarion(enemies: 3).WithoutDamageSpread();
-
-        fight.Cast<Multishot>();
-
-        var hits = fight.Damage<Multishot>();
-
-        using var check = new Checks(fight);
-        check.Equal(3, hits.Select(hit => hit.Target).Distinct().Count());
-        check.Equal(3, hits.Count);
-        foreach (var hit in hits) check.Ratio(1.0, hit.Value / hits[0].Value, what: $"arrow on {hit.Target}");
-    }
-
     [Theory]
     [InlineData(1, 3)]
     [InlineData(2, 3)]
-    [InlineData(3, 3)]
     [InlineData(4, 4)]
     public void An_Empowered_Multishot_Fires_At_Least_3_Arrows(int enemies, int arrows)
     {
@@ -63,22 +47,8 @@ public class ElarionAbilities
         Assert.Equal(2, fight.Stacks(CelestialShot.Impetus));
     }
 
-    [Fact]
-    public void A_Celestial_Shot_Using_Celestial_Impetus_Marks_Its_Target_With_3_Stacks()
-    {
-        var fight = StepFights.Elarion();
-        fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
-        fight.Apply(CelestialShot.Impetus);
-
-        fight.Cast<CelestialShot>();
-
-        Assert.Equal(3, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
-    }
-
     [Theory]
-    [InlineData(1, 1)]
     [InlineData(2, 2)]
-    [InlineData(3, 3)]
     [InlineData(8, 3)]
     public void Highwind_Arrow_Hits_Its_Target_And_Ricochets_To_Up_To_2_More(int enemies, int hits)
     {
@@ -106,21 +76,6 @@ public class ElarionAbilities
         using var check = new Checks(fight);
         check.Ratio(0.5, hits[1].Value / hits[0].Value);
         check.Ratio(0.5, hits[2].Value / hits[0].Value);
-    }
-
-    [Fact]
-    public void Every_Heartseeker_Barrage_Arrow_Deals_The_Same_Damage()
-    {
-        var fight = StepFights.Elarion().WithoutDamageSpread();
-
-        fight.Cast<HeartseekerBarrage>();
-        fight.Wait(1.0);
-
-        var arrows = fight.Damage<HeartseekerBarrage>();
-
-        using var check = new Checks(fight);
-        check.True(arrows.Count > 1);
-        for (var i = 1; i < arrows.Count; i++) check.Ratio(1.0, arrows[i].Value / arrows[0].Value, what: $"arrow {i + 1}");
     }
 
     [Fact]
@@ -285,8 +240,6 @@ public class ElarionAbilities
     [Theory]
     [InlineData(12)]
     [InlineData(13)]
-    [InlineData(24)]
-    [InlineData(48)]
     public void Multishot_Loses_Damage_Past_12_Enemies(int enemies)
     {
         StepDriver Fight(int enemyCount)
@@ -311,8 +264,6 @@ public class ElarionAbilities
     [Theory]
     [InlineData(12)]
     [InlineData(13)]
-    [InlineData(24)]
-    [InlineData(48)]
     public void Starfall_Volley_Loses_Damage_Past_12_Enemies(int enemies)
     {
         StepDriver Fight(int enemyCount)

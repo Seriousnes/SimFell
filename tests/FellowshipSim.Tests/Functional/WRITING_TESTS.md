@@ -29,7 +29,7 @@ The whole suite runs in well under a second, since every fight is a few seconds 
 
 - **Normative.** The test states the game's rule. A failure means the engine is wrong or the rule changed. Never bend a test to match the
   engine. When the game is known to differ from its tooltip (from logs or game data), the test states what the game does. When the rule is
-  unverified, the test still runs, and the hero's `NOTES.md` lists the rule under `Unverified` (see Unverified rules).
+  unverified, the test still runs, and the pull request names the rule (see Unverified rules).
 - **One rule per test**, as one tooltip or one sentence of a tooltip states it. "Ice Blitz makes you deal 20% more damage for 20 seconds,
   and does not use the global cooldown" is one test. A cost and a buff, which would be stated separately, are two tests.
 - **Deterministic by intent.** The test forces every random outcome it reads, so nothing depends on the seed (see Dice).
@@ -74,12 +74,12 @@ Nothing outside the tests uses the harness. Its own tests are `Harness/StepDrive
 
 - `Harness/`: the step-by-step harness.
 - `Generic/`: rules every hero shares, with no hero-specific state.
-  - `Ultimate`: what every ultimate (Spirit ability) shares, as a theory over the heroes.
-  - `SpiritRefund`: what a Spirit Refund gives every hero, as a theory over the heroes.
+  - `Ultimate`: what every ultimate (Spirit ability) shares.
+  - `SpiritRefund`: what a Spirit Refund gives every hero.
   - `CriticalStrike`: how much a critical strike deals, grievous ones included. It uses Rime's Frost Bolt as the instrument, since the rule
     does not depend on the hero.
   - `RisingSpirit`, `SpiritPoints`: the Spirit Refund's buff, and Spirit Points' generation and cap.
-- `Gear/`: one file per item, over every hero that can wear it, named `<Kind><Item>.cs` in a folder per kind: `Aspects/AspectRubyStorm`,
+- `Gear/`: one file per item, named `<Kind><Item>.cs` in a folder per kind: `Aspects/AspectRubyStorm`,
   `Gems/GemEmerald`, `Glyphs/GlyphMonarch`, `Relics/RelicAccursedTrophy`, `Sigils/SigilKindling`, `Weapons/WeaponChronoshift`.
   `Weapons/WeaponCooldowns` has every weapon ability's cooldown, and which can be cast during the global cooldown.
 - One folder per hero (`Rime/`), one file per category. Each file and its class carry the hero's name before the category
@@ -100,11 +100,16 @@ Nothing outside the tests uses the harness. Its own tests are `Harness/StepDrive
 - **Inside a category file, one section per ability or talent**: its tests next to each other. The section holds the rule of its own tooltip first, then the rules where it meets other abilities or talents. An
   interaction goes in the section of the ability or talent whose tooltip states it: Glacial Blast being instant during Wrath of Winter is
   in the Wrath of Winter section.
-- **Variants of one rule are one flat theory**, with the variant as parameters (`bool supreme, bool soulfrost, double haste`). Write every
-  row out as an `[InlineData(...)]`, even for a cross product (4 variants x 4 hastes is 16 rows), so the reader sees each case. No
-  `MemberData` generators, and no abstract base class with a nested class per variant.
+- **Variants of one rule are one flat theory**, with the variant as parameters (`bool supreme, bool soulfrost, double haste`). Each row is
+  an `[InlineData(...)]`. No `MemberData` generators, and no abstract base class with a nested class per variant.
+- **Each row fails on a fault every other test passes.** Name that fault before you add the row:
+  - A formula has one typical value, and a value on each side of a breakpoint, cap or rounding step. Choose a value a wrong rule gives
+    another result for: 0.2 haste rather than 0.5 for a 1.5 second global cooldown, since 1.5 / 1.5 equals a fixed 1 second.
+  - Independent parameters have each value once, plus the combinations where they interact. A cross product repeats the same faults.
+  - A game data value has one row with its number.
+  - A rule every hero shares has one hero, plus a hero for each branch or number of its own in the code.
 - **An effect on its own is tested once, in its own vertical**, never repeated in every hero file. What every ultimate shares is in
-  `Generic/Ultimate.cs`, and a gear effect belongs in a gear vertical over every hero.
+  `Generic/Ultimate.cs`, and a gear effect belongs in a gear vertical.
 - **A hero file tests an effect only combined with the hero's own rules**, where the combination is the point. Blessing of the Commander
   with haste on Cold Snap's hasted charges is in `RimeCooldowns.cs`.
 - **No test for a chain of rules already tested one by one.** "Wrath of Winter gives Spirit of Heroism, 30% haste" (`Generic/Ultimate.cs`)
@@ -131,7 +136,7 @@ public void Frost_Bolt_Gives_3_Anima_When_The_Cast_Completes()
 
 - **Name:** the rule in a few words, with its numbers when they are short: `Glacial_Blast_Costs_2_Winter_Orbs`, not `GlacialBlastCost`.
   The name states a rule, not a topic. When the rule is a formula, the name gives its gist and the body writes the formula out (see
-  Tolerances). A game data value's source is in the name or in the hero's `NOTES.md`.
+  Tolerances). A game data value's source is in the name.
 - **No comments.** The name is the scenario as a player reads it, in game terms. A wait's length or a set-up value has a named local
   (`double cometFalls = 4.0`) when the call alone does not say what it is for.
 - **Body:** arrange, act and assert, separated by blank lines. The arrange part has two blocks:
@@ -289,7 +294,7 @@ AssertRatio(1.2, blitzBoltDamage / plainBoltDamage);
     `PartialTick(duration, tick, 0.1)`;
   - another periodic effect, such as a channel whose hits are counted, gives one when at least a server frame (1/30 second) is left:
     `PartialTick(duration, tick, PeriodicEffect.ServerFrameSeconds)`. No log has fully confirmed this threshold.
-- A wider tolerance has its reason in the test's name or in the hero's `NOTES.md`.
+- A wider tolerance has its reason in the test's name.
 
 ## Naming abilities
 
@@ -314,7 +319,7 @@ are read by their game name: `fight.Damage("Frost Swallows")`.
 
 ## Unverified rules
 
-A test whose rule is not confirmed still runs. The hero's `NOTES.md` lists the rule under its `Unverified` heading, with the source of
+A test whose rule is not confirmed still runs. The pull request that adds it names the rule, with the source of
 the engine's behaviour (a log, "per the user", or none) and the fact to confirm: "the game data has not shown whether the threshold
 counts the blast's own target" (Glacial Assault's explosion).
 

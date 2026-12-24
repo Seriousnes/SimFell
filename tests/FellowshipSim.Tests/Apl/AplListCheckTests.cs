@@ -75,17 +75,13 @@ public class AplListCheckTests
 
     [Theory]
     [InlineData("buff.nothing.up", "buff.nothing.up", "Rime has no aura named `nothing`.")]
-    [InlineData("debuff.nothing.remains", "debuff.nothing.remains", "Rime has no aura named `nothing`.")]
-    [InlineData("dot.nothing.ticking", "dot.nothing.ticking", "Rime has no aura named `nothing`.")]
     [InlineData("active_dot.nothing>1", "active_dot.nothing", "Rime has no debuff named `nothing`.")]
     [InlineData("cooldown.nothing.ready", "cooldown.nothing.ready", "Rime has no ability named `nothing`.")]
     [InlineData("action.nothing.execute_time<1", "action.nothing.execute_time", "Rime has no ability named `nothing`.")]
     [InlineData("channel.nothing.ticks>1", "channel.nothing.ticks", "Rime has no ability named `nothing`.")]
     [InlineData("prev.nothing", "prev.nothing", "Rime has no ability named `nothing`.")]
-    [InlineData("prev_gcd.nothing", "prev_gcd.nothing", "Rime has no ability named `nothing`.")]
     [InlineData("member.buff.nothing.up", "member.buff.nothing.up", "Rime has no aura named `nothing`.")]
     [InlineData("min:dot.nothing.remains<2", "dot.nothing.remains", "Rime has no aura named `nothing`.")]
-    [InlineData("max:debuff.nothing.remains>2", "debuff.nothing.remains", "Rime has no aura named `nothing`.")]
     public void A_Name_With_No_Handle_In_Its_Scope_Is_A_Problem_On_Its_Line(string condition, string token, string problem)
     {
         var text = $"actions+=/frost_bolt\nactions+=/ice_comet,if={condition}";

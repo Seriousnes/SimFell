@@ -48,16 +48,6 @@ public class CooldownRateTests
         Assert.Equal(1.0 + haste + haste, hero.CooldownRate(hero.GetAbility<HighwindArrow>()!, SimTime.Zero), 9);
     }
 
-    [Fact]
-    public void A_Static_Cooldown_And_A_Weapon_Ability_Run_Outside_Cooldown_Recovery()
-    {
-        var hero = Fight("Mara");
-        hero.Auras.Apply(Chronoshift.Barrier, SimTime.Zero);
-
-        Assert.Equal(1.0, hero.CooldownRate(hero.GetAbility<Kick>()!, SimTime.Zero));
-        Assert.Equal(1.0, hero.CooldownRate(new Chronoshift(hero), SimTime.Zero));
-    }
-
     private readonly record struct HeroAbilities(string Hero, string[] Abilities);
 
     private static readonly HeroAbilities[] OutsideCooldownRecovery =

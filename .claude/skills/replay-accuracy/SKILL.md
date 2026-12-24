@@ -17,7 +17,7 @@ list. `<Hero>` below is the argument, and `<hero>` is its name in lower case.
 
 ## The one hero
 
-The work covers `<Hero>` alone: `<Hero>`'s players in the fights, `<Hero>`'s classes and `NOTES.md`, and the game data
+The work covers `<Hero>` alone: `<Hero>`'s players in the fights, `<Hero>`'s classes, and the game data
 of `<Hero>`'s abilities, effects, items and the shared systems they use. Every prompt and message the session writes
 names `<Hero>` and states this. Every agent started for the work passes it on in each prompt and message it writes.
 
@@ -107,7 +107,7 @@ with large items under "Not yet explained" is run again on those items with `mod
 The teammates message each other with SendMessage. A message to a teammate whose turn has ended starts its next turn.
 The session routes between them when a report comes back with a question for the other teammate, and resumes
 `simfell-engineer` until its report gives one of two results: every spec item met, or each remaining item under "Not yet
-explained" in the hero's `NOTES.md` with the sources checked.
+explained" in the spec with the sources checked.
 
 The session reads every report it receives. A constant in a report with no source, or a source the report does not
 name, goes back to `simfell-engineer` before anything else.

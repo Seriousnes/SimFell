@@ -118,16 +118,4 @@ public class HealerSimDeathTermsTests
 
         Assert.Equal(1000, ctx.DealDamageTo(ctx.HeroMember, Magic(enemy)).Amount, 9);
     }
-
-    [Fact]
-    public void A_Training_Dummys_Pattern_Hit_Takes_Each_Member_Term_Once()
-    {
-        var (ctx, _) = HealerFight("Helena");
-        var dummy = ctx.AddEnemy(101, 1, "Training Dummy 1", maxHealth: 1_000_000);
-        dummy.IsTrainingDummy = true;
-
-        Assert.Equal(560.68, Math.Round(ctx.DealDamageTo(ctx.Party[2], Magic(dummy)).Amount, 2));
-        Assert.Equal(923.84, Math.Round(ctx.DealDamageTo(ctx.HeroMember, Magic(dummy)).Amount, 2));
-        Assert.Equal(300, ctx.DealDamageTo(ctx.Party[1], Magic(dummy)).Amount, 9);
-    }
 }

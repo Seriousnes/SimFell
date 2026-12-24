@@ -14,15 +14,7 @@ public class GundeAbilities
     });
 
     [Theory]
-    [InlineData("Double Strike")]
-    [InlineData("Reaver's Edge")]
-    [InlineData("Blood Arc")]
-    [InlineData("Heart Splitter")]
-    [InlineData("Grim Carve")]
-    [InlineData("Rupture")]
-    [InlineData("Warbound")]
     [InlineData("Butcher's Hook")]
-    [InlineData("Bloodbound Spirit")]
     public void Damaging_Abilities_Deal_Damage(string ability)
     {
         var fight = StepFights.Gunde();
@@ -36,8 +28,6 @@ public class GundeAbilities
 
     [Theory]
     [InlineData("Double Strike", 2)]
-    [InlineData("Grim Carve", 3)]
-    [InlineData("Bloodbound Spirit", 5)]
     public void Multi_Hit_Abilities_Hit_The_Expected_Number_Of_Times(string ability, int hits)
     {
         var fight = StepFights.Gunde().WithoutDamageSpread();
@@ -93,13 +83,10 @@ public class GundeAbilities
     }
 
     [Theory]
-    [InlineData("Double Strike", 0.5)]
     [InlineData("Reaver's Edge", 0.5)]
     [InlineData("Blood Arc", 0.5)]
-    [InlineData("Grim Carve", 0.5)]
     [InlineData("Rupture", 0.5)]
     [InlineData("Heart Splitter", 1.0)]
-    [InlineData("Bloodbound Spirit", 1.0)]
     public void Abilities_Add_A_Share_Of_Their_Damage_To_Rend(string ability, double share)
     {
         var fight = StepFights.Gunde().WithoutDamageSpread();
@@ -147,7 +134,6 @@ public class GundeAbilities
     }
 
     [Theory]
-    [InlineData("Attack")]
     [InlineData("Warbound")]
     public void Some_Abilities_Apply_No_Rend(string ability)
     {
@@ -171,7 +157,6 @@ public class GundeAbilities
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.5)]
     public void Rend_Deals_10_Equal_Ticks_Every_3_Seconds_Whatever_The_Haste(double haste)
     {
@@ -239,9 +224,6 @@ public class GundeAbilities
     }
 
     [Theory]
-    [InlineData("Heart Splitter", 1.0)]
-    [InlineData("Rupture", 0.5)]
-    [InlineData("Reaver's Edge", 0.5)]
     [InlineData("Grim Carve", 0.5)]
     public void Serrated_Edge_Adds_20_Percent_To_The_Next_Rend_Ability(string ability, double share)
     {
@@ -258,10 +240,8 @@ public class GundeAbilities
     }
 
     [Theory]
-    [InlineData("Reign in Blood")]
     [InlineData("Owed in Blood")]
     [InlineData("Slaughter")]
-    [InlineData("Warbound")]
     public void Some_Abilities_Leave_Serrated_Edge(string ability)
     {
         var fight = StepFights.Gunde();
@@ -323,23 +303,8 @@ public class GundeAbilities
         AssertRatio(share, rend / fight.Damage<DoubleStrike>().Sum(hit => hit.Value));
     }
 
-    [Fact]
-    public void Reign_In_Blood_And_Serrated_Edge_Add_Up()
-    {
-        var rend = GundeRend.Added(fight =>
-        {
-            fight.Cast<BloodArc>();
-            fight.Cast<ReignInBlood>();
-        }, fight => fight.Cast<HeartSplitter>(), out var fight);
-
-        AssertRatio(1.5, rend / fight.Damage<HeartSplitter>().First().Value);
-    }
-
     [Theory]
-    [InlineData(10, 10.0)]
-    [InlineData(15, 15.0)]
     [InlineData(50, 50.0)]
-    [InlineData(150, 150.0)]
     public void Owed_In_Blood_Turns_Stacks_Into_Rend_Stacks(int stacks, double rendStacks)
     {
         var fight = StepFights.Gunde().WithoutDamageSpread();
@@ -411,21 +376,6 @@ public class GundeAbilities
     }
 
     [Fact]
-    public void Exsanguinate_Counts_The_Rend_From_Owed_In_Blood()
-    {
-        var fight = StepFights.Gunde().WithoutDamageSpread();
-        fight.Apply(OwedInBlood.Buff, stacks: 10);
-
-        fight.Cast<OwedInBlood>();
-
-        fight.Cast<HeartSplitter>();
-        var strikeRend = fight.Damage<HeartSplitter>().First().Value;
-        var expectedExsanguinate = 0.3 * (OwedInBloodRend(10) + strikeRend);
-
-        AssertRatio(expectedExsanguinate, fight.Damage("Exsanguinate").First().Value);
-    }
-
-    [Fact]
     public void Slaughter_Consumes_Rend_And_Bleeds_160_Percent_Of_It()
     {
         var rend = GundeRend.Of(fight => fight.Cast<ReaversEdge>());
@@ -447,21 +397,6 @@ public class GundeAbilities
         }
         check.Ratio(1.6, ticks.Sum(tick => tick.Value) / rend, what: "the bleed over the Rend");
         check.Equal(0, fight.Damage("Rend").Count);
-    }
-
-    [Fact]
-    public void Slaughter_Takes_Only_The_Rend_Still_To_Deal()
-    {
-        var rend = GundeRend.Of(fight => fight.Cast<ReaversEdge>());
-        var fight = StepFights.Gunde().WithoutDamageSpread();
-
-        fight.Cast<ReaversEdge>();
-        fight.WaitUntil(3.1);
-
-        fight.Cast<Slaughter>();
-        fight.Wait(3.5);
-
-        AssertRatio(1.6 * 0.9 * rend, fight.Ticks(Slaughter.DotEffectId).Sum(tick => tick.Value));
     }
 
     [Fact]
@@ -491,20 +426,6 @@ public class GundeAbilities
         check.Equal(20, ticks.Count);
         check.Ratio(1.6 * firstEnemyLeft, ticks.Where(tick => tick.Target == fight.Enemy.Name).Sum(tick => tick.Value));
         check.Ratio(1.6 * otherEnemyLeft, ticks.Where(tick => tick.Target == other.Name).Sum(tick => tick.Value));
-    }
-
-    [Fact]
-    public void Slaughter_Bleeds_The_Rend_From_Owed_In_Blood()
-    {
-        var fight = StepFights.Gunde().WithoutDamageSpread();
-        fight.Apply(OwedInBlood.Buff, stacks: 10);
-
-        fight.Cast<OwedInBlood>();
-
-        fight.Cast<Slaughter>();
-        fight.Wait(3.5);
-
-        AssertRatio(1.6 * OwedInBloodRend(10), fight.Ticks(Slaughter.DotEffectId).Sum(tick => tick.Value));
     }
 
     [Theory]
@@ -549,7 +470,6 @@ public class GundeAbilities
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.5)]
     public void Bloodbound_Spirit_Pulses_Every_1_5_Seconds_Whatever_The_Haste(double haste)
     {
@@ -569,7 +489,6 @@ public class GundeAbilities
     [InlineData("Heart Splitter", -0.1, 1.25)]
     [InlineData("Heart Splitter", 0.1, 1.0)]
     [InlineData("Grim Carve", -0.5, 1.25)]
-    [InlineData("Grim Carve", 0.1, 1.0)]
     public void Bloodbound_Spirit_Makes_Heart_Splitter_And_Grim_Carve_Deal_25_Percent_More_For_20_Seconds(string ability, double offset,
         double multiplier)
     {

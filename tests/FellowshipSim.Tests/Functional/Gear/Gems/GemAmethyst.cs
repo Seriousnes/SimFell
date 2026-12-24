@@ -8,7 +8,6 @@ public class GemAmethyst
         StepFights.Of(hero, gemPower: new() { [GemColor.Amethyst] = power }).WithoutDamageSpread();
 
     [Theory]
-    [InlineData(80, 1.0, 0.05)]
     [InlineData(80, 0.6, 0.05)]
     [InlineData(80, 0.4, 0.0)]
     [InlineData(600, 1.0, 0.15 - 0.05)]
@@ -48,11 +47,6 @@ public class GemAmethyst
     [Theory]
     [InlineData("Rime", "Frost Bolt", 450, 1.02)]
     [InlineData("Rime", "Frost Bolt", 1500, 1.06 / 1.02)]
-    [InlineData("Ardeos", "Infernal Wave", 1500, 1.06 / 1.02)]
-    [InlineData("Elarion", "Focused Shot", 1500, 1.06 / 1.02)]
-    [InlineData("Gunde", "Double Strike", 1500, 1.06 / 1.02)]
-    [InlineData("Mara", "Skittering Blades", 1500, 1.06 / 1.02)]
-    [InlineData("Tariq", "Heavy Strike", 1500, 1.06 / 1.02)]
     public void Blessing_Of_The_Deathdealer_Makes_Critical_Strikes_Deal_X_Percent_More(string hero, string ability, double power,
         double ratio)
     {

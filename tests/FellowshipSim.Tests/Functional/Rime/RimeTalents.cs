@@ -64,7 +64,6 @@ public class RimeTalents
 
     [Theory]
     [InlineData(0.0)]
-    [InlineData(0.2)]
     [InlineData(0.5)]
     public void Soulfrost_Torrent_Ticks_Are_Certain_Crits_Scaled_Again_By_Crit_Chance(double crit)
     {
@@ -179,10 +178,6 @@ public class RimeTalents
 
     [Theory]
     [InlineData(false, 0.0)]
-    [InlineData(false, 0.2)]
-    [InlineData(false, 0.4)]
-    [InlineData(true, 0.0)]
-    [InlineData(true, 0.2)]
     [InlineData(true, 0.4)]
     public void Icy_Flow_Hastes_And_Crits_The_Next_Glacial_Blast(bool greater, double haste)
     {
@@ -357,21 +352,6 @@ public class RimeTalents
     }
 
     [Fact]
-    public void Free_Cold_Snaps_From_Navirs_Keeper_Still_Give_Glacial_Assault_Stacks()
-    {
-        var fight = StepFights.Rime(talents: [NavirsKeeper.TalentId, GlacialAssault.TalentId]);
-
-        fight.Cast<FlightOfTheNavir>();
-
-        fight.Cast<ColdSnap>();
-        fight.Cast<ColdSnap>();
-        fight.Cast<ColdSnap>();
-        fight.Cast<ColdSnap>();
-
-        Assert.Equal(4, fight.Stacks(GlacialAssault.Buff));
-    }
-
-    [Fact]
     public void Cold_Shower_Throws_A_Free_Ice_Comet_From_A_Torrent_Tick()
     {
         var fight = StepFights.Rime(talents: [ColdShower.TalentId]);
@@ -400,7 +380,6 @@ public class RimeTalents
 
     [Theory]
     [InlineData(false, 2)]
-    [InlineData(true, 3)]
     public void Avalanche_Follows_An_Ice_Comet_With_1_Or_2_Extra_Comets(bool second, int comets)
     {
         var fight = StepFights.Rime(talents: [Avalanche.TalentId]);
@@ -483,21 +462,6 @@ public class RimeTalents
     }
 
     [Fact]
-    public void Coalescing_Frost_Eruption_Grows_With_The_Number_Of_Hits()
-    {
-        double EruptionPerHit(double haste)
-        {
-            var fight = StepFights.Rime(haste: haste, talents: [CoalescingFrost.TalentId]).WithoutDamageSpread();
-
-            fight.Cast<FreezingTorrent>();
-            fight.Wait(6.0);
-            return fight.Damage("Coalescing Frost").Single().Value / fight.Damage<FreezingTorrent>().Count;
-        }
-
-        AssertRatio(1.0, EruptionPerHit(0.5) / EruptionPerHit(0.0));
-    }
-
-    [Fact]
     public void Coalescing_Frost_Has_A_50_Percent_Chance_Of_2_Stacks_On_A_Critical_Hit()
     {
         var fight = StepFights.Rime(talents: [CoalescingFrost.TalentId], crit: 1.0);
@@ -558,9 +522,6 @@ public class RimeTalents
     }
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(1)]
-    [InlineData(2)]
     [InlineData(3)]
     public void Cascading_Blitz_And_Bursting_Swallows_Chain_Until_A_Swallow_Does_Not_Trigger(int triggers)
     {

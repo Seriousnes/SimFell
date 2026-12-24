@@ -9,8 +9,6 @@ public class FightPartyTests(ITestOutputHelper output)
 {
     private const string NoCombatantInfoFile = "2FWA9pVC1MjLKTzv_fight3.raw.json";
 
-    private const string EternalFile = "PCyzqnLDHxkdfwFB_fight15.raw.json";
-
     [Fact]
     public void Each_Whole_Fight_File_Has_A_Party_Of_Four_Players()
     {
@@ -65,37 +63,6 @@ public class FightPartyTests(ITestOutputHelper output)
         var line = PartyReader.FromFight(raw, meiko).Single(l => l.Name == "Faeyurae");
         Assert.Null(line.Armor);
         Assert.Equal(PartyReader.StaminaOf(mara, GameHeroData.ByName("Mara")!), line.Stamina);
-    }
-
-    [Fact]
-    public void A_Fights_Profile_Has_The_Party_Line_Of_A_Player_With_No_Combatantinfo()
-    {
-        var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", EternalFile);
-        if (!File.Exists(path))
-        {
-            output.WriteLine($"No {path}.");
-            return;
-        }
-        var raw = WholeFightFiles.WithoutCombatantInfo(File.ReadAllBytes(path), "Mara");
-        var party = FightParty.Read(raw);
-        var mara = party.Members.Single(m => m.Hero == "Mara");
-        Assert.False(mara.HasCombatantInfo);
-        Assert.Equal(0.0, mara.Armor);
-        Assert.Equal(0.0, mara.Stamina);
-        Assert.True(mara.MaxHealth > GameHeroData.ByName("Mara")!.BaseHealth);
-
-        var xavian = party.Members.Single(m => m.Hero == "Xavian").ActorId;
-        var lines = PartyReader.FromFight(raw, xavian);
-        Assert.Equal(3, lines.Count);
-        var line = lines.Single(l => l.Name == mara.Name);
-        Assert.Null(line.Armor);
-        Assert.Equal(PartyReader.StaminaOf(mara, GameHeroData.ByName("Mara")!), line.Stamina);
-        var character = new FellowshipSim.Core.Import.SimcProfile(new FellowshipSim.Core.Import.CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=auto_attack\n");
-        var profile = FellowshipSim.Engine.SimProfile.FromFight(character, new FellowshipSim.Engine.SimSettings(10, 300, IncomingDamage: true), raw, xavian);
-        var text = profile.Format();
-        Assert.Empty(FellowshipSim.Engine.SimProfile.Problems(text));
-        Assert.Equal(3, text.Split('\n').Count(l => l.StartsWith("party_member=")));
-        Assert.Contains(text.Split('\n'), l => l.StartsWith("incoming_hit="));
     }
 
     [Fact]

@@ -16,11 +16,11 @@ the `.claude/` folder has the project's agents and skills. Every contributor can
 ## Game values and mechanics
 
 An AI model's answer is no source for a game value. Every constant, multiplier, period, chance and cap has a source:
-a game data record, a tooltip, or a combat log pattern with its fights. A hero mechanic's source is in the hero's
-`NOTES.md`. The source of an engine, replay, UI or tooling decision is in the commit message of its change.
+a game data record, a tooltip, or a combat log pattern with its fights. The code
+explains each hero mechanic, and the source of each value or decision is in the commit message of its change.
 
 - Check each value an AI tool gives against that source before you commit it.
-- List a value no log has confirmed under the `Unverified` heading of the hero's `NOTES.md`.
+- Name each value no log has confirmed in the pull request.
 - Give an accuracy claim its numbers: the `HeroAccuracyTests` result before and after the change.
 
 For the rules of evidence, see [Replay accuracy](docs/REPLAY_ACCURACY.md#evidence).

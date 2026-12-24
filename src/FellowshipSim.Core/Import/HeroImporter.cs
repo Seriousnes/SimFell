@@ -75,7 +75,7 @@ public static class HeroImporter
         if (overcap > 0)
         {
             hero.PassiveAuras.Add(AuraDef.Internal("Gem power overcap", 0, 1, StatModifier.Increased(StatType.PrimaryAttributeMultiplier, 1.0 + overcap)));
-            hero.Stats.StaminaMultiplier *= 1.0 + overcap;
+            hero.Stats.StaminaIncrease += overcap;
         }
 
         foreach (var entry in build.Glyphs)
@@ -125,11 +125,7 @@ public static class HeroImporter
                 || GameHeroData.Legendaries.GetValueOrDefault(build.Hero) is { } legendaryItems && build.LegendaryItemIds.Any(legendaryItems.ContainsKey))
             {
                 hero.PassiveAuras.Add(LegendaryStats.BloodOfTheUndying);
-                if (hero.Stats.LoggedMaxHealth is { } logged)
-                {
-                    hero.Stats.LoggedMaxHealth = logged / LegendaryStats.BloodOfTheUndyingMaxHealth;
-                    hero.Stats.LoggedBaseHealth = hero.Stats.BaseHealth / LegendaryStats.BloodOfTheUndyingMaxHealth;
-                }
+                if (hero.Stats.LoggedMaxHealth is { } logged) hero.Stats.LoggedMaxHealth = logged / LegendaryStats.BloodOfTheUndyingMaxHealth;
             }
         }
 

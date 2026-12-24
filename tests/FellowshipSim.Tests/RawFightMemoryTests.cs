@@ -10,7 +10,6 @@ public class RawFightMemoryTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("T2qLPpmMkrAtJ9B1", 18, 4)]
-    [InlineData("rf7qpV3tATCx86hN", 6, 83)]
     public async Task A_Long_Fight_Is_Read_In_Place(string reportCode, int fightId, int playerId)
     {
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));

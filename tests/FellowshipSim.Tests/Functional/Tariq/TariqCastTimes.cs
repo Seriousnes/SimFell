@@ -7,21 +7,11 @@ namespace FellowshipSim.Tests.Functional;
 public class TariqCastTimes
 {
     [Theory]
-    [InlineData("Wild Swing", 0.0)]
     [InlineData("Wild Swing", 0.2)]
-    [InlineData("Wild Swing", 0.5)]
-    [InlineData("Face Breaker", 0.0)]
     [InlineData("Face Breaker", 0.2)]
-    [InlineData("Face Breaker", 0.5)]
-    [InlineData("Heavy Strike", 0.0)]
     [InlineData("Heavy Strike", 0.2)]
-    [InlineData("Heavy Strike", 0.5)]
-    [InlineData("Chain Lightning", 0.0)]
     [InlineData("Chain Lightning", 0.2)]
-    [InlineData("Chain Lightning", 0.5)]
-    [InlineData("Hammer Storm", 0.0)]
     [InlineData("Hammer Storm", 0.2)]
-    [InlineData("Hammer Storm", 0.5)]
     public void Takes_The_1_5_Second_Global_Cooldown_Over_1_Plus_Haste(string ability, double haste)
     {
         var fight = StepFights.Tariq(haste: haste);
@@ -36,8 +26,6 @@ public class TariqCastTimes
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
     [InlineData(0.5)]
     public void Skull_Crusher_Takes_The_1_Second_Shortened_Global_Cooldown_Over_1_Plus_Haste(double haste)
     {

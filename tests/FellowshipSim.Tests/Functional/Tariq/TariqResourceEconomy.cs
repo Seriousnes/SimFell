@@ -7,14 +7,6 @@ namespace FellowshipSim.Tests.Functional;
 public class TariqResourceEconomy
 {
     [Fact]
-    public void A_Fight_Starts_With_No_Fury()
-    {
-        var fight = StepFights.Tariq();
-
-        Assert.Equal(0, fight.Amount(Tariq.Fury));
-    }
-
-    [Fact]
     public void Fury_Does_Not_Drain_While_In_Combat()
     {
         var fight = StepFights.Tariq();

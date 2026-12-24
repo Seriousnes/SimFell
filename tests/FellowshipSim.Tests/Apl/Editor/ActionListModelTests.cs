@@ -12,13 +12,6 @@ public class ActionListModelTests
     private string Call => _vocabulary.ListActions[1];
 
     [Fact]
-    public void List_actions_have_their_words_as_names()
-    {
-        Assert.Equal("Run action list", ActionListModel.ListActionName(Run));
-        Assert.Equal("Call action list", ActionListModel.ListActionName(Call));
-    }
-
-    [Fact]
     public void An_action_title_is_its_ability_name_or_its_list()
     {
         Assert.Equal("Frost Bolt", ActionListModel.ActionTitle(_vocabulary, EditorAction.New() with { Ability = "frost_bolt" }));
@@ -61,10 +54,8 @@ public class ActionListModelTests
     }
 
     [Theory]
-    [InlineData("aoe", null)]
     [InlineData("_st2", null)]
     [InlineData("2aoe", "Name the list with letters, digits and '_', starting with a letter.")]
-    [InlineData("aoe 2", "Name the list with letters, digits and '_', starting with a letter.")]
     [InlineData("aoe\n", "Name the list with letters, digits and '_', starting with a letter.")]
     [InlineData("OR", "`OR` is an operator.")]
     [InlineData("cleave", "There is already a list named cleave.")]

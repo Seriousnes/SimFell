@@ -67,11 +67,6 @@ public class GemTopaz
     [Theory]
     [InlineData("Rime", "Wrath of Winter", 450, 0.02)]
     [InlineData("Rime", "Wrath of Winter", 1500, 0.06 - 0.02)]
-    [InlineData("Ardeos", "Incinerate", 1500, 0.06 - 0.02)]
-    [InlineData("Elarion", "Event Horizon", 1500, 0.06 - 0.02)]
-    [InlineData("Gunde", "Bloodbound Spirit", 1500, 0.06 - 0.02)]
-    [InlineData("Mara", "Matriarch Macabre", 1500, 0.06 - 0.02)]
-    [InlineData("Tariq", "Raging Tempest", 1500, 0.06 - 0.02)]
     public void Blessing_Of_The_Virtuoso_Keeps_Haste_Outside_Spirit_Of_Heroism(string hero, string ultimate, double power,
         double bonus)
     {

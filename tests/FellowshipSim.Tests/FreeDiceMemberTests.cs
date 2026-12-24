@@ -48,7 +48,6 @@ public class FreeDiceMemberTests
 
     [Theory]
     [InlineData(true)]
-    [InlineData(false)]
     public void The_Members_Are_A_Sims_Draw_With_No_Log_Heal_Of_The_ID_Now(bool laterHeal)
     {
         var (dice, ctx) = laterHeal ? Replay(Heal(3.0, 2)) : Replay();

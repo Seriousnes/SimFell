@@ -214,6 +214,7 @@ internal sealed class HealthReplay
         foreach (var logged in _hitResources)
         {
             if (hit.ResourceShare(logged.LogResourceType) is not { } share) continue;
+            if (logged.Resource == Core.Heroes.Helena.Helena.Toughness && hit.ToughnessTierShare is { } modelled) share = modelled;
             var state = _hero.Resources.Get(logged.Resource);
             state.Current = Math.Clamp(share * state.Max, 0.0, state.Max);
         }

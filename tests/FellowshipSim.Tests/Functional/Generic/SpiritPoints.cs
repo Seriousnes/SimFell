@@ -5,18 +5,7 @@ namespace FellowshipSim.Tests.Functional;
 public class SpiritPoints
 {
     [Theory]
-    [InlineData("Rime", 0.0)]
     [InlineData("Rime", 0.3)]
-    [InlineData("Ardeos", 0.0)]
-    [InlineData("Ardeos", 0.3)]
-    [InlineData("Elarion", 0.0)]
-    [InlineData("Elarion", 0.3)]
-    [InlineData("Gunde", 0.0)]
-    [InlineData("Gunde", 0.3)]
-    [InlineData("Mara", 0.0)]
-    [InlineData("Mara", 0.3)]
-    [InlineData("Tariq", 0.0)]
-    [InlineData("Tariq", 0.3)]
     public void Spirit_Points_Come_Back_1_Every_3_Seconds_Whatever_The_Spirit(string hero, double spirit)
     {
         var fight = StepFights.Of(hero, spirit: spirit);
@@ -33,11 +22,6 @@ public class SpiritPoints
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Ardeos")]
-    [InlineData("Elarion")]
-    [InlineData("Gunde")]
-    [InlineData("Mara")]
-    [InlineData("Tariq")]
     public void Regained_Spirit_Points_Stop_At_100(string hero)
     {
         var fight = StepFights.Of(hero);

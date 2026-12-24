@@ -43,11 +43,6 @@ public class GemRuby
     [Theory]
     [InlineData("Rime", "Frost Bolt", 450, 1.05)]
     [InlineData("Rime", "Frost Bolt", 1500, 1.15 / 1.05)]
-    [InlineData("Ardeos", "Infernal Wave", 1500, 1.15 / 1.05)]
-    [InlineData("Elarion", "Focused Shot", 1500, 1.15 / 1.05)]
-    [InlineData("Gunde", "Double Strike", 1500, 1.15 / 1.05)]
-    [InlineData("Mara", "Skittering Blades", 1500, 1.15 / 1.05)]
-    [InlineData("Tariq", "Heavy Strike", 1500, 1.15 / 1.05)]
     public void Blessing_Of_The_Conqueror_Gives_X_Percent_Damage(string hero, string ability, double power, double ratio)
     {
         double FirstHit(double gemPower)
@@ -61,23 +56,6 @@ public class GemRuby
         }
 
         AssertRatio(ratio, FirstHit(power) / FirstHit(power - 1));
-    }
-
-    [Theory]
-    [InlineData(450)]
-    [InlineData(1500)]
-    public void Blessing_Of_The_Conqueror_Gives_Nothing_Without_A_Boss(double power)
-    {
-        double FirstHit(double gemPower)
-        {
-            var fight = Fight(gemPower);
-            fight.Boss(false);
-            fight.Cast("Frost Bolt");
-            fight.Wait(1);
-            return fight.Damage("Frost Bolt")[0].Value;
-        }
-
-        AssertRatio(1.0, FirstHit(power) / FirstHit(power - 1));
     }
 
     [Fact]

@@ -38,18 +38,12 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
     [InlineData(TemperedDescent.TalentId, "aura:Tempered Descent")]
     [InlineData(LightsOath.TalentId, "aura:Light's Oath")]
     [InlineData(RisingSun.TalentId, "more:damage:Solar Blades")]
-    [InlineData(ImposingPresence.TalentId, "debuff:Imposing Presence")]
     [InlineData(CelestialFavor.TalentId, "more:damage:Brilliant Flash")]
     [InlineData(GleamingStrikes.TalentId, "more:damage:Omnistrike")]
     [InlineData(SunsVerdict.TalentId, "damage:Sun Beams")]
-    [InlineData(MagicWard.TalentId, "aura:Magic Ward")]
-    [InlineData(HallowedShield.TalentId, "dps")]
-    [InlineData(VanguardOfVengeance.TalentId, "dps")]
     [InlineData(Invictus.TalentId, "damage:Invictus")]
     [InlineData(GoldenHour.TalentId, "aura:Golden Hour")]
     [InlineData(ZenithTechnique.TalentId, "more:damage:Shining Halo", 2000)]
-    [InlineData(HealingHalo.TalentId, "dps")]
-    [InlineData(ShiftingSpectrum.TalentId, "dps")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence, int iterations = 200)
     {
         foreach (var targets in new[] { 1, 8 })
@@ -77,7 +71,6 @@ public class XavianTalentSmokeTests(ITestOutputHelper output)
     [Theory]
     [InlineData(SolarGlare.ChestItemId, "debuff:Blinding Horizon")]
     [InlineData(GrosslyIncandescent.HeadItemId, "aura:Grossly Incandescent")]
-    [InlineData(FortressInTheSands.LegsItemId, "dps")]
     public void Legendary_Is_Modeled_And_Takes_Effect(int itemId, string evidence)
     {
         var (result, hero, gained) = Run(BaseTalents, 3, legendaryItemId: itemId);

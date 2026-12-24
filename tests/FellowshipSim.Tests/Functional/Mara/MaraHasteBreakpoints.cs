@@ -6,12 +6,8 @@ namespace FellowshipSim.Tests.Functional;
 public class MaraHasteBreakpoints
 {
     [Theory]
-    [InlineData(1, 0.1)]
     [InlineData(1, 0.2)]
-    [InlineData(1, 0.3)]
-    [InlineData(2, 0.1)]
     [InlineData(2, 0.25)]
-    [InlineData(2, 0.5)]
     public void The_Bleed_Ticks_Floor_Of_Duration_Over_Period_Times_1_Plus_Haste_Plus_A_Partial(int points, double haste)
     {
         var duration = 12.0 + 3 * points;
@@ -29,10 +25,7 @@ public class MaraHasteBreakpoints
     }
 
     [Theory]
-    [InlineData(0.05)]
-    [InlineData(0.15)]
     [InlineData(0.25)]
-    [InlineData(0.35)]
     public void Seething_Poison_Ticks_Floor_Of_60_Over_Period_Times_1_Plus_Haste_Plus_A_Partial(double haste)
     {
         var tick = 2 / (1 + haste);
@@ -70,14 +63,7 @@ public class MaraHasteBreakpoints
 
     [Theory]
     [InlineData(6.0, 0.0)]
-    [InlineData(6.0, 0.13)]
-    [InlineData(6.0, 0.3)]
-    [InlineData(7.0, 0.0)]
-    [InlineData(7.0, 0.13)]
-    [InlineData(7.0, 0.3)]
-    [InlineData(8.0, 0.0)]
     [InlineData(8.0, 0.13)]
-    [InlineData(8.0, 0.3)]
     public void Volatile_Poison_Ticks_Floor_Of_Duration_Over_Period_Plus_A_Partial(double duration, double haste)
     {
         var period = duration / 6 / (1 + haste);

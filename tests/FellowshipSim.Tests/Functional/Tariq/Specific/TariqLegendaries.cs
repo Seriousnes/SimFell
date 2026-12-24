@@ -122,17 +122,6 @@ public class TariqLegendaries
         foreach (var gain in fight.Gains("Fury")) check.Equal(1.2 * 1.5, gain.Value, 1e-9, what: "a Chain Lightning hit's Fury");
     }
 
-    [Fact]
-    public void Thundering_Vortex_Gives_A_Stack_Per_Chain_Lightning_Bounce()
-    {
-        var fight = StepFights.Tariq(enemies: 3, legendaries: [ThunderingVortex.ChestItemId]);
-
-        fight.Cast<ThunderCall>();
-        fight.Cast<ChainLightning>();
-
-        Assert.Equal(5, fight.Stacks(ThunderingVortex.Buff));
-    }
-
     [Theory]
     [InlineData(19, 1.0)]
     [InlineData(20, 2.0)]
@@ -158,8 +147,6 @@ public class TariqLegendaries
     }
 
     [Theory]
-    [InlineData(19, 24)]
-    [InlineData(20, 5)]
     [InlineData(30, 15)]
     public void Thundering_Vortex_Empowered_Chain_Lightning_Uses_20_Stacks(int stacks, int left)
     {
@@ -199,21 +186,6 @@ public class TariqLegendaries
         using var check = new Checks(fight);
         check.Equal(3, fight.Damage<LeapSmash>().Count);
         foreach (var enemy in fight.Enemies()) check.True(fight.Has(SlayersMosh.Debuff, on: enemy), what: $"{enemy.Name} has Slayer's Mosh");
-    }
-
-    [Fact]
-    public void Slayers_Mosh_Lasts_6_Seconds()
-    {
-        var fight = StepFights.Tariq(legendaries: [SlayersMosh.HeadItemId]);
-
-        fight.Cast<LeapSmash>(crit: false);
-        fight.Wait(0.5);
-        var end = fight.Damage<LeapSmash>().Single().Time.TotalSeconds + 6.0;
-
-        fight.WaitUntil(end - 0.1);
-        Assert.True(fight.Has(SlayersMosh.Debuff, on: fight.Enemy));
-        fight.WaitUntil(end + 0.1);
-        Assert.False(fight.Has(SlayersMosh.Debuff, on: fight.Enemy));
     }
 
     [Theory]

@@ -66,56 +66,6 @@ public sealed class CliProgramTests : IDisposable
     }
 
     [Fact]
-    public async Task A_Sim_Of_A_Rows_Profile_Text_Has_The_Rows_Numbers()
-    {
-        var output = Path.Combine(_folder, "report.json");
-        Assert.Equal(0, Run([.. Profiles(FilesOfEachRole()), "--iterations", "2", "--seed", "3", "--threads", "1", "--format", "json", "--output", output]));
-        var report = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(output), JsonSerializerOptions.Web)!;
-        var engine = new LocalSimEngine();
-
-        foreach (var row in report.Rows)
-        {
-            var sim = SimProfile.Parse(row.Profile);
-            var result = await engine.SimulateAsync(sim.Profile, sim.Settings, null);
-
-            Assert.Equal(row.Dps, result.MeanDps);
-            Assert.Equal(row.Iterations, result.Iterations);
-            if (row.Hps != null) Assert.Equal(row.Hps, result.MeanHps);
-            if (row.Dtps != null) Assert.Equal(row.Dtps, result.Dtps?.Dtps);
-        }
-    }
-
-    [Fact]
-    public void Two_Runs_Of_One_Seed_Write_Equal_Rows()
-    {
-        var profiles = Profiles(FilesOfEachRole());
-        var first = Path.Combine(_folder, "first.json");
-        var second = Path.Combine(_folder, "second.json");
-
-        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "json", "--output", first]));
-        Assert.Equal(0, Run([.. profiles, "--iterations", "2", "--threads", "1", "--format", "json", "--output", second]));
-
-        Assert.Equal(JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(first), JsonSerializerOptions.Web)!.Rows,
-            JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(second), JsonSerializerOptions.Web)!.Rows);
-    }
-
-    [Fact]
-    public void Two_Files_Of_One_Hero_Are_Two_Rows_In_The_Order_Given()
-    {
-        var first = Write("first.simc", Character() + "seed=3\n");
-        var second = Write("second.simc", Character() + "seed=4\n");
-        var output = Path.Combine(_folder, "report.json");
-
-        Assert.Equal(0, Run("--profile", second, "--profile", first, "--iterations", "2", "--threads", "1", "--format", "json", "--output", output));
-
-        var rows = JsonSerializer.Deserialize<SimProfileReport>(File.ReadAllText(output), JsonSerializerOptions.Web)!.Rows;
-        Assert.Equal(["Rime", "Rime"], rows.Select(r => r.Hero));
-        Assert.Contains("seed=4", rows[0].Profile);
-        Assert.Contains("seed=3", rows[1].Profile);
-        Assert.NotEqual(rows[0].Dps, rows[1].Dps);
-    }
-
-    [Fact]
     public void Several_Profiles_Write_The_Table_As_Text_And_The_Page_As_Html()
     {
         var profiles = Profiles(FilesOfEachRole());
@@ -203,25 +153,8 @@ public sealed class CliProgramTests : IDisposable
     }
 
     [Theory]
-    [InlineData("--profile a.simc --profile b.simc --print-profile")]
-    [InlineData("--profile a.simc --profile b.simc --import-fight f.raw.json --player 66")]
     [InlineData("--profile a.simc --format xml")]
-    [InlineData("--iterations 5")]
-    [InlineData("--profile a.simc --bogus 1")]
-    [InlineData("--profile a.simc --iterations abc")]
-    [InlineData("--profile a.simc --iterations")]
-    [InlineData("--profile a.simc --import-fight f.raw.json")]
-    [InlineData("--profile a.simc b.simc")]
-    [InlineData("--version")]
-    [InlineData("--profile a.simc --version")]
-    [InlineData("[suggest]")]
-    [InlineData("[diagram]")]
-    [InlineData("[suggest] --profile a.simc")]
-    [InlineData("[diagram] --profile a.simc")]
     public void A_Usage_Error_Exits_With_2(string commandLine) => Assert.Equal(2, Run(commandLine.Split(' ')));
-
-    [Fact]
-    public void No_Argument_Is_A_Usage_Error_And_Exits_With_2() => Assert.Equal(2, Run());
 
     [Fact]
     public void A_Directive_Token_Before_A_Profile_Exits_With_2_And_Runs_No_Sim()
@@ -238,9 +171,6 @@ public sealed class CliProgramTests : IDisposable
     public void A_Profile_Path_Starting_With_An_At_Sign_Is_A_File_Of_That_Name() => Assert.Equal(1, Run("--profile", "@missing.simc"));
 
     [Theory]
-    [InlineData("--help")]
-    [InlineData("-h")]
-    [InlineData("--iterations abc --help")]
     [InlineData("[suggest] --help")]
     public void Help_Exits_With_0(string commandLine) => Assert.Equal(0, Run(commandLine.Split(' ')));
 

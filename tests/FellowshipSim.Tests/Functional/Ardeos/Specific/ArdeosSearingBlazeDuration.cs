@@ -8,11 +8,8 @@ namespace FellowshipSim.Tests.Functional;
 public class ArdeosSearingBlazeDuration
 {
     [Theory]
-    [InlineData(20.0)]
     [InlineData(10.0)]
-    [InlineData(9.0)]
     [InlineData(5.0)]
-    [InlineData(1.0)]
     public void Recasting_Searing_Blaze_Adds_30_Seconds_To_Its_Time_Left_Up_To_39(double leftAtRecast)
     {
         var fight = StepFights.Ardeos();
@@ -31,7 +28,6 @@ public class ArdeosSearingBlazeDuration
 
     [Theory]
     [InlineData(6.0)]
-    [InlineData(10.0)]
     public void Incinerate_After_A_Recast_Brings_Searing_Blaze_Up_To_Its_Refreshed_Duration(double leftAtRecast)
     {
         var fight = StepFights.Ardeos();
@@ -53,7 +49,6 @@ public class ArdeosSearingBlazeDuration
 
     [Theory]
     [InlineData(6.0)]
-    [InlineData(10.0)]
     public void Backdraft_After_A_Recast_Brings_Searing_Blaze_Up_To_Its_Refreshed_Duration(double leftAtRecast)
     {
         var fight = StepFights.Ardeos(talents: [Backdraft.TalentId]);

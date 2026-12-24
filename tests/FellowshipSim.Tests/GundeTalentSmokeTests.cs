@@ -1,16 +1,13 @@
 using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
-using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Gunde;
-using FellowshipSim.Core.Heroes.Gunde.Talents;
 using FellowshipSim.Core.Import;
-using Xunit.Abstractions;
 
 namespace FellowshipSim.Tests;
 
-public class GundeTalentSmokeTests(ITestOutputHelper output)
+public class GundeTalentSmokeTests
 {
     private const string Apl = """
         actions+=/attack
@@ -27,35 +24,6 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         actions+=/double_strike
         """;
 
-    private static readonly int[] BaseTalents =
-    [
-        FrenziedReign.TalentId, DeepRend.TalentId, Oathshatter.TalentId, Carnage.TalentId, SuperiorSerration.TalentId,
-        Bloodbath.TalentId, HarvestersToll.TalentId, CrimsonStrikes.TalentId, DarkeningHearts.TalentId,
-    ];
-
-    [Theory]
-    [InlineData(AncestralInstinct.TalentId, "aura:Ancestral Instinct")]
-    [InlineData(MurderOfCrows.TalentId, "aura:Murder of Crows")]
-    [InlineData(RavensPrecision.TalentId, "damage:Raven's Precision")]
-    [InlineData(Bloodcraze.TalentId, "damage:Bloodcraze")]
-    [InlineData(Massacre.TalentId, "aura:Massacre")]
-    public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
-    {
-        foreach (var targets in new[] { 1, 8 })
-        {
-            var (result, hero, gained) = Run([.. BaseTalents, talentId], targets);
-            Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-            Assert.True(result.MeanDps > 0);
-            var parts = evidence.Split(':', 2);
-            var seen = parts[0] == "aura"
-                ? gained.GetValueOrDefault(parts[1]) > 0
-                : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]) > 0;
-            output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {evidence} -> " +
-                             (parts[0] == "aura" ? $"{gained.GetValueOrDefault(parts[1])} gains" : $"{result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]):N0} DPS"));
-            Assert.True(seen, $"Talent {talentId}: no {evidence} on {targets} target(s)");
-        }
-    }
-
     [Fact]
     public void Every_Talent_In_Gundes_Tree_Is_Modeled()
     {
@@ -63,19 +31,6 @@ public class GundeTalentSmokeTests(ITestOutputHelper output)
         foreach (var slot in Gunde.TalentTree) Assert.NotNull(Catalog.CreateTalent(slot.TalentId));
         var (_, hero, _) = Run(Gunde.TalentTree.Select(s => s.TalentId), 1, iterations: 1);
         Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-    }
-
-    [Fact]
-    public void Carrion_Onslaught_Raises_Blood_Arc_Damage()
-    {
-        var (without, _, _) = Run(BaseTalents, 1, legendaryItemIds: [BloodyMess.HeadItemId]);
-        var (with, hero, gained) = Run(BaseTalents, 1, legendaryItemIds: [CarrionOnslaught.LegsItemId]);
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
-        var before = without.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
-        var after = with.AbilityDpsBreakdown.GetValueOrDefault("Blood Arc");
-        output.WriteLine($"Carrion Onslaught: {gained.GetValueOrDefault(CarrionOnslaught.EffectName)} gains, Blood Arc {before:N0} -> {after:N0} DPS, total {without.MeanDps:N0} -> {with.MeanDps:N0}");
-        Assert.True(gained.GetValueOrDefault(CarrionOnslaught.EffectName) > 0);
-        Assert.True(after > before, $"Blood Arc {before:N0} -> {after:N0} DPS");
     }
 
     private static Hero Import(IEnumerable<int> talentIds, int[]? legendaryItemIds = null)

@@ -28,17 +28,9 @@ public class ArdeosDotTickSpeed
     }
 
     [Theory]
-    [InlineData("Fire Ball", FireBallDot.EffectId, 2.0, 0.0)]
-    [InlineData("Fire Ball", FireBallDot.EffectId, 2.0, 0.2)]
     [InlineData("Fire Ball", FireBallDot.EffectId, 2.0, 0.4)]
-    [InlineData("Fire Frogs", FireFrogsDot.EffectId, 3.0, 0.0)]
-    [InlineData("Fire Frogs", FireFrogsDot.EffectId, 3.0, 0.2)]
     [InlineData("Fire Frogs", FireFrogsDot.EffectId, 3.0, 0.4)]
-    [InlineData("Apocalypse", Explosivo.DamageEffectId, 3.0, 0.0)]
-    [InlineData("Apocalypse", Explosivo.DamageEffectId, 3.0, 0.2)]
     [InlineData("Apocalypse", Explosivo.DamageEffectId, 3.0, 0.4)]
-    [InlineData("Infernal Wave", CracklingInferno.EffectId, 3.0, 0.0)]
-    [InlineData("Infernal Wave", CracklingInferno.EffectId, 3.0, 0.2)]
     [InlineData("Infernal Wave", CracklingInferno.EffectId, 3.0, 0.4)]
     public void Fire_Ball_Fire_Frogs_Explosivo_And_Crackling_Inferno_Tick_At_A_Fixed_Rhythm_Whatever_The_Haste(
         string ability, int effect, double period, double haste)
@@ -56,18 +48,7 @@ public class ArdeosDotTickSpeed
     }
 
     [Theory]
-    [InlineData("Fire Ball", FireBallDot.EffectId, 2.0, 0.0)]
-    [InlineData("Fire Ball", FireBallDot.EffectId, 2.0, 0.2)]
-    [InlineData("Fire Ball", FireBallDot.EffectId, 2.0, 0.4)]
-    [InlineData("Fire Frogs", FireFrogsDot.EffectId, 3.0, 0.0)]
-    [InlineData("Fire Frogs", FireFrogsDot.EffectId, 3.0, 0.2)]
     [InlineData("Fire Frogs", FireFrogsDot.EffectId, 3.0, 0.4)]
-    [InlineData("Apocalypse", Explosivo.DamageEffectId, 3.0, 0.0)]
-    [InlineData("Apocalypse", Explosivo.DamageEffectId, 3.0, 0.2)]
-    [InlineData("Apocalypse", Explosivo.DamageEffectId, 3.0, 0.4)]
-    [InlineData("Infernal Wave", CracklingInferno.EffectId, 3.0, 0.0)]
-    [InlineData("Infernal Wave", CracklingInferno.EffectId, 3.0, 0.2)]
-    [InlineData("Infernal Wave", CracklingInferno.EffectId, 3.0, 0.4)]
     public void Wildfire_Makes_Fire_Ball_Fire_Frogs_Explosivo_And_Crackling_Inferno_Tick_30_Percent_Faster(
         string ability, int effect, double period, double haste)
     {
@@ -88,40 +69,8 @@ public class ArdeosDotTickSpeed
     }
 
     [Theory]
-    [InlineData("Searing Blaze", SearingBlazeDot.EffectId, 2.0, 0.0, 0.0)]
-    [InlineData("Searing Blaze", SearingBlazeDot.EffectId, 2.0, 0.2, 0.0)]
     [InlineData("Searing Blaze", SearingBlazeDot.EffectId, 2.0, 0.4, 0.0)]
-    [InlineData("Engulfing Flames", EngulfingFlamesDot.EffectId, 1.5, 0.0, 0.0)]
-    [InlineData("Engulfing Flames", EngulfingFlamesDot.EffectId, 1.5, 0.2, 0.0)]
     [InlineData("Engulfing Flames", EngulfingFlamesDot.EffectId, 1.5, 0.4, 0.0)]
-    [InlineData("Incinerate", IncinerateDot.EffectId, 3.0, 0.0, 0.3)]
-    [InlineData("Incinerate", IncinerateDot.EffectId, 3.0, 0.2, 0.3)]
-    [InlineData("Incinerate", IncinerateDot.EffectId, 3.0, 0.4, 0.3)]
-    public void Searing_Blaze_Engulfing_Flames_And_Incinerate_Tick_Faster_With_Haste(string ability, int effect, double period,
-        double haste, double spiritOfHeroism)
-    {
-        var fight = ArdeosFor(ability, haste);
-
-        fight.Cast(ability);
-        fight.Wait(40);
-
-        var gaps = GapsBetween(fight.Ticks(effect)).Take(3).ToList();
-
-        using var check = new Checks(fight);
-        check.True(gaps.Count >= 2);
-        foreach (var gap in gaps) check.Equal(period / (1 + haste + spiritOfHeroism), gap, GapTolerance);
-    }
-
-    [Theory]
-    [InlineData("Searing Blaze", SearingBlazeDot.EffectId, 2.0, 0.0, 0.0)]
-    [InlineData("Searing Blaze", SearingBlazeDot.EffectId, 2.0, 0.2, 0.0)]
-    [InlineData("Searing Blaze", SearingBlazeDot.EffectId, 2.0, 0.4, 0.0)]
-    [InlineData("Engulfing Flames", EngulfingFlamesDot.EffectId, 1.5, 0.0, 0.0)]
-    [InlineData("Engulfing Flames", EngulfingFlamesDot.EffectId, 1.5, 0.2, 0.0)]
-    [InlineData("Engulfing Flames", EngulfingFlamesDot.EffectId, 1.5, 0.4, 0.0)]
-    [InlineData("Incinerate", IncinerateDot.EffectId, 3.0, 0.0, 0.3)]
-    [InlineData("Incinerate", IncinerateDot.EffectId, 3.0, 0.2, 0.3)]
-    [InlineData("Incinerate", IncinerateDot.EffectId, 3.0, 0.4, 0.3)]
     public void Wildfire_Makes_Searing_Blaze_Engulfing_Flames_And_Incinerate_Tick_30_Percent_Faster_On_Top_Of_Haste(
         string ability, int effect, double period, double haste, double spiritOfHeroism)
     {

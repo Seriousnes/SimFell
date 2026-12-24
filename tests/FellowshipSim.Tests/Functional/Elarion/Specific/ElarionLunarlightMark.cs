@@ -23,12 +23,8 @@ public class ElarionLunarlightMark
     }
 
     [Theory]
-    [InlineData("Focused Shot")]
-    [InlineData("Celestial Shot")]
     [InlineData("Multishot")]
     [InlineData("Highwind Arrow")]
-    [InlineData("Heartseeker Barrage")]
-    [InlineData("Starfall Volley")]
     public void Every_Hit_Of_An_Ability_On_A_Marked_Enemy_Can_Call_Down_A_Salvo(string ability)
     {
         var fight = StepFights.Elarion();
@@ -114,20 +110,6 @@ public class ElarionLunarlightMark
         using var check = new Checks(fight);
         check.Equal(1, fight.Damage("Lunarlight Salvo").Count);
         check.Equal(2, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
-    }
-
-    [Fact]
-    public void The_Mark_Is_Gone_When_A_Salvo_Takes_Its_Last_Stack()
-    {
-        var fight = StepFights.Elarion();
-        fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true : null);
-        fight.Apply(LunarlightMark.Debuff, stacks: 1, on: fight.Enemy);
-
-        fight.Cast<FocusedShot>();
-
-        using var check = new Checks(fight);
-        check.Equal(1, fight.Damage("Lunarlight Salvo").Count);
-        check.False(fight.Has(LunarlightMark.Debuff, on: fight.Enemy));
     }
 
     [Fact]

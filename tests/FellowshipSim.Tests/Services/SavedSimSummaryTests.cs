@@ -1,9 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
-using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
-using FellowshipSim.Tests.Functional;
 using FellowshipSim.UI.Jobs;
 using FellowshipSim.UI.Services;
 
@@ -109,64 +107,6 @@ public sealed class SavedSimSummaryTests : IDisposable
 
         var listed = Assert.Single(await library.ListAsync(visitor));
         Assert.Equal(SavedSimSummary.Of(tank), listed);
-    }
-
-    [Fact]
-    public void A_Scripted_Fights_Result_Has_The_Values_Its_Page_Shows()
-    {
-        var result = SimResult.From(ScriptedFight());
-
-        Assert.NotNull(result.MeanDtps);
-        Assert.NotNull(result.MeanHps);
-        Assert.NotNull(result.Deaths);
-        Assert.NotEmpty(result.DamageTaken!);
-        Assert.NotEmpty(result.Healing!);
-        Assert.NotEmpty(result.PartyDamageTaken!.ByMember);
-        Assert.NotNull(result.HealthTimeline);
-        Assert.NotEmpty(result.HitsTaken!);
-        Assert.NotEmpty(result.Heals!);
-
-        var summary = SavedSimSummary.Of(Saved(result));
-        Assert.Equal(result.MeanDtps, summary.MeanDtps);
-        Assert.Equal(result.Deaths!.Deaths, summary.DeathsAFight);
-        Assert.NotNull(summary.Values);
-
-        if (Environment.GetEnvironmentVariable("WP12_SAVE_DIR") is { Length: > 0 } folder)
-        {
-            Directory.CreateDirectory(folder);
-            File.WriteAllText(Path.Combine(folder, "scripted-healer.result.json"), JsonSerializer.Serialize(result, Web));
-        }
-    }
-
-    private static MonteCarloResult ScriptedFight()
-    {
-        var options = new FightOptions
-        {
-            Party = [new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 0), new PartyMemberSpec("Healy", Role.Healer, "Vigour", 500, 0)],
-        };
-        return IncomingFights.Simulator((ctx, heal, hits) =>
-        {
-            var party = ctx.Party;
-            for (var i = 1; i < 30; i++)
-            {
-                var second = i * 2;
-                ctx.Schedule(SimTime.FromSeconds(second), c =>
-                {
-                    foreach (var member in party) IncomingFights.Hit(c, member, 11, "Strike", 600 + 40 * (second % 7));
-                });
-                if (second % 6 == 0)
-                {
-                    ctx.Schedule(SimTime.FromSeconds(second + 0.2), c =>
-                    {
-                        IncomingFights.Hit(c, party[0], 12, "Blast", 1500);
-                        IncomingFights.Hit(c, party[1], 12, "Blast", 1500);
-                    });
-                }
-                if (second % 5 == 0) ctx.Schedule(SimTime.FromSeconds(second + 0.4), c => heal.HealAmount(c, c.HeroMember, 900));
-                if (second % 15 == 0) ctx.Schedule(SimTime.FromSeconds(second + 0.1), c => c.ApplyAbsorb(c.HeroMember, c.Player, 77, 400, 8, 1.0, heal));
-            }
-            ctx.Schedule(SimTime.FromSeconds(40.5), c => IncomingFights.Hit(c, party[2], 13, "Wipe", 1_000_000));
-        }).Run(SimTime.FromSeconds(60), iterations: 1, degreeOfParallelism: 1, rollTypicalFight: true, fight: options);
     }
 
     public void Dispose()

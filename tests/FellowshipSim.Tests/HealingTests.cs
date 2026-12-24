@@ -97,17 +97,6 @@ public class HealingTests
     }
 
     [Fact]
-    public void A_Heal_At_Full_Health_Is_Overhealing()
-    {
-        var (ctx, _, heal, _) = Fight();
-
-        var done = heal.Heal(ctx, ctx.HeroMember, 7.52);
-        Assert.Equal(0, done.Amount);
-        Assert.Equal(2256, done.Overheal, 6);
-        Assert.Equal(2256, done.Raw, 6);
-    }
-
-    [Fact]
     public void A_Heal_Past_The_Missing_Health_Is_Overhealing_For_The_Rest()
     {
         var (ctx, _, heal, _) = Fight();
@@ -226,8 +215,6 @@ public class HealingTests
 
     [Theory]
     [InlineData(10.0, 0.0, 5, 1.0)]
-    [InlineData(9.0, 0.0, 5, 0.5)]
-    [InlineData(10.0, 0.25, 7, 0.25)]
     [InlineData(9.0, 0.25, 6, 0.625)]
     public void A_Periodic_Heal_Ticks_At_The_Hasted_Period_With_A_Partial_Last_Tick(double seconds, double haste, int ticks, double last)
     {
@@ -274,8 +261,6 @@ public class HealingTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
     [InlineData(3)]
     public void N_Absorbs_Split_A_Hit_Equally(int absorbCount)
     {

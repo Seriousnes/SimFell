@@ -36,6 +36,8 @@ public class LogHitTaken
 
     [JsonPropertyName(ReplayScriptFields.ResourceSharesBefore)] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
 
+    [JsonPropertyName(ReplayScriptFields.ToughnessTierShare)] public double? ToughnessTierShare { get; set; }
+
     public double? ResourceShare(int logType)
     {
         double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out var atShare) ? atShare : null;

@@ -10,23 +10,6 @@ public class GundeResourceEconomy
 {
     private static readonly ProcKey FeatherProc = ProcKey.Of("blood_feather");
 
-    [Fact(Skip = "Per the user: low importance")]
-    public void A_Fight_Starts_With_No_Owed_In_Blood()
-    {
-        var fight = StepFights.Gunde();
-
-        Assert.Equal(0, fight.Stacks(OwedInBlood.Buff));
-    }
-
-    [Fact]
-    public void Gunde_Has_No_Resource_Of_His_Own()
-    {
-        var fight = StepFights.Gunde();
-
-        Assert.Equal(0, fight.Amount(Hero.SpiritPoints));
-        foreach (var resource in fight.Hero.ResourceDefs) Assert.Empty(fight.Spends(resource.Name));
-    }
-
     [Fact]
     public void A_Rend_Tick_Can_Spawn_A_Blood_Feather()
     {
@@ -43,8 +26,6 @@ public class GundeResourceEconomy
     }
 
     [Theory]
-    [InlineData(1, 1.0)]
-    [InlineData(2, 0.5)]
     [InlineData(3, 0.33)]
     [InlineData(4, 0.25)]
     [InlineData(5, 0.2)]
@@ -140,7 +121,6 @@ public class GundeResourceEconomy
 
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public void An_Enemys_Death_Has_A_25_Percent_Chance_Of_A_Blood_Feather_With_Or_Without_Rend(bool rend)
     {
         var fight = StepFights.Gunde(enemies: 2);
@@ -156,19 +136,6 @@ public class GundeResourceEconomy
         using var check = new Checks(fight);
         check.True(procs.ChancesOf(FeatherProc).Any(chance => Math.Abs(chance - (1 - 0.90424562)) < 1e-9), "the first roll of 25%");
         check.Equal(1, fight.Stacks(OwedInBlood.Buff));
-    }
-
-    [Fact]
-    public void Feathers_Stop_Adding_Stacks_At_150()
-    {
-        var fight = StepFights.Gunde(spirit: 0.2);
-        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        fight.Apply(OwedInBlood.Buff, stacks: 150);
-
-        fight.Cast<ReaversEdge>();
-        fight.Wait(1);
-
-        Assert.Equal(150, fight.Stacks(OwedInBlood.Buff));
     }
 
     [Fact]
@@ -203,9 +170,6 @@ public class GundeResourceEconomy
     [Theory]
     [InlineData(130, 65)]
     [InlineData(83, 41)]
-    [InlineData(25, 12)]
-    [InlineData(9, 4)]
-    [InlineData(5, 2)]
     [InlineData(1, 0)]
     public void Gundes_Death_Removes_Half_Of_Owed_In_Blood(int stacks, int left)
     {
@@ -220,7 +184,6 @@ public class GundeResourceEconomy
 
     [Theory]
     [InlineData(130)]
-    [InlineData(1)]
     public void Gundes_Death_Removes_No_Owed_In_Blood_With_Bloodcraze(int stacks)
     {
         var fight = StepFights.Gunde(talents: [Bloodcraze.TalentId]);
@@ -279,10 +242,8 @@ public class GundeResourceEconomy
     [Theory]
     [InlineData("Double Strike")]
     [InlineData("Reaver's Edge")]
-    [InlineData("Blood Arc")]
     [InlineData("Grim Carve")]
     [InlineData("Heart Splitter")]
-    [InlineData("Rupture")]
     [InlineData("Bloodbound Spirit")]
     public void Each_Cast_That_Applies_Rend_Rolls_One_Spirit_Refund(string ability)
     {

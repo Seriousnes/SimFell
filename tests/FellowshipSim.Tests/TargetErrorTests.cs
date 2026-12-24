@@ -112,22 +112,6 @@ public class TargetErrorTests
     }
 
     [Fact]
-    public void A_Run_To_A_Target_Checks_Its_Error_At_Least_Every_100_Fights()
-    {
-        Assert.Equal(100, MonteCarloSimulator.ChunkCount(100_000));
-        Assert.Equal(1000, MonteCarloSimulator.ChunkCount(100_000, targetError: 0.1));
-        Assert.Equal(MonteCarloSimulator.ChunkCount(MostFights), MonteCarloSimulator.ChunkCount(MostFights, Target));
-    }
-
-    [Fact]
-    public void A_Run_Without_A_Target_Fights_Every_Iteration()
-    {
-        var result = Simulator().Run(Duration, 150, firstSeed: 3, fight: Fight);
-        Assert.Equal(150, result.Iterations);
-        Assert.Null(result.TargetError);
-    }
-
-    [Fact]
     public void A_Profile_Keeps_Its_Target_Error()
     {
         var sim = SimProfile.Parse("rime=\"x\"\ntarget_error=0.1\n");

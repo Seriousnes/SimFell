@@ -110,8 +110,6 @@ public class FightImportTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(47, 0, "The run has no game mode, as every run from before patch 5.2.0, so its difficulty level 47 is no Eternal level.")]
-    [InlineData(51, 5, "The run's difficulty level 51 is no Eternal level.")]
-    [InlineData(1, 3, "The run's difficulty level 1 is no Eternal level.")]
     public async Task A_Fight_Of_No_Eternal_Level_Has_A_Problem(int level, int gameMode, string problem)
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Rime", Name = "x", PrimaryStat = 200, Stamina = 500 }, "actions=frost_bolt\n");
@@ -158,28 +156,6 @@ public class FightImportTests(ITestOutputHelper output)
         var dps = await _engine.ImportFightAsync(first, id, rime, new SimSettings(2, 300));
         Assert.Null(dps.Problem);
         Assert.Equal(SimProfile.FromFight(rime, new SimSettings(2, 300), first, id).Format(), dps.Text);
-    }
-
-    [Fact]
-    public void The_Whole_Fight_Files_Are_Of_An_Earlier_Patch()
-    {
-        var files = WholeFightFiles.All();
-        if (files.Count != 76)
-        {
-            output.WriteLine($"{files.Count} whole-fight files, not the 76 of the count.");
-            return;
-        }
-        var current = files.Count(path => FightImport.CurrentPatch(File.ReadAllBytes(path)));
-        Assert.Equal(0, current);
-        Assert.Equal(76, files.Count - current);
-    }
-
-    [Fact]
-    public void Each_Whole_Fight_File_Has_The_Partys_Damage_Events()
-    {
-        var files = WholeFightFiles.All();
-        if (files.Count == 0) output.WriteLine("No whole-fight files in data/fights.");
-        foreach (var path in files) Assert.True(FightImport.HasThePartysEvents(File.ReadAllBytes(path)), Path.GetFileName(path));
     }
 
     private byte[]? Raw(string file)

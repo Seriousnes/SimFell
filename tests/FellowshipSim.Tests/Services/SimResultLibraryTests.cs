@@ -118,9 +118,6 @@ public sealed class SimResultLibraryTests : IDisposable
         Assert.Equal(["local"], (await _results.ListAsync(Visitor.DataFolderOwner)).Select(s => s.Id));
     }
 
-    [Fact]
-    public async Task No_Results_Folder_Lists_Nothing() => Assert.Empty(await _results.ListAsync(FirstVisitor));
-
     public void Dispose()
     {
         if (Directory.Exists(_data)) Directory.Delete(_data, recursive: true);

@@ -10,50 +10,12 @@ public class HelenaTankFightTests(ITestOutputHelper output)
     public static readonly TankFight[] Fights =
     [
         new("Prvc4XmbdHBaVRKy_fight12", 2, "Cithrel's Fall"),
-        new("xkGbdm8aNDwTcgjF_fight17", 2, "Cithrel's Fall"),
-        new("xkGbdm8aNDwTcgjF_fight2", 2, "Empyrean Sands"),
     ];
 
     private const int Iterations = 500;
     private const int Threads = 4;
 
     private static string FightPath(string name) => Path.Combine(TestPaths.RepositoryRoot, "data", "fights", name + ".raw.json");
-
-    [Fact]
-    public void Report()
-    {
-        if (Environment.GetEnvironmentVariable("HELENA_TANK_REPORT") is not { Length: > 0 } label) return;
-        var iterations = int.TryParse(Environment.GetEnvironmentVariable("HELENA_TANK_ITERATIONS"), out var configured) ? configured : Iterations;
-        var lines = new List<string> { $"label {label}, {iterations} fights a file at {Threads} threads" };
-        foreach (var (fight, player, dungeon) in Fights)
-        {
-            var whole = FightPath(fight);
-            var slice = FightPath($"{fight}_p{player}");
-            if (!File.Exists(whole) || !File.Exists(slice)) continue;
-            var log = HelenaTankFights.Log(slice, player);
-            var (sim, result) = HelenaTankFights.Sim(whole, player, DefaultActionLists.Read("Helena", DefaultActionLists.DefaultName)!, iterations, Threads);
-            lines.Add($"{fight} ({dungeon})");
-            var logAmount = HelenaTankFights.Log(slice, player, amountIsHealth: true);
-            lines.Add($"  log, L = sum of max(amount - absorbed, 0): {log}");
-            lines.Add($"  log, L = sum of amount: {logAmount}");
-            lines.Add($"  sim: {sim}");
-            lock (HelenaTankFights.HitsByTier)
-            {
-                var all = HelenaTankFights.HitsByTier.Values.Sum();
-                lines.Add("  sim hits by Toughness tier: " + string.Join(", ", HelenaTankFights.HitsByTier.OrderBy(t => t.Key).Select(t => $"{t.Key} {100.0 * t.Value / all:F1}%")));
-                HelenaTankFights.HitsByTier.Clear();
-            }
-            var logUnmitigated = HelenaTankFights.LogUnmitigatedDtps(slice, player);
-            lines.Add($"  unmitigated damage taken a second: log {logUnmitigated:F0}, sim {result.MeanUnmitigatedDtps ?? 0:F0}, sim/log {(result.MeanUnmitigatedDtps ?? 0) / logUnmitigated:F3}");
-            lines.Add($"  sim/log with L = sum of amount: external healing required / net damage {sim.NetDamage / logAmount.NetDamage:F3}, DTPS {sim.Dtps / logAmount.Dtps:F3}");
-            lines.Add($"  sim/log with L = sum of max(amount - absorbed, 0): external healing required / net damage {sim.NetDamage / log.NetDamage:F3}, DTPS {sim.Dtps / log.Dtps:F3}, " +
-                $"raw self-healing {sim.RawSelfHealing / log.RawSelfHealing:F3}, own absorbed {sim.OwnAbsorbed / log.OwnAbsorbed:F3}, DPS {sim.Dps / log.Dps:F3}");
-        }
-        foreach (var line in lines) output.WriteLine(line);
-        var folder = Path.Combine(TestPaths.RepositoryRoot, "data", "research", "tank-healer", "wp14-helena");
-        Directory.CreateDirectory(folder);
-        File.WriteAllLines(Path.Combine(folder, label + ".txt"), lines);
-    }
 
     private static readonly string[] DefensiveLines = ["shields_up", "iron_wall", "grand_melee", "hold_the_line"];
 

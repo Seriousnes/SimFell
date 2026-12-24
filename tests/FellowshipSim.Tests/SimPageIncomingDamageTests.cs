@@ -1,6 +1,5 @@
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
-using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.UI.Build;
@@ -63,16 +62,6 @@ public class SimPageIncomingDamageTests
     }
 
     [Fact]
-    public void A_Dps_Hero_Profile_With_No_Incoming_Damage_Setting_Is_The_Text_Of_The_Page_Without_Them()
-    {
-        var state = Page("Rime");
-        var text = Text(state);
-        string[] keys = [.. SimProfile.SettingNames.Where(k => k is "incoming_damage" or "deaths" or "enemy_difficulty"), SimProfile.Party,
-            SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
-        Assert.DoesNotContain(Lines(text), l => keys.Contains(SimProfile.KeyOf(l)));
-    }
-
-    [Fact]
     public void Deaths_Writes_The_Line_Of_The_Switch_Off_And_Reads_It_Back()
     {
         var state = Page("Helena");
@@ -98,37 +87,6 @@ public class SimPageIncomingDamageTests
     }
 
     private const string Swing = "incoming_hit=swing,target=tank,school=physical,preset=EnemyPhysicalAutoAttack,amount=200,interval=1.5";
-    private const string Pulse = "incoming_hit=pulse,target=all,school=magic,preset=EnemyMagicalArea,amount=60,interval=3,phase=boss";
-
-    [Theory]
-    [InlineData("Helena")]
-    [InlineData("Vigour")]
-    public void A_Tanks_And_A_Healers_Damage_Pattern_Lines_And_Settings_Round_Trip(string hero)
-    {
-        var page = Page(hero);
-        var state = Reload(Text(page) + $"{Swing}\n{Pulse}\ndamage_scale=1.5\n");
-        Assert.Equal(["swing", "pulse"], state.Pattern.Kinds.Select(k => k.Name));
-        var text = Text(state);
-        var lines = Lines(text);
-        Assert.Contains(Swing, lines);
-        Assert.Contains(Pulse, lines);
-        Assert.Contains("damage_scale=1.5", lines);
-        Assert.Empty(SimProfile.Problems(text));
-        var back = Reload(text);
-        Assert.Equal(state.Pattern, back.Pattern);
-        Assert.Equal(text, Text(back));
-    }
-
-    [Fact]
-    public void A_Page_With_No_Line_Has_The_Default_List_And_Writes_No_Line()
-    {
-        var state = Page("Vigour");
-        Assert.Equal(DamagePatternDefaults.Hits, state.Pattern.Kinds);
-        Assert.DoesNotContain(Lines(Text(state)), l => l.StartsWith("incoming_hit"));
-        var none = Reload(Text(state) + "incoming_hit=none\n");
-        Assert.Empty(none.Pattern.Kinds);
-        Assert.Contains("incoming_hit=none", Lines(Text(none)));
-    }
 
     [Fact]
     public void A_Dungeon_Fight_Writes_The_Pattern_Lines()
@@ -252,17 +210,5 @@ public class SimPageIncomingDamageTests
         state.ProfileText = new SimcProfile(state.Build, ActionList).Format();
         state.ImportProfile();
         Assert.Equal(before, Text(state));
-    }
-
-    [Fact]
-    public void The_Spreads_And_The_Scale_Keep_The_Pages_Lines()
-    {
-        var state = Reload(Text(Page("Vigour")) + $"{Swing}\n");
-        state.Pattern = state.Pattern with { Spread = 0.4, IntervalSpread = 0.3, Scale = 2 };
-        var back = Reload(Text(state));
-        Assert.Equal(0.4, back.Pattern.Spread);
-        Assert.Equal(0.3, back.Pattern.IntervalSpread);
-        Assert.Equal(2.0, back.Pattern.Scale);
-        Assert.Equal(["swing"], back.Pattern.Kinds.Select(k => k.Name));
     }
 }

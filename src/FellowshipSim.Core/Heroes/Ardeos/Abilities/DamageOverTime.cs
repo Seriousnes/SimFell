@@ -32,8 +32,6 @@ public abstract class DamageOverTime : Ability
 
     public double CindersPerTick { get; protected set; }
 
-    public bool TicksCanCrit { get; set; } = true;
-
     public bool PartialFinalTick { get; protected set; } = true;
 
     public AuraDef Debuff { get; }
@@ -62,13 +60,13 @@ public abstract class DamageOverTime : Ability
         if (Stacking == DotStacking.Accumulate)
         {
             var amount = dot.TickAmount * fraction;
-            var critChance = Owner.CritChanceAgainst(target, now) + CritChanceBonus + extraCrit;
+            var critChance = CritChanceBonus + extraCrit;
             var critMultiplier = CritMultiplierAt(now);
-            ctx.ApplyDamage(Owner, target, DamageLogId, TallyName, TicksCanCrit, _ => new SimulationContext.HitNumbers(amount, critChance, critMultiplier));
+            ctx.ApplyDamage(Owner, target, DamageLogId, TallyName, critChance > 0, _ => new SimulationContext.HitNumbers(amount, critChance, critMultiplier));
         }
         else
         {
-            DealDamage(ctx, target, damageMultiplier: fraction * StackMultiplier(dot), canCrit: TicksCanCrit, extraCritChance: extraCrit);
+            DealDamage(ctx, target, damageMultiplier: fraction * StackMultiplier(dot), extraCritChance: extraCrit);
         }
         dot.Ticks++;
         Ticked?.Invoke(ctx, dot, fraction);
