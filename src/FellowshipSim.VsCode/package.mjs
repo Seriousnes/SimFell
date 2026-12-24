@@ -7,8 +7,6 @@ const runtimes = {
   "win32-arm64": "win-arm64",
   "linux-x64": "linux-x64",
   "linux-arm64": "linux-arm64",
-  "darwin-x64": "osx-x64",
-  "darwin-arm64": "osx-arm64",
 };
 const { values, positionals } = parseArgs({ options: { version: { type: "string" } }, allowPositionals: true });
 const asked = positionals[0] ?? "win32-x64";

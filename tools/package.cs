@@ -6,7 +6,6 @@ using System.IO.Compression;
 const string RidOption = "--rid";
 const string VersionOption = "--version";
 const string WindowsRidPrefix = "win";
-const string MacRidPrefix = "osx";
 const UnixFileMode ExecutableFileMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute | UnixFileMode.GroupRead | UnixFileMode.GroupExecute | UnixFileMode.OtherRead | UnixFileMode.OtherExecute;
 const long BytesPerMegabyte = 1024 * 1024;
 const string BinFolder = "bin";
@@ -15,6 +14,7 @@ const string AppFolder = "SimFell";
 const string RuntimeFolder = "Runtime";
 const string LauncherFolder = "launcher";
 const string LauncherFile = "SimFell.exe";
+const string LauncherScript = "simfell.sh";
 const string ServiceExecutable = "FellowshipSim.Service";
 const string LicenseFile = "LICENSE";
 const string PackagedLicenseFile = "LICENSE.txt";
@@ -58,11 +58,10 @@ else
 {
     var script = "#!/bin/sh\n# Starts SimFell: it opens in your browser; close this window to stop it.\n" +
                     "cd \"$(dirname \"$0\")/Runtime\" && exec ./FellowshipSim.Service --Local=true \"$@\"\n";
-    var name = rid.StartsWith(MacRidPrefix, StringComparison.Ordinal) ? "SimFell.command" : "simfell.sh";
-    File.WriteAllText(Path.Combine(app, name), script.Replace("\r\n", "\n"));
+    File.WriteAllText(Path.Combine(app, LauncherScript), script.Replace("\r\n", "\n"));
     if (!OperatingSystem.IsWindows())
     {
-        File.SetUnixFileMode(Path.Combine(app, name), ExecutableFileMode);
+        File.SetUnixFileMode(Path.Combine(app, LauncherScript), ExecutableFileMode);
         File.SetUnixFileMode(Path.Combine(runtime, ServiceExecutable), ExecutableFileMode);
     }
 }

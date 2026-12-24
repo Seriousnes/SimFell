@@ -15,7 +15,7 @@ npm run package -- win32-x64
 code --install-extension simfell-simc-win32-x64.vsix
 ```
 
-The platforms are `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64`, `darwin-x64`, `darwin-arm64` and `all`.
+The platforms are `win32-x64`, `win32-arm64`, `linux-x64`, `linux-arm64` and `all`.
 `--version <x.y.z>` sets the version. `npm run package` also writes the token colours into `package.json` from
 FellowshipSim.UI's CSS.
 
