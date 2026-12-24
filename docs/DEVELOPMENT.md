@@ -50,8 +50,7 @@ places:
 aspire run
 ```
 
-Open http://simfell.dev.localhost:5000. On macOS, AirPlay Receiver has port 5000: turn it off in System Settings >
-General > AirDrop & Handoff.
+Open http://simfell.dev.localhost:5000.
 
 To replay a fight, paste a FellowshipLogs report link on **Log Replay** and click a player.
 
@@ -61,7 +60,7 @@ To replay a fight, paste a FellowshipLogs report link on **Log Replay** and clic
 dotnet run --project src/FellowshipSim.Desktop -c Release -f net10.0-windows10.0.19041.0
 ```
 
-On macOS the target framework is `net10.0-maccatalyst`. The data folder is `FellowshipSim` in your local application data.
+The data folder is `FellowshipSim` in your local application data.
 
 ## Run the browser app
 
@@ -83,7 +82,7 @@ dotnet run tools/bundle-browser-app.cs -- publish/wwwroot
 
 The **Release** workflow is run by hand from Actions. **Web app** publishes the browser app to
 https://simfelldev.github.io, and **Desktop app and VS Code extension** publishes to SimFellDev/SimFell-Releases. A run
-tags its commit `v<version>`, and a second run on that commit has the same version.
+tags its commit `v<version>` before it packages or publishes, and a second run on that commit has the same version.
 
 ## Exact replay and free dice
 

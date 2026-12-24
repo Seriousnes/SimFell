@@ -5,14 +5,8 @@ namespace FellowshipSim.Desktop;
 
 public sealed class ReviewPages(ReplayLibrary library) : IReviewPages
 {
-#if MACCATALYST
-    public const string Scheme = "simfell-review";
-    public const string Host = "reviews";
-    private const string Root = Scheme + "://" + Host + "/";
-#else
     public const string Host = "reviews.fellowshipsim.local";
     private const string Root = "https://" + Host + "/";
-#endif
 
     public string Directory => library.ReviewsDirectory;
 

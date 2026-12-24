@@ -16,10 +16,6 @@ public sealed class MainPage : ContentPage
         _reviews = reviews;
         var view = new BlazorWebView { HostPage = "wwwroot/index.html" };
         view.RootComponents.Add(new RootComponent { Selector = "#app", ComponentType = typeof(DesktopShell) });
-#if MACCATALYST
-        view.BlazorWebViewInitializing += (_, e) =>
-            e.Configuration.SetUrlSchemeHandler(new ReviewSchemeHandler(reviews), ReviewPages.Scheme);
-#endif
 #if WINDOWS
         view.BlazorWebViewInitialized += (_, e) =>
             e.WebView.CoreWebView2.SetVirtualHostNameToFolderMapping(ReviewPages.Host, reviews.Directory,
@@ -33,11 +29,7 @@ public sealed class MainPage : ContentPage
     {
         if (_reviews.File(loading.Url) is not { } path)
             return;
-#if MACCATALYST
-        loading.UrlLoadingStrategy = UrlLoadingStrategy.OpenInWebView;
-#else
         loading.UrlLoadingStrategy = UrlLoadingStrategy.CancelLoad;
         _ = Launcher.OpenAsync(new OpenFileRequest(Path.GetFileName(path), new ReadOnlyFile(path)));
-#endif
     }
 }

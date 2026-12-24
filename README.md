@@ -11,7 +11,7 @@ SimFell runs in the following ways:
   computer.
 - **Local app**: download the zip for your system from the
   [latest release](https://github.com/SimFellDev/SimFell-Releases/releases/latest), extract the `SimFell` folder, and
-  start `SimFell.exe` (Windows), `SimFell.command` (macOS) or `simfell.sh` (Linux). SimFell opens in your browser.
+  start `SimFell.exe` (Windows) or `simfell.sh` (Linux). SimFell opens in your browser.
 - **VS Code extension**: install `simfell-simc-<platform>.vsix` from the same release. It colours, checks and completes
   `.simc` files.
 - **`simfell`**: sim a `.simc` profile from the command line, from a build of this repository.
