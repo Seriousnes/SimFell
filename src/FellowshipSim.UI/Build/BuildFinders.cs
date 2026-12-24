@@ -79,13 +79,14 @@ public static class BuildFinders
         {
             var power = build.GemPower.GetValueOrDefault(color);
             var effective = power * multiplier;
-            var above = Gem.Create(color).Tree.Where(n => n.RequiredPower > effective).OrderBy(n => n.RequiredPower).ToList();
+            var gem = Gem.Create(color);
+            var above = gem.Tree.Where(n => n.RequiredPower > effective).OrderBy(n => n.RequiredPower).ToList();
             foreach (var node in ranks == FinderRanks.EveryRank ? above : above.Take(1))
             {
                 var copy = Copy(build);
                 var needed = Math.Ceiling(node.RequiredPower / multiplier);
                 copy.GemPower[color] = needed;
-                variants.Add(new BuildVariant($"{color}: {node.Name}", $"{power:0} → {needed:0} power", copy));
+                variants.Add(new BuildVariant($"{color}: {node.Name}", $"level {gem.LevelAt(effective)} → {gem.LevelAt(needed * multiplier)}, {Math.Floor(effective):0} → {Math.Floor(needed * multiplier):0} power", copy));
             }
         }
         return variants;

@@ -247,10 +247,11 @@
                 @foreach (var color in BuildCatalog.GemColors)
                 {
                     var power = Editor.SheetGem(color);
-                    <span @key="color" class="gem-total @(power > 0 ? "taken" : "")">
+                    <span @key="color" class="gem-total @(power > 0 ? "taken" : "")" data-tooltip="@Editor.GemLevelText(color)">
                         <GameIcon Url="@BuildCatalog.GemIconUrl(color)" Size="20" />
                         @color
                         <strong>@power.ToString("N0", CultureInfo.CurrentCulture)</strong>
+                        <span class="gem-level">Lv @Editor.GemLevel(color)</span>
                     </span>
                 }
             </div>

@@ -139,5 +139,11 @@ public class SimModesTests
         var greedy = BuildFinders.Variants(build, FinderKind.Gems, FinderRanks.NextRank)
             .Single(v => v.Label.StartsWith("Amethyst", StringComparison.Ordinal));
         Assert.Equal(Math.Ceiling(next / CovetousGreed.GemPowerBonus), greedy.Build.GemPower[GemColor.Amethyst]);
+
+        build.GemPower[GemColor.Amethyst] = 800;
+        greedy = BuildFinders.Variants(build, FinderKind.Gems, FinderRanks.NextRank)
+            .Single(v => v.Label.StartsWith("Amethyst", StringComparison.Ordinal));
+        Assert.Equal("level 8 → 9, 1000 → 1250 power", greedy.Detail);
+        Assert.Equal(1250, HeroImporter.Import(greedy.Build).Gems.Single(g => g.Color == GemColor.Amethyst).Power);
     }
 }

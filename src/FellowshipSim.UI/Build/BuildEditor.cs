@@ -347,6 +347,16 @@ public sealed class BuildEditor(CharacterBuild build)
         return Math.Floor(Gem(color) * multiplier);
     }
 
+    public int GemLevel(GemColor color) => Core.Customization.Gems.Gem.Create(color).LevelAt(SheetGem(color));
+
+    public string GemLevelText(GemColor color)
+    {
+        var tree = Core.Customization.Gems.Gem.Create(color).Tree;
+        var level = GemLevel(color);
+        var next = level < tree.Count ? $"Level {level + 1} at {tree[level].RequiredPower:N0} gem power: {tree[level].Name}" : "Every level reached";
+        return level > 0 ? $"Level {level} of {tree.Count}: {tree[level - 1].Name}. {next}" : next;
+    }
+
     public void SetGem(GemColor color, double power)
     {
         if (power > 0) Build.GemPower[color] = power;

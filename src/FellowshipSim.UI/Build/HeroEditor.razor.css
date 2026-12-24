@@ -325,6 +325,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.gem-level {
+  min-width: 30px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 .gem-total.taken,
 .gem-total.taken strong {
   color: var(--text);

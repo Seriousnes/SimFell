@@ -47,6 +47,8 @@ public abstract class Gem
 
     public IReadOnlyList<GemNode> Tree => NodeTable;
 
+    public int LevelAt(double power) => NodeTable.Count(node => Math.Floor(power) >= node.RequiredPower);
+
     public IReadOnlyList<GemNode> Nodes { get; private set; } = Array.Empty<GemNode>();
 
     public List<GemNode> UnmodeledNodes { get; } = [];
