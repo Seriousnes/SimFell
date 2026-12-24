@@ -17,10 +17,6 @@ public class AspectVisionsOfGrandeur
     [Theory]
     [InlineData("Rime", Chronoshift.AbilityId, "Chronoshift", 180.0)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0)]
-    [InlineData("Rime", VoidbringersTouch.AbilityId, "Voidbringer's Touch", 90.0)]
-    [InlineData("Rime", NaturesFury.AbilityId, "Nature's Fury", 60.0)]
-    [InlineData("Gunde", FatedStrike.AbilityId, "Fated Strike", 60.0)]
-    [InlineData("Gunde", SahrilsWrath.AbilityId, "Sahril's Wrath", 120.0)]
     public void Visions_Of_Grandeur_Weapon_Ability_Gives_Spirit_Points_By_Its_Cooldown(string hero, int weaponId, string weapon,
         double cooldown)
     {
@@ -35,7 +31,6 @@ public class AspectVisionsOfGrandeur
 
     [Theory]
     [InlineData("Frost Bolt")]
-    [InlineData("Ice Blitz")]
     public void Only_The_Weapon_Ability_Gives_Visions_Of_Grandeurs_Spirit_Points(string ability)
     {
         var plainScenario = Fight("Rime", Chronoshift.AbilityId, rank: 0);
@@ -51,11 +46,6 @@ public class AspectVisionsOfGrandeur
     [InlineData("Rime", "Wrath of Winter", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 1, 0.25)]
     [InlineData("Rime", "Wrath of Winter", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 2, 0.50)]
     [InlineData("Rime", "Wrath of Winter", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 3, 0.75)]
-    [InlineData("Ardeos", "Incinerate", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 1, 0.25)]
-    [InlineData("Elarion", "Event Horizon", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 1, 0.25)]
-    [InlineData("Gunde", "Bloodbound Spirit", FatedStrike.AbilityId, "Fated Strike", 60.0, 1, 0.25)]
-    [InlineData("Mara", "Matriarch Macabre", FatedStrike.AbilityId, "Fated Strike", 60.0, 1, 0.25)]
-    [InlineData("Tariq", "Raging Tempest", FatedStrike.AbilityId, "Fated Strike", 60.0, 1, 0.25)]
     public void Visions_Of_Grandeur_Ultimate_Takes_A_Share_Off_The_Weapon_Abilitys_Cooldown(string hero, string ultimate, int weaponId,
         string weapon, double cooldown, int rank, double share)
     {

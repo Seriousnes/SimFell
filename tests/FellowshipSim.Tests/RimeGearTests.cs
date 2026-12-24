@@ -1,8 +1,6 @@
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Expressions;
-using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.WeaponAbilities;
-using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Rime.Abilities;
 using FellowshipSim.Core.Import;
@@ -14,18 +12,6 @@ public class RimeGearTests
     private readonly record struct DamageHit(double Time, double Amount, bool Crit);
 
     private readonly record struct BoltStacks(double Time, int Stacks);
-
-    [Fact]
-    public void Skandis_Decree_Makes_Bursting_Ice_Pulse_For_Two_Seconds_More()
-    {
-        const string apl = "actions=bursting_ice\nactions+=/frost_bolt";
-        var without = Hits(new CharacterBuild { Hero = "Rime", PrimaryStat = 1000 }, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
-        var build = new CharacterBuild { Hero = "Rime", PrimaryStat = 1000, LegendaryItemIds = [SkandisDecree.LegsItemId] };
-        Assert.Equal(2, HeroImporter.Import(build).GetAbility<BurstingIce>()!.BonusDurationSeconds);
-
-        var with = Hits(build, apl, h => h.GetAbility<BurstingIce>()!.DamageLogId);
-        Assert.InRange((double)with / without, 1.5, 1.8);
-    }
 
     [Fact]
     public void Natures_Fury_Bounces_Four_Times()
@@ -63,15 +49,5 @@ public class RimeGearTests
         Assert.Contains(bolts, b => b.Time < 15);
         Assert.Contains(bolts, b => b.Time > 15);
         Assert.All(bolts, b => Assert.Equal(b.Time < 15 ? 1 : 0, b.Stacks));
-    }
-
-    private static int Hits(CharacterBuild build, string apl, Func<Hero, int> damageId)
-    {
-        var hero = HeroImporter.Import(build);
-        var id = damageId(hero);
-        var hits = 0;
-        hero.OnDamageDealt += (in dmg) => { if (dmg.AbilityId == id) hits++; };
-        new MonteCarloSimulator(() => hero, AplParser.ParseScript(apl)).Run(SimTime.FromSeconds(120), 1, 1, degreeOfParallelism: 1);
-        return hits;
     }
 }

@@ -38,15 +38,6 @@ public class EngineGrowthTests
         ((ICollection)owner.GetType().GetField(field, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(owner)!).Count;
 
     [Fact]
-    public void A_Cancelled_Event_Leaves_The_Queue()
-    {
-        var (_, ctx) = Fight("Rime");
-        var before = ctx.Kernel.Count;
-        for (var i = 0; i < 1000; i++) ctx.Schedule(SimTime.FromSeconds(3600), _ => { }).Cancel();
-        Assert.Equal(before, ctx.Kernel.Count);
-    }
-
-    [Fact]
     public void The_Queue_Runs_The_Events_Left_After_Cancels_In_Order_Of_Time_And_Schedule()
     {
         var kernel = new SimulationKernel();

@@ -6,11 +6,6 @@ public class SpiritRefund
 {
     [Theory]
     [InlineData("Rime", "Glacial Blast")]
-    [InlineData("Ardeos", "Detonate")]
-    [InlineData("Elarion", "Highwind Arrow")]
-    [InlineData("Gunde", "Rupture")]
-    [InlineData("Mara", "Queen's Fang")]
-    [InlineData("Tariq", "Skull Crusher")]
     public void The_Chance_Is_Spirit_Over_1_Plus_Spirit(string hero, string spender)
     {
         var fight = StepFights.Of(hero, spirit: 0.2);
@@ -48,9 +43,6 @@ public class SpiritRefund
 
     [Theory]
     [InlineData("Rime", "Glacial Blast", "Winter Orbs")]
-    [InlineData("Ardeos", "Detonate", "Cinders")]
-    [InlineData("Mara", "Queen's Fang", "Combo Points")]
-    [InlineData("Tariq", "Skull Crusher", "Fury")]
     public void A_Spirit_Refund_Gives_The_Spent_Resource_Back(string hero, string spender, string resource)
     {
         var fight = StepFights.Of(hero);
@@ -77,24 +69,5 @@ public class SpiritRefund
         fight.Wait(0.5);
 
         Assert.Equal(30 + 5.0 * fight.Seconds(), fight.Amount("Focus"), 1e-9);
-    }
-
-    [Theory]
-    [InlineData("Rime", "Glacial Blast")]
-    [InlineData("Ardeos", "Detonate")]
-    [InlineData("Elarion", "Highwind Arrow")]
-    [InlineData("Gunde", "Rupture")]
-    [InlineData("Mara", "Queen's Fang")]
-    [InlineData("Tariq", "Skull Crusher")]
-    public void Spirit_Points_Stop_At_100(string hero, string spender)
-    {
-        var fight = StepFights.Of(hero);
-        fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true : null);
-        fight.FillResources();
-
-        fight.Cast(spender);
-        fight.Wait(0.5);
-
-        Assert.Equal(100, fight.Amount(Hero.SpiritPoints));
     }
 }

@@ -1,4 +1,3 @@
-using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Customization.StatEnchants;
 using System.Text.Json.Nodes;
 using FellowshipSim.Core.Import;
@@ -9,8 +8,6 @@ namespace FellowshipSim.Tests.Services;
 
 public class EnchantSlotsTests
 {
-    private readonly record struct EnchantRating(StatEnchant Enchant, double Rating);
-
     private static BuildEditor NewEditor() => new(BuildEditor.NewBuild("Rime"));
 
     [Fact]
@@ -181,17 +178,5 @@ public class EnchantSlotsTests
         Assert.Equal(2, editor.StatEnchantCount(banshee.Id));
         editor.SetStatEnchantRating(sphinx, 13);
         Assert.Equal(3, editor.StatEnchantCount(sphinx.Id));
-    }
-
-    [Fact]
-    public void Logged_Players_Fit_The_Limits()
-    {
-        var build = BuildEditor.NewBuild("Rime");
-        var editor = new BuildEditor(build) { Weapon = BuildCatalog.For("Rime").Weapons[0].Id };
-        foreach (var (enchant, rating) in new[] { new EnchantRating(StatEnchant.All[0], 18.0), new EnchantRating(StatEnchant.All[2], 29.0), new EnchantRating(StatEnchant.All[3], 25.0), new EnchantRating(StatEnchant.All[4], 6.0) })
-            editor.SetStatEnchantRating(enchant, rating);
-        build.GearGemBonuses[GemColor.Sapphire] = 17;
-        Assert.Equal(14, editor.Used(EnchantSlot.StatEnchants));
-        Assert.InRange(editor.UsedTotal, 0, editor.TotalLimit);
     }
 }

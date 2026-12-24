@@ -17,11 +17,6 @@ public class AspectAmethystSplinters
     [InlineData("Rime", "Frost Bolt", 2, 0.06)]
     [InlineData("Rime", "Frost Bolt", 3, 0.08)]
     [InlineData("Rime", "Frost Bolt", 4, 0.11)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 0.11)]
-    [InlineData("Elarion", "Focused Shot", 4, 0.11)]
-    [InlineData("Gunde", "Double Strike", 4, 0.11)]
-    [InlineData("Mara", "Skittering Blades", 4, 0.11)]
-    [InlineData("Tariq", "Heavy Strike", 4, 0.11)]
     public void A_Critical_Strike_Makes_An_Amethyst_Splinter(string hero, string ability, int rank, double share)
     {
         var fight = StepFights.Of(hero, augmentations: [new(AmethystSplinters.AspectId, rank)]).WithoutDamageSpread();

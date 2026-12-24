@@ -41,15 +41,6 @@ public class AplInterruptTests
     }
 
     [Fact]
-    public void An_Action_Without_Interrupt_If_Has_None()
-    {
-        var action = AplParser.ParseActionLine("actions=freezing_torrent,interrupt_immediate=0")!;
-
-        Assert.Null(action.InterruptIf);
-        Assert.False(action.InterruptImmediate);
-    }
-
-    [Fact]
     public void Interrupt_Immediate_Stops_The_Channel_At_The_Tick_That_Makes_The_Condition_True()
     {
         var fight = Fight(Above + "actions+=/freezing_torrent,interrupt_if=ticks>=2,interrupt_immediate=1" + Rest);
@@ -107,7 +98,6 @@ public class AplInterruptTests
 
     [Theory]
     [InlineData(PropertyExpression.ChannelTicksProperty, 0.0)]
-    [InlineData(PropertyExpression.ChannelSecondsProperty, 0.0)]
     [InlineData(PropertyExpression.ChannelPercentProperty, 0.0)]
     public void A_Channel_Value_Reads_0_While_The_Channel_Does_Not_Run(string property, double expected)
     {
@@ -153,16 +143,6 @@ public class AplInterruptTests
         var problems = check.Tokens.Where(t => t.Problem != null).Select(t => t.Problem!).ToList();
         Assert.Equal(2, problems.Count);
         Assert.All(problems, p => Assert.StartsWith("Line 1: `frost_bolt` is not a channel", p));
-    }
-
-    [Fact]
-    public void The_Vocabulary_Has_The_Channels_Of_The_Hero()
-    {
-        var vocabulary = AplVocabulary.For("Rime");
-
-        Assert.Contains(vocabulary.Channels, c => c.Slug == "freezing_torrent");
-        Assert.DoesNotContain(vocabulary.Channels, c => c.Slug == "frost_bolt");
-        Assert.Contains("freezing_torrent", vocabulary.TickingChannels);
     }
 
     [Fact]

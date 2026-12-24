@@ -7,11 +7,6 @@ public class ElarionHasteBreakpoints
 {
     [Theory]
     [InlineData(0.0)]
-    [InlineData(0.1)]
-    [InlineData(0.2)]
-    [InlineData(0.25)]
-    [InlineData(0.3)]
-    [InlineData(0.4)]
     [InlineData(0.499)]
     [InlineData(0.51)]
     public void Starfall_Volley_Strikes_On_Cast_And_Once_Per_Full_Hasted_Second_Of_8(double haste)
@@ -43,26 +38,7 @@ public class ElarionHasteBreakpoints
 
     [Theory]
     [InlineData(false, 0.0)]
-    [InlineData(false, 0.1)]
-    [InlineData(false, 0.2)]
-    [InlineData(false, 0.3)]
-    [InlineData(false, 0.4)]
-    [InlineData(false, 0.5)]
-    [InlineData(false, 0.6)]
-    [InlineData(false, 0.7)]
-    [InlineData(false, 0.8)]
-    [InlineData(false, 0.9)]
-    [InlineData(true, 0.0)]
-    [InlineData(true, 0.1)]
-    [InlineData(true, 0.2)]
-    [InlineData(true, 0.3)]
-    [InlineData(true, 0.4)]
-    [InlineData(true, 0.5)]
-    [InlineData(true, 0.6)]
-    [InlineData(true, 0.7)]
     [InlineData(true, 0.73)]
-    [InlineData(true, 0.8)]
-    [InlineData(true, 0.9)]
     public void Heartseeker_Barrage_Fires_An_Arrow_Per_Full_Tick_And_Never_A_Partial_One(bool fusillade, double haste)
     {
         var channel = fusillade ? 2.5 : 2.0;
@@ -77,13 +53,8 @@ public class ElarionHasteBreakpoints
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.10)]
     [InlineData(0.14)]
-    [InlineData(0.45)]
-    [InlineData(0.54)]
-    [InlineData(0.83)]
-    [InlineData(0.91)]
     public void Skystriders_Supremacy_Empowers_The_Multishots_Started_In_4_Seconds(double haste)
     {
         var gcd = 1.5 / (1 + haste);

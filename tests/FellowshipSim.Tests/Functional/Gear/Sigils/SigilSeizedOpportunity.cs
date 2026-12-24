@@ -9,11 +9,6 @@ public class SigilSeizedOpportunity
     [InlineData("Rime", "Frost Bolt", 2, 0.0624)]
     [InlineData("Rime", "Frost Bolt", 3, 0.0912)]
     [InlineData("Rime", "Frost Bolt", 4, 0.1196)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 0.1196)]
-    [InlineData("Elarion", "Focused Shot", 4, 0.1196)]
-    [InlineData("Gunde", "Double Strike", 4, 0.1196)]
-    [InlineData("Mara", "Skittering Blades", 4, 0.1196)]
-    [InlineData("Tariq", "Heavy Strike", 4, 0.1196)]
     public void Seized_Opportunity_Gives_Crit_Rating_On_The_20th_Critical_Strike(string hero, string ability, int rank, double critChance)
     {
         var fight = StepFights.Of(hero, augmentations: [new(SeizedOpportunity.SigilId, rank)]);

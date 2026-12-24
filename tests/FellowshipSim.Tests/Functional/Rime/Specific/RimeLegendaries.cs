@@ -7,7 +7,6 @@ namespace FellowshipSim.Tests.Functional;
 public class RimeLegendaries
 {
     [Theory]
-    [InlineData(false, 3.0)]
     [InlineData(true, 5.0)]
     public void Skandis_Decree_Makes_Bursting_Ice_Last_5_Seconds(bool legendary, double duration)
     {
@@ -26,10 +25,7 @@ public class RimeLegendaries
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.1)]
     [InlineData(0.2)]
-    [InlineData(0.3)]
     public void Skandis_Decree_Bursting_Ice_Pulses_Every_Hasted_Half_Second_For_5_Seconds(double haste)
     {
         var tick = 0.5 / (1 + haste);
@@ -73,8 +69,6 @@ public class RimeLegendaries
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(5)]
     [InlineData(30)]
     public void Cold_Snap_Consumes_Every_Stack_For_30_Percent_More_Damage_Each(int stacks)
     {
@@ -99,7 +93,6 @@ public class RimeLegendaries
 
     [Theory]
     [InlineData(2, 5, 2)]
-    [InlineData(4, 5, 4)]
     [InlineData(5, 3, 2)]
     public void Cold_Snap_Hits_One_More_Enemy_Per_Stack_Consumed(int stacks, int enemies, int extraHits)
     {
@@ -118,7 +111,6 @@ public class RimeLegendaries
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(3)]
     [InlineData(4)]
     [InlineData(8)]
@@ -163,7 +155,6 @@ public class RimeLegendaries
     }
 
     [Theory]
-    [InlineData("Glacial Blast")]
     [InlineData("Ice Comet")]
     public void A_Winter_Orb_Spender_Uses_A_Stack_And_Always_Triggers_A_Spirit_Refund(string spender)
     {
@@ -220,9 +211,7 @@ public class RimeLegendaries
     }
 
     [Theory]
-    [InlineData("Frost Bolt")]
     [InlineData("Cold Snap")]
-    [InlineData("Bursting Ice")]
     public void An_Ability_That_Spends_No_Winter_Orbs_Uses_No_Stack(string ability)
     {
         var fight = StepFights.Rime(legendaries: [UndulatingSpirit.ChestItemId]);

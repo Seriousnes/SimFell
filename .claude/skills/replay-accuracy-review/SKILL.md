@@ -8,8 +8,8 @@ argument-hint: <hero>-accuracy-v<N>
 
 The argument is a branch, `<hero>-accuracy-v<N>`. The session runs on Fable 5.1 at xhigh effort, a model other than
 the implementation's. Its `game-data-authority` runs keep their definition's Opus 5.5 at high effort. This session takes each claim on the branch as false until evidence
-it gathers itself shows it true. A claim is every value the branch adds to the engine, every sentence it adds to a
-`NOTES.md`, every source a `NOTES.md` line or commit message names, and every number in the pull request
+it gathers itself shows it true. A claim is every value the branch adds to the engine, every line it adds to the
+spec's "Not yet explained" section, every source a commit message names, and every number in the pull request
 body.
 
 The session changes no engine, replay or test code. Its output is `docs/accuracy/<branch>.review.md`.
@@ -17,7 +17,7 @@ The session changes no engine, replay or test code. Its output is `docs/accuracy
 ## The one hero
 
 `<hero>` is the first part of the branch name, and `<Hero>` is that hero's folder in `src/FellowshipSim.Core/Heroes`.
-The review covers `<Hero>` alone: `<Hero>`'s players in the spec's fights, `<Hero>`'s `NOTES.md`, and the branch's
+The review covers `<Hero>` alone: `<Hero>`'s players in the spec's fights, and the branch's
 changes as they act on `<Hero>`. Within a fight, only the events of `<Hero>`'s players are read; `dotnet test -c
 Release` is read as pass or fail. Every prompt for an agent of the review names `<Hero>` and states this. An agent
 whose answer names or reads any other hero, however briefly, is stopped, and a new run asks its question again. Text
@@ -47,15 +47,15 @@ each:
 - A fresh `game-data-authority` agent, started in the review's extractor worktree, gets `<Hero>` as the one hero, the
   subject and the question, with no value and no claimed source: "What is the coefficient of X in the game data, and where is it?" Its answer is compared
   with the diff's value. The agent sees neither.
-- A source named as a log pattern is recounted by this session from `data/fights`, over every fight the `NOTES.md` line
-  or commit message names.
+- A source named as a log pattern is recounted by this session from `data/fights`, over every fight the commit
+  message names.
 
 A value with no source in the game data and no log pattern this session recounts is a finding of kind
 **fitted constant**.
 
-### 2. Claims in NOTES.md and commit messages
+### 2. Claims in the spec and commit messages
 
-Each sentence the branch adds to a `NOTES.md` and each claim in a commit message is checked against the fights it names,
+Each line the branch adds to the spec's "Not yet explained" section and each claim in a commit message is checked against the fights it names,
 by counting every occurrence in them. A claim the counts contradict, or one with no fights named, is a finding of kind
 **unsubstantiated claim**.
 

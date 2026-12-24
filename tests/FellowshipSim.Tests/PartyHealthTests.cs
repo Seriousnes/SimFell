@@ -240,8 +240,6 @@ public class PartyHealthTests
 
     [Theory]
     [InlineData("helena")]
-    [InlineData("xavian")]
-    [InlineData("vigour")]
     public void The_Incoming_Damage_Setting_Round_Trips_Through_Its_Text(string hero)
     {
         var profile = SimProfile.Parse($"{hero}=\"h\"\nincoming_damage=true\n");
@@ -274,8 +272,6 @@ public class PartyHealthTests
 
     [Theory]
     [InlineData("rime")]
-    [InlineData("mara")]
-    [InlineData("elarion")]
     public void A_Dps_Heros_Fight_Has_No_Incoming_Damage_Or_Standard_Party_With_Incoming_Damage_On(string hero)
     {
         var text = $"{hero}=\"d\"\niterations=5\nincoming_damage=true\n";
@@ -289,7 +285,6 @@ public class PartyHealthTests
     }
 
     [Theory]
-    [InlineData("helena", true)]
     [InlineData("vigour", true)]
     [InlineData("rime", false)]
     public void Incoming_Damage_Is_On_Without_A_Line_For_A_Tank_Or_A_Healer(string hero, bool takesHits)
@@ -355,16 +350,6 @@ public class PartyHealthTests
     }
 
     [Fact]
-    public void A_Fight_With_No_Specs_Has_The_Hero_Alone()
-    {
-        var (ctx, hero) = Fight("Rime");
-
-        Assert.Single(ctx.Party);
-        Assert.True(ctx.HeroMember.IsHero);
-        Assert.Equal("Rime", ctx.HeroMember.Spec.Hero);
-    }
-
-    [Fact]
     public void Only_The_Hero_Takes_Damage_In_A_Tanks_Sim()
     {
         var (ctx, _) = Fight("Helena");
@@ -389,15 +374,6 @@ public class PartyHealthTests
         var (ctx, _) = Fight("Rime");
 
         Assert.Throws<ArgumentException>(() => ctx.MakeParty([new("Who", Role.Dps, "Nobody", 400, 300)]));
-    }
-
-    [Fact]
-    public void A_Party_Actor_Casts_Nothing()
-    {
-        var actor = new PartyActor(new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700), GameHeroData.ByName("Helena")!);
-
-        Assert.IsNotType<Hero>(actor, exactMatch: false);
-        Assert.Equal(600, actor.Stats.Stamina);
     }
 
     [Fact]

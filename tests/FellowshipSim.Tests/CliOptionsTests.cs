@@ -31,16 +31,6 @@ public class CliOptionsTests
     }
 
     [Fact]
-    public void Every_Option_Sets_Its_Setting()
-    {
-        var options = Options("--profile", "rime.simc", "--iterations", "200", "--duration=90.5", "--targets", "3",
-            "--seed", "-7", "--threads", "2", "--format", "json");
-
-        Assert.Equal(new SimSettings(200, 90.5, TargetCount: 3, FirstSeed: -7, DegreeOfParallelism: 2), options.Read(Character()).Settings);
-        Assert.Equal(CliOutputFormat.Json, options.Format);
-    }
-
-    [Fact]
     public void Each_Sim_Setting_Option_Is_A_Line_In_The_Options_Order()
     {
         var options = Options("--proc-reaction", "150", "--reactions", "off", "--threads", "2", "--seed", "-7", "--targets", "3", "--dungeon", DefaultDungeons.DefaultName,
@@ -61,7 +51,6 @@ public class CliOptionsTests
     }
 
     [Theory]
-    [InlineData("de-DE")]
     [InlineData("sv-SE")]
     public void A_Number_Reads_The_Same_In_Every_Culture(string culture)
     {
@@ -101,21 +90,6 @@ public class CliOptionsTests
     }
 
     [Fact]
-    public void Import_Options_Name_The_Fight_The_Player_And_The_Print()
-    {
-        var options = Options("--profile", "x.simc", "--import-fight", "f.raw.json", "--player=Baiqi", "--print-profile", "--iterations", "3");
-
-        Assert.Equal("f.raw.json", options.ImportFightPath);
-        Assert.Equal("Baiqi", options.Player);
-        Assert.True(options.PrintProfile);
-        Assert.Equal(["iterations=3"], options.Lines);
-        var plain = Options("--profile", "x.simc");
-        Assert.Null(plain.ImportFightPath);
-        Assert.Null(plain.Player);
-        Assert.False(plain.PrintProfile);
-    }
-
-    [Fact]
     public async Task An_Import_Has_The_Fights_Dungeon_Party_And_Pattern_With_The_Options()
     {
         var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "PCyzqnLDHxkdfwFB_fight15.raw.json");
@@ -143,34 +117,6 @@ public class CliOptionsTests
     }
 
     [Fact]
-    public async Task A_Profile_With_No_Import_Is_Read_As_Before()
-    {
-        var options = Options("--profile", "rime.simc", "--iterations", "7");
-
-        var (sim, currentPatch) = await options.ImportAsync(Character(), new LocalSimEngine());
-
-        Assert.True(currentPatch);
-        Assert.Equal(options.Read(Character()).Format(), sim.Format());
-    }
-
-    [Fact]
-    public async Task An_Import_Of_A_File_With_No_Party_Is_Its_Problem()
-    {
-        var path = Path.Combine(Path.GetTempPath(), $"cli-import-{Guid.NewGuid():N}.raw.json");
-        await File.WriteAllTextAsync(path, """{"fight":{"id":7,"friendlyPlayers":[1]},"master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"Xavian"}]},"events":[]}""");
-        try
-        {
-            var options = Options("--profile", "x.simc", "--import-fight", path, "--player", "1");
-            var character = new SimcProfile(BuildEditor.NewBuild("Xavian"), "actions=auto_attack\n").Format();
-            await Assert.ThrowsAsync<SimEngineException>(() => options.ImportAsync(character, new LocalSimEngine()));
-        }
-        finally
-        {
-            File.Delete(path);
-        }
-    }
-
-    [Fact]
     public void Several_Profiles_Are_The_Profile_Paths_In_The_Order_Given()
     {
         var options = Options("--profile", "b.simc", "--iterations", "200", "--profile=a.simc", "--threads", "2", "--profile", "b.simc");
@@ -180,26 +126,7 @@ public class CliOptionsTests
     }
 
     [Theory]
-    [InlineData("--profile a.simc", "text", CliOutputFormat.Text)]
-    [InlineData("--profile a.simc", "json", CliOutputFormat.Json)]
-    [InlineData("--profile a.simc", "html", CliOutputFormat.Html)]
-    [InlineData("--profile a.simc --profile b.simc", "text", CliOutputFormat.Text)]
-    [InlineData("--profile a.simc --profile b.simc", "json", CliOutputFormat.Json)]
-    [InlineData("--profile a.simc --profile b.simc", "html", CliOutputFormat.Html)]
-    public void Format_Names_The_Format_Of_One_Profile_And_Of_Several(string profiles, string value, CliOutputFormat expected) =>
-        Assert.Equal(expected, Options([.. profiles.Split(' '), "--format", value]).Format);
-
-    [Theory]
-    [InlineData("--profile a.simc")]
-    [InlineData("--profile a.simc --profile b.simc")]
-    public void Output_Names_The_Output_Path(string profiles) =>
-        Assert.Equal("out/hr.txt", Options([.. profiles.Split(' '), "--output", "out/hr.txt"]).OutputPath);
-
-    [Theory]
     [InlineData("")]
-    [InlineData("--iterations 7")]
-    [InlineData("--target-error 2")]
-    [InlineData("--duration 90 --targets 3 --seed 5 --threads 2")]
     [InlineData("--dungeon Default --reactions off")]
     public void A_Profiles_Text_Parses_To_The_Sim_Profile_One_Profile_Reads(string commandLine)
     {

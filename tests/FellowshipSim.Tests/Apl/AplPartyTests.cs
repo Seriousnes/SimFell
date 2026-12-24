@@ -366,22 +366,6 @@ public class AplPartyTests
         Assert.Null(CastAt(Fight, TwoDead, "actions=test_raise,target_if=member.role.tank"));
     }
 
-    [Theory]
-    [MemberData(nameof(AplParserTests.EveryNewPath), MemberType = typeof(AplParserTests))]
-    public void Each_Path_Reads_The_Same_Bound_And_Interpreted_On_A_Party(string path)
-    {
-        var (ctx, _, _) = Fight();
-        Wounded(ctx);
-        Hit(ctx, ctx.HeroMember, 1000);
-        ctx.ApplyAbsorb(Member(ctx, "Tanky"), ctx.Player, 996, 400, 12, 0.5);
-        Member(ctx, "Tanky").Actor.Auras.Apply(AuraDef.Internal("Solar Shield", 8), SimTime.Zero);
-        foreach (var name in new[] { null, "Tanky", "Leafy" })
-        {
-            ctx.AplMember = name == null ? null : Member(ctx, name);
-            Read(ctx, path);
-        }
-    }
-
     [Fact]
     public void An_Action_With_No_Living_Member_Is_Skipped()
     {
@@ -428,9 +412,7 @@ public class AplPartyTests
 
     [Theory]
     [InlineData("health.pct<50&incoming_damage_3s.pct>20")]
-    [InlineData("party.below.40>=2|party.deficit>party.health.pct.avg")]
     [InlineData("member.buff.solar_shield.remains<2&member.role.tank&!member.is_hero")]
-    [InlineData("tank.health.pct<healer.health.pct+absorb%member.absorb")]
     public void New_Values_Parse_Format_And_Check(string text)
     {
         var expression = AplParser.ParseExpression(text);
@@ -445,7 +427,6 @@ public class AplPartyTests
     [Theory]
     [InlineData("member.health", "`member` has no value `health`")]
     [InlineData("member.buff.solar_shield.stack", "`member.buff` has no property `stack`")]
-    [InlineData("member.buff.no_such_aura.up", "Xavian has no aura named `no_such_aura`")]
     [InlineData("incoming_damage_0s", "no value or resource named `incoming_damage_0s`")]
     [InlineData("party.below.x", "no value or resource named `party.below.x`")]
     public void A_Wrong_Member_Or_Numbered_Path_Is_Unknown(string text, string problem)

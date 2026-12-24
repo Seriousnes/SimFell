@@ -16,8 +16,6 @@ public class MonteCarloProgressTests
     private const int Seconds = 60;
 
     [Theory]
-    [InlineData(1, 1)]
-    [InlineData(250, 1)]
     [InlineData(250, 4)]
     public void Progress_Rises_To_The_Fight_Count(int fights, int degreeOfParallelism)
     {

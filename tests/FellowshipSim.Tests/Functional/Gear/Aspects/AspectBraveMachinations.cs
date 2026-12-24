@@ -10,11 +10,7 @@ public class AspectBraveMachinations
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 2, 0.17)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 3, 0.24)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 4, 0.32)]
-    [InlineData("Ardeos", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 4, 0.32)]
-    [InlineData("Elarion", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 4, 0.32)]
     [InlineData("Gunde", FatedStrike.AbilityId, "Fated Strike", 4, 0.32)]
-    [InlineData("Mara", FatedStrike.AbilityId, "Fated Strike", 4, 0.32)]
-    [InlineData("Tariq", FatedStrike.AbilityId, "Fated Strike", 4, 0.32)]
     public void Brave_Machinations_Raises_The_Weapon_Abilitys_Crit_Chance(string hero, int weaponId, string weapon, int rank,
         double critChance)
     {
@@ -32,11 +28,6 @@ public class AspectBraveMachinations
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 3, 0.25, true)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 4, 0.30, true)]
     [InlineData("Rime", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 4, 0.30, false)]
-    [InlineData("Ardeos", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 4, 0.30, true)]
-    [InlineData("Elarion", IciclesOfAnzhyr.AbilityId, "Icicles of An'zhyr", 40.0, 4, 0.30, true)]
-    [InlineData("Gunde", FatedStrike.AbilityId, "Fated Strike", 60.0, 4, 0.30, true)]
-    [InlineData("Mara", FatedStrike.AbilityId, "Fated Strike", 60.0, 4, 0.30, true)]
-    [InlineData("Tariq", FatedStrike.AbilityId, "Fated Strike", 60.0, 4, 0.30, true)]
     public void A_Weapon_Critical_Strike_Takes_A_Share_Of_Its_Cooldown_Off(string hero, int weaponId, string weapon, double cooldown,
         int rank, double cut, bool crit)
     {

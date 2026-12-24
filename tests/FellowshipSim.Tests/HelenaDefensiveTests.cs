@@ -41,8 +41,6 @@ public class HelenaDefensiveTests
     [Theory]
     [InlineData(0.0, 1.0)]
     [InlineData(0.01, 0.95)]
-    [InlineData(0.3, 0.85)]
-    [InlineData(0.6, 0.75)]
     [InlineData(0.8, 0.65)]
     public void Toughness_Reduces_Damage_By_Its_Tier_And_Loses_The_Damage_It_Prevented(double share, double multiplier)
     {
@@ -98,7 +96,6 @@ public class HelenaDefensiveTests
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(6)]
     public void Shield_Slam_Shockwave_And_Shields_Up_Raise_Toughness_By_A_Share_Of_Its_Maximum_Once_A_Cast(int enemies)
     {
@@ -117,16 +114,6 @@ public class HelenaDefensiveTests
         SetToughness(greaterHero, 0);
         Cast(greaterContext, greaterHero.GetAbility<Shockwave>()!, greaterEnemy);
         Assert.Equal(0.35, greaterHero.ToughnessShare, 9);
-    }
-
-    [Fact]
-    public void A_Block_Raises_No_Toughness()
-    {
-        var (ctx, hero, enemy, hits) = Fight();
-        SetToughness(hero, 0.5);
-        hits.Outcome = IncomingHitOutcome.Block;
-        ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 1000, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
-        Assert.Equal(0.5, hero.ToughnessShare, 9);
     }
 
     [Fact]

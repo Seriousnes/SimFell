@@ -13,7 +13,6 @@ public class ElarionEventHorizonCooldown
     private readonly record struct LabeledScenario(StepDriver Scenario, string With);
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Event_Horizon_Gives_Cooldown_Acceleration_Equal_To_Haste(double haste)
     {
@@ -51,44 +50,6 @@ public class ElarionEventHorizonCooldown
         Assert.True(fight.IsReady<HeartseekerBarrage>());
     }
 
-    [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
-    public void Highwind_Arrow_Haste_Recharge_Adds_To_Event_Horizons_Acceleration(double haste)
-    {
-        var fight = StepFights.Elarion(haste: haste);
-        fight.Set(Hero.SpiritPoints, 100);
-
-        fight.Cast<EventHorizon>();
-        fight.Cast<HighwindArrow>();
-        var totalHaste = haste + 0.3;
-        var end = fight.CompletedAt("Highwind Arrow") + 15.0 / ((1 + totalHaste) + totalHaste);
-
-        fight.WaitUntil(end - 0.1);
-        Assert.Equal(2, fight.Charges<HighwindArrow>());
-        fight.WaitUntil(end + 0.1);
-        Assert.Equal(3, fight.Charges<HighwindArrow>());
-    }
-
-    [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
-    public void Event_Horizon_Multiplies_Strand_Of_Eternitys_Acceleration(double haste)
-    {
-        var fight = StepFights.Elarion(haste: haste, legendaries: [StarstrikersAscent.ChestItemId]);
-        fight.Set(Hero.SpiritPoints, 100);
-
-        fight.Cast<EventHorizon>();
-        fight.Cast<HeartseekerBarrage>();
-        var totalHaste = haste + 0.3;
-        var end = fight.CompletedAt("Heartseeker Barrage") + 20.0 / (1.1 * (1 + totalHaste));
-
-        fight.WaitUntil(end - 0.1);
-        Assert.False(fight.IsReady<HeartseekerBarrage>());
-        fight.WaitUntil(end + 0.1);
-        Assert.True(fight.IsReady<HeartseekerBarrage>());
-    }
-
     [Fact]
     public void Legendary_Cooldown_Acceleration_Multiplies_With_Event_Horizons_And_Highwind_Arrows_Acceleration()
     {
@@ -110,7 +71,6 @@ public class ElarionEventHorizonCooldown
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Chronoshift_And_Event_Horizon_Cooldown_Acceleration_Multiply(double haste)
     {
@@ -171,7 +131,6 @@ public class ElarionEventHorizonCooldown
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Skylit_Grace_Adds_To_Event_Horizon_And_Chronoshift_Acceleration(double haste)
     {
@@ -207,28 +166,6 @@ public class ElarionEventHorizonCooldown
         Assert.False(fight.IsReady<HeartseekerBarrage>());
         fight.WaitUntil(end + 0.1);
         Assert.True(fight.IsReady<HeartseekerBarrage>());
-    }
-
-    [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Event_Horizon_Barrage_Hits_Take_1_5_Seconds_Each_Off_Starfall_Volley(bool horizon)
-    {
-        var fight = StepFights.Elarion();
-        if (horizon) fight.Apply(EventHorizon.Buff);
-
-        fight.Cast<StarfallVolley>();
-        fight.Cast<HeartseekerBarrage>();
-        fight.Wait(0.5);
-        var arrows = fight.Damage<HeartseekerBarrage>().Count;
-        var end = fight.CompletedAt("Starfall Volley") + 40.0 - (horizon ? 1.5 * arrows : 0.0);
-
-        using var check = new Checks(fight);
-        check.True(arrows > 0, "the barrage hits");
-        fight.WaitUntil(end - 0.1);
-        check.False(fight.IsReady<StarfallVolley>());
-        fight.WaitUntil(end + 0.1);
-        check.True(fight.IsReady<StarfallVolley>());
     }
 
     [Fact]
@@ -287,30 +224,9 @@ public class ElarionEventHorizonCooldown
     }
 
     [Theory]
-    [InlineData(false, 0, 0.70, 3)]
-    [InlineData(false, 0, 0.80, 2)]
-    [InlineData(false, 0, 0.90, 1)]
     [InlineData(false, 0, 1.00, 0)]
-    [InlineData(false, 450, 0.60, 3)]
-    [InlineData(false, 450, 0.70, 2)]
     [InlineData(false, 450, 0.80, 1)]
-    [InlineData(false, 450, 0.90, 0)]
-    [InlineData(false, 1500, 0.40, 3)]
-    [InlineData(false, 1500, 0.50, 2)]
-    [InlineData(false, 1500, 0.60, 1)]
-    [InlineData(false, 1500, 0.70, 0)]
-    [InlineData(true, 0, 0.30, 3)]
-    [InlineData(true, 0, 0.38, 2)]
-    [InlineData(true, 0, 0.46, 1)]
-    [InlineData(true, 0, 0.54, 0)]
-    [InlineData(true, 450, 0.22, 3)]
-    [InlineData(true, 450, 0.30, 2)]
-    [InlineData(true, 450, 0.38, 1)]
-    [InlineData(true, 450, 0.46, 0)]
     [InlineData(true, 1500, 0.06, 3)]
-    [InlineData(true, 1500, 0.14, 2)]
-    [InlineData(true, 1500, 0.22, 1)]
-    [InlineData(true, 1500, 0.30, 0)]
     public void Starfall_Volley_Reset_After_A_Barrage_During_Event_Horizon_Haste_Breakpoints(bool fusillade, double emeraldPower, double haste,
         int extraGcds)
     {

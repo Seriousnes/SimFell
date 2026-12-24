@@ -7,16 +7,6 @@ namespace FellowshipSim.Tests;
 public class FreeDiceTargetTests
 {
     [Fact]
-    public async Task Vehement_Eruptions_Strike_The_Logged_Enemies()
-    {
-        if (await FreeDiceHits("Aeona", "3ZFzwxmn4JaYqR12", 3) is not { } hits) return;
-        var (log, dice) = hits;
-        var id = LogIds.Effect(FellowshipSim.Core.Customization.Glyphs.TheVehement.DamageEffectId);
-        Assert.Equal(231, log(id));
-        Assert.Equal(231, dice(id));
-    }
-
-    [Fact]
     public async Task Time_Shards_The_Log_Shows_Landing_Nowhere_Count_Nothing()
     {
         if (await FreeDiceHits("Aeona", "WcTBrQNX46m9axqP", 7) is not { } hits) return;

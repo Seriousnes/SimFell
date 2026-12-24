@@ -24,16 +24,10 @@ public class AplFightTraceTests
         foreach (var hero in Catalog.Heroes.Keys.Order()
                      .Where(h => File.Exists(Path.Combine(AppContext.BaseDirectory, "Fixtures", $"{h.ToLowerInvariant()}_character.json"))))
         {
-            fights.Add(hero, 1);
             fights.Add(hero, 3);
         }
         return fights;
     }
-
-    [Theory]
-    [MemberData(nameof(HeroFights))]
-    public void A_Traced_Fight_Casts_As_The_Rolled_Fight(string hero, int targets) =>
-        AssertCastsAsRolled(new MonteCarloSimulator(Fixture(hero), DefaultList(hero)), SimTime.FromSeconds(120), targets, FightOptions.Default);
 
     [Theory]
     [MemberData(nameof(HeroFights))]

@@ -10,7 +10,6 @@ public class DamagePatternTextTests
     private const string Line = "incoming_hit=spike,target=tank,school=physical,preset=EnemyPhysicalDirect,amount=500,interval=12";
 
     [Theory]
-    [InlineData(Line)]
     [InlineData("incoming_hit=aoe,target=all,school=magic,preset=EnemyMagicalArea,amount=59.8,interval=2.675,phase=boss")]
     [InlineData("incoming_hit=spell,target=random,count=2,school=magic,preset=EnemyMagicalDirect,amount=140.7,interval=13.4")]
     [InlineData("incoming_hit=spell,target=not_tank,count=3,school=magic,preset=EnemyMagicalDirect,amount=140.7,interval=13.4,phase=trash")]

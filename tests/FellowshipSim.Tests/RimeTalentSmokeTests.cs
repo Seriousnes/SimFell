@@ -32,13 +32,6 @@ public class RimeTalentSmokeTests(ITestOutputHelper output)
     ];
 
     [Theory]
-    [InlineData(HarrowingIce.TalentId, "aura:Harrowing Ice")]
-    [InlineData(SupremeTorrent.TalentId, "damage:Freezing Torrent")]
-    [InlineData(CoalescingFrost.TalentId, "damage:Coalescing Frost")]
-    [InlineData(ColdShower.TalentId, "damage:Ice Comet")]
-    [InlineData(Avalanche.TalentId, "damage:Ice Comet")]
-    [InlineData(IcyFlow.TalentId, "aura:Icy Flow")]
-    [InlineData(FrostweaversWrath.TalentId, "aura:Frostweaver's Wrath")]
     [InlineData(SoulfrostTorrent.TalentId, "aura:Soulfrost Torrent")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
     {

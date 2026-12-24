@@ -56,7 +56,7 @@ It writes `log-tables.txt`, `log-casts.txt` (every cast in order) and `log.json`
 
 ## 2. Read the play
 
-Read `CLAUDE.md`, `docs/ADDING_A_HERO.md`, `src/FellowshipSim.Core/Heroes/<Hero>` (abilities, talents, `NOTES.md`) and
+Read `CLAUDE.md`, `docs/ADDING_A_HERO.md`, `src/FellowshipSim.Core/Heroes/<Hero>` (abilities, talents) and
 `ActionLists/Default.simc`, then `log-tables.txt`:
 
 | Table | What it decides |

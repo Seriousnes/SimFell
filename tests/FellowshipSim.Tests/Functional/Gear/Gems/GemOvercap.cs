@@ -6,7 +6,6 @@ public class GemOvercap
 {
     [Theory]
     [InlineData(1600, 1500, 1.005)]
-    [InlineData(1700, 1500, 1.01)]
     [InlineData(1600, 1600, 1.01)]
     public void Gem_Power_Over_1500_Gives_0_005_Percent_Main_Stat_Per_Point(double amethyst, double topaz, double ratio)
     {

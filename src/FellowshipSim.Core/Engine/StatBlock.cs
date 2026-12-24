@@ -84,7 +84,10 @@ public struct ModifierFold
         }
     }
 
-    public readonly double Apply(double baseValue) => (baseValue + _add) * (1.0 + _increased) / (1.0 + _divided) * (_hasMore ? _more : 1.0);
+    public readonly double Apply(double baseValue) => Apply(baseValue, 0.0);
+
+    public readonly double Apply(double baseValue, double increased) =>
+        (baseValue + _add) * (1.0 + _increased + increased) / (1.0 + _divided) * (_hasMore ? _more : 1.0);
 }
 
 public static class StatDiminishingReturns
@@ -168,7 +171,9 @@ public class StatBlock
     public double StaminaMultiplier { get; set; } = 1.0;
     public double Armor { get; set; } = DefaultArmor;
 
-    public double TotalStamina => Stamina * StaminaMultiplier;
+    public double StaminaIncrease { get; set; }
+
+    public double TotalStamina => Stamina * (1.0 + StaminaIncrease) * StaminaMultiplier;
 
     public const double InstanceMaxHealthMultiplier = 1.0;
 
@@ -178,20 +183,19 @@ public class StatBlock
 
     public double? LoggedMaxHealth { get; set; }
 
-    public double? LoggedBaseHealth { get; set; }
-
     public double MaxHealth => LoggedMaxHealth ?? (BaseHealth + TotalStamina * StaminaToMaxHealth) * InstanceMaxHealthMultiplier;
+
+    public double StaminaFactor(in ModifierFold auras) => auras.Apply(1.0, StaminaIncrease) / (1.0 + StaminaIncrease);
 
     public double MaxHealthWithStamina(double staminaFactor)
     {
         if (staminaFactor == 1.0 || StaminaToMaxHealth == 0.0) return MaxHealth;
-        if (LoggedMaxHealth is { } logged)
-        {
-            var fixedPart = LoggedBaseHealth ?? BaseHealth;
-            return fixedPart + (logged - fixedPart) * staminaFactor;
-        }
+        if (LoggedMaxHealth is { } logged) return BaseHealth + (logged - BaseHealth) * staminaFactor;
         return (BaseHealth + TotalStamina * staminaFactor * StaminaToMaxHealth) * InstanceMaxHealthMultiplier;
     }
+
+    public double MaxHealthWithoutStamina(double maxHealth, double staminaFactor) =>
+        staminaFactor == 1.0 || StaminaToMaxHealth == 0.0 ? maxHealth : BaseHealth + (maxHealth - BaseHealth) / staminaFactor;
 
     public double CritRating { get; set { field = value; Version++; } }
     public double HasteRating { get; set { field = value; Version++; } }

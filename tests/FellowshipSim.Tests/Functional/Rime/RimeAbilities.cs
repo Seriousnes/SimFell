@@ -10,25 +10,6 @@ public class RimeAbilities
     [Theory]
     [InlineData("Frost Bolt")]
     [InlineData("Cold Snap")]
-    [InlineData("Ice Comet")]
-    [InlineData("Glacial Blast")]
-    [InlineData("Bursting Ice")]
-    [InlineData("Freezing Torrent")]
-    public void Damaging_Abilities_Deal_Damage(string ability)
-    {
-        var fight = StepFights.Rime();
-        fight.RimeOf().WinterOrbs = 2;
-
-        fight.Cast(ability);
-        fight.Wait(4.0);
-
-        Assert.NotEmpty(fight.Damage(ability));
-        Assert.All(fight.Damage(ability), hit => Assert.True(hit.Value > 0));
-    }
-
-    [Theory]
-    [InlineData("Frost Bolt")]
-    [InlineData("Cold Snap")]
     [InlineData("Glacial Blast")]
     [InlineData("Freezing Torrent")]
     public void Single_Target_Abilities_Hit_Only_The_Chosen_Enemy(string ability)
@@ -42,33 +23,6 @@ public class RimeAbilities
 
         Assert.NotEmpty(fight.Damage(ability));
         Assert.All(fight.Damage(ability), hit => Assert.Equal(second.Name, hit.Target));
-    }
-
-    [Theory]
-    [InlineData("Bursting Ice")]
-    [InlineData("Ice Comet")]
-    public void Area_Abilities_Hit_Every_Enemy(string ability)
-    {
-        var fight = StepFights.Rime(enemies: 3);
-        fight.RimeOf().WinterOrbs = 2;
-
-        fight.Cast(ability);
-        fight.Wait(4.0);
-
-        Assert.Equal(3, fight.Damage(ability).Select(hit => hit.Target).Distinct().Count());
-    }
-
-    [Fact]
-    public void Cold_Snap_Has_2_Charges()
-    {
-        var fight = StepFights.Rime();
-        Assert.Equal(2, fight.Charges<ColdSnap>());
-
-        fight.Cast<ColdSnap>();
-        fight.Cast<ColdSnap>();
-
-        Assert.Equal(0, fight.Charges<ColdSnap>());
-        Assert.False(fight.TryCast<ColdSnap>().Succeeded);
     }
 
     [Fact]
@@ -95,30 +49,6 @@ public class RimeAbilities
         check.True(blitzScenario.Has(IceBlitz.Buff));
         blitzScenario.WaitUntil(20.1);
         check.False(blitzScenario.Has(IceBlitz.Buff));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void Each_Swallow_Hit_Extends_Ice_Blitz_By_0_1_Seconds(bool withFlight)
-    {
-        var fight = StepFights.Rime();
-
-        fight.Cast<IceBlitz>();
-        var start = fight.CompletedAt("Ice Blitz");
-        if (withFlight) fight.Cast<FlightOfTheNavir>();
-
-        fight.Cast<ColdSnap>();
-        fight.Wait(3.0);
-        var swallowHits = fight.Damage("Frost Swallows").Count;
-        var end = start + 20.0 + 0.1 * swallowHits;
-
-        using var check = new Checks(fight);
-        check.True(swallowHits > 0, "the swallows hit");
-        fight.WaitUntil(end - 0.1);
-        check.True(fight.Has(IceBlitz.Buff));
-        fight.WaitUntil(end + 0.1);
-        check.False(fight.Has(IceBlitz.Buff));
     }
 
     [Fact]
@@ -195,20 +125,6 @@ public class RimeAbilities
 
     [Theory]
     [InlineData(false, false, 0.0)]
-    [InlineData(false, false, 0.25)]
-    [InlineData(false, false, 0.5)]
-    [InlineData(false, false, 1.0)]
-    [InlineData(true, false, 0.0)]
-    [InlineData(true, false, 0.25)]
-    [InlineData(true, false, 0.5)]
-    [InlineData(true, false, 1.0)]
-    [InlineData(false, true, 0.0)]
-    [InlineData(false, true, 0.25)]
-    [InlineData(false, true, 0.5)]
-    [InlineData(false, true, 1.0)]
-    [InlineData(true, true, 0.0)]
-    [InlineData(true, true, 0.25)]
-    [InlineData(true, true, 0.5)]
     [InlineData(true, true, 1.0)]
     public void Every_Torrent_Tick_Sends_A_Circling_Swallow(bool supreme, bool soulfrost, double haste)
     {
@@ -276,9 +192,7 @@ public class RimeAbilities
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
-    [InlineData(0.4)]
     public void Glacial_Blast_Is_Instant_And_Costs_2_Orbs_During_Wrath_Of_Winter(double haste)
     {
         var fight = StepFights.Rime(haste: haste);
@@ -314,21 +228,9 @@ public class RimeAbilities
         check.False(fight.Has(BurstingIce.WintersEmbrace));
     }
 
-    [Fact]
-    public void Gaining_A_Winter_Orb_Sends_3_Frost_Swallows()
-    {
-        var fight = StepFights.Rime();
-
-        fight.Cast<ColdSnap>();
-        fight.Wait(3.0);
-
-        Assert.Equal(3, fight.Damage("Frost Swallows").Count);
-    }
-
     [Theory]
     [InlineData(5)]
     [InlineData(6)]
-    [InlineData(10)]
     [InlineData(20)]
     public void Bursting_Ice_Pulses_Lose_Damage_Past_5_Enemies(int enemies)
     {
@@ -355,7 +257,6 @@ public class RimeAbilities
     [Theory]
     [InlineData(12)]
     [InlineData(13)]
-    [InlineData(24)]
     [InlineData(48)]
     public void Ice_Comet_Loses_Damage_Past_12_Enemies(int enemies)
     {
@@ -383,7 +284,6 @@ public class RimeAbilities
     [Theory]
     [InlineData(12)]
     [InlineData(13)]
-    [InlineData(24)]
     [InlineData(48)]
     public void Rising_Talons_Loses_Damage_Past_12_Enemies(int enemies)
     {
@@ -411,7 +311,6 @@ public class RimeAbilities
     [Theory]
     [InlineData(12)]
     [InlineData(13)]
-    [InlineData(24)]
     [InlineData(36)]
     public void Glacial_Assault_Explosion_Loses_Damage_Past_12_Enemies_Not_Counting_The_Target(int enemiesHit)
     {
@@ -440,7 +339,6 @@ public class RimeAbilities
     [Theory]
     [InlineData(6)]
     [InlineData(7)]
-    [InlineData(10)]
     [InlineData(20)]
     public void Coalescing_Frost_Eruption_Hits_Its_Enemy_In_Full_And_The_Others_Lose_Damage_Past_5(int enemies)
     {

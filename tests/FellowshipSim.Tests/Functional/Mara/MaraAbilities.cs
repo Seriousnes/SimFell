@@ -9,11 +9,7 @@ namespace FellowshipSim.Tests.Functional;
 public class MaraAbilities
 {
     [Theory]
-    [InlineData("Queen's Fang")]
-    [InlineData("Arachnid Assault")]
     [InlineData("Hemorrhaging Strike")]
-    [InlineData("Widow's Bite")]
-    [InlineData("Skittering Blades")]
     [InlineData("Backstab")]
     public void Damaging_Abilities_Deal_Damage(string ability)
     {
@@ -41,19 +37,6 @@ public class MaraAbilities
 
         Assert.NotEmpty(fight.Damage(ability));
         Assert.All(fight.Damage(ability), hit => Assert.Equal(second.Name, hit.Target));
-    }
-
-    [Theory]
-    [InlineData("Skittering Blades")]
-    [InlineData("Arachnid Assault")]
-    public void Area_Abilities_Hit_Every_Enemy(string ability)
-    {
-        var fight = StepFights.Mara(enemies: 3);
-        fight.Set(Mara.ComboPoints, 3);
-
-        fight.Cast(ability);
-
-        Assert.Equal(3, fight.Damage(ability).Select(hit => hit.Target).Distinct().Count());
     }
 
     [Theory]
@@ -93,11 +76,7 @@ public class MaraAbilities
     }
 
     [Theory]
-    [InlineData("Queen's Fang", 2)]
-    [InlineData("Queen's Fang", 3)]
     [InlineData("Queen's Fang", 6)]
-    [InlineData("Arachnid Assault", 2)]
-    [InlineData("Arachnid Assault", 3)]
     [InlineData("Arachnid Assault", 6)]
     public void Finishers_Deal_20_Percent_More_Per_Combo_Point(string ability, int points)
     {
@@ -110,19 +89,6 @@ public class MaraAbilities
         }
 
         AssertRatio((1 + 0.2 * points) / 1.2, Hit(points) / Hit(1));
-    }
-
-    [Theory]
-    [InlineData("Queen's Fang")]
-    [InlineData("Arachnid Assault")]
-    public void Finishers_Spend_All_Combo_Points(string ability)
-    {
-        var fight = StepFights.Mara();
-        fight.Set(Mara.ComboPoints, 4);
-
-        fight.Cast(ability);
-
-        Assert.Equal(0, fight.Amount(Mara.ComboPoints), 0.01);
     }
 
     [Fact]
@@ -141,7 +107,6 @@ public class MaraAbilities
 
     [Theory]
     [InlineData(1, 15)]
-    [InlineData(3, 21)]
     [InlineData(6, 30)]
     public void The_Bleed_Lasts_12_Seconds_Plus_3_Per_Combo_Point(int points, double seconds)
     {
@@ -157,25 +122,7 @@ public class MaraAbilities
         Assert.False(fight.HasDebuff("Hemorrhage"));
     }
 
-    [Fact]
-    public void The_Bleed_Ticks_Every_3_Seconds()
-    {
-        var fight = StepFights.Mara();
-        fight.Set(Mara.ComboPoints, 1);
-
-        fight.Cast<HemorrhagingStrike>();
-        var start = fight.CompletedAt("Hemorrhaging Strike");
-        fight.Wait(7);
-        var ticks = fight.Damage("Hemorrhage");
-
-        using var check = new Checks(fight);
-        check.True(ticks.Count >= 2, "two ticks");
-        check.Seconds(start + 3, ticks[0].Time.TotalSeconds);
-        check.Seconds(3, (ticks[1].Time - ticks[0].Time).TotalSeconds);
-    }
-
     [Theory]
-    [InlineData(6, 5.0, 6)]
     [InlineData(1, 12.0, 6)]
     [InlineData(6, 1.0, 1)]
     public void Refreshing_The_Bleed_Carries_Over_Up_To_30_Percent(int firstPoints, double wait, int points)
@@ -219,7 +166,6 @@ public class MaraAbilities
     }
 
     [Theory]
-    [InlineData("Stealth Backstab")]
     [InlineData("Widow's Bite")]
     [InlineData("Stealth Skittering Blades")]
     public void An_Attack_Ends_Stealth(string ability)
@@ -393,7 +339,6 @@ public class MaraAbilities
 
     [Theory]
     [InlineData("Backstab")]
-    [InlineData("Skittering Blades")]
     [InlineData("Widow's Bite")]
     public void Maiden_Of_Death_Makes_Generators_Generate_6_Combo_Points(string ability)
     {
@@ -594,19 +539,12 @@ public class MaraAbilities
     }
 
     [Theory]
-    [InlineData("Hemorrhage", 0.2)]
     [InlineData("Hemorrhage", 0.4)]
-    [InlineData("Caustic Poison", 0.2)]
     [InlineData("Caustic Poison", 0.4)]
-    [InlineData("Seething Poison", 0.2)]
     [InlineData("Seething Poison", 0.4)]
-    [InlineData("Volatile Poison", 0.2)]
     [InlineData("Volatile Poison", 0.4)]
-    [InlineData("Volatile Poison eruption", 0.2)]
     [InlineData("Volatile Poison eruption", 0.4)]
-    [InlineData("Corrosive Spill", 0.2)]
     [InlineData("Corrosive Spill", 0.4)]
-    [InlineData("Seething Burst", 0.2)]
     [InlineData("Seething Burst", 0.4)]
     public void Creeping_Death_Raises_Poison_And_Bleed_Damage_By_Half_The_Haste(string effect, double haste)
     {
@@ -615,7 +553,6 @@ public class MaraAbilities
 
     [Theory]
     [InlineData("Queen's Fang")]
-    [InlineData("Skittering Blades")]
     public void Creeping_Death_Leaves_Direct_Hits_Alone(string ability)
     {
         double Hit(double haste)

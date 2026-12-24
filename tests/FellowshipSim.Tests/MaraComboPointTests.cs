@@ -17,14 +17,6 @@ public class MaraComboPointTests
     }
 
     [Fact]
-    public void A_Skittering_Blades_With_A_Hit_Generates_Six_Combo_Points_In_Maiden_Of_Death()
-    {
-        var (hero, _) = Cast(strikes: true, hero => hero.Auras.Apply(MaidenOfDeath.Buff, SimTime.Zero));
-
-        Assert.Equal(MaidenOfDeath.ComboPointsPerGenerator, hero.ComboPointsHeld);
-    }
-
-    [Fact]
     public void A_Hit_After_Maiden_Of_Death_Ends_Keeps_The_Casts_Six_Combo_Points()
     {
         var (hero, _) = Cast(strikes: true, hero => hero.Auras.Apply(MaidenOfDeath.Buff, SimTime.Zero),

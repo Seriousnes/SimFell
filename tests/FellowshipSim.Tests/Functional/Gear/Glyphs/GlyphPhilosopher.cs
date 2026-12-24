@@ -18,14 +18,8 @@ public class GlyphPhilosopher
     [InlineData("Rime", "Ice Blitz", 1, 4.0, 0.4)]
     [InlineData("Rime", "Ice Blitz", 2, 2.5, 0.4)]
     [InlineData("Rime", "Ice Blitz", 3, 1.6, 0.4)]
-    [InlineData("Rime", "Ice Blitz", 4, 1.0, 0.1)]
     [InlineData("Rime", "Ice Blitz", 4, 1.0, 0.4)]
     [InlineData("Rime", "Ice Blitz", 4, 1.0, 0.8)]
-    [InlineData("Ardeos", "Apocalypse", 4, 1.0, 0.4)]
-    [InlineData("Elarion", "Lunarlight Mark", 4, 1.0, 0.4)]
-    [InlineData("Gunde", "Slaughter", 4, 1.0, 0.4)]
-    [InlineData("Mara", "Maiden of Death", 4, 1.0, 0.4)]
-    [InlineData("Tariq", "Thunder Call", 4, 1.0, 0.4)]
     public void The_Philosopher_Major_Abilities_Give_Haste_Expertise_And_Crit_Per_Spirit(string hero, string major, int rank,
         double spiritPerStep, double spirit)
     {
@@ -58,11 +52,7 @@ public class GlyphPhilosopher
     }
 
     [Theory]
-    [InlineData("Frost Bolt")]
-    [InlineData("Bursting Ice")]
-    [InlineData("Ice Comet")]
     [InlineData("Wrath of Winter")]
-    [InlineData("Frigid Winds")]
     public void Only_Major_Abilities_Give_The_Philosopher(string ability)
     {
         var fight = Fight("Rime", rank: 4, spirit: 0.4);

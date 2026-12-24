@@ -29,6 +29,10 @@ public static class PartyBuffs
     public const int FerociousBiteBleedEffectId = 2881;
     public const int FerociousBiteDebuffEffectId = 2882;
     public const int NaturalSelectionEffectId = 2731;
+    public const int CreepingFrostbiteEffectId = 188;
+    public const int TemptationEffectId = 645;
+
+    public const double TemptationHasteMultiplier = 1.04;
 
     public const double NaturalSelectionStamina = 1.25;
 
@@ -74,6 +78,10 @@ public static class PartyBuffs
         new(EnemyDebuff(CruelWardenGameCreature.Abilities, PiercingStrikeEffectId)),
 
         new(EnemyDebuff(BarbarousLasherGameCreature.Abilities, CrushArmorEffectId)),
+
+        new(EnemyDebuff(PillagerGameCreature.Abilities, CreepingFrostbiteEffectId)),
+
+        new(AuraDef.Effect("Greed's Embrace: Temptation", TemptationEffectId, maxStacks: 10, modifiers: StatModifier.Increased(StatType.Haste, TemptationHasteMultiplier))),
 
         new(EnemyDebuff(DireWolfGameCreature.Abilities, FerociousBiteDebuffEffectId) with { LogId = LogIds.Effect(FerociousBiteBleedEffectId) }),
 

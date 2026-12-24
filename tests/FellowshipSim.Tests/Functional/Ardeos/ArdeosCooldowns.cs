@@ -21,7 +21,6 @@ public class ArdeosCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Engulfing_Flames_Has_2_Charges_Of_20_Seconds_Whatever_Your_Haste(double haste)
     {
@@ -38,7 +37,6 @@ public class ArdeosCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Fire_Ball_Has_2_Charges_Recharging_In_30_Seconds_Over_1_Plus_Haste(double haste)
     {

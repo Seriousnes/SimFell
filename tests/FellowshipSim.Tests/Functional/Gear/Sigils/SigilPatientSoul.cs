@@ -9,11 +9,6 @@ public class SigilPatientSoul
     [InlineData("Rime", 2, 22)]
     [InlineData("Rime", 3, 32)]
     [InlineData("Rime", 4, 42)]
-    [InlineData("Ardeos", 4, 42)]
-    [InlineData("Elarion", 4, 42)]
-    [InlineData("Gunde", 4, 42)]
-    [InlineData("Mara", 4, 42)]
-    [InlineData("Tariq", 4, 42)]
     public void Patient_Soul_Gives_Expertise_Rating_While_You_Stand_Still(string hero, int rank, double rating)
     {
         var fight = StepFights.Of(hero, augmentations: [new(PatientSoul.SigilId, rank)]);

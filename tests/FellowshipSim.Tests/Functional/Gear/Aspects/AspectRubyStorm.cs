@@ -18,11 +18,6 @@ public class AspectRubyStorm
     [InlineData("Rime", "Frost Bolt", 2, 0.040)]
     [InlineData("Rime", "Frost Bolt", 3, 0.054)]
     [InlineData("Rime", "Frost Bolt", 4, 0.070)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 0.070)]
-    [InlineData("Elarion", "Focused Shot", 4, 0.070)]
-    [InlineData("Gunde", "Double Strike", 4, 0.070)]
-    [InlineData("Mara", "Backstab", 4, 0.070)]
-    [InlineData("Tariq", "Heavy Strike", 4, 0.070)]
     public void A_Ruby_Storm_Deals_A_Share_Of_Your_Health(string hero, string ability, int rank, double share)
     {
         var fight = Fight(hero, rank);

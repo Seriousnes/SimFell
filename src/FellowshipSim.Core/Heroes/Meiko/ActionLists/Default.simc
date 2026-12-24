@@ -14,7 +14,7 @@ actions+=/stagger,if=target.casting
 actions+=/twin_souls_army_of_one
 # Twin Souls: Bulwark as it is ready, by the play of the logged Meiko tanks: 0.71 to 0.80 a minute in 7Zmfx9gq6HjvThzc
 # fight 2, GXFz3pZ94aQr2chV fight 3 and Hzc78X3TFPvMVnhb fight 3, and 0.68 a minute over the patch 5.2.0 whole-fight files.
-# No Bulwark cast is in the 1.5 s before any of the logged Meiko tanks' 117 tank busters on them (NOTES.md).
+# No Bulwark cast is in the 1.5 s before any of the logged Meiko tanks' 117 tank busters on them.
 actions+=/twin_souls_bulwark
 # Stone Shield puts up 3 full stones in place of the stones before: +20% Armor a stone, and damage taken x 0.65 while one
 # stands. A cast also puts up Resonance of Earth (damage taken x 0.8 for 8 s), and the stones lose no health for 1.1 s after
@@ -35,7 +35,7 @@ actions+=/stone_stomp
 # Everlasting Spirit pulses as its buff runs out: a Serenity before then puts the pulse off.
 actions+=/serenity,if=legendary.everlasting_spirit&!buff.everlasting_spirit.up
 # Serenity at 25 stacks: 3.77 casts a minute, against the logged Meiko tanks' 3.97 over the patch 5.2.0 whole-fight files,
-# with fewer than 50 stacks at 79 of 96 casts (NOTES.md).
+# with fewer than 50 stacks at 79 of 96 casts.
 actions+=/serenity,if=!legendary.everlasting_spirit&buff.serenity_stacks.stack>=25
 # Each weapon power Meiko uses, cast as soon as it is ready. Combat logs: Al'zerac's Shackle (13 players, 615
 # casts) and Fated Strike (3 players, 59 casts) come between Combo Builders and auto attacks.

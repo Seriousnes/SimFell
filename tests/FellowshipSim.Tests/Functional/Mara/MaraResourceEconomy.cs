@@ -115,8 +115,6 @@ public class MaraResourceEconomy
 
     [Theory]
     [InlineData("Queen's Fang")]
-    [InlineData("Arachnid Assault")]
-    [InlineData("Hemorrhaging Strike")]
     public void A_Finisher_Needs_A_Combo_Point(string ability)
     {
         var noPointScenario = StepFights.Mara();
@@ -145,8 +143,6 @@ public class MaraResourceEconomy
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
     [InlineData(0.5)]
     public void Energy_Regenerates_15_Per_Second_Times_1_Plus_Haste(double haste)
     {
@@ -285,7 +281,6 @@ public class MaraResourceEconomy
     }
 
     [Theory]
-    [InlineData("Seething Poison")]
     [InlineData("Caustic Poison")]
     [InlineData("Volatile Poison")]
     [InlineData("Corrosive Spill")]

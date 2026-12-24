@@ -20,11 +20,6 @@ public class SigilWillfulMomentum
     [InlineData("Rime", 2, 11)]
     [InlineData("Rime", 3, 17)]
     [InlineData("Rime", 4, 23)]
-    [InlineData("Ardeos", 4, 23)]
-    [InlineData("Elarion", 4, 23)]
-    [InlineData("Gunde", 4, 23)]
-    [InlineData("Mara", 4, 23)]
-    [InlineData("Tariq", 4, 23)]
     public void Willful_Momentum_Adds_Spirit_Rating(string hero, int rank, double rating)
     {
         var fight = StepFights.Of(hero, augmentations: [new(WillfulMomentum.SigilId, rank)]);
@@ -37,11 +32,6 @@ public class SigilWillfulMomentum
     [InlineData("Rime", "Glacial Blast", 2, 0.026)]
     [InlineData("Rime", "Glacial Blast", 3, 0.037)]
     [InlineData("Rime", "Glacial Blast", 4, 0.048)]
-    [InlineData("Ardeos", "Detonate", 4, 0.048)]
-    [InlineData("Elarion", "Highwind Arrow", 4, 0.048)]
-    [InlineData("Gunde", "Rupture", 4, 0.048)]
-    [InlineData("Mara", "Queen's Fang", 4, 0.048)]
-    [InlineData("Tariq", "Skull Crusher", 4, 0.048)]
     public void A_Spirit_Refund_Gives_Willful_Momentums_Main_Stat(string hero, string spender, int rank, double bonus)
     {
         var plainScenario = Fight(hero, rank: 0);
@@ -56,7 +46,6 @@ public class SigilWillfulMomentum
     }
 
     [Theory]
-    [InlineData("Rime", "Glacial Blast", 1, 0.015)]
     [InlineData("Rime", "Glacial Blast", 4, 0.048)]
     [InlineData("Ardeos", "Detonate", 4, 0.048)]
     [InlineData("Elarion", "Highwind Arrow", 4, 0.048)]

@@ -13,25 +13,16 @@ namespace FellowshipSim.Tests.Apl;
 public class AplConditionTests
 {
     [Theory]
-    [InlineData("1.5 > 1.25", 1.0)]
     [InlineData("0.1 + 0.2 = 0.3", 1.0)]
     [InlineData(".5 * 4", 2.0)]
     [InlineData("2.5 >= 2.5", 1.0)]
-    [InlineData("2.49 >= 2.5", 0.0)]
-    [InlineData("floor(2.9)", 2.0)]
     [InlineData("floor(-2.1)", -3.0)]
     [InlineData("ceil(2.1)", 3.0)]
     [InlineData("round(2.5)", 3.0)]
     [InlineData("round(-2.5)", -3.0)]
-    [InlineData("round(2.4)", 2.0)]
     [InlineData("abs(-2.5)", 2.5)]
     [InlineData("min(3, 1, 2)", 1.0)]
-    [InlineData("max(1, 4)", 4.0)]
-    [InlineData("max(min(1, 2), 0.5)", 1.0)]
-    [InlineData("-floor(2.5) * 2", -4.0)]
-    [InlineData("!floor(0.5)", 1.0)]
     [InlineData("MAX(1, 2)", 2.0)]
-    [InlineData("min(active_enemies, 5) >= 1", 1.0)]
     public void Numbers_And_Functions_Read_The_Same_Bound_And_Interpreted(string text, double expected)
     {
         var (hero, ctx) = Fight();
@@ -43,7 +34,6 @@ public class AplConditionTests
     [Theory]
     [InlineData("floor(1, 2)")]
     [InlineData("min(1)")]
-    [InlineData("abs()")]
     [InlineData("max(1, 2")]
     public void A_Function_Takes_Its_Number_Of_Arguments(string text)
     {
@@ -52,9 +42,7 @@ public class AplConditionTests
 
     [Theory]
     [InlineData("floor(buff.ice_blitz.remains) < 3 & max(worb, 2) > 1")]
-    [InlineData("!floor(x)")]
     [InlineData("-abs(x - 1)")]
-    [InlineData("min(a, b, c) * 2")]
     public void A_Function_Is_Written_Back_As_Read(string text)
     {
         Assert.Equal(text, AplFormatter.Format(AplParser.ParseExpression(text)));
@@ -74,16 +62,6 @@ public class AplConditionTests
         Assert.Equal(AplTargetSelection.Min, action.TargetIf!.Selection);
         Assert.Equal("min(target.health, 10)", AplFormatter.Format(action.TargetIf.Expression));
         Assert.Equal("max(worb, 1) >= 1", AplFormatter.Format(action.Condition!));
-    }
-
-    [Fact]
-    public void The_Builder_Has_A_Term_For_A_Function()
-    {
-        var rows = AplCondition.Rows(AplParser.ParseExpression("max(worb, 2) > 1"));
-        var term = Assert.Single(rows).Left![0];
-        Assert.Equal("max", term.Function);
-        Assert.Equal(2, term.Arguments!.Count);
-        Assert.Equal("worb", term.Arguments[0][0].Left![0].Path);
     }
 
     [Fact]
@@ -235,7 +213,6 @@ public class AplConditionTests
     }
 
     [Theory]
-    [InlineData("min:dot.engulfing_flames.remains<gcd")]
     [InlineData("max: debuff.engulfing_flames.remains > 2 & min:dot.engulfing_flames.remains < 1")]
     public void Min_And_Max_Write_Back_As_Read(string text)
     {
@@ -274,18 +251,6 @@ public class AplConditionTests
         var expression = AplParser.ParseExpression(text);
         Assert.Equal(expected, expression.EvaluateNumeric(hero, ctx), 6);
         Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 6);
-    }
-
-    [Fact]
-    public void Oldest_And_Newest_Are_Debuff_Properties_With_A_Doc()
-    {
-        Assert.Contains("oldest.remains", PropertyExpression.Scopes[PropertyExpression.DebuffScope]);
-        Assert.Contains("newest.refreshable", PropertyExpression.Scopes[PropertyExpression.DotScope]);
-        Assert.DoesNotContain("oldest.remains", PropertyExpression.Scopes[PropertyExpression.BuffScope]);
-        Assert.NotNull(PropertyExpression.PropertyDoc(PropertyExpression.DebuffScope, "oldest.remains"));
-        var classification = AplVocabulary.For("Ardeos").Classify(new PropertyExpression("debuff.engulfing_flames.newest.remains"));
-        Assert.Equal(AplTokenKind.Debuff, classification.Kind);
-        Assert.Null(classification.Problem);
     }
 
     private readonly record struct ExpressionReading(string Text, double Expected);

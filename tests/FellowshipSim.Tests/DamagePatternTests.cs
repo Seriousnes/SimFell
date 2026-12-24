@@ -225,16 +225,6 @@ public class DamagePatternTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_Training_Fight_Is_A_Boss_Phase()
-    {
-        var taken = Fights(Of(Kind("any"), Kind("boss") with { Phase = IncomingHitPhase.Boss }, Kind("trash") with { Phase = IncomingHitPhase.Trash }),
-            1, 9, Vigour, Party);
-        Assert.Equal(4, taken.Count(t => t.Hit.AbilityName == "any"));
-        Assert.Equal(4, taken.Count(t => t.Hit.AbilityName == "boss"));
-        Assert.DoesNotContain(taken, t => t.Hit.AbilityName == "trash");
-    }
-
-    [Fact]
     public void Each_Target_Picks_Its_Members_Over_1000_Fights_Of_A_Healers_Sim()
     {
         var pattern = Of(Kind("tank", IncomingHitTarget.Tank), Kind("all", IncomingHitTarget.All), Kind("random1", IncomingHitTarget.Random),

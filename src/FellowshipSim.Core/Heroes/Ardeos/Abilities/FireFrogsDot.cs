@@ -9,6 +9,5 @@ public sealed class FireFrogsDot : DamageOverTime
 
     public FireFrogsDot(Ardeos owner) : base(owner, EffectId, EffectName, PeriodSeconds, DurationSeconds, DotStacking.Accumulate)
     {
-        TicksCanCrit = false;
     }
 }

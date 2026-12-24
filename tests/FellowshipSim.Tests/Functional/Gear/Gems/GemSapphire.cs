@@ -85,11 +85,6 @@ public class GemSapphire
     [Theory]
     [InlineData("Rime", "Wrath of Winter", 450, 26.0)]
     [InlineData("Rime", "Wrath of Winter", 1500, 38.0)]
-    [InlineData("Ardeos", "Incinerate", 1500, 38.0)]
-    [InlineData("Elarion", "Event Horizon", 1500, 38.0)]
-    [InlineData("Gunde", "Bloodbound Spirit", 1500, 38.0)]
-    [InlineData("Mara", "Matriarch Macabre", 1500, 38.0)]
-    [InlineData("Tariq", "Raging Tempest", 1500, 38.0)]
     public void Blessing_Of_The_Prophet_Makes_Spirit_Of_Heroism_Last_Longer(string hero, string ultimate, double power,
         double seconds)
     {

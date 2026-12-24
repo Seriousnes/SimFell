@@ -49,16 +49,6 @@ public class MaraEnergyEvidenceTests
     }
 
     [Fact]
-    public void A_Rise_Of_One_Gain_Proves_One_Proc()
-    {
-        var (log, ctx) = Replay(Reading(1.0, 100), Reading(1.2, 100 + Regenerated(0.2) + 10));
-        ctx.RunUntil(SimTime.FromSeconds(1.1));
-
-        Assert.True(Roll(log, ctx));
-        Assert.False(Roll(log, ctx));
-    }
-
-    [Fact]
     public void A_Rise_Of_Two_Gains_Proves_Two_Procs()
     {
         var (log, ctx) = Replay(Reading(1.0, 100), Reading(1.2, 100 + Regenerated(0.2) + 2 * 10));

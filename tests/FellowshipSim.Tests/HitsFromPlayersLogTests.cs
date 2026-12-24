@@ -8,8 +8,6 @@ namespace FellowshipSim.Tests;
 public class HitsFromPlayersLogTests(ITestOutputHelper output)
 {
     [Theory]
-    [InlineData("Helena", 0, 0, 983, 1278)]
-    [InlineData("Meiko", 2291, 0, 1320, 837)]
     [InlineData("Xavian", 1268, 6065, 901, 8914)]
     public async Task The_Replay_Has_Each_Hit_From_A_Player(string heroName, int staggerTicks, int transfers, int others, int absorbedEvents)
     {

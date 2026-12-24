@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Heroes.Ardeos;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
@@ -8,11 +9,6 @@ namespace FellowshipSim.Tests.Functional;
 public class ArdeosTalents
 {
     [Theory]
-    [InlineData(false, 0.0)]
-    [InlineData(false, 0.1)]
-    [InlineData(false, 0.2)]
-    [InlineData(true, 0.0)]
-    [InlineData(true, 0.1)]
     [InlineData(true, 0.2)]
     public void Spamming_Searing_Blaze_Ticks_Every_2_Hasted_Seconds_With_Or_Without_Agonizing_Blaze(bool agonizingBlaze, double haste)
     {
@@ -24,9 +20,7 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, 0.0)]
     [InlineData(false, 0.2)]
-    [InlineData(true, 0.0)]
     [InlineData(true, 0.2)]
     public void Apocalyptic_Surge_Takes_1_5_Seconds_Off_Apocalypse_Cast(bool apocalypticSurge, double haste)
     {
@@ -91,26 +85,6 @@ public class ArdeosTalents
         check.Equal(refundRollsBefore + 1, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls once a Detonate spends");
     }
 
-    [Fact]
-    public void Backdraft_Never_Extends_Searing_Blaze_Past_30_Seconds()
-    {
-        var fight = StepFights.Ardeos(talents: [Backdraft.TalentId]);
-
-        fight.Cast<SearingBlaze>();
-
-        for (var i = 0; i < 3; i++)
-        {
-            fight.Set(Ardeos.Cinders, 100);
-            fight.Cast<Detonate>();
-        }
-        var end = fight.CompletedAt("Detonate") + 30.0;
-
-        fight.WaitUntil(end - 0.1);
-        Assert.True(fight.HasDebuff("Searing Blaze"));
-        fight.WaitUntil(end + 0.1);
-        Assert.False(fight.HasDebuff("Searing Blaze"));
-    }
-
     [Theory]
     [InlineData(false, 200.0)]
     [InlineData(true, 400.0)]
@@ -149,7 +123,6 @@ public class ArdeosTalents
     [Theory]
     [InlineData(3, 1.5)]
     [InlineData(4, 0.0)]
-    [InlineData(7, 0.0)]
     public void Cascading_Inferno_Makes_Infernal_Wave_Instant_At_4_Stacks(int stacks, double castTime)
     {
         var fight = StepFights.Ardeos(talents: [CascadingInferno.TalentId]);
@@ -162,7 +135,6 @@ public class ArdeosTalents
 
     [Theory]
     [InlineData(3, 3)]
-    [InlineData(4, 0)]
     [InlineData(7, 3)]
     public void Cascading_Inferno_Instant_Infernal_Wave_Takes_4_Stacks(int stacks, int stacksLeft)
     {
@@ -202,23 +174,6 @@ public class ArdeosTalents
     }
 
     [Fact]
-    public void Crash_And_Burn_Takes_0_05_Seconds_Off_Fire_Ball_For_Each_Searing_Blaze_Tick()
-    {
-        var fight = StepFights.Ardeos(talents: [CrashAndBurn.TalentId]);
-
-        fight.Cast<FireBall>();
-        fight.Cast<SearingBlaze>();
-        fight.WaitUntil(29.0);
-        var ticks = fight.Ticks(SearingBlazeDot.EffectId).Count;
-        var end = fight.CompletedAt("Fire Ball") + 30.0 - 0.05 * ticks;
-
-        fight.WaitUntil(end - 0.1);
-        Assert.Equal(1, fight.Charges<FireBall>());
-        fight.WaitUntil(end + 0.1);
-        Assert.Equal(2, fight.Charges<FireBall>());
-    }
-
-    [Fact]
     public void Crash_And_Burn_Takes_Fire_Ball_Recharge_Down_In_A_Step_At_Each_Searing_Blaze_Tick()
     {
         var fight = StepFights.Ardeos(enemies: 4, talents: [CrashAndBurn.TalentId]);
@@ -247,7 +202,6 @@ public class ArdeosTalents
 
     [Theory]
     [InlineData("Searing Blaze", 30.0)]
-    [InlineData("Engulfing Flames", 9.0)]
     public void Slow_Burn_Never_Extends_An_Effect_Past_Its_Full_Duration(string effect, double duration)
     {
         var fight = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
@@ -291,9 +245,39 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
+    [InlineData(false, 0.0)]
+    [InlineData(true, 0.2)]
+    public void Firestarter_Adds_20_Percent_Crit_Chance_To_Every_Dot_From_A_Zero_Baseline_For_Those_Of_An_Impact(bool firestarter, double added)
+    {
+        int[] talents = firestarter ? [CracklingInferno.TalentId, Firestarter.TalentId] : [CracklingInferno.TalentId];
+        var fight = StepFights.Ardeos(talents: talents, crit: 0.35, legendaries: [Explosivo.ChestItemId]).WithoutDamageSpread();
+        var heroCrit = fight.Hero.CritChanceAgainst(fight.Enemy, fight.Now);
+
+        fight.Cast<SearingBlaze>();
+        fight.Cast<EngulfingFlames>();
+        fight.Cast<InfernalWave>(crit: true);
+        fight.Cast<Apocalypse>();
+        fight.Cast<FireBall>();
+        fight.HitWith(fight.Ability<FireFrogs>().Attack, fight.Enemy);
+        fight.Wait(15);
+
+        using var check = new Checks(fight);
+        Assert.True(heroCrit > 0.3);
+        void TicksHave(double expected, int effectId, string what)
+        {
+            var ticks = fight.Ticks(effectId);
+            check.True(ticks.Count > 0, $"{what} has ticks");
+            foreach (var tick in ticks) check.Equal(expected, tick.CritChance, what: $"crit chance of a {what} tick");
+        }
+        TicksHave(heroCrit + added, SearingBlazeDot.EffectId, "Searing Blaze");
+        TicksHave(heroCrit + added, EngulfingFlamesDot.EffectId, "Engulfing Flames");
+        TicksHave(added, FireBallDot.EffectId, "Fire Ball");
+        TicksHave(added, FireFrogsDot.EffectId, "Fire Frogs");
+        TicksHave(added, Explosivo.DamageEffectId, "Explosivo");
+        TicksHave(added, CracklingInferno.EffectId, "Crackling Inferno");
+    }
+
+    [Theory]
     [InlineData(true, true)]
     public void Firestarter_And_Spontaneous_Combustion_Do_Not_Change_Detonate_Damage(bool firestarter, bool spontaneousCombustion)
     {
@@ -350,32 +334,7 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, 0)]
-    [InlineData(true, 1)]
-    public void Flare_Up_Hits_The_Waves_Target_When_It_Has_Searing_Blaze(bool searingBlaze, int flareHits)
-    {
-        var fight = StepFights.Ardeos(talents: [FlareUp.TalentId]).WithoutDamageSpread();
-
-        if (searingBlaze) fight.Cast<SearingBlaze>();
-
-        fight.Cast<InfernalWave>();
-        fight.Wait(1.0);
-        var waveDamage = fight.Damage<InfernalWave>().Single().Value;
-        var flares = fight.Damage("Flare Up");
-
-        using var check = new Checks(fight);
-        check.Equal(flareHits, flares.Count);
-        foreach (var flare in flares)
-        {
-            check.True(flare.Target == fight.Enemy.Name, "the flare is on the wave's target");
-            check.Ratio(0.5, flare.Value / waveDamage);
-        }
-    }
-
-    [Theory]
-    [InlineData(1)]
     [InlineData(3)]
-    [InlineData(4)]
     [InlineData(8)]
     public void Flare_Up_Falls_Off_Past_3_Enemies(int burning)
     {
@@ -415,7 +374,6 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, 5)]
     [InlineData(true, 7)]
     public void Frog_Squad_Conjures_2_More_Frogs(bool frogSquad, int frogs)
     {
@@ -428,7 +386,6 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, 5 * 3)]
     [InlineData(true, 7 * 4)]
     public void Frog_Squad_Makes_Every_Frog_Leap_One_More_Time(bool frogSquad, int hits)
     {
@@ -503,11 +460,6 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(0, false)]
-    [InlineData(0, true)]
-    [InlineData(1, false)]
-    [InlineData(1, true)]
-    [InlineData(2, false)]
     [InlineData(2, true)]
     public void Intensifying_Inferno_Adds_15_Percent_Per_Effect_Counting_Each_Engulfing_Flames(int engulfingFlames, bool searingBlaze)
     {

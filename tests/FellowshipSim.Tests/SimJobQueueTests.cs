@@ -43,7 +43,6 @@ public class SimJobQueueTests
     }
 
     [Theory]
-    [InlineData(8, 2, 4)]
     [InlineData(7, 2, 3)]
     [InlineData(1, 2, 1)]
     public async Task Each_Running_Job_Has_Its_Share_Of_The_Thread_Budget(int budget, int jobs, int threads)

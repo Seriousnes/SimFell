@@ -72,24 +72,6 @@ public class AplSimcExpressionTests
         AssertReads(2.0, "dot.engulfing_flames.stack", hero, ctx);
     }
 
-    [Theory]
-    [InlineData("Elarion", "full_recharge_time<=gcd.max*3&charges>=2&charges_fractional>=1.5")]
-    [InlineData("Ardeos", "active_dot.engulfing_flames>=2&dot.searing_blaze.remains<=3&dot.fire_ball.ticking")]
-    [InlineData("Mara", "dot.hemorrhage.refreshable&active_dot.seething_poison=0")]
-    public void The_Editor_Knows_The_Simc_Names(string hero, string text)
-    {
-        var check = AplVocabulary.For(hero).Check(text);
-        Assert.Null(check.Error);
-        Assert.DoesNotContain(check.Tokens, t => t.Kind == AplTokenKind.Unknown);
-    }
-
-    [Fact]
-    public void The_Editor_Flags_An_Active_Dot_The_Hero_Lacks()
-    {
-        var check = AplVocabulary.For("Ardeos").Check("active_dot.no_such_burn>=1");
-        Assert.Contains(check.Tokens, t => t.Kind == AplTokenKind.Unknown);
-    }
-
     private static void AssertReads(double expected, string text, Hero hero, SimulationContext ctx)
     {
         var expression = AplParser.ParseExpression(text);

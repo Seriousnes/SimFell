@@ -76,14 +76,8 @@ public sealed class ReplayDriver
     private void StartFromLoggedMaxHealth()
     {
         if (_loggedMaxHealth is not { } logged) return;
-        var factor = _hero.Auras.Fold(StatType.MaxHealth, 1.0);
-        logged /= factor;
-        var fixedPart = _hero.PassiveAuras.Contains(Core.Customization.Legendaries.LegendaryStats.BloodOfTheUndying)
-            ? _hero.Stats.BaseHealth / Core.Customization.Legendaries.LegendaryStats.BloodOfTheUndyingMaxHealth
-            : _hero.Stats.BaseHealth;
-        if (_carriedStaminaFactor != 1.0) logged = fixedPart + (logged - fixedPart) / _carriedStaminaFactor;
-        _hero.Stats.LoggedMaxHealth = logged;
-        _hero.Stats.LoggedBaseHealth = fixedPart;
+        logged /= _hero.Auras.Fold(StatType.MaxHealth, 1.0);
+        _hero.Stats.LoggedMaxHealth = _hero.Stats.MaxHealthWithoutStamina(logged, _hero.Stats.StaminaFactor(_hero.Auras.FoldOf(StatType.Stamina)));
         var health = _ctx.HeroMember.Health;
         if (health.Current > health.Max) health.Set(health.Max, _ctx);
     }
@@ -735,11 +729,8 @@ public sealed class ReplayDriver
         }
     }
 
-    private double _carriedStaminaFactor = 1.0;
-
     private void CarryOverExternalAuras()
     {
-        var before = _hero.Auras.Fold(StatType.Stamina, 1.0);
         foreach (var events in _script.Commands.Where(c => c.Kind == CommandKind.ExternalAura && c.Target?.Id == _script.Player.Id)
                      .GroupBy(c => new AuraSource(c.AbilityId, c.Source?.Id ?? 0)))
         {
@@ -748,7 +739,6 @@ public sealed class ReplayDriver
             if (ExternalAuraDef(first.AbilityId, events.Key.Source) is not { } def || _hero.Auras.HasAura(def, SimTime.Zero)) continue;
             _hero.Auras.Apply(def, SimTime.Zero);
         }
-        _carriedStaminaFactor = _hero.Auras.Fold(StatType.Stamina, 1.0) / before;
     }
 
     private void CarryOverAuras()

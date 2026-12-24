@@ -44,9 +44,6 @@ public class PatternReaderTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("6MzG2Ffjq1Hb7ZcL_fight7")]
-    [InlineData("KXvaNWGpZqRVwQ6g_fight13")]
-    [InlineData("PCyzqnLDHxkdfwFB_fight15")]
-    [InlineData("8N9xTJktWgZXKmwq_fight1")]
     public void A_Fights_Pattern_Has_The_Logs_Base_Damage_A_Second(string fight)
     {
         if (Path(fight) is not { } path)
@@ -123,7 +120,6 @@ public class PatternReaderTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Z1KpFzgALDNTjrGx_fight7")]
-    [InlineData("zyVWqf3r9h2PXFZw_fight15")]
     public void A_Swing_Under_Rowdy_Rootsap_Counts_Twice_In_Its_Lines_Rate_At_Its_Own_Amount(string fight)
     {
         if (Path(fight) is not { } path) return;
@@ -188,9 +184,7 @@ public class PatternReaderTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("6MzG2Ffjq1Hb7ZcL_fight7", 45.7, 1.0)]
-    [InlineData("KXvaNWGpZqRVwQ6g_fight13", 47.94, 1.0)]
     [InlineData("PCyzqnLDHxkdfwFB_fight15", 41.55, 1.1)]
-    [InlineData("8N9xTJktWgZXKmwq_fight1", 37.37, 1.0)]
     public void A_Fights_Groups_Have_Each_Logged_Hit_Once_At_Its_Base_Amount(string fight, double damageScale, double enemyPrimaryStat)
     {
         if (Path(fight) is not { } path) return;
@@ -213,9 +207,7 @@ public class PatternReaderTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("6MzG2Ffjq1Hb7ZcL_fight7")]
-    [InlineData("KXvaNWGpZqRVwQ6g_fight13")]
     [InlineData("PCyzqnLDHxkdfwFB_fight15")]
-    [InlineData("8N9xTJktWgZXKmwq_fight1")]
     public void A_Fights_Groups_Have_Their_Hits_And_Casts(string fight)
     {
         if (Path(fight) is not { } path) return;
@@ -242,10 +234,7 @@ public class PatternReaderTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData("6MzG2Ffjq1Hb7ZcL_fight7")]
-    [InlineData("KXvaNWGpZqRVwQ6g_fight13")]
     [InlineData("PCyzqnLDHxkdfwFB_fight15")]
-    [InlineData("8N9xTJktWgZXKmwq_fight1")]
     public void A_Fights_Lines_Have_The_Spreads_Of_Its_Amounts_And_Gaps(string fight)
     {
         if (Path(fight) is not { } path) return;

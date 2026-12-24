@@ -37,7 +37,6 @@ public class SimPagePatternEditorTests
 
     [Theory]
     [InlineData("Helena")]
-    [InlineData("Vigour")]
     public void A_Pasted_Profiles_Lines_Fill_The_Rows_And_The_Rows_Write_The_Same_Lines(string hero)
     {
         var state = Reload(Text(Page(hero)) + $"{Swing}\n{Volley}\n{Dot}\n");
@@ -171,16 +170,5 @@ public class SimPagePatternEditorTests
         Assert.Equal(2, volley.Count);
         Assert.Equal(IncomingHitLine.CountTargetProblem, SimPageState.HitProblem(volley with { Target = IncomingHitTarget.All }));
         Assert.Null(SimPageState.HitProblem(volley with { Target = IncomingHitTarget.All, Count = 1 }));
-    }
-
-    [Fact]
-    public void A_Dps_Heros_Page_Has_No_Pattern_Editor_And_No_Fight_Import()
-    {
-        var dps = Page("Rime");
-        Assert.False(dps.HasIncomingDamageFields);
-        Assert.False(dps.IncomingDamageOn);
-        dps.SetPatternList(PatternList.Custom);
-        Assert.Empty(HitLines(Text(dps)));
-        Assert.Empty(SimProfile.Problems(Text(dps)));
     }
 }

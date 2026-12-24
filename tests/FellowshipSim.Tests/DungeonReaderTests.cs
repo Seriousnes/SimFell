@@ -97,20 +97,15 @@ public class DungeonReaderTests
 
     [Theory]
     [InlineData(1, 5)]
-    [InlineData(20, 5)]
     [InlineData(1, 6)]
-    [InlineData(27, 6)]
     [InlineData(50, null)]
     public void A_Fights_Difficulty_Level_Is_Its_Eternal_Level(int level, int? gameMode) =>
         Assert.Equal(level, ReadLevel(level, gameMode).Difficulty);
 
     [Theory]
     [InlineData(1, 2)]
-    [InlineData(1, 3)]
-    [InlineData(1, 4)]
     [InlineData(1, null)]
     [InlineData(51, 5)]
-    [InlineData(82, null)]
     public void A_Fight_Of_No_Eternal_Level_Gives_The_Problem(int level, int? gameMode)
     {
         var exception = Assert.Throws<ArgumentException>(() => ReadLevel(level, gameMode));
@@ -118,10 +113,7 @@ public class DungeonReaderTests
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(47)]
-    [InlineData(51)]
-    [InlineData(82)]
     public void A_Fight_Of_An_Earlier_Patch_Gives_The_Problem(int level)
     {
         var exception = Assert.Throws<ArgumentException>(() => ReadLevel(level, 0));

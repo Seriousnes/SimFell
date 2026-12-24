@@ -13,14 +13,13 @@ The prompt names a hero, a branch (`<hero>-accuracy-v<N>`), a SimFell worktree a
 worktree. The agent changes no other file.
 
 The spec covers the hero the prompt names alone: its players in the baseline's fights, its damage IDs, resources and
-auras, its classes and its `NOTES.md`. The spec and the answer name that hero alone.
+auras and its classes. The spec and the answer name that hero alone.
 
 ## Read
 
 - `docs/REPLAY_ACCURACY.md`: the targets, the measure, the order of work and the rules of evidence.
 - The baseline `.txt` and `.json`.
-- `src/FellowshipSim.Core/Heroes/<Hero>/NOTES.md` and the hero's classes, for what is modeled. The `Unverified`
-  heading of `NOTES.md` lists the values no log has confirmed.
+- The hero's classes in `src/FellowshipSim.Core/Heroes/<Hero>`, for what is modeled.
 - `~/.claude/output-grammer.md`: every sentence of the spec follows it.
 
 ## The spec
@@ -43,7 +42,7 @@ done. Its sections, in this order:
    no baseline value: the baseline numbers are in `docs/accuracy/<branch>.baseline.txt` and `.json`, committed with the
    spec.
 4. **Evidence.** Each item is met by a change whose every value names its source, by the rules of evidence in
-   `docs/REPLAY_ACCURACY.md`, or it is listed in the hero's `NOTES.md` under "Not yet explained" with its final numbers
+   `docs/REPLAY_ACCURACY.md`, or it is listed in the spec under "Not yet explained" with its final numbers
    and every source checked. A constant chosen to make a number match meets no item.
 5. **Checks.** `dotnet test -c Release` passes.
 

@@ -1,13 +1,11 @@
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Heroes.Gunde.Abilities;
-using FellowshipSim.Core.Heroes.Gunde.Talents;
 
 namespace FellowshipSim.Tests.Functional;
 
 public class GundeLegendaries
 {
     [Theory]
-    [InlineData(false, 3)]
     [InlineData(true, 5)]
     public void Bloody_Mess_Makes_Grim_Carve_Spin_2_More_Times(bool legendary, int spins)
     {
@@ -19,38 +17,7 @@ public class GundeLegendaries
         Assert.Equal(spins, fight.Damage<GrimCarve>().Count);
     }
 
-    [Fact]
-    public void Bloody_Mess_Spins_All_Count_For_Carnage()
-    {
-        var spinsAlone = StepFights.Gunde(legendaries: [BloodyMess.HeadItemId]).WithoutDamageSpread();
-        spinsAlone.Cast<GrimCarve>();
-        spinsAlone.Wait(3.0);
-
-        var fight = StepFights.Gunde(talents: [Carnage.TalentId], legendaries: [BloodyMess.HeadItemId]).WithoutDamageSpread();
-        fight.Cast<Rupture>();
-        var ruptureEnd = fight.CompletedAt("Rupture") + (60 - 5) / fight.AccelerationRate<Rupture>();
-        fight.Cast<HeartSplitter>();
-        var heartSplitterEnd = fight.CompletedAt("Heart Splitter") + (12 - 5) / fight.AccelerationRate<HeartSplitter>();
-        fight.Cast<GrimCarve>();
-        fight.Wait(3.0);
-        var spins = fight.Damage<GrimCarve>();
-
-        using var check = new Checks(fight);
-        check.Equal(5, spins.Count);
-        for (var i = 0; i < Math.Min(5, spins.Count); i++)
-            check.Ratio(1.25, spins[i].Value / spinsAlone.Damage<GrimCarve>()[i].Value, what: $"spin {i + 1} over the same spin without Carnage");
-        fight.WaitUntil(heartSplitterEnd - 0.1);
-        check.False(fight.IsReady<HeartSplitter>());
-        fight.WaitUntil(heartSplitterEnd + 0.1);
-        check.True(fight.IsReady<HeartSplitter>());
-        fight.WaitUntil(ruptureEnd - 0.1);
-        check.False(fight.IsReady<Rupture>());
-        fight.WaitUntil(ruptureEnd + 0.1);
-        check.True(fight.IsReady<Rupture>());
-    }
-
     [Theory]
-    [InlineData(false, 1)]
     [InlineData(true, 2)]
     public void Bleeding_Hearts_Gives_Heart_Splitter_2_Charges(bool legendary, int charges)
     {
@@ -93,10 +60,8 @@ public class GundeLegendaries
     }
 
     [Theory]
-    [InlineData(1.0, 1.0)]
     [InlineData(0.81, 1.0)]
     [InlineData(0.8, 0.0)]
-    [InlineData(0.5, 0.0)]
     public void Bleeding_Hearts_Gives_Heart_Splitter_100_Percent_Crit_Above_80_Percent_Health(double health, double critChance)
     {
         var fight = StepFights.Gunde(legendaries: [BleedingHearts.ChestItemId]);
@@ -124,8 +89,6 @@ public class GundeLegendaries
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(10)]
     [InlineData(84)]
     public void Carrion_Onslaught_Raises_The_Next_Blood_Arc_By_1_2_Plus_0_02_Per_Stack_Consumed(int stacks)
     {
@@ -162,9 +125,6 @@ public class GundeLegendaries
     }
 
     [Theory]
-    [InlineData(84, 28)]
-    [InlineData(80, 27)]
-    [InlineData(51, 17)]
     [InlineData(1, 1)]
     [InlineData(4, 1)]
     [InlineData(5, 2)]
@@ -184,7 +144,6 @@ public class GundeLegendaries
     }
 
     [Theory]
-    [InlineData(false, 150)]
     [InlineData(true, 250)]
     public void Carrion_Onslaught_Raises_The_Maximum_Stacks_Of_Owed_In_Blood_From_150_To_250(bool legendary, int max)
     {

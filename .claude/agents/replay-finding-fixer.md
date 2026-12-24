@@ -12,7 +12,7 @@ The prompt names a hero, a finding slice (`<NN>.finding.json`), the accepted lab
 works one finding in the current worktree and leaves its change uncommitted: `/replay-fix` decides from the measure and
 commits.
 
-The work covers the hero the prompt names alone: that hero's players in the fights, its classes, its `NOTES.md`, and the
+The work covers the hero the prompt names alone: that hero's players in the fights, its classes, and the
 game data of its abilities, effects, items and the shared systems they use. Within a fight, only the events of that hero's
 players are read. Every message and report names that hero alone, and states this scope to a teammate. Every search and
 script is narrowed to the hero's players and records before it prints.
@@ -23,7 +23,7 @@ SendMessage is a deferred tool: ToolSearch `select:SendMessage` loads it before 
 
 1. `docs/REPLAY_ACCURACY.md`: the document's fields, the rules of evidence, and the place of each change.
 2. `.claude/skills/replay-fix/SKILL.md`, section "Reading a finding": the numbers that decide each group's cause.
-3. `docs/ADDING_A_HERO.md`, the hero's `NOTES.md` and the classes of the finding's subject.
+3. `docs/ADDING_A_HERO.md`, and the classes of the finding's subject.
 
 `~/.claude/output-grammer.md` governs every sentence the agent writes.
 
@@ -49,8 +49,8 @@ SendMessage is a deferred tool: ToolSearch `select:SendMessage` loads it before 
    coefficient, period, chance, cap, formula or interaction that would give the pattern. Every game value comes from its
    answer. Replay pairing and log reading need no game value: their source is the log pattern with its fights.
 5. **Change.** Make the smallest change that gives the mechanic, in the place the table in `docs/REPLAY_ACCURACY.md` names.
-   A value is a constant at the top of its class, and code has no comments. The value's source is in the hero's
-   `NOTES.md`, and that of a replay or engine decision is in your report, for the commit message.
+   A value is a constant at the top of its class, and code has no comments. The names, constants
+   and structure explain the mechanic. The source of each value or decision is in your report, for the commit message.
 6. **Measure.**
 
    ```
@@ -62,7 +62,7 @@ SendMessage is a deferred tool: ToolSearch `select:SendMessage` loads it before 
    needs. With no gain, the change is undone with Edit, and the method returns to step 1 with what the measure showed. Two
    changes with no gain end the run as `not-yet-explained`.
 7. **Tests.** `dotnet test -c Release` passes. A failing test is read and fixed, or the change is undone.
-8. **Record.** The hero's `NOTES.md` has the mechanic with the fights.
+8. **Record.** The report has the mechanic with the fights, for the commit message.
 
 ## Evidence
 
@@ -73,7 +73,7 @@ SendMessage is a deferred tool: ToolSearch `select:SendMessage` loads it before 
 - A check in `ReplayVerifier` or a threshold in `ReplayFindings` stays as it is: a finding moves by changing the engine or
   the replay.
 - The engine models `GamePatch.Current` alone.
-- A difference with no source and no log pattern goes into the hero's `NOTES.md` under "Not yet explained", with its
+- A difference with no source and no log pattern goes into the report as `not-yet-explained`, with its
   numbers, the pattern found and every source checked. That is a finished run.
 
 ## Rules

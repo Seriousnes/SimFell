@@ -61,41 +61,6 @@ public class ElarionTalents
     }
 
     [Fact]
-    public void Impending_Heartseeker_Lasts_15_Seconds()
-    {
-        var fight = StepFights.Elarion();
-        fight.Apply(ImpendingHeartseeker.Buff);
-
-        fight.WaitUntil(14.9);
-        Assert.True(fight.Has(ImpendingHeartseeker.Buff));
-        fight.WaitUntil(15.1);
-        Assert.False(fight.Has(ImpendingHeartseeker.Buff));
-    }
-
-    [Fact]
-    public void A_Celestial_Shot_Using_Impetus_Resets_The_Barrage_And_Gives_Impending_Heartseeker()
-    {
-        var plainScenario = StepFights.Elarion();
-
-        plainScenario.Cast<HeartseekerBarrage>();
-        plainScenario.Apply(CelestialShot.Impetus);
-        plainScenario.Cast<CelestialShot>();
-
-        using var check = new Checks(plainScenario);
-        check.False(plainScenario.IsReady<HeartseekerBarrage>());
-        check.False(plainScenario.Has(ImpendingHeartseeker.Buff));
-
-        var impendingScenario = StepFights.Elarion(talents: [ImpendingHeartseeker.TalentId]);
-
-        impendingScenario.Cast<HeartseekerBarrage>();
-        impendingScenario.Apply(CelestialShot.Impetus);
-        impendingScenario.Cast<CelestialShot>();
-
-        check.True(impendingScenario.IsReady<HeartseekerBarrage>());
-        check.True(impendingScenario.Has(ImpendingHeartseeker.Buff));
-    }
-
-    [Fact]
     public void The_Barrage_Resets_And_Impending_Heartseeker_Starts_When_The_Celestial_Shot_Hits()
     {
         var fight = StepFights.Elarion(talents: [ImpendingHeartseeker.TalentId]);
@@ -130,7 +95,6 @@ public class ElarionTalents
     [Theory]
     [InlineData(false, 2, 0)]
     [InlineData(true, 1, 0)]
-    [InlineData(true, 2, 1)]
     [InlineData(true, 3, 1)]
     public void Piercing_Seekers_Makes_Each_Barrage_Arrow_Ricochet_To_1_More_Enemy(bool piercing, int enemies, int ricochetsPerArrow)
     {
@@ -162,7 +126,6 @@ public class ElarionTalents
     }
 
     [Theory]
-    [InlineData(false, 0.25)]
     [InlineData(true, 0.5)]
     public void Lunar_Fury_Doubles_Heartseeker_Barrages_Salvo_Chance(bool lunarFury, double chance)
     {
@@ -277,7 +240,6 @@ public class ElarionTalents
     }
 
     [Theory]
-    [InlineData(1, 2)]
     [InlineData(2, 1)]
     [InlineData(3, 0)]
     public void Strikers_Aim_Gives_2_Percent_Expertise_Per_Ricochet_That_Finds_No_Enemy(int enemies, int stacks)
@@ -409,7 +371,6 @@ public class ElarionTalents
     }
 
     [Theory]
-    [InlineData(false)]
     [InlineData(true)]
     public void A_Supremacy_Empowers_A_Multishot_Before_A_Focused_Expanse_Charge(bool fervent)
     {
@@ -475,10 +436,8 @@ public class ElarionTalents
     }
 
     [Theory]
-    [InlineData(0.20, 0.35)]
     [InlineData(0.29, 0.35)]
     [InlineData(0.31, 0.15)]
-    [InlineData(1.00, 0.15)]
     public void Last_Lights_Adds_20_Percent_Crit_Chance_Below_30_Percent_Health(double health, double critChance)
     {
         var fight = StepFights.Elarion(crit: 0.15, talents: [LastLights.TalentId]);

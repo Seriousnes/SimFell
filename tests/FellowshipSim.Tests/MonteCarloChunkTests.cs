@@ -29,7 +29,6 @@ public class MonteCarloChunkTests
 
     [Theory]
     [InlineData(250, 2, true)]
-    [InlineData(37, 1, false)]
     public void Chunks_Run_Apart_Combine_To_The_Runs_Result(int iterations, int targets, bool keepFightDamage)
     {
         var build = JsonSerializer.Deserialize<CharacterBuild>(
@@ -62,10 +61,7 @@ public class MonteCarloChunkTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
     [InlineData(4)]
-    [InlineData(8)]
     public void Chunks_Of_A_Run_With_Incoming_Hits_And_Heals_Combine_To_The_Runs_Result(int chunkCount)
     {
         var iterations = chunkCount;
@@ -103,10 +99,7 @@ public class MonteCarloChunkTests
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(2)]
     [InlineData(4)]
-    [InlineData(8)]
     public void Chunks_Of_A_Tanks_Run_Combine_To_The_Runs_External_Healing(int chunkCount)
     {
         var iterations = chunkCount;

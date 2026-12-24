@@ -7,17 +7,24 @@ public partial class GleamingShield : Talent
 {
     public const int BuffEffectId = 3096;
 
+    public const double StackLossLagSeconds = 0.005;
+
     public AuraDef Buff { get; private set; } = BuffOf(0.0);
+
+    public AuraDef LoggedBuff { get; private set; } = BuffOf(0.0) with { Duration = SimTime.Infinite };
 
     internal void SetArmorPerStack(Hero hero)
     {
         var stoics = hero.Gems.OfType<Diamond>().Sum(d => Diamond.StoicsTeachingsArmorAt(d.Power));
         hero.RuntimeAuras.Remove(Buff);
+        hero.LoggedSituationalAuras.Remove(LoggedBuff);
         Buff = hero.Register(BuffOf(Constants.AdditionalArmorPerStack * (hero.Stats.Armor - stoics)));
+        LoggedBuff = Buff with { Duration = SimTime.Infinite };
+        hero.LoggedSituationalAuras.Add(LoggedBuff);
     }
 
     private static AuraDef BuffOf(double armorPerStack) => AuraDef.Effect(TalentName, BuffEffectId, TalentDuration, Constants.MaxStacks,
-        StatModifier.Add(StatType.Armor, armorPerStack)) with { ExpiryRemovesOneStack = true };
+        StatModifier.Add(StatType.Armor, armorPerStack)) with { ExpiryRemovesOneStack = true, ReapplyKeepsExpiry = true, ExpiryLagSeconds = StackLossLagSeconds };
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -28,6 +35,7 @@ public partial class GleamingShield : Talent
         if (hero.GetAbility<ShieldSlam>() is { } shieldSlam) shieldSlam.ArmorDamageShare += Constants.IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor;
         hero.OnCastCompleted += (ability, _, now) =>
         {
+            if (hero.FollowsLog && hero.TakesLoggedHealth) return;
             if (ability is ShieldThrow or ShieldSlam or Shockwave or ShieldsUp) hero.Auras.Apply(Buff, now);
         };
     }

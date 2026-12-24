@@ -113,12 +113,11 @@ Rules of the UI:
 
 - One class per file, named after the class.
 - Code has no comments. CI fails a file with a comment.
-- Hand-written game values are public constants at the top of the class. Nothing reads game data at runtime. A hero
-  mechanic's source (tooltip text, game data record, or combat logs with their fights) is in the hero's
-  `Heroes/<Hero>/NOTES.md`, and a value no log has confirmed is under its `Unverified` heading. The source of an engine,
-  replay, UI or tooling decision is in the commit message of its change.
+- Hand-written game values are public constants at the top of the class. Nothing reads game data at runtime. The
+  code explains each hero mechanic: its names, constants and structure state the rule. The source of an engine, replay,
+  UI or tooling decision is in the commit message of its change.
 - A test checks a game data value as a number, never as a generated constant. The value's game data source is in the
-  test's name or in `NOTES.md`.
+  test's name.
 - Combat log IDs are game IDs plus an offset: effects + 1,000,000, talents + 2,000,000, augmentations + 3,000,000
   (`Domain/LogIds.cs`). Logs match blessings by name.
 - A local uses `var`, with one declarator, and a numeric literal has the local's type (`0.0`, `0f`, `0L`).

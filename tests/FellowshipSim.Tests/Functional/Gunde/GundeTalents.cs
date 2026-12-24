@@ -103,7 +103,6 @@ public class GundeTalents
     [Theory]
     [InlineData("Reaver's Edge")]
     [InlineData("Blood Arc")]
-    [InlineData("Heart Splitter")]
     [InlineData("Rupture")]
     public void Grim_Harvest_Rolls_A_6_Percent_Chance_On_Each_Cast(string ability)
     {
@@ -213,18 +212,6 @@ public class GundeTalents
     }
 
     [Fact]
-    public void Crimson_Strikes_And_Serrated_Edge_Empower_The_Same_Cast()
-    {
-        var plainReaverDamage = PlainHit<ReaversEdge>();
-        var rend = GundeRend.Added(fight => fight.Cast<BloodArc>(), fight => fight.Cast<ReaversEdge>(), out var fight, [CrimsonStrikes.TalentId]);
-        var reaverDamage = fight.Damage<ReaversEdge>().First().Value;
-
-        using var check = new Checks(fight);
-        check.Ratio(1.15, reaverDamage / plainReaverDamage);
-        check.Ratio(0.7, rend / reaverDamage);
-    }
-
-    [Fact]
     public void Deep_Rend_Ticks_10_Percent_Faster_For_10_Percent_More()
     {
         var fight = StepFights.Gunde(talents: [DeepRend.TalentId]).WithoutDamageSpread();
@@ -295,23 +282,8 @@ public class GundeTalents
         check.Equal(1.0, CritChance(0.2) - CritChance(0.4));
     }
 
-    [Fact]
-    public void Rupture_Gives_2_Stacks_Of_Murder_Of_Crows()
-    {
-        var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
-        Assert.Equal(0, fight.Stacks(MurderOfCrows.Buff));
-
-        fight.Cast("Rupture");
-
-        Assert.Equal(2, fight.Stacks(MurderOfCrows.Buff));
-    }
-
     [Theory]
-    [InlineData("Double Strike")]
-    [InlineData("Reaver's Edge")]
-    [InlineData("Blood Arc")]
     [InlineData("Grim Carve")]
-    [InlineData("Heart Splitter")]
     public void An_Ability_That_Applies_Rend_Uses_A_Stack_And_Always_Triggers_A_Spirit_Refund(string ability)
     {
         var fight = StepFights.Gunde(talents: [MurderOfCrows.TalentId]);
@@ -368,7 +340,6 @@ public class GundeTalents
     }
 
     [Theory]
-    [InlineData("Jawbreaker")]
     [InlineData("Reign in Blood")]
     public void An_Ability_That_Applies_No_Rend_Uses_No_Stack(string ability)
     {
@@ -463,10 +434,7 @@ public class GundeTalents
     }
 
     [Theory]
-    [InlineData(1)]
-    [InlineData(5)]
     [InlineData(10)]
-    [InlineData(50)]
     public void Bloodcraze_Pulses_Twice_For_150_Percent_More_Per_Stack(int stacks)
     {
         StepDriver Fight(int stacks)

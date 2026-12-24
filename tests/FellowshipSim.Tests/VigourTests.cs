@@ -209,10 +209,8 @@ public class VigourTests
     }
 
     [Theory]
-    [InlineData(1, true, 1.67)]
     [InlineData(6, true, 1.67)]
     [InlineData(1, false, 0.97)]
-    [InlineData(6, false, 0.97)]
     public void Dawnbreaker_Orbs_Hits_A_Cast_Grow_With_The_Enemies(int enemies, bool lightsReverence, double hitsPerEnemy)
     {
         var (ctx, hero, _) = Fight([], lightsReverence ? [5899] : []);

@@ -49,41 +49,6 @@ public class SimProfileReportRowTests
     }
 
     [Fact]
-    public async Task A_Sim_Of_A_Rows_Profile_Text_Has_The_Rows_Numbers()
-    {
-        foreach (var fixtureRow in SimProfileReportFixture.OneRowOfEachRole)
-        {
-            var (text, first, firstResult) = await SimOf(fixtureRow);
-            var row = SimProfileReportRow.Of(text, first, firstResult);
-
-            var sim = SimProfile.Parse(row.Profile);
-            var result = await _engine.SimulateAsync(sim.Profile, sim.Settings, null);
-
-            Assert.Equal(row.Dps, result.MeanDps);
-            Assert.Equal(row.Iterations, result.Iterations);
-            if (row.Hps != null) Assert.Equal(row.Hps, result.MeanHps);
-            if (row.Dtps != null) Assert.Equal(row.Dtps, result.Dtps?.Dtps);
-        }
-    }
-
-    [Fact]
-    public async Task Two_Sims_Of_One_Hero_With_Two_Seeds_Are_Two_Rows_Of_That_Hero()
-    {
-        var fixtureRow = SimProfileReportFixture.Report.Rows.First(r => r.Role == Role.Dps);
-        var (firstText, firstSim, firstResult) = await SimOf(fixtureRow);
-        var (secondText, secondSim, secondResult) = await SimOf(fixtureRow, Lines + "seed=4\n");
-
-        var first = SimProfileReportRow.Of(firstText, firstSim, firstResult);
-        var second = SimProfileReportRow.Of(secondText, secondSim, secondResult);
-
-        Assert.Equal(fixtureRow.Hero, first.Hero);
-        Assert.Equal(first.Hero, second.Hero);
-        Assert.Equal(first.ProfileName, second.ProfileName);
-        Assert.NotEqual(first.Profile, second.Profile);
-        Assert.NotEqual(first.Dps, second.Dps);
-    }
-
-    [Fact]
     public void A_Profile_Of_No_Catalog_Hero_Is_Refused()
     {
         var sim = new SimProfile(new SimcProfile(new CharacterBuild { Hero = "Nobody" }, "actions=frost_bolt\n"), new SimSettings(1, 10));

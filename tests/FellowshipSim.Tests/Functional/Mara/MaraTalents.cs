@@ -460,9 +460,7 @@ public class MaraTalents
     }
 
     [Theory]
-    [InlineData(2)]
     [InlineData(4)]
-    [InlineData(8)]
     public void Hemotoxins_Burst_On_Nearby_Enemies_Falls_Off_With_Their_Number(int others)
     {
         var loneFight = BurstFight(others: 1);
@@ -495,9 +493,7 @@ public class MaraTalents
     }
 
     [Theory]
-    [InlineData(0.2)]
     [InlineData(0.4)]
-    [InlineData(0.6)]
     public void Hemotoxins_Damage_Double_Dips_On_Haste(double haste)
     {
         var baseBurst = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;

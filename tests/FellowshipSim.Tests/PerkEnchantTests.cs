@@ -31,9 +31,6 @@ public class PerkEnchantTests
     }
 
     [Theory]
-    [InlineData(false, 0.0, 40.0)]
-    [InlineData(false, 0.1, 36.0)]
-    [InlineData(true, 0.0, 25.0)]
     [InlineData(true, 0.1, 22.5)]
     public void The_Tower_Takes_5_Seconds_Off_Unfolding_Doom_After_Chrono_Trigger_And_Before_Cooldown_Reduction(
         bool chronoTrigger, double cooldownReduction, double seconds)

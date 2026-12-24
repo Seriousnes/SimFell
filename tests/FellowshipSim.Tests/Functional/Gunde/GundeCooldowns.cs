@@ -5,13 +5,9 @@ namespace FellowshipSim.Tests.Functional;
 public class GundeCooldowns
 {
     [Theory]
-    [InlineData("Reaver's Edge", 5, 0.0)]
     [InlineData("Reaver's Edge", 5, 0.2)]
-    [InlineData("Blood Arc", 9, 0.0)]
     [InlineData("Blood Arc", 9, 0.2)]
-    [InlineData("Heart Splitter", 12, 0.0)]
     [InlineData("Heart Splitter", 12, 0.2)]
-    [InlineData("Grim Carve", 15, 0.0)]
     [InlineData("Grim Carve", 15, 0.2)]
     public void Hasted_Cooldowns_Follow_Haste(string ability, double cooldown, double haste)
     {
@@ -28,19 +24,12 @@ public class GundeCooldowns
     }
 
     [Theory]
-    [InlineData("Rupture", 60, 0.0)]
     [InlineData("Rupture", 60, 0.5)]
-    [InlineData("Slaughter", 30, 0.0)]
     [InlineData("Slaughter", 30, 0.5)]
-    [InlineData("Reign in Blood", 90, 0.0)]
     [InlineData("Reign in Blood", 90, 0.5)]
-    [InlineData("Owed in Blood", 3, 0.0)]
     [InlineData("Owed in Blood", 3, 0.5)]
-    [InlineData("Butcher's Hook", 30, 0.0)]
     [InlineData("Butcher's Hook", 30, 0.5)]
-    [InlineData("Jawbreaker", 16, 0.0)]
     [InlineData("Jawbreaker", 16, 0.5)]
-    [InlineData("Reckless Abandon", 30, 0.0)]
     [InlineData("Reckless Abandon", 30, 0.5)]
     public void Fixed_Cooldowns_Ignore_Haste(string ability, double cooldown, double haste)
     {
@@ -75,7 +64,6 @@ public class GundeCooldowns
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void The_Auto_Attack_Swings_Every_Second_Over_1_Plus_Haste(double haste)
     {

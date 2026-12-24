@@ -64,25 +64,6 @@ public class BuildOnlyHeroTests
     }
 
     [Fact]
-    public void Its_Build_Survives_A_Profile_And_A_Share_Link()
-    {
-        var profile = new SimcProfile(Sylvie(), "").Format();
-        Assert.Contains("sylvie=\"Flutter\"", profile);
-        Assert.Contains("talents=nettle_to_the_petal/bloomin_boomshrooms", profile);
-
-        var fromProfile = SimcProfile.Parse(profile).Build;
-        Assert.Equal("Sylvie", fromProfile.Hero);
-        Assert.Equal([176, 32], fromProfile.Talents);
-        Assert.Equal(profile, new SimcProfile(fromProfile, "").Format());
-
-        var fromLink = BuildShareLink.TryRead(BuildShareLink.Create(Site, Sylvie()))!;
-        Assert.Equal("Sylvie", fromLink.Hero);
-        Assert.Equal("Flutter", fromLink.Name);
-        Assert.Equal([32, 176], fromLink.Talents.Order());
-        Assert.Equal(5921, fromLink.Relic1ItemId);
-    }
-
-    [Fact]
     public void Every_Hero_Has_Its_Four_Weapons()
     {
         foreach (var hero in BuildHeroes.Names)

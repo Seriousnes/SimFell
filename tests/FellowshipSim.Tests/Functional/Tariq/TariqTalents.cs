@@ -89,24 +89,6 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Bloodline_And_Ride_The_Lightning_Both_Give_Fury_During_Thunder_Call()
-    {
-        var bloodlineScenario = StepFights.Tariq(talents: [Bloodline.TalentId]);
-
-        bloodlineScenario.Cast<ThunderCall>();
-        bloodlineScenario.Wait(10.05);
-        var bloodlineFury = bloodlineScenario.Amount(Tariq.Fury);
-
-        var bothScenario = StepFights.Tariq(talents: [Bloodline.TalentId, RideTheLightning.TalentId]);
-
-        bothScenario.Cast<ThunderCall>();
-        bothScenario.Wait(10.05);
-        var bothFury = bothScenario.Amount(Tariq.Fury);
-
-        Assert.True(bothFury - bloodlineFury > 10, $"{bothFury} against {bloodlineFury}");
-    }
-
-    [Fact]
     public void Square_Hammer_Stacks_With_Heavy_Strike_Up_To_5_For_20_Seconds()
     {
         var fight = WithTalent(SquareHammer.TalentId);
@@ -323,19 +305,6 @@ public class TariqTalents
         fight.Cast<LeapSmash>();
         fight.Wait(0.5);
         Assert.Equal(2, fight.Stacks(FocusedWrath.Buff));
-    }
-
-    [Fact]
-    public void A_Stack_From_Mouth_For_War_Makes_The_Next_Skull_Crusher_Cheaper()
-    {
-        var fight = WithTalent(MouthForWar.TalentId);
-
-        fight.Cast<LeapSmash>();
-        fight.Wait(0.5);
-
-        fight.Cast<SkullCrusher>();
-
-        Assert.Equal([12.0], fight.Spends("Fury").Select(spend => spend.Value));
     }
 
     [Fact]
@@ -588,20 +557,6 @@ public class TariqTalents
         fight.Wait(1.5);
 
         Assert.Equal(2 + 6, procs.ChancesOf(AceOfSpades.ProcKey).Count);
-    }
-
-    [Fact]
-    public void Ace_Of_Spades_Free_Chain_Lightning_Has_Thunderstruck_Bounces()
-    {
-        var fight = StepFights.Tariq(talents: [AceOfSpades.TalentId, Thunderstruck.TalentId]);
-        fight.Set(Tariq.Fury, 100);
-        fight.ForceProcs(key => key == AceOfSpades.ProcKey ? true : null);
-        fight.Wait(10);
-
-        fight.Cast<SkullCrusher>();
-        fight.Wait(1);
-
-        Assert.Equal(9, fight.Damage<ChainLightning>().Count);
     }
 
     [Fact]

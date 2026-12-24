@@ -135,14 +135,14 @@ A mechanic is established by:
 3. **A source for every value.** Every constant, multiplier, period, chance and cap has a source: a game data record, an
    asset property, a Blueprint function, a binary address, or a log pattern with its fights.
 
-A difference with no such source stays a difference: a line in the hero's `NOTES.md` under "Not yet explained", with its
-numbers and every source checked. The engine has no constant chosen to make a number match.
+A difference with no such source stays a difference: a line of the branch's spec under "Not yet explained", with its
+numbers and every source checked. A `/replay-fix` run has no spec, and its line is in the final report. The engine has no constant chosen to make a number match.
 
 ## Where a change belongs
 
 | Finding | Place |
 | --- | --- |
-| A game value or mechanic | the hero's classes in `FellowshipSim.Core/Heroes/<Hero>`, with its source and fights in the hero's `NOTES.md` |
+| A game value or mechanic | the hero's classes in `FellowshipSim.Core/Heroes/<Hero>`, with its source and fights in the commit message |
 | A replay tolerance or an engine decision | `ReplayOptions` or the engine, with the evidence in the commit message |
 | How the log shows a resource, proc, party buff or past tuning | `FellowshipSim.Engine/Replay` (`LogResources`, `ProcEvidence`, `PartyBuffs`, `ClassTuningHistory`) |
 | How the replay pairs log events with engine events, and compares them | `FellowshipSim.Engine/Replay` (`ReplayDriver`, `LogOutcomeSource`, `ReplayVerifier`, `ReplayOptions`) |

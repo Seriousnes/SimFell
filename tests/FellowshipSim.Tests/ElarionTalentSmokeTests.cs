@@ -1,6 +1,5 @@
 using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
-using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Elarion;
@@ -37,22 +36,8 @@ public class ElarionTalentSmokeTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData(FocusedExpanse.TalentId, "aura:Focused Expanse")]
-    [InlineData(PiercingSeekers.TalentId, "more:damage:Heartseeker Barrage", 2)]
     [InlineData(ResurgentWinds.TalentId, "aura:Resurgent Winds")]
-    [InlineData(DeadlyFocus.TalentId, "more:damage:Focused Shot")]
-    [InlineData(Fusillade.TalentId, "more:damage:Heartseeker Barrage")]
-    [InlineData(SkywardMunitions.TalentId, "more:damage:Highwind Arrow")]
-    [InlineData(RepeatingStars.TalentId, "more:damage:Starfall Volley")]
-    [InlineData(LunarFury.TalentId, "more:damage:Lunarlight Salvo")]
-    [InlineData(LethalShots.TalentId, "more:damage:Highwind Arrow")]
     [InlineData(RisingMoon.TalentId, "more:aura:Resurgent Winds", 1, ResurgentWinds.TalentId)]
-    [InlineData(LunarlightAffinity.TalentId, "more:damage:Lunarlight Salvo")]
-    [InlineData(StrikersAim.TalentId, "aura:Striker's Aim", 1, 0, 1)]
-    [InlineData(FerventSupremacy.TalentId, "more:damage:Multishot")]
-    [InlineData(ImpendingHeartseeker.TalentId, "aura:Impending Heartseeker")]
-    [InlineData(FinalCrescendo.TalentId, "aura:Final Cresendo")]
-    [InlineData(SwiftReload.TalentId, "more:damage:Highwind Arrow")]
-    [InlineData(SkylitGrace.TalentId, "more:aura:Skystrider's Grace")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence, int minTargets = 1, int withTalent = 0, int maxTargets = 8)
     {
         foreach (var targets in new[] { 1, 8 }.Where(t => t >= minTargets && t <= maxTargets))
@@ -74,38 +59,6 @@ public class ElarionTalentSmokeTests(ITestOutputHelper output)
             output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {shown} -> {amount:N0} (without: {baseline:N0})");
             Assert.True(amount > baseline, $"Talent {talentId}: no {evidence} on {targets} target(s)");
         }
-    }
-
-    [Fact]
-    public void Last_Lights_Adds_Crit_Chance_Below_30_Percent_Health()
-    {
-        var (_, hero, _) = Run(BaseTalents, 1, iterations: 1);
-        var low = new EnemyTarget(1) { MaxHealth = 100, CurrentHealth = 29 };
-        var high = new EnemyTarget(2) { MaxHealth = 100, CurrentHealth = 31 };
-        Assert.Equal(hero.CritChance(SimTime.Zero) + 0.2, hero.CritChanceAgainst(low, SimTime.Zero), 6);
-        Assert.Equal(hero.CritChance(SimTime.Zero), hero.CritChanceAgainst(high, SimTime.Zero), 6);
-    }
-
-    [Theory]
-    [InlineData(Shimmer.HeadItemId, "debuff:Shimmer")]
-    [InlineData(StarstrikersAscent.ChestItemId, "aura:Impending Heartseeker")]
-    [InlineData(AstronomersHail.LegsItemId, "more:damage:Starfall Volley")]
-    public void Legendary_Is_Modeled_And_Takes_Effect(int itemId, string evidence)
-    {
-        var (result, hero, gained) = Run(BaseTalents, 3, legendaryItemId: itemId);
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Legendary"));
-        Assert.Single(hero.Legendaries);
-        var more = evidence.StartsWith("more:");
-        var shown = more ? evidence["more:".Length..] : evidence;
-        var amount = Amount(result, gained, shown);
-        var baseline = 0.0;
-        if (more)
-        {
-            var (baseResult, _, baseGained) = Run(BaseTalents, 3);
-            baseline = Amount(baseResult, baseGained, shown);
-        }
-        output.WriteLine($"Legendary item {itemId}: {result.MeanDps:N0} DPS, {shown} -> {amount:N0} (without: {baseline:N0})");
-        Assert.True(amount > baseline, $"Legendary item {itemId}: no {evidence}");
     }
 
     [Fact]

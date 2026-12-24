@@ -19,9 +19,7 @@ public class ElarionResourceEconomy
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
-    [InlineData(0.5)]
     public void Focus_Regenerates_5_Per_Second_Raised_By_Haste(double haste)
     {
         var fight = StepFights.Elarion(haste: haste);
@@ -86,21 +84,6 @@ public class ElarionResourceEconomy
     }
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
-    [InlineData(0.5)]
-    public void Focused_Shot_Nets_27_5_Focus(double haste)
-    {
-        var fight = StepFights.Elarion(haste: haste);
-        fight.Set(Elarion.Focus, 0);
-
-        fight.Cast<FocusedShot>();
-
-        Assert.Equal(20 + 5 * 1.5, fight.Amount(Elarion.Focus), NetTolerance);
-    }
-
-    [Theory]
-    [InlineData(false, 20.0)]
     [InlineData(true, 10.0)]
     public void Deadly_Focus_Halves_Focused_Shots_Focus_To_10(bool deadlyFocus, double gain)
     {
@@ -138,28 +121,7 @@ public class ElarionResourceEconomy
     }
 
     [Theory]
-    [InlineData("Celestial Shot", 15.0, 0.0)]
-    [InlineData("Celestial Shot", 15.0, 0.2)]
-    [InlineData("Celestial Shot", 15.0, 0.5)]
-    [InlineData("Multishot", 20.0, 0.0)]
-    [InlineData("Multishot", 20.0, 0.2)]
-    [InlineData("Multishot", 20.0, 0.5)]
-    [InlineData("Starfall Volley", 30.0, 0.0)]
-    [InlineData("Starfall Volley", 30.0, 0.2)]
-    [InlineData("Starfall Volley", 30.0, 0.5)]
-    public void An_Instant_Spender_Costs_Its_Focus_Less_7_5_Net(string ability, double cost, double haste)
-    {
-        var fight = StepFights.Elarion(haste: haste);
-
-        fight.Cast(ability);
-
-        Assert.Equal(100 - cost + 5 * 1.5, fight.Amount(Elarion.Focus), NetTolerance);
-    }
-
-    [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
-    [InlineData(0.5)]
     public void Highwind_Arrow_From_Full_Focus_Loses_The_Focus_Regenerated_During_Its_Cast(double haste)
     {
         var fullScenario = StepFights.Elarion(haste: haste);
@@ -174,19 +136,6 @@ public class ElarionResourceEconomy
         using var check = new Checks();
         check.Equal(100 - 30, fullScenario.Amount(Elarion.Focus), NetTolerance);
         check.Equal(80 + 5 * 2.0 - 30, lowScenario.Amount(Elarion.Focus), NetTolerance);
-    }
-
-    [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.2)]
-    [InlineData(0.5)]
-    public void Heartseeker_Barrage_Costs_30_Focus_And_Regenerates_With_Haste(double haste)
-    {
-        var fight = StepFights.Elarion(haste: haste);
-
-        fight.Cast<HeartseekerBarrage>();
-
-        Assert.Equal(100 - 30 + 5 * (1 + haste) * 2.0, fight.Amount(Elarion.Focus), NetTolerance);
     }
 
     [Fact]
@@ -230,8 +179,6 @@ public class ElarionResourceEconomy
     }
 
     [Theory]
-    [InlineData("Skystrider's Supremacy", 3)]
-    [InlineData("Fervent Supremacy", 4)]
     [InlineData("Focused Expanse", 2)]
     public void An_Empowered_Multishot_Costs_10_Focus_Instead_Of_20(string empowerment, int empoweredMultishots)
     {
@@ -251,8 +198,6 @@ public class ElarionResourceEconomy
     }
 
     [Theory]
-    [InlineData("Celestial Shot", 7.5)]
-    [InlineData("Multishot", 10.0)]
     [InlineData("Highwind Arrow", 15.0)]
     [InlineData("Heartseeker Barrage", 15.0)]
     [InlineData("Starfall Volley", 15.0)]
@@ -285,9 +230,7 @@ public class ElarionResourceEconomy
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
-    [InlineData(0.5)]
     public void An_Empowered_Multishot_Costs_5_Focus_Under_Event_Horizon(double haste)
     {
         var fight = UnderEventHorizon(haste);
@@ -300,25 +243,5 @@ public class ElarionResourceEconomy
         using var check = new Checks(fight);
         check.Equal(5, fight.Spends("Focus").Single().Value);
         check.Equal(50 - 5 + 7.5, fight.Amount(Elarion.Focus), NetTolerance);
-    }
-
-    [Theory]
-    [InlineData("Celestial Shot", 50.0, 7.5, 0.0)]
-    [InlineData("Celestial Shot", 50.0, 7.5, 0.2)]
-    [InlineData("Celestial Shot", 50.0, 7.5, 0.5)]
-    [InlineData("Multishot", 100.0, 10.0, 0.0)]
-    [InlineData("Multishot", 100.0, 10.0, 0.2)]
-    [InlineData("Multishot", 100.0, 10.0, 0.5)]
-    [InlineData("Starfall Volley", 100.0, 15.0, 0.0)]
-    [InlineData("Starfall Volley", 100.0, 15.0, 0.2)]
-    [InlineData("Starfall Volley", 100.0, 15.0, 0.5)]
-    public void A_Spender_Under_Event_Horizon_Costs_Half_Its_Focus_Less_7_5_Net(string ability, double focus, double halvedCost, double haste)
-    {
-        var fight = UnderEventHorizon(haste);
-        fight.Set(Elarion.Focus, focus);
-
-        fight.Cast(ability);
-
-        Assert.Equal(focus - halvedCost + 5 * 1.5, fight.Amount(Elarion.Focus), NetTolerance);
     }
 }

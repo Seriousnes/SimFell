@@ -37,18 +37,14 @@ The following conventions apply to every change:
   two-letter row of `tools/conventions-words.tsv`, a named record replaces a tuple, and engine lookups are keyed by
   typed handles, with the exceptions in [Code conventions](docs/CONVENTIONS.md). The build passes with no IDE0007, and
   `dotnet run tools/conventions.cs -- check` passes.
-- Game values are public constants at the top of the class. A hero mechanic's source (the tooltip text, the game data
-  record, or the combat logs with their fights) is in the hero's `Heroes/<Hero>/NOTES.md`, and a value no log has
-  confirmed is under its `Unverified` heading. The source of an engine, replay, UI or tooling decision is in the
-  commit message of its change.
+- Game values are public constants at the top of the class. The code explains each hero mechanic: its names, constants
+  and structure state the rule. The evidence for a change (the tooltip text, the game data record, or the combat logs
+  with their fights) is in its commit message, and so is the source of an engine, replay, UI or tooling decision.
 - The engine models one game patch, `GamePatch.Current`. A change for a later patch replaces the earlier patch's
   mechanic.
-- Each hero's `Heroes/<Hero>/NOTES.md` lists the mechanics the combat logs showed for that hero. A change to a mechanic
-  updates it.
 - The classes in `src/FellowshipSim.Core/Generated/Codex/` are generated. To change one, change its generator or
   regenerate the folder with `tools/regenerate-codex.sh`, then commit the folder.
-- A test of a game data value has the value as a number. The value's game data source is in the test's name or in
-  `NOTES.md`.
+- A test of a game data value has the value as a number. The value's game data source is in the test's name.
 - Each component has its styles in `X.razor.css` beside `X.razor`.
 
 For the engine's layout and the hooks of heroes, abilities, talents and gear, see

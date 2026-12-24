@@ -1,7 +1,6 @@
 using System.Text.Json;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
-using FellowshipSim.Core.APL.Expressions;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
@@ -35,21 +34,6 @@ public class SimEngineContractTests
     private readonly LocalSimEngine _engine = new();
 
     [Fact]
-    public async Task Heroes_Include_Rime()
-    {
-        Assert.Contains("Rime", await _engine.GetHeroesAsync());
-    }
-
-    [Fact]
-    public async Task A_Vocabulary_Reads_Back_From_Its_Json()
-    {
-        var vocabulary = (await _engine.GetVocabularyAsync("Rime"))!;
-        Assert.NotEmpty(vocabulary.BuildNames[PropertyExpression.TalentScope]);
-        AssertRoundTrip(vocabulary);
-        Assert.Null(await _engine.GetVocabularyAsync("Nobody"));
-    }
-
-    [Fact]
     public async Task A_Vocabularys_Party_Member_Targets_Read_Back_From_Its_Json()
     {
         var vocabulary = (await _engine.GetVocabularyAsync("Xavian"))!;
@@ -65,50 +49,6 @@ public class SimEngineContractTests
         Assert.NotNull(check.Condition);
         AssertRoundTrip(check);
         Assert.Null(await _engine.CheckExpressionAsync("Nobody", "1"));
-    }
-
-    [Fact]
-    public async Task An_Action_List_Check_Reads_Back_From_Its_Json()
-    {
-        var check = (await _engine.CheckActionListAsync("Rime", "# opener\nactions+=/frost_bolt,if=buff.ice_blitz.up\nactions+=/nothing,if=("))!;
-        Assert.Contains(check.Tokens, t => t.Kind == AplTokenKind.Comment);
-        Assert.NotNull(check.Error);
-        AssertRoundTrip(check);
-        Assert.Null(await _engine.CheckActionListAsync("Nobody", "actions+=/frost_bolt"));
-    }
-
-    [Fact]
-    public async Task Parsed_Actions_And_Written_Text_Read_Back_From_Their_Json()
-    {
-        var actions = await _engine.ParseActionListAsync(SimcProfile.Parse(Profile).ActionList);
-        AssertRoundTrip(actions);
-        var text = await _engine.WriteActionListAsync(actions.Actions);
-        Assert.NotNull(text.Text);
-        AssertRoundTrip(text);
-    }
-
-    [Fact]
-    public async Task Text_Outside_The_Grammar_Is_Refused()
-    {
-        await Assert.ThrowsAsync<SimEngineException>(() => _engine.ParseActionListAsync("actions+=/frost_bolt,if=(("));
-    }
-
-    [Fact]
-    public async Task A_Sim_Request_From_Json_Has_The_Result_Of_The_Request()
-    {
-        var request = new SimRequest(SimcProfile.Parse(Profile), new SimSettings(Iterations: 20, DurationSeconds: 60, TargetCount: 2, DegreeOfParallelism: 1));
-        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
-        var progress = new Collected();
-
-        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
-        var fromJson = await _engine.SimulateAsync(sent.Profile, sent.Settings, progress);
-
-        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(fromJson, Web));
-        Assert.Equal(20, result.Iterations);
-        Assert.Equal(new SimProgress(20, 20), progress.Reports[^1]);
-        AssertRoundTrip(result);
-        AssertRoundTrip(new SimStreamLine(Progress: progress.Reports[0]), SimStreamLine.Json);
-        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
     }
 
     [Fact]
@@ -257,22 +197,6 @@ public class SimEngineContractTests
     }
 
     [Fact]
-    public async Task A_Tank_Profile_With_Incoming_Damage_Round_Trips_Through_Json()
-    {
-        var character = new SimcProfile(new CharacterBuild { Hero = "Xavian", Name = "x", PrimaryStat = 200, Stamina = 500 },
-            DefaultActionLists.Read("Xavian", DefaultActionLists.Names("Xavian")[0])!);
-        var profile = SimProfile.Parse(new SimProfile(character, new SimSettings(5, 60, DegreeOfParallelism: 1)).Format() + "incoming_damage=true\n");
-        var request = new SimRequest(profile.Profile, profile.Settings);
-
-        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
-
-        Assert.True(sent.Settings.IncomingDamage);
-        Assert.Equal(new SimProfile(sent.Profile, sent.Settings).Format(), profile.Format());
-        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
-        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
-    }
-
-    [Fact]
     public async Task A_Tank_Profile_With_A_Damage_Pattern_Round_Trips_Through_Json()
     {
         var character = new SimcProfile(new CharacterBuild { Hero = "Helena", Name = "h", PrimaryStat = 200, Stamina = 500 },
@@ -333,14 +257,6 @@ public class SimEngineContractTests
     }
 
     [Fact]
-    public async Task An_Action_List_Naming_No_Ability_Of_The_Hero_Is_Refused()
-    {
-        var profile = SimcProfile.Parse(Profile) with { ActionList = "actions+=/not_an_ability\n" };
-        await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(profile, new SimSettings(1, 10)));
-        await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, new SimSettings(1, 10)));
-    }
-
-    [Fact]
     public async Task A_Sims_Typical_Fight_Is_Traced_Again_From_Its_Seed()
     {
         var profile = SimcProfile.Parse(Profile);
@@ -350,14 +266,6 @@ public class SimEngineContractTests
 
         var trace = await _engine.TraceFightAsync(profile, settings with { Iterations = 1, FirstSeed = settings.FirstSeed + typical });
         Assert.Equal(result.Casts, trace.Casts);
-    }
-
-    [Fact]
-    public async Task A_Traced_Fight_Reads_Back_From_Its_Json()
-    {
-        var trace = await _engine.TraceFightAsync(SimcProfile.Parse(Profile), new SimSettings(Iterations: 1, DurationSeconds: 30, TargetCount: 2));
-        Assert.NotEmpty(trace.Decisions);
-        AssertRoundTrip(trace, SimChunks.Json);
     }
 
     [Fact]

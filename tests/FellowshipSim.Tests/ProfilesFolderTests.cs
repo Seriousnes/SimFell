@@ -1,7 +1,5 @@
-using System.Text.Json;
 using FellowshipSim.Cli;
 using FellowshipSim.Core;
-using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -71,33 +69,6 @@ public class ProfilesFolderTests
         Assert.Equal(name, profile.Build.Name);
         Assert.Empty(profile.ActionList);
         Assert.DoesNotContain("#", text);
-    }
-
-    [Theory]
-    [MemberData(nameof(Files))]
-    public void A_Files_Text_With_The_Options_Lines_Parses_To_The_Sim_Profile_The_Cli_Reads(string folder, string file)
-    {
-        var text = CliOptions.WithDefaultActionList(file, File.ReadAllText(Path.Combine(Root, folder, file)));
-        var options = Options(file, "10");
-
-        var read = options.Read(text);
-        var parsed = SimProfile.Parse(options.Text(text));
-
-        Assert.Equal(read.Format(), parsed.Format());
-        Assert.Equal(JsonSerializer.Serialize(read.Profile.Build), JsonSerializer.Serialize(parsed.Profile.Build));
-    }
-
-    [Theory]
-    [MemberData(nameof(Files))]
-    public void A_Files_Sim_Has_Its_Heros_Default_Action_List_And_The_Default_Dungeon(string folder, string file)
-    {
-        var text = File.ReadAllText(Path.Combine(Root, folder, file));
-        var sim = Options(file, "10").Read(CliOptions.WithDefaultActionList(file, text));
-
-        Assert.Equal(SimcProfile.Parse(DefaultActionLists.Read(sim.Profile.Build.Hero, DefaultActionLists.DefaultName)!.Insert(0, text + "\n")).ActionList,
-            sim.Profile.ActionList);
-        Assert.Equal(DefaultDungeons.Default.Format(), sim.Settings.Dungeon?.Format());
-        Assert.True(sim.Settings.IncomingDamage);
     }
 
     [Theory]

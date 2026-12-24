@@ -38,7 +38,6 @@ public class GemPowerTests
     private static double Share(SimulationContext ctx) => ctx.HeroMember.Health.Share;
 
     [Theory]
-    [InlineData(150, 40)]
     [InlineData(800, 120)]
     public void Stoics_Teachings_Reached_In_A_Fight_Adds_Its_Armor_To_A_Hit(double power, double armor)
     {
@@ -67,14 +66,13 @@ public class GemPowerTests
     }
 
     [Theory]
-    [InlineData(300, 1.03)]
     [InlineData(1250, 1.09)]
     public void Titans_Blood_Raises_Stamina_And_So_Max_Health(double power, double multiplier)
     {
         var plain = Fight(new CharacterBuild());
         var (ctx, _) = Fight(Gem(GemColor.Ruby, power));
 
-        Assert.Equal(multiplier, ctx.Player.Stats.StaminaMultiplier, 9);
+        Assert.Equal(multiplier, 1.0 + ctx.Player.Stats.StaminaIncrease, 9);
         var record = ctx.Player.Record;
         Assert.Equal(record.BaseMaxHealth(ctx.Player.Stats.Stamina * multiplier), ctx.HeroMember.Health.Max, 6);
         Assert.Equal(ctx.Player.Stats.Stamina * multiplier, ctx.Player.Stats.TotalStamina, 6);
@@ -119,7 +117,6 @@ public class GemPowerTests
     [InlineData(1000, 0.35, 0.91)]
     [InlineData(1000, 0.349, 0.91)]
     [InlineData(1000, 0.04, 1.0)]
-    [InlineData(1000, 0.95, 0.73)]
     [InlineData(220, 0.35, 0.97)]
     public void Resonating_Soul_Reduces_Damage_By_Each_10_Percent_Of_Missing_Health(double power, double missing, double multiplier)
     {

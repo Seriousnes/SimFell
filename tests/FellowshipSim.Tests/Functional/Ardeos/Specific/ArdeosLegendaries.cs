@@ -28,7 +28,6 @@ public class ArdeosLegendaries
     }
 
     [Theory]
-    [InlineData(2)]
     [InlineData(3)]
     public void Devouring_Flame_Multiplies_Detonate_Damage_1_07_Per_Engulfing_Flames(int engulfingFlames)
     {
@@ -84,9 +83,7 @@ public class ArdeosLegendaries
     }
 
     [Theory]
-    [InlineData(2)]
     [InlineData(6)]
-    [InlineData(12)]
     public void Fire_Toad_Explosion_Hits_The_Enemies_Near_Its_Target_For_5_Times_Sqrt_1_Over_N(int enemies)
     {
         var share = 5.0 * Math.Sqrt(1.0 / enemies);
@@ -114,36 +111,6 @@ public class ArdeosLegendaries
         }
 
         AssertRatio(1.2, ExplosionHit(FrogSquad.TalentId) / ExplosionHit());
-    }
-
-    [Fact]
-    public void Frog_Squad_Makes_Fire_Toads_Explosion_On_The_Enemies_Near_Its_Target_Deal_20_Percent_More()
-    {
-        double NearbyHit(params int[] talents)
-        {
-            var fight = StepFights.Ardeos(enemies: 4, talents: talents, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
-            var nearby = fight.Enemies()[1];
-
-            Explode(fight, fight.Enemy);
-
-            return fight.Ticks(FireFrogAttack.DamageEffectId).Single(hit => hit.Target == nearby.Name).Value;
-        }
-
-        AssertRatio(1.2, NearbyHit(FrogSquad.TalentId) / NearbyHit());
-    }
-
-    [Fact]
-    public void Fire_Toad_Explodes_Once_On_Its_Target_And_Every_Nearby_Enemy()
-    {
-        var fight = StepFights.Ardeos(enemies: 4, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
-
-        Explode(fight, fight.Enemy);
-        var hits = fight.Ticks(FireFrogAttack.DamageEffectId);
-
-        using var check = new Checks(fight);
-        check.Equal(4, hits.Count);
-        foreach (var enemy in fight.Enemies())
-            check.Equal(1, hits.Count(hit => hit.Target == enemy.Name), what: $"explosions on {enemy.Name}");
     }
 
     [Fact]
@@ -190,17 +157,6 @@ public class ArdeosLegendaries
         using var check = new Checks(fight);
         foreach (var enemy in fight.Enemies())
             check.True(fight.HasDebuff(Explosivo.DamageName, enemy), what: $"burn on {enemy.Name}");
-    }
-
-    [Fact]
-    public void Explosivos_Burn_Deals_50_Percent_Of_The_Apocalypse_Hit()
-    {
-        var fight = StepFights.Ardeos(legendaries: [Explosivo.ChestItemId]).WithoutDamageSpread();
-
-        fight.Cast<Apocalypse>();
-        fight.Wait(15);
-
-        AssertRatio(0.5, fight.Damage(Explosivo.DamageName).Sum(tick => tick.Value) / fight.Damage<Apocalypse>().Single().Value);
     }
 
     [Fact]

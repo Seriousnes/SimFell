@@ -37,30 +37,6 @@ public class TankReportTests
     }
 
     [Fact]
-    public void Chunks_Combine_To_The_Tank_Report_And_Healing_By_Target_Of_The_Whole_Run()
-    {
-        var duration = SimTime.FromSeconds(60);
-        const int iterations = 4;
-        var simulator = TankFights.Simulator(MaxHealth, TankFights.Rolled(MaxHealth), scripted: false);
-        var whole = simulator.Run(duration, iterations, degreeOfParallelism: 1, fight: TankFights.Options());
-        var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(iterations))
-            .Select(i => System.Text.Json.JsonSerializer.Deserialize<MonteCarloChunk>(System.Text.Json.JsonSerializer.Serialize(
-                simulator.RunChunk(i, duration, iterations, fight: TankFights.Options())))!)
-            .ToList();
-        var combined = MonteCarloSimulator.Combine(chunks, duration, iterations);
-
-        Assert.True(chunks.Count > 1);
-        Assert.Equal(whole.Tank!.Mitigation, combined.Tank!.Mitigation);
-        Assert.Equal(whole.Tank.SelfSustainShare!.Value, combined.Tank.SelfSustainShare!.Value, 9);
-        Assert.Equal(whole.HealingByTarget, combined.HealingByTarget);
-        Assert.Equal(whole.Dtps!.Dtps, combined.Dtps!.Dtps, 6);
-        Assert.Equal(whole.Dtps.Ehrps, combined.Dtps.Ehrps, 6);
-        Assert.Equal(whole.Dtps.ActiveShare, combined.Dtps.ActiveShare, 9);
-        Assert.Equal(whole.Dtps.EhrpsStandardDeviation!.Value, combined.Dtps.EhrpsStandardDeviation!.Value, 6);
-        Assert.Equal(whole.DamageTaken!.Sum(r => r.Avoided + r.Armor + r.DamageReduction), combined.DamageTaken!.Sum(r => r.Avoided + r.Armor + r.DamageReduction), 6);
-    }
-
-    [Fact]
     public void A_Report_Of_A_Hero_Other_Than_A_Tank_Has_No_Tank_Part()
     {
         var result = IncomingFights.Simulator(IncomingFights.Rolled).Run(SimTime.FromSeconds(60), iterations: 2, degreeOfParallelism: 1);

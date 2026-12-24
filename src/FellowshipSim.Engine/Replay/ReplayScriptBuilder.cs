@@ -107,6 +107,7 @@ public static class ReplayScriptBuilder
         public static readonly JsonEncodedText ResourceSharesBefore = JsonEncodedText.Encode(ReplayScriptFields.ResourceSharesBefore);
         public static readonly JsonEncodedText FromPlayer = JsonEncodedText.Encode(ReplayScriptFields.FromPlayer);
         public static readonly JsonEncodedText MitigationUnlogged = JsonEncodedText.Encode(ReplayScriptFields.MitigationUnlogged);
+        public static readonly JsonEncodedText ToughnessTierShare = JsonEncodedText.Encode(ReplayScriptFields.ToughnessTierShare);
         public static readonly JsonEncodedText Absorb = JsonEncodedText.Encode(ReplayScriptFields.Absorb);
         public static readonly JsonEncodedText Attacker = JsonEncodedText.Encode(ReplayScriptFields.Attacker);
         public static readonly JsonEncodedText HitAbilityId = JsonEncodedText.Encode(ReplayScriptFields.HitAbilityId);
@@ -248,6 +249,7 @@ public static class ReplayScriptBuilder
                 foreach (var aura in playerHero.MemberAuras) _memberAuraIds.Add(aura.LogId);
                 foreach (var id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
                 _writesDifficulty = playerHero.ReplayReadsDifficulty;
+                if (playerHero is Core.Heroes.Helena.Helena) _toughnessModel = new ToughnessTierModel();
             }
             foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
             if (_memberEffectIds.Count > 0)
@@ -539,18 +541,48 @@ public static class ReplayScriptBuilder
         {
             _playerAbsorbBefore = _playerAbsorb;
             ref readonly var resources = ref onPlayer ? ref rawEvent.TargetResources : ref rawEvent.SourceResources;
+            _toughnessReading = null;
             if (_hitResourceTypes.Count > 0)
             {
                 foreach (var (type, share) in _hitResourceShares) _hitResourceSharesBefore[type] = share;
                 _hitResourceSharesNow.Clear();
                 ReadShares(in resources, _hitResourceSharesNow);
             }
+            FollowToughness(in rawEvent, in resources, onPlayer);
             WriteHealthEvent(in rawEvent, onPlayer);
             if (rawEvent.Type == RawEventType.Cast && rawEvent.SourceId is { } caster && !_players.Contains(caster)) return;
             if (resources.HasAbsorb) _playerAbsorb = resources.Absorb;
             foreach (var (type, share) in _hitResourceSharesNow) _hitResourceShares[type] = share;
         }
 
+        private static readonly int ToughnessLogType = LogResources.All.First(l => l.Resource == Core.Heroes.Helena.Helena.Toughness).LogResourceType;
+
+        private ToughnessTierModel? _toughnessModel;
+        private ToughnessTierModel.Reading? _toughnessReading;
+        private double? _toughnessTierShare;
+
+        private void FollowToughness(in RawEvent rawEvent, in RawUnitResources resources, bool onPlayer)
+        {
+            _toughnessTierShare = null;
+            if (_toughnessModel == null) return;
+            var avoided = rawEvent.HitType is (int)RawHitType.Miss or (int)RawHitType.Dodge or (int)RawHitType.Parry or (int)RawHitType.Immune;
+            if (rawEvent.Type == RawEventType.Damage && onPlayer && !avoided)
+            {
+                var amount = NumberOf(rawEvent.Amount);
+                var absorbed = NumberOf(rawEvent.Absorbed);
+                var health = resources.HasAbsorb && resources.Absorb > 0 ? 0.0 : Math.Max(amount - absorbed, 0.0);
+                var damage = health + absorbed;
+                var writes = rawEvent.HitType != (int)RawHitType.Block && damage > 0;
+                _toughnessTierShare = _toughnessModel.Hit(rawEvent.Timestamp, rawEvent.SourceId, writes, damage, _toughnessReading);
+                return;
+            }
+            var playerSide = onPlayer && (rawEvent.Type == RawEventType.Absorbed || (rawEvent.IsAura && rawEvent.SourceId == _playerId));
+            _toughnessModel.Observe(rawEvent.Timestamp, rawEvent.SourceId, playerSide, _toughnessReading);
+        }
+
+        private double NumberOf(RawSlice value) => value.IsNone || value.Token != JsonTokenType.Number
+            ? 0.0
+            : double.Parse(Encoding.UTF8.GetString(value.Of(Raw)), CultureInfo.InvariantCulture);
         private readonly HashSet<int> _hitResourceTypes = new();
         private readonly Dictionary<int, double> _hitResourceSharesNow = new(), _hitResourceSharesBefore = new(), _hitResourceShares = new();
 
@@ -579,6 +611,7 @@ public static class ReplayScriptBuilder
                     if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
                 }
                 if (type is { } resourceType && max > 0 && _hitResourceTypes.Contains(resourceType)) into[resourceType] = amount / max;
+                if (type == ToughnessLogType && max > 0) _toughnessReading = new ToughnessTierModel.Reading(amount, max);
             }
         }
 
@@ -643,6 +676,7 @@ public static class ReplayScriptBuilder
             WriteShares(writer, ScriptNames.ResourceShares, _hitResourceSharesNow);
             WriteShares(writer, ScriptNames.ResourceSharesBefore, _hitResourceSharesBefore);
             if (fromPlayer) writer.WriteBoolean(ScriptNames.FromPlayer, true);
+            if (_toughnessTierShare is { } tierShare) writer.WriteNumber(ScriptNames.ToughnessTierShare, tierShare);
             if (fromPlayer && rawEvent.UnmitigatedAmount.IsNone && rawEvent.Absorbed.IsNone) writer.WriteBoolean(ScriptNames.MitigationUnlogged, true);
             writer.WriteEndObject();
         }

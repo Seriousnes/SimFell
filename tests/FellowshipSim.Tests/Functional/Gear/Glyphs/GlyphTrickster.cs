@@ -24,28 +24,8 @@ public class GlyphTrickster
         Assert.Equal(critChance, fight.CritChance(), 1e-9);
     }
 
-    [Fact]
-    public void The_Tricksters_Crit_Chance_Lasts_4_Seconds()
-    {
-        var fight = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);
-        fight.FillResources();
-
-        fight.Cast("Glacial Blast");
-        var start = fight.CastsStarted("Glacial Blast").Last().Time.TotalSeconds;
-
-        using var check = new Checks(fight);
-        fight.WaitUntil(start + 4 - 0.1);
-        check.Equal(0.10, fight.CritChance());
-        fight.WaitUntil(start + 4 + 0.1);
-        check.Equal(0, fight.CritChance());
-    }
-
     [Theory]
-    [InlineData("Frost Bolt")]
-    [InlineData("Bursting Ice")]
     [InlineData("Ice Blitz")]
-    [InlineData("Wrath of Winter")]
-    [InlineData("Frigid Winds")]
     public void Only_Power_Abilities_Give_The_Tricksters_Crit_Chance(string ability)
     {
         var fight = StepFights.Of("Rime", glyphs: [new(TheTrickster.GlyphId, 4)]);

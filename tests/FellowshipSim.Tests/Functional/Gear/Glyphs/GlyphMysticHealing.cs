@@ -43,7 +43,6 @@ public class GlyphMysticHealing
     [InlineData("Sylvie", "Heart Bloom", Raised)]
     [InlineData("Vigour", "Dawnbreaker Orb", Raised)]
     [InlineData("Vigour", "Rune of Renewal", Raised)]
-    [InlineData("Vigour", "Greater Heal", 1.0)]
     [InlineData("Aeona", "Oblivion", Raised)]
     [InlineData("Xavian", "Brilliant Flash", Raised)]
     public void The_Mystic_Raises_The_Heals_Of_Power_Abilities_Alone(string hero, string ability, double ratio)

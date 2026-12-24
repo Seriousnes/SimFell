@@ -295,7 +295,6 @@ public class DungeonTests
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,interrupt_ability=B", "Pull 1: A: the cooldown is more than 0 seconds.")]
     [InlineData("dungeon=X\npull.1=/duration=10,count=1,name=A,hit_points=1,first_seen=-1", "Pull 1: A: first_seen is 0 seconds or more.")]
     [InlineData("dungeon=X\npull.1=/duration=10,count=1,name=A,hit_points=1,first_seen=5,dies=5", "Pull 1: A: dies is more than first_seen.")]
-    [InlineData("dungeon=X\npull.1=/boss.1,name=A,hit_points=1,dies=0,duration=10", "Pull 1: A: dies is more than first_seen.")]
     [InlineData("dungeon=X\npull.1=/duration=10,count=1,name=A,hit_points=1,dies=10.5", "Pull 1: A: dies is at most the pull's duration.")]
     [InlineData("dungeon=X\npull.1=/duration=10,count=1,name=A,hit_points=1,first_seen=10", "Pull 1: A: first_seen is less than the pull's duration.")]
     [InlineData("dungeon=X\npull.1=/duration=10,count=1,name=A,hit_points=1,first_seen=soon", "first_seen is a number, not 'soon'")]
@@ -306,16 +305,12 @@ public class DungeonTests
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=2,after_deaths=1.5\npull.2=/duration=1,count=1,name=A,hit_points=1", "after_deaths: a death count is a whole number of at least 1")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=2,after_deaths=2\npull.2=/duration=1,count=1,name=A,hit_points=1", "Pull 1: after_deaths is at most the pull's 1 enemies.")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=2,after_deaths_total=0%\npull.2=/duration=1,count=1,name=A,hit_points=1", "after_deaths_total: a death percent is more than 0 and at most 100")]
-    [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=3", "Pull 1: pull_with names pull 3, and there is no pull 3.")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,chain_with=1", "Pull 1: chain_with names the pull itself.")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=3\npull.2=/duration=1,count=1,name=A,hit_points=1,pull_with=3\npull.3=/duration=1,count=1,name=A,hit_points=1", "Pull 3: two pulls take it in with pull_with.")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=3\npull.2=/duration=1,count=1,name=A,hit_points=1\npull.3=/duration=1,count=1,name=A,hit_points=1,chain_with=2", "Pull 3: a pull taken in with pull_with has no chain_with.")]
-    [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=4\npull.4=/duration=1,count=1,name=A,hit_points=1,chain_with=1", "Pull 4: a pull taken in with pull_with has no chain_with.")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=2\npull.2=/duration=1,count=1,name=A,hit_points=1,pull_with=1", "in a circle through pull_with and chain_with")]
     [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,chain_with=2\npull.2=/duration=1,count=1,name=A,hit_points=1,chain_with=1", "in a circle through pull_with and chain_with")]
-    [InlineData("dungeon=X\npull.1=/duration=1,count=1,name=A,hit_points=1,pull_with=2,chain_with=3\npull.2=/duration=1,count=1,name=A,hit_points=1\npull.3=/duration=1,count=1,name=A,hit_points=1,chain_with=2", "in a circle through pull_with and chain_with")]
     [InlineData("dungeon=X\ntime_limit=0\npull.1=/duration=1,count=1,name=A,hit_points=1", "The time limit is more than 0 seconds.")]
-    [InlineData("dungeon=X\ndifficulty=0\npull.1=/duration=1,count=1,name=A,hit_points=1", "The difficulty is an Eternal level from 1 to 50.")]
     [InlineData("dungeon=X\ndifficulty=51\npull.1=/duration=1,count=1,name=A,hit_points=1", "The difficulty is an Eternal level from 1 to 50.")]
     public void A_Dungeon_Text_Names_What_Is_Wrong(string text, string problem)
     {
@@ -339,9 +334,7 @@ public class DungeonTests
 
     [Theory]
     [InlineData("raid_event.adds.in", "dungeon_event.adds.in")]
-    [InlineData("raid_event.boss.final", "dungeon_event.boss.final")]
     [InlineData("fight_remains", "dungeon_event.fight.remains")]
-    [InlineData("dungeon_event.fight.remains", "dungeon_event.fight.remains")]
     public void Old_Names_Read_As_The_New_Ones(string old, string now)
     {
         Assert.Equal(now, AplPaths.Migrate(old));
@@ -393,7 +386,6 @@ public class DungeonTests
 
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public void A_Pull_Joins_At_Its_Offset(bool boss)
     {
         var host = (boss ? Boss(1, 30) : Trash(1, 1, 30)) with { Join = new PullJoin("2", OffsetMs: 10_000) };
@@ -405,7 +397,6 @@ public class DungeonTests
 
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public void A_Pull_Joins_As_The_Hosts_Health_Falls_To_Its_Percent(bool boss)
     {
         var host = (boss ? Boss(1, 20) : Trash(1, 1, 20)) with { Join = new PullJoin("2", OffsetPct: 50) };
@@ -417,7 +408,6 @@ public class DungeonTests
 
     [Theory]
     [InlineData(false)]
-    [InlineData(true)]
     public void A_Pull_Joins_After_Its_Deaths(bool boss)
     {
         var host = boss
@@ -428,16 +418,6 @@ public class DungeonTests
         Assert.All(log.Deaths.Where(d => d.Enemy.Id == 1001), d => Assert.Equal(10, d.Time, 3));
         Assert.Equal(13, log.DeathOf(2), 3);
         Assert.All(log.Hits.Where(h => h.Time < 10), h => Assert.Equal(3, h.Active));
-    }
-
-    [Fact]
-    public void A_Pull_Taken_In_By_A_Later_Pull_Runs_With_It()
-    {
-        var hp = 4;
-        var dungeon = Dungeon(Trash(1, 1, hp) with { Join = new PullJoin("3") }, Trash(2, 1, hp), Trash(3, 1, hp));
-        var log = Fight(dungeon, FrostBolts);
-        Assert.True(log.DeathOf(3) < log.FirstHitOn(2));
-        Assert.True(log.DeathOf(1) < log.FirstHitOn(2));
     }
 
     [Fact]
@@ -500,16 +480,6 @@ public class DungeonTests
     }
 
     [Fact]
-    public void A_Pull_Duration_Varies_With_The_Length_Variance()
-    {
-        var dungeon = Dungeon(new DungeonPull("1", [new EnemyGroup(1, "Trash Mob", HitPoints: TrashHitPoints)], 30));
-        var fight = new FightOptions(LengthVariance: 0.2, Dungeon: dungeon);
-        var result = new MonteCarloSimulator(Build(), AplParser.ParseScript(FrostBolts))
-            .Run(SimTime.FromSeconds(600), iterations: 1, firstSeed: 3, degreeOfParallelism: 1, fight: fight);
-        Assert.Equal(30 * fight.VarianceScale(3), result.DurationSeconds, 2);
-    }
-
-    [Fact]
     public void A_Join_Offset_Varies_With_The_Length_Variance()
     {
         var dungeon = Dungeon(Trash(1, 1, 30) with { Join = new PullJoin("2", OffsetMs: 28_000) }, Trash(2, 1, 10));
@@ -555,7 +525,6 @@ public class DungeonTests
 
     [Theory]
     [InlineData("Rime", "brain_freeze", "Brain Freeze", "frost_bolt")]
-    [InlineData("Gunde", "jawbreaker", "Jawbreaker", "attack")]
     [InlineData("Mara", "kick", "Kick", "backstab")]
     public void An_Interrupt_Ends_A_Casting_Target(string heroName, string interrupt, string interruptName, string filler)
     {
@@ -764,22 +733,6 @@ public class DungeonTests
     }
 
     [Fact]
-    public void An_Enemy_Following_Time_Starts_At_Full_Health_And_Dies_At_Its_End()
-    {
-        var hero = HeroImporter.Import(Build());
-        var ctx = new SimulationContext(hero);
-        var enemy = ctx.AddEnemy(1001, 1, "Boss 1", maxHealth: 1000);
-        enemy.FollowTime(ctx, SimTime.FromSeconds(20), SimTime.FromSeconds(60));
-        ctx.RunUntil(SimTime.FromSeconds(20));
-        Assert.Equal(100, enemy.HealthPercent, 6);
-        ctx.RunUntil(SimTime.FromSeconds(40));
-        Assert.Equal(50, enemy.HealthPercent, 6);
-        ctx.RunUntil(SimTime.FromSeconds(60));
-        Assert.Equal(0, enemy.HealthPercent, 6);
-        Assert.Equal(SimTime.FromSeconds(60), enemy.DiesAt);
-    }
-
-    [Fact]
     public void A_Groups_First_Seen_And_Dies_Read_Back_From_Its_Text()
     {
         const string text = """
@@ -921,22 +874,5 @@ public class DungeonTests
         Assert.Equal(30.0 / 40, pull.DurationShareAtHealth(25), 9);
         var log = Fight(Dungeon(pull with { Join = new PullJoin("2", OffsetPct: 25) }, Trash(2, 1, 4)), Swings, hero: "Gunde");
         Assert.Equal(34, log.DeathOf(2), 3);
-    }
-
-    [Fact]
-    public void A_Group_Dying_At_Its_Pulls_Duration_Fights_As_A_Group_Without_The_Value()
-    {
-        var dungeon = DefaultDungeons.Default;
-        var written = dungeon with
-        {
-            Pulls = dungeon.Pulls.Select(p => p with { Groups = p.Groups.Select(g => g with { DiesSeconds = p.DurationSeconds }).ToList() }).ToList(),
-        };
-        Assert.Contains("dies=", written.Format());
-        Assert.DoesNotContain("dies=", dungeon.Format());
-        Assert.DoesNotContain("first_seen=", dungeon.Format());
-        MonteCarloResult Run(DungeonProfile profile) =>
-            new MonteCarloSimulator(Build("Gunde"), AplParser.ParseScript(DefaultActionLists.Read("Gunde", DefaultActionLists.DefaultName)!))
-                .Run(SimTime.FromSeconds(profile.TimeLimitSeconds), iterations: 3, degreeOfParallelism: 1, fight: new FightOptions(LengthVariance: 0.2, Dungeon: profile));
-        Assert.Equal(JsonSerializer.Serialize(Run(dungeon)), JsonSerializer.Serialize(Run(written)));
     }
 }

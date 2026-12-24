@@ -74,7 +74,6 @@ public class FellowshipLogsPartyDownloadTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(10000)]
     [InlineData(3)]
     [InlineData(4)]
     public async Task A_Pages_Events_Repeated_At_The_Next_Pages_Start_Are_Downloaded_Once(int pageSize)

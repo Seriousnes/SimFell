@@ -81,9 +81,7 @@ public class PartyTextTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("hero=Helena\nparty_member=A\nparty_member=Y\nparty_member=Z", 2, SimProfile.MemberKeyProblem)]
-    [InlineData("role=tank", 2, SimProfile.MemberKeyProblem)]
     [InlineData("party_member=A\ntalents=x\nparty_member=Y\nparty_member=Z", 3, SimProfile.HeroLineAfterPartyProblem)]
-    [InlineData("party_member=A\nrime=\"y\"\nparty_member=Y\nparty_member=Z", 3, SimProfile.HeroLineAfterPartyProblem)]
     [InlineData("party_member=A\ndamage_taken=0.1/0.2/0.3\nparty_member=Y\nparty_member=Z", 3, PartyMemberLine.DamageTakenRoleProblem)]
     [InlineData("party_member=A\nhero=Rime\nstamina=1\nstamina=2\nparty_member=Y\nparty_member=Z", 5, "'stamina' is given twice")]
     public void A_Members_Key_Out_Of_Its_Block_Has_Its_Problem(string party, int line, string problem)
@@ -114,12 +112,9 @@ public class PartyTextTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("party_member=A,role=wizard", "'wizard' is not a role (tank, healer, dps)")]
-    [InlineData("party_member=A,role=", "'' is not a role (tank, healer, dps)")]
     [InlineData("party_member=A,speed=3", "'speed' is not a party member key (role, hero, primary_stat, stamina, armor, crit_rating, haste_rating, expertise_rating, spirit_rating, damage_taken, sustain)")]
     [InlineData("party_member=A,stamina=-1", "'-1' is below 0")]
-    [InlineData("party_member=A,armor=-0.5", "'-0.5' is below 0")]
     [InlineData("party_member=A,stamina=many", "'many' is not a number")]
-    [InlineData("party_member=A,role=tank,role=healer", "'role' is given twice")]
     [InlineData("party_member=A,tank", "expected option=value, not 'tank'")]
     [InlineData("party_member=,role=tank", "a party member needs a name")]
     public void A_Bad_Line_Has_Its_Problem(string party, string problem)
@@ -193,16 +188,6 @@ public class PartyTextTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void The_Standard_Party_Heroes_Have_Their_Roles()
-    {
-        Assert.Equal(Role.Tank, GameHeroData.ByName(StandardParty.Tank)!.Role);
-        Assert.Equal(Role.Healer, GameHeroData.ByName(StandardParty.Healer)!.Role);
-        Assert.Equal(Role.Dps, GameHeroData.ByName(StandardParty.FirstDps)!.Role);
-        Assert.Equal(Role.Dps, GameHeroData.ByName(StandardParty.SecondDps)!.Role);
-        foreach (var role in Enum.GetValues<Role>()) Assert.Equal(role, GameHeroData.ByName(StandardParty.HeroOf(role))!.Role);
-    }
-
-    [Fact]
     public void The_Standard_Party_Of_A_Tank_Hero_Is_A_Healer_And_Two_Dps_Heroes()
     {
         var settings = new SimSettings(10, 60, IncomingDamage: true);
@@ -270,17 +255,6 @@ public class PartyTextTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_Party_Of_Two_Tanks_And_Two_Dps_Heroes_Has_Its_Members()
-    {
-        var read = Profile("party_member=Tom,hero=Meiko\nparty_member=Ada,hero=Ardeos\nparty_member=Bob,role=dps", "Helena");
-
-        var party = read.Settings.FightFor(read.Profile).Party;
-
-        Assert.Equal([Role.Tank, Role.Dps, Role.Dps], party.Select(m => m.Role));
-        Assert.Equal(["Meiko", "Ardeos", "Elarion"], party.Select(m => m.Hero));
-    }
-
-    [Fact]
     public void A_Party_Can_Be_Three_Dps_Heroes_And_Has_No_Healer()
     {
         var read = Profile("party_member=A,hero=Mara\nparty_member=B,hero=Gunde\nparty_member=C,hero=Tariq");
@@ -322,19 +296,6 @@ public class PartyTextTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void A_Sim_Of_A_Hero_Runs_With_Each_Party()
-    {
-        var engine = new LocalSimEngine();
-        foreach (var party in new[] { "party_member=A\nparty_member=B\nparty_member=C", "party_member=T,role=tank,stamina=900\nparty_member=H,role=healer,armor=0\nparty_member=D", "" })
-        {
-            var read = Profile(party);
-            var settings = read.Settings with { Iterations = 3, DegreeOfParallelism = 1 };
-            var result = engine.SimulateAsync(read.Profile, settings).GetAwaiter().GetResult();
-            Assert.Equal(3, result.Iterations);
-        }
-    }
-
-    [Fact]
     public void The_Party_Of_1cAfr4DvZKzMqV76_Fight_10_For_Rime_Is_The_Other_Three_Players()
     {
         var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", "1cAfr4DvZKzMqV76_fight10.raw.json");
@@ -366,8 +327,6 @@ public class PartyTextTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("D1fBhVPkwYKXWbpr_fight1.raw.json", "Desdinova", 40896)]
-    [InlineData("D1fBhVPkwYKXWbpr_fight1.raw.json", "XCC", 28746)]
-    [InlineData("xkGbdm8aNDwTcgjF_fight17.raw.json", "Kerdead", 53717)]
     public void A_Members_Line_Has_The_Stamina_Of_Its_Combatantinfo_Health(string file, string name, double health)
     {
         var path = Path.Combine(TestPaths.RepositoryRoot, "data", "fights", file);

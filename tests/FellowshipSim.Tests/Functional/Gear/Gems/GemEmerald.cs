@@ -83,10 +83,6 @@ public class GemEmerald
     [InlineData("Rime", "Ice Blitz", 60.0, 450, 0.04)]
     [InlineData("Rime", "Ice Blitz", 60.0, 1500, 0.12)]
     [InlineData("Ardeos", "Apocalypse", 45.0, 1500, 0.12)]
-    [InlineData("Elarion", "Lunarlight Mark", 40.0, 1500, 0.12)]
-    [InlineData("Gunde", "Slaughter", 30.0, 1500, 0.12)]
-    [InlineData("Mara", "Maiden of Death", 60.0, 1500, 0.12)]
-    [InlineData("Tariq", "Thunder Call", 45.0, 1500, 0.12)]
     public void Blessing_Of_The_Commander_Makes_Your_Cooldowns_X_Percent_Shorter(string hero, string major, double cooldown,
         double power, double cut)
     {

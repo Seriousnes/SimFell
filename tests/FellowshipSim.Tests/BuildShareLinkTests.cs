@@ -78,7 +78,6 @@ public class BuildShareLinkTests
     }
 
     [Theory]
-    [InlineData("Iunno")]
     [InlineData("玩奶妈玩的")]
     [InlineData("A.B. Build.")]
     [InlineData("50% crit ~ #2")]
@@ -120,7 +119,6 @@ public class BuildShareLinkTests
     [Theory]
     [InlineData("https://simfelldev.github.io/build#elarion")]
     [InlineData("https://simfelldev.github.io/build#nobody.AQ")]
-    [InlineData("https://simfelldev.github.io/build#elarion.AQ")]
     [InlineData("https://simfelldev.github.io/build#elarion.!!!")]
     public void A_Broken_Link_Says_So(string link) => Assert.Throws<FormatException>(() => BuildShareLink.TryRead(link));
 

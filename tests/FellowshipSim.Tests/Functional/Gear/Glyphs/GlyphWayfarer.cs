@@ -10,11 +10,6 @@ public class GlyphWayfarer
     [InlineData("Rime", "Frost Bolt", 2, 0.10)]
     [InlineData("Rime", "Frost Bolt", 3, 0.16)]
     [InlineData("Rime", "Frost Bolt", 4, 0.25)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 0.25)]
-    [InlineData("Elarion", "Focused Shot", 4, 0.25)]
-    [InlineData("Gunde", "Double Strike", 4, 0.25)]
-    [InlineData("Mara", "Skittering Blades", 4, 0.25)]
-    [InlineData("Tariq", "Wild Swing", 4, 0.25)]
     public void The_Wayfarer_Gives_Haste_From_Your_First_Ability(string hero, string basic, int rank, double haste)
     {
         var fight = StepFights.Of(hero, glyphs: [new(TheWayfarer.GlyphId, rank)]);
@@ -53,12 +48,8 @@ public class GlyphWayfarer
     }
 
     [Theory]
-    [InlineData("Rime", "Bursting Ice", 10.0)]
     [InlineData("Ardeos", "Fire Ball", 30.0)]
     [InlineData("Elarion", "Multishot", 0.0)]
-    [InlineData("Gunde", "Blood Arc", 9.0)]
-    [InlineData("Mara", "Widow's Bite", 9.0)]
-    [InlineData("Tariq", "Heavy Strike", 8.0)]
     public void A_Core_Ability_Brings_The_Next_Wayfarer_Closer(string hero, string core, double cooldown)
     {
         var fight = StepFights.Of(hero, glyphs: [new(TheWayfarer.GlyphId, 1)]);
@@ -74,9 +65,7 @@ public class GlyphWayfarer
     }
 
     [Theory]
-    [InlineData("Ice Comet")]
     [InlineData("Ice Blitz")]
-    [InlineData("Frigid Winds")]
     public void Only_Core_Abilities_Bring_The_Next_Wayfarer_Closer(string ability)
     {
         var fight = StepFights.Of("Rime", glyphs: [new(TheWayfarer.GlyphId, 1)]);

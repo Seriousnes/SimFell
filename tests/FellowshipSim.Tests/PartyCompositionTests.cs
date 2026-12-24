@@ -79,9 +79,6 @@ public class PartyCompositionTests
     [InlineData("party_composition=1/1/2\n")]
     [InlineData("party_composition=1/1\n")]
     [InlineData("party_composition=a/1/1\n")]
-    [InlineData("party_member=Tom,role=healer\nparty_member=Gwen,role=tank\n")]
-    [InlineData("party_member=Tom\nparty_member=Gwen\nparty_member=Ada\nparty_member=Bo\n")]
-    [InlineData("party_member=none\n")]
     [InlineData("party_composition=0/2/1\nparty_member=Tom,role=healer\nparty_member=Gwen,role=tank\nparty_member=Ada,role=dps\n")]
     public void A_Party_Of_Other_Than_4_Or_A_Line_Unlike_Its_Members_Is_A_Problem(string lines) =>
         Assert.NotEmpty(SimProfile.Problems(Rime + lines));

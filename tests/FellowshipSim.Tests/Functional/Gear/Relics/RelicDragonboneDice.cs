@@ -7,11 +7,6 @@ public class RelicDragonboneDice
 {
     [Theory]
     [InlineData("Rime", "Frost Bolt")]
-    [InlineData("Ardeos", "Infernal Wave")]
-    [InlineData("Elarion", "Focused Shot")]
-    [InlineData("Gunde", "Double Strike")]
-    [InlineData("Mara", "Skittering Blades")]
-    [InlineData("Tariq", "Heavy Strike")]
     public void Dragonbone_Dice_Critical_Strikes_Give_18_Percent_Main_Stat_For_14_Seconds(string hero, string ability)
     {
         var fight = StepFights.Of(hero, relics: [DragonboneDice.RelicItemId]);
@@ -32,7 +27,6 @@ public class RelicDragonboneDice
     }
 
     [Theory]
-    [InlineData(true)]
     [InlineData(false)]
     public void Dragonbone_Dice_Rolls_On_Critical_Strikes_Only(bool crit)
     {

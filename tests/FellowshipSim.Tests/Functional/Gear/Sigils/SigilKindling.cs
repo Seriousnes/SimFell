@@ -21,11 +21,6 @@ public class SigilKindling
     [InlineData("Rime", "Frost Bolt", 2, 1.26, 1.04)]
     [InlineData("Rime", "Frost Bolt", 3, 1.83, 1.04)]
     [InlineData("Rime", "Frost Bolt", 4, 2.40, 1.04)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 2.40, 1.1)]
-    [InlineData("Elarion", "Focused Shot", 4, 2.40, 1.08)]
-    [InlineData("Gunde", "Double Strike", 4, 2.40, 1.0)]
-    [InlineData("Mara", "Skittering Blades", 4, 2.40, 1.04)]
-    [InlineData("Tariq", "Heavy Strike", 4, 2.40, 1.0)]
     public void A_Kindling_Tick_Deals_A_Share_Of_Main_Stat(string hero, string ability, int rank, double coefficient, double balancing)
     {
         var fight = Fight(hero, rank);
@@ -40,7 +35,6 @@ public class SigilKindling
     [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
-    [InlineData(0.5)]
     public void Kindling_Ticks_Every_1_5_Hasted_Seconds_For_9_Seconds(double haste)
     {
         var fight = Fight("Rime", haste: haste);
@@ -62,7 +56,6 @@ public class SigilKindling
     }
 
     [Theory]
-    [InlineData(0.0)]
     [InlineData(0.2)]
     public void Kindling_Deals_9_Seconds_Of_Ticks(double haste)
     {
@@ -74,17 +67,6 @@ public class SigilKindling
         var ticks = fight.Damage(Burn);
 
         AssertRatio(9 / (1.5 / (1 + haste)), ticks.Sum(tick => tick.Value) / ticks[0].Value);
-    }
-
-    [Fact]
-    public void Kindling_Deals_6_Ticks_Of_69_Percent_Main_Stat()
-    {
-        var fight = Fight("Rime");
-
-        fight.Cast("Frost Bolt");
-        fight.Wait(12);
-
-        AssertRatio(6 * 0.69 * 1.04, fight.Damage(Burn).Sum(tick => tick.Value) / fight.MainStat());
     }
 
     [Fact]

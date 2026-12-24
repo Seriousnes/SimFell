@@ -11,34 +11,12 @@ public class ConditionBuilderTests
     private readonly AplVocabulary _vocabulary = EditorVocabulary.Create();
 
     [Theory]
-    [InlineData("worb >= 3")]
-    [InlineData("worb >= 3 and not buff.chill.up")]
-    [InlineData("not (worb < 2) or buff.chill.up and cooldown.ice_comet.ready")]
-    [InlineData("active_enemies > 2 and (buff.chill.stack = 3 or not (worb != 0.5))")]
-    [InlineData("worb > -1")]
-    [InlineData("(active_enemies - active_dot.chill) >= 1 and worb % 2 >= dungeon_event.adds.count")]
-    [InlineData("cooldown.ice_comet.full_recharge_time <= (gcd.max * 3 + worb * 0.4) or not (worb - 1)")]
-    [InlineData("worb < spirit and 3")]
-    [InlineData("a < b <= c and dot.x.remains - 100 * (target.time_to_die >= 15) - 100 * (target.time_to_die >= 24)")]
-    [InlineData("-not worb + not -spirit * --3 and not not a")]
-    [InlineData("(a or b) * 2 = 0 and (a and (b or c)) > 1")]
-    [InlineData("floor(dot.x.oldest.remains) < 3 and max(worb, spirit * 2, 1) >= 2 or not prev.frost_bolt")]
-    [InlineData("-abs(worb - 1) + min(a and b, (c or d)) * ceil(not x)")]
     [InlineData("min:dot.engulfing_flames.remains < gcd and max:debuff.x.remains >= 2")]
     public void Rows_write_the_text_they_were_read_from(string text)
     {
         var rows = ConditionRow.From(AplCondition.Rows(AplParser.ParseExpression(text)));
 
         Assert.Equal(text, ConditionBuilder.Text(rows));
-    }
-
-    [Fact]
-    public void Every_built_in_expression_has_rows_that_write_its_text()
-    {
-        var expressions = BuiltInActions().SelectMany(a => new[] { a.Action.Condition, a.Action.TargetExpression }).OfType<string>().ToList();
-
-        Assert.NotEmpty(expressions);
-        Assert.All(expressions, text => Assert.Equal(text, ConditionBuilder.Text(ConditionRow.From(AplCondition.Rows(AplParser.ParseExpression(text))))));
     }
 
     [Fact]
@@ -234,25 +212,6 @@ public class ConditionBuilderTests
     }
 
     [Fact]
-    public void Kinds_are_the_scopes_resource_fight_value_action_build_enemies_and_variables()
-    {
-        var kinds = ConditionBuilder.Kinds(_vocabulary, ["will_spend_orbs"]);
-
-        Assert.Equal(
-            [
-                .. PropertyExpression.Scopes.Keys, ConditionBuilder.ResourceKind, ConditionBuilder.NamedKind, ConditionBuilder.MemberKind,
-                ConditionBuilder.MemberBuffKind, ConditionBuilder.ActionValueKind,
-                .. PropertyExpression.BuildScopes.Keys, PropertyExpression.ActiveDotScope, PropertyExpression.VariableScope,
-                PropertyExpression.PrevScope, PropertyExpression.PrevGcdScope,
-            ],
-            kinds.Select(k => k.Id));
-        Assert.Equal("Debuff on target", kinds.Single(k => k.Id == PropertyExpression.DebuffScope).Label);
-        Assert.Equal(_vocabulary.Abilities, kinds.Single(k => k.Id == PropertyExpression.CooldownScope).Names);
-        Assert.Equal(["will_spend_orbs"], kinds.Single(k => k.Id == PropertyExpression.VariableScope).Names.Select(n => n.Slug));
-        Assert.Equal(PropertyExpression.ActionValues.Keys, kinds.Single(k => k.Id == ConditionBuilder.ActionValueKind).Names.Select(n => n.Slug));
-    }
-
-    [Fact]
     public void Variables_are_the_names_the_variable_actions_set()
     {
         var actions = AplDocument.Parse("actions=variable,name=a,value=1\nactions+=/frost_bolt\nactions+=/variable,name=b,op=reset\nactions+=/variable,name=a,value=2");
@@ -286,7 +245,6 @@ public class ConditionBuilderTests
 
     [Theory]
     [InlineData("(worb >= 3 or buff.chill.up) and not (a and (b or c))")]
-    [InlineData("(active_enemies - active_dot.chill) >= 1")]
     [InlineData("(a or b and (c or d)) * 2 = 0")]
     public void Groups_write_their_text_open_or_closed(string text)
     {

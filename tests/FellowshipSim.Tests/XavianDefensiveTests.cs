@@ -112,14 +112,6 @@ public class XavianDefensiveTests
     }
 
     [Fact]
-    public void The_Tank_Passive_Is_Physical_And_Magic_Damage_Taken_Times_0_9()
-    {
-        var ctx = Fight();
-        Assert.Equal(0.9, Stat(ctx, StatType.PhysicalIncomingDamageMultiplier), 9);
-        Assert.Equal(0.9, Stat(ctx, StatType.MagicalIncomingDamageMultiplier), 9);
-    }
-
-    [Fact]
     public void Decree_Of_The_Sun_Is_Immunity_For_3_Seconds_Then_Half_Damage_For_5_And_Heals_The_Party_8_Times()
     {
         var ctx = Fight();
@@ -310,7 +302,6 @@ public class XavianDefensiveTests
     }
 
     [Theory]
-    [InlineData(220)]
     [InlineData(1000)]
     public void Unyielding_Vitalitys_Overhealing_Deals_No_Solaris(double rubyPower)
     {

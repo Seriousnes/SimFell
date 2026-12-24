@@ -11,7 +11,7 @@ public sealed class Health
         get
         {
             var actor = _member.Actor;
-            return actor.Auras.Fold(StatType.MaxHealth, actor.Stats.MaxHealthWithStamina(actor.Auras.Fold(StatType.Stamina, 1.0)));
+            return actor.Auras.Fold(StatType.MaxHealth, actor.Stats.MaxHealthWithStamina(actor.Stats.StaminaFactor(actor.Auras.FoldOf(StatType.Stamina))));
         }
     }
 

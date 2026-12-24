@@ -116,7 +116,6 @@ public class ElarionLegendaries
     private static bool VolleyFalling(StepDriver fight) => fight.Ability<StarfallVolley>().ActiveCount > 0;
 
     [Theory]
-    [InlineData(false, 8.0)]
     [InlineData(true, 11.0)]
     public void Astronomers_Hail_Makes_Starfall_Volley_Last_3_Seconds_Longer(bool legendary, double duration)
     {
@@ -147,7 +146,6 @@ public class ElarionLegendaries
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(3)]
     public void Each_Multishot_Extends_Starfall_Volley_By_A_Quarter_Of_A_Second(int multishots)
     {

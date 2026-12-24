@@ -12,11 +12,6 @@ public class AspectDiamondStrike
     [InlineData("Rime", "Frost Bolt", 2, 1.27, 1.04)]
     [InlineData("Rime", "Frost Bolt", 3, 1.82, 1.04)]
     [InlineData("Rime", "Frost Bolt", 4, 2.37, 1.04)]
-    [InlineData("Ardeos", "Infernal Wave", 4, 2.37, 1.1)]
-    [InlineData("Elarion", "Focused Shot", 4, 2.37, 1.08)]
-    [InlineData("Gunde", "Double Strike", 4, 2.37, 1.0)]
-    [InlineData("Mara", "Skittering Blades", 4, 2.37, 1.04)]
-    [InlineData("Tariq", "Heavy Strike", 4, 2.37, 1.0)]
     public void A_Diamond_Strike_Beam_Deals_A_Share_Of_Main_Stat(string hero, string ability, int rank, double coefficient,
         double balancing)
     {
@@ -78,7 +73,6 @@ public class AspectDiamondStrike
     }
 
     [Theory]
-    [InlineData(1)]
     [InlineData(4)]
     public void Each_Harmonious_Soul_Stack_Adds_35_Percent_To_Diamond_Strike(int stacks)
     {

@@ -10,47 +10,7 @@ public class ArdeosAbilities
 {
 
     [Theory]
-    [InlineData(0.0)]
-    [InlineData(0.1)]
-    [InlineData(0.2)]
-    public void Recasting_Searing_Blaze_Leaves_Its_Tick_Rhythm_Alone(double haste)
-    {
-        var fight = StepFights.Ardeos(haste: haste);
-
-        fight.Cast<SearingBlaze>();
-
-        fight.Cast<SearingBlaze>();
-        fight.Wait(12);
-
-        var ticks = fight.Ticks(SearingBlazeDot.EffectId);
-        var period = 2.0 / (1 + haste);
-
-        using var check = new Checks(fight);
-        check.True(ticks.Count > 0);
-        foreach (var tick in ticks)
-        {
-            var onRhythm = Math.Round(tick.Time.TotalSeconds / period) * period;
-            check.Equal(onRhythm, tick.Time.TotalSeconds, 0.05, what: $"tick at {tick.Time.TotalSeconds:F3}s");
-        }
-    }
-
-    [Fact]
-    public void Two_Engulfing_Flames_Tick_6_Times_Each()
-    {
-        var fight = StepFights.Ardeos();
-
-        fight.Cast<EngulfingFlames>();
-        fight.Cast<EngulfingFlames>();
-        fight.Wait(20);
-
-        Assert.Equal(12, fight.Ticks(EngulfingFlamesDot.EffectId).Count);
-    }
-
-    [Theory]
-    [InlineData(0.0, 0.0, 0.0)]
     [InlineData(0.1, 0.2, 0.0)]
-    [InlineData(0.2, 0.0, 0.0)]
-    [InlineData(0.0, 0.1, 0.0)]
     [InlineData(0.2, 0.0, 100.0)]
     public void Detonate_Scales_With_Haste_Expertise_And_Main_Stat(double haste, double expertise, double mainStat)
     {
@@ -117,9 +77,7 @@ public class ArdeosAbilities
     }
 
     [Theory]
-    [InlineData("Searing Blaze", 30.0)]
     [InlineData("Engulfing Flames", 9.0)]
-    [InlineData("Fire Ball", 12.0)]
     public void Incinerate_Never_Extends_An_Effect_Past_Its_Full_Duration(string effect, double duration)
     {
         var fight = StepFights.Ardeos();

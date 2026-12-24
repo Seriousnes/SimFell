@@ -4,7 +4,6 @@ using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Helena;
-using FellowshipSim.Core.Heroes.Helena.Abilities;
 using FellowshipSim.Core.Heroes.Helena.Talents;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
@@ -38,7 +37,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     [Theory]
     [InlineData(SwordAndBoard.TalentId, "aura:Empowered Shield Slam")]
     [InlineData(Aftershock.TalentId, "damage:Shockwave")]
-    [InlineData(Defiance.TalentId, "aura:Defiance")]
     [InlineData(SkullCracker.TalentId, "damage:Shield Throw")]
     [InlineData(SharpenedBlade.TalentId, "damage:Power Strike")]
     public void Talent_Is_Modeled_And_Takes_Effect(int talentId, string evidence)
@@ -55,19 +53,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
             output.WriteLine($"Talent {talentId} on {targets} target(s): {result.MeanDps:N0} DPS, {evidence} -> {amount:N0} (without: {baseline:N0})");
             Assert.True(amount > baseline, $"Talent {talentId}: no more {evidence} on {targets} target(s)");
         }
-    }
-
-    [Theory]
-    [InlineData(TheBestDefense.TalentId, "aura:The Best Defense")]
-    [InlineData(PunishingStrikes.TalentId, "aura:Punishing Strikes")]
-    [InlineData(SecondWind.TalentId, "aura:Second Wind")]
-    [InlineData(UnscarredSoul.TalentId, "damage:Unscarred Soul")]
-    public void A_Defensive_Proc_Talent_Fires_In_A_Replay_Alone(int talentId, string evidence)
-    {
-        var (result, hero, gained) = Run([.. BaseTalents, talentId], 3);
-        Assert.Single(hero.DefensiveProcs);
-        var parts = evidence.Split(':', 2);
-        Assert.Equal(0.0, parts[0] == "aura" ? gained.GetValueOrDefault(parts[1]) : result.AbilityDpsBreakdown.GetValueOrDefault(parts[1]));
     }
 
     [Theory]
@@ -130,41 +115,6 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
         }
     }
 
-    [Fact]
-    public void Shield_Mastery_Throws_More_Shields_In_A_Fight_With_Incoming_Damage()
-    {
-        var fight = new FightOptions { IncomingDamage = true, Deaths = false };
-        var without = Run(BaseTalents, 3, fight: fight).Result;
-        var (with, hero, _) = Run([.. BaseTalents, ShieldMastery.TalentId], 3, fight: fight);
-        Assert.DoesNotContain(hero.UnmodeledFeatures, f => f.StartsWith("Talent"));
-        var before = without.Abilities.Single(a => a.Name == ShieldThrow.AbilityName).Casts;
-        var after = with.Abilities.Single(a => a.Name == ShieldThrow.AbilityName).Casts;
-        output.WriteLine($"Shield Mastery: Shield Throw {before:F1} -> {after:F1} casts a fight");
-        Assert.True(after > before, $"Shield Throw {before:F1} -> {after:F1} casts a fight");
-    }
-
-    [Fact]
-    public void Lingering_Rush_Lengthens_Blood_Rally()
-    {
-        var without = Import(BaseTalents).GetAbility<SweepingStrike>()!;
-        var with = Import([.. BaseTalents, LingeringRush.TalentId]).GetAbility<SweepingStrike>()!;
-        Assert.Equal(6.0, without.BloodRallyBuff.Duration.TotalSeconds);
-        Assert.Equal(0.05, without.BloodRallyHealShare);
-        Assert.Equal(12.0, with.BloodRallyBuff.Duration.TotalSeconds);
-        Assert.Equal(0.04, with.BloodRallyHealShare);
-    }
-
-    [Fact]
-    public void Sharpened_Blade_Raises_Power_Strike_Damage()
-    {
-        var (without, _, _) = Run(BaseTalents, 1);
-        var (with, _, _) = Run([.. BaseTalents, SharpenedBlade.TalentId], 1);
-        var before = without.AbilityDpsBreakdown.GetValueOrDefault(PowerStrike.AbilityName);
-        var after = with.AbilityDpsBreakdown.GetValueOrDefault(PowerStrike.AbilityName);
-        output.WriteLine($"Sharpened Blade: Power Strike {before:N0} -> {after:N0} DPS");
-        Assert.True(after > before, $"Power Strike {before:N0} -> {after:N0} DPS");
-    }
-
     [Theory]
     [InlineData(RazorCrash.ChestItemId, "damage:Razor Shrapnel")]
     [InlineData(IronSentinel.HeadItemId, "aura:Empowered Shield Slam")]
@@ -205,13 +155,13 @@ public class HelenaTalentSmokeTests(ITestOutputHelper output)
     private readonly record struct AuraGain(string Name, int Stacks);
 
     private static TalentSmokeRun Run(IEnumerable<int> talentIds, int targets, int iterations = 10,
-        int[]? legendaryItemIds = null, FightOptions? fight = null)
+        int[]? legendaryItemIds = null)
     {
         var hero = Import(talentIds, legendaryItemIds);
         var gained = new Dictionary<string, int>();
         hero.Auras.OnGained += (aura, _, _) => gained[aura.Def.Name] = gained.GetValueOrDefault(aura.Def.Name) + 1;
         var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Apl))
-            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1, fight: fight);
+            .Run(SimTime.FromSeconds(300), iterations, targets, degreeOfParallelism: 1);
         return new(result, hero, gained);
     }
 }

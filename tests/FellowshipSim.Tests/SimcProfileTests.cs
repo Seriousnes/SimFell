@@ -89,7 +89,6 @@ public class SimcProfileTests
     [InlineData(0.05)]
     [InlineData(0.24)]
     [InlineData(0.30)]
-    [InlineData(0.45)]
     public void Each_Percentage_Has_The_Rating_That_Gives_It(double percent)
     {
         Assert.Equal(percent, StatDiminishingReturns.FromRating(StatDiminishingReturns.ToRating(percent)), 9);

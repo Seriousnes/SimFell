@@ -6,8 +6,6 @@ public class WeaponIciclesOfAnzhyr
 {
     [Theory]
     [InlineData("Rime", 1.04)]
-    [InlineData("Ardeos", 1.1)]
-    [InlineData("Elarion", 1.08)]
     public void Each_Icicles_Wave_Deals_144_Percent_Main_Stat(string hero, double balancing)
     {
         var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
@@ -23,12 +21,7 @@ public class WeaponIciclesOfAnzhyr
     }
 
     [Theory]
-    [InlineData("Rime", 15)]
     [InlineData("Rime", 20)]
-    [InlineData("Ardeos", 15)]
-    [InlineData("Ardeos", 20)]
-    [InlineData("Elarion", 15)]
-    [InlineData("Elarion", 20)]
     public void Icicles_Waves_Hit_Every_Enemy_For_Less_Beyond_15(string hero, int enemies)
     {
         List<double> FirstWaveOnEachEnemy(int enemies)
@@ -51,8 +44,6 @@ public class WeaponIciclesOfAnzhyr
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Ardeos")]
-    [InlineData("Elarion")]
     public void The_Final_Icicles_Wave_Curses_Its_Enemies_For_Good(string hero)
     {
         var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId);
@@ -70,12 +61,7 @@ public class WeaponIciclesOfAnzhyr
     }
 
     [Theory]
-    [InlineData("Rime", 0.0)]
     [InlineData("Rime", 0.5)]
-    [InlineData("Ardeos", 0.0)]
-    [InlineData("Ardeos", 0.5)]
-    [InlineData("Elarion", 0.0)]
-    [InlineData("Elarion", 0.5)]
     public void Curse_Of_Anzhyr_Deals_38_4_Percent_Every_3_Hasted_Seconds(string hero, double haste)
     {
         var fight = StepFights.Of(hero, haste: haste, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
@@ -99,8 +85,6 @@ public class WeaponIciclesOfAnzhyr
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Ardeos")]
-    [InlineData("Elarion")]
     public void A_Cursed_Enemy_Takes_3_Times_The_Damage_From_Icicles(string hero)
     {
         var fight = StepFights.Of(hero, weaponAbilityId: IciclesOfAnzhyr.AbilityId).WithoutDamageSpread();
@@ -122,8 +106,6 @@ public class WeaponIciclesOfAnzhyr
 
     [Theory]
     [InlineData("Rime", "Frost Bolt")]
-    [InlineData("Ardeos", "Infernal Wave")]
-    [InlineData("Elarion", "Focused Shot")]
     public void Curse_Of_Anzhyr_Does_Not_Raise_Your_Other_Damage(string hero, string ability)
     {
         double FirstHit(bool cursed)

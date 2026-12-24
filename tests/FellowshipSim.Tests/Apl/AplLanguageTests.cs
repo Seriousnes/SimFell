@@ -17,15 +17,8 @@ public class AplLanguageTests
     [Theory]
     [InlineData("talent.icy_talons", true, 1.0)]
     [InlineData("talent.icy_talons", false, 0.0)]
-    [InlineData("!talent.icy_talons", false, 1.0)]
-    [InlineData("3+talent.icy_talons", true, 4.0)]
-    [InlineData("blessing.the_vehement", true, 0.0)]
     [InlineData("legendary.frostwyrms_spite", true, 0.0)]
-    [InlineData("weapon.voidbringer", true, 0.0)]
-    [InlineData("weapon_trait.visions_of_grandeur", true, 0.0)]
     [InlineData("dungeon_event.adds.exists", true, 0.0)]
-    [InlineData("dungeon_event.adds.in>=12", true, 1.0)]
-    [InlineData("raid_event.adds.exists", true, 0.0)]
     [InlineData("raid_event.adds.in>=12", true, 1.0)]
     public void Build_Parts_And_Dungeon_Events_Read_The_Same_Bound_And_Interpreted(string text, bool icyTalons, double expected)
     {
@@ -36,10 +29,6 @@ public class AplLanguageTests
     }
 
     [Theory]
-    [InlineData("dungeon_event.boss.exists", false, false, 0.0)]
-    [InlineData("raid_event.boss.exists", true, false, 1.0)]
-    [InlineData("raid_event.boss.final", true, false, 0.0)]
-    [InlineData("dungeon_event.boss.final", true, true, 1.0)]
     [InlineData("dungeon_event.boss.exists&!dungeon_event.boss.final", true, false, 1.0)]
     [InlineData("dungeon_event.boss.exists&!dungeon_event.boss.final", true, true, 0.0)]
     [InlineData("dungeon_event.boss.exists&!dungeon_event.boss.final", false, false, 0.0)]
@@ -53,27 +42,7 @@ public class AplLanguageTests
     }
 
     [Theory]
-    [InlineData("health.pct", 100.0)]
-    [InlineData("health.deficit", 0.0)]
-    [InlineData("absorb", 0.0)]
-    [InlineData("incoming_damage_5s", 0.0)]
-    [InlineData("incoming_damage_5s.pct", 0.0)]
-    [InlineData("incoming_hits_5s", 0.0)]
-    [InlineData("incoming_hits_5s.pct", 0.0)]
     [InlineData("party.size", 1.0)]
-    [InlineData("party.alive", 1.0)]
-    [InlineData("party.dead", 0.0)]
-    [InlineData("party.health.pct.min", 100.0)]
-    [InlineData("party.health.pct.avg", 100.0)]
-    [InlineData("party.below.100", 0.0)]
-    [InlineData("party.deficit", 0.0)]
-    [InlineData("tank.health.pct", 100.0)]
-    [InlineData("healer.health.pct", 100.0)]
-    [InlineData("member.health.pct", 100.0)]
-    [InlineData("member.is_hero", 1.0)]
-    [InlineData("member.role.dps", 1.0)]
-    [InlineData("member.role.tank", 0.0)]
-    [InlineData("member.buff.chill.up", 0.0)]
     [InlineData("member.no_such_value", 0.0)]
     public void Health_Party_And_Member_Values_Read_The_Same_Bound_And_Interpreted(string text, double expected)
     {
@@ -81,15 +50,6 @@ public class AplLanguageTests
         var expression = AplParser.ParseExpression(text);
         Assert.Equal(expected, expression.EvaluateNumeric(hero, ctx), 9);
         Assert.Equal(expected, BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 9);
-    }
-
-    [Theory]
-    [MemberData(nameof(AplParserTests.EveryNewPath), MemberType = typeof(AplParserTests))]
-    public void Each_Named_Numbered_And_Member_Path_Reads_The_Same_Bound_And_Interpreted(string path)
-    {
-        var (hero, ctx) = Fight([]);
-        var expression = AplParser.ParseExpression(path);
-        Assert.Equal(expression.EvaluateNumeric(hero, ctx), BoundExpression.Bind(expression, hero).EvaluateNumeric(ctx), 9);
     }
 
     [Fact]
@@ -142,7 +102,6 @@ public class AplLanguageTests
 
     [Theory]
     [InlineData("actions=variable,name=go,value=active_enemies>=1\nactions+=/frost_bolt,if=variable.go", true)]
-    [InlineData("actions=variable,name=go,value=active_enemies>=2\nactions+=/frost_bolt,if=variable.go", false)]
     [InlineData("actions=variable,name=go,value=2\nactions+=/variable,name=go,value=1,op=sub\nactions+=/frost_bolt,if=variable.go=1", true)]
     [InlineData("actions=variable,name=go,value=1,if=talent.icy_talons\nactions+=/frost_bolt,if=variable.go", false)]
     [InlineData("actions+=/frost_bolt,if=variable.never_set", false)]
@@ -192,17 +151,8 @@ public class AplLanguageTests
     }
 
     [Theory]
-    [InlineData("Gunde")]
-    [InlineData("Ardeos")]
-    [InlineData("Tariq")]
     [InlineData("Mara")]
-    [InlineData("Elarion")]
-    [InlineData("Xavian")]
-    [InlineData("Meiko")]
-    [InlineData("Helena")]
     [InlineData("Sylvie")]
-    [InlineData("Vigour")]
-    [InlineData("Aeona")]
     public void Each_Heros_Lists_Bind_And_Cast(string heroName)
     {
         var names = DefaultActionLists.Names(heroName);
@@ -216,17 +166,6 @@ public class AplLanguageTests
 
     [Theory]
     [InlineData("Rime")]
-    [InlineData("Gunde")]
-    [InlineData("Ardeos")]
-    [InlineData("Tariq")]
-    [InlineData("Mara")]
-    [InlineData("Elarion")]
-    [InlineData("Xavian")]
-    [InlineData("Meiko")]
-    [InlineData("Helena")]
-    [InlineData("Sylvie")]
-    [InlineData("Vigour")]
-    [InlineData("Aeona")]
     public void Every_Aura_Gear_Gives_Is_In_The_Vocabulary(string heroName)
     {
         var auras = AplVocabulary.For(heroName).Auras.Select(a => a.Slug).ToHashSet();

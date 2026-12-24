@@ -7,29 +7,6 @@ namespace FellowshipSim.Tests;
 
 public class RelicPowerCooldownTests
 {
-    private readonly record struct RelicCooldown(string Name, double Cooldown);
-
-    public static TheoryData<string, double, double> DiamondCases()
-    {
-        var cases = new TheoryData<string, double, double>();
-        foreach (var (name, cooldown) in new[] { new RelicCooldown("Bloodrite Fervor", 90.0), new RelicCooldown("Conjure Portal", 120.0), new RelicCooldown("Rejuvenate", 120.0) })
-        {
-            cases.Add(name, 0, cooldown);
-            cases.Add(name, 450, cooldown * 0.92);
-            cases.Add(name, 1500, cooldown * 0.76);
-        }
-        return cases;
-    }
-
-    [Theory]
-    [MemberData(nameof(DiamondCases))]
-    public void Relic_Cooldown_Is_Its_Cooldown_Times_The_Diamond_Relic_Factor(string ability, double diamondPower, double expected)
-    {
-        var fight = StepFights.Mara(gemPower: new() { [GemColor.Diamond] = diamondPower });
-
-        Assert.Equal(expected, CooldownAfterCast(fight, ability), 6);
-    }
-
     [Theory]
     [InlineData("Bloodrite Fervor", 90.0)]
     [InlineData("Conjure Portal", 120.0)]

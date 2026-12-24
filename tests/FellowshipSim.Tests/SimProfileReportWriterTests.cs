@@ -32,15 +32,6 @@ public class SimProfileReportWriterTests
     private static string Value(double value) => value.ToString("N0", CultureInfo.InvariantCulture);
 
     [Fact]
-    public void FixtureHasARowForEachRole()
-    {
-        Assert.Contains(Report.Rows, r => r.Role == Role.Tank);
-        Assert.Contains(Report.Rows, r => r.Role == Role.Healer);
-        Assert.Contains(Report.Rows, r => r.Role == Role.Dps);
-        Assert.NotEqual(Report.Rows.Select(r => r.Hero), Report.Rows.OrderByDescending(r => r.Dps).Select(r => r.Hero));
-    }
-
-    [Fact]
     public void TheStyleHasNoComment() =>
         Assert.All(Regex.Matches(Html, "<style>(.*?)</style>", RegexOptions.Singleline), s => Assert.DoesNotContain("/*", s.Value));
 

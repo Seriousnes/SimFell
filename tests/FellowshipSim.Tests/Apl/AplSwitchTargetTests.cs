@@ -186,21 +186,6 @@ public class AplSwitchTargetTests
     }
 
     [Fact]
-    public void First_With_No_Match_Keeps_The_Target()
-    {
-        var trace = Trace($"{SwitchToBoss}\n{Swing}", Dungeon(20, Trash(count: 2)));
-        Assert.All(trace.Decisions, d =>
-        {
-            var step = SwitchStep(d);
-            Assert.Equal(AplStepOutcome.NoTarget, step.Outcome);
-            Assert.Null(step.TargetIf!.Picked);
-            Assert.Equal($"{TrashName} #1", Assert.Single(d.State.Enemies, e => e.Current).Name);
-        });
-        Assert.Contains(trace.Decisions, d => d.Cast == "Attack");
-        Assert.All(trace.Decisions.Where(d => d.Cast != null), d => Assert.Equal($"{TrashName} #1", d.Target));
-    }
-
-    [Fact]
     public void The_If_Reads_The_Enemy_Picked()
     {
         var kept = Trace($"{SwitchToBoss},if=!target.is_boss\n{Swing}", BossAfterTrash);

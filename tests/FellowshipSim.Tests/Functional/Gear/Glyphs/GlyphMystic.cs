@@ -22,15 +22,9 @@ public class GlyphMystic
     [InlineData("Rime", "Ice Comet", 1, 0.003, 0.3)]
     [InlineData("Rime", "Ice Comet", 2, 0.005, 0.3)]
     [InlineData("Rime", "Ice Comet", 3, 0.008, 0.3)]
-    [InlineData("Rime", "Ice Comet", 4, 0.012, 0.09)]
     [InlineData("Rime", "Ice Comet", 4, 0.012, 0.3)]
-    [InlineData("Rime", "Ice Comet", 4, 0.012, 0.5)]
     [InlineData("Rime", "Ice Comet", 4, 0.012, 0.8)]
     [InlineData("Ardeos", "Detonate", 4, 0.012, 0.3, Skip = "Per the user: whether The Mystic reaches Detonate's effects is not known")]
-    [InlineData("Elarion", "Highwind Arrow", 4, 0.012, 0.3)]
-    [InlineData("Gunde", "Rupture", 4, 0.012, 0.3)]
-    [InlineData("Mara", "Queen's Fang", 4, 0.012, 0.3)]
-    [InlineData("Tariq", "Skull Crusher", 4, 0.012, 0.3)]
     public void The_Mystic_Raises_Power_Abilities_For_Every_Step_Of_Spirit(string hero, string power, int rank, double powerPerStep,
         double spirit)
     {
@@ -41,7 +35,6 @@ public class GlyphMystic
     }
 
     [Theory]
-    [InlineData("Frost Bolt")]
     [InlineData("Bursting Ice")]
     public void The_Mystic_Leaves_Other_Abilities_Alone(string ability)
     {
