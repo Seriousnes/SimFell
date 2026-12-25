@@ -2,6 +2,7 @@ const MaxWorkers = 16;
 
 const workers = [];
 const cancelled = new Set();
+const rankings = new Map();
 let nextCall = 1;
 
 export function cores() {
@@ -121,6 +122,37 @@ export async function simulate(runId, profileJson, settingsJson, chunkCount, wan
 
 export function cancel(runId) {
   cancelled.add(runId);
+}
+
+export async function startRanking(runId, profileJson, settingsJson, optionsJson, wanted) {
+  ensure();
+  const chosen = leastBusy(Math.max(1, Math.min(wanted ?? workers.length, workers.length)));
+  for (const w of chosen) w.busy++;
+  rankings.set(runId, chosen);
+  try {
+    await Promise.all(chosen.map(async w => {
+      await w.ready;
+      await call(w, { type: 'startRanking', runId, profileJson, settingsJson, optionsJson });
+    }));
+  } catch (e) {
+    finishRanking(runId);
+    throw e;
+  }
+  return chosen.length;
+}
+
+export async function rankBatch(runId, worker, batchJson) {
+  const w = rankings.get(runId)[worker];
+  if (w.dead) throw new Error('A sim worker stopped.');
+  return (await call(w, { type: 'rankBatch', runId, batchJson })).json;
+}
+
+export function finishRanking(runId) {
+  for (const w of rankings.get(runId) ?? []) {
+    if (!w.dead) w.worker.postMessage({ id: 0, type: 'finishRanking', runId });
+    release(w);
+  }
+  rankings.delete(runId);
 }
 
 export async function reviewFight(reportCode, fightId, playerId, accessToken, clientId, clientSecret, sink) {

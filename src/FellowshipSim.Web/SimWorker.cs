@@ -4,6 +4,7 @@ using System.Text.Json;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
 
@@ -27,6 +28,30 @@ public static partial class SimWorker
     public static string Combine(string profileJson, string settingsJson, string[] chunksJson) =>
         JsonSerializer.Serialize(new SimChunks(Read<SimcProfile>(profileJson), Read<SimSettings>(settingsJson))
             .Combine(chunksJson.Select(Read<MonteCarloChunk>).ToList()), SimChunks.Json);
+
+    private static readonly Dictionary<int, RankSims> Rankings = new();
+
+    [JSExport]
+    public static void StartRanking(int runId, string profileJson, string settingsJson, string optionsJson) =>
+        Rankings[runId] = new RankSims(Read<SimcProfile>(profileJson), Read<SimSettings>(settingsJson), Read<RankOptions>(optionsJson));
+
+    [JSExport]
+    public static string RankBatch(int runId, string batchJson)
+    {
+        RankBatchReply reply;
+        try
+        {
+            reply = new RankBatchReply(Rankings[runId].Run(Read<List<RankWork>>(batchJson)), null);
+        }
+        catch (SimEngineException exception)
+        {
+            reply = new RankBatchReply(null, exception.Message);
+        }
+        return JsonSerializer.Serialize(reply, SimChunks.Json);
+    }
+
+    [JSExport]
+    public static void FinishRanking(int runId) => Rankings.Remove(runId);
 
     private static RawFightHolder? HeldFight;
 

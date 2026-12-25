@@ -26,6 +26,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IDataFolder>(new DesktopDataFolder(dataDirectory));
         builder.Services.AddSingleton<ISignInLauncher>(new LoopbackSignInLauncher(url => Launcher.Default.OpenAsync(new Uri(url))));
         builder.Services.AddSingleton<ISimEngine, LocalSimEngine>();
+        builder.Services.AddSingleton(CandidateLimits.Desktop);
         builder.Services.AddSingleton<ReviewPages>();
         builder.Services.AddSingleton<IReviewPages>(s => s.GetRequiredService<ReviewPages>());
         builder.Services.AddSingleton<MainPage>();

@@ -2,6 +2,7 @@ using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Engine.Services;
 using Superpower;
@@ -93,6 +94,15 @@ public sealed class LocalSimEngine : ISimEngine
             progress?.Report(SimChunks.Progress(settings, result.Iterations, (double?)error, done: true));
             return SimResult.From(result);
         }, ct);
+
+    public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
+    {
+        var run = new RankRun(request);
+        var sims = new RankSims(request.Base, request.Settings, request.Options);
+        await run.RunStagesAsync(request.Settings.DegreeOfParallelism ?? MonteCarloSimulator.DefaultDegreeOfParallelism,
+            (_, batch, stop) => Task.Run(() => sims.Run(batch, stop), stop), progress, ct);
+        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings, fights, ct), progress);
+    }
 
     public Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default) =>
         Task.Run(() =>

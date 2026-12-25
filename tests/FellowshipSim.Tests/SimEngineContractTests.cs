@@ -6,6 +6,7 @@ using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
@@ -247,6 +248,22 @@ public class SimEngineContractTests
         Assert.NotNull(imported.Text);
         Assert.Equal(imported, await _engine.ImportFightAsync(await File.ReadAllBytesAsync(path), 107, character, settings));
         AssertRoundTrip(imported);
+    }
+
+    [Fact]
+    public async Task A_Ranking_Request_Its_Result_And_Its_Stream_Round_Trip_Through_Json()
+    {
+        var request = RankingFixture.Request("Helena", candidates: 3);
+        AssertRoundTrip(request);
+        AssertRoundTrip(request, SimChunks.Json);
+        var sent = JsonSerializer.Deserialize<RankRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+        var result = await _engine.RankAsync(sent);
+        Assert.Equal(JsonSerializer.Serialize(await _engine.RankAsync(request), Web), JsonSerializer.Serialize(result, Web));
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new RankStreamLine(Result: result), SimStreamLine.Json);
+        AssertRoundTrip(new RankStreamLine(Progress: new RankProgress(1, 3, 100, 2000)), SimStreamLine.Json);
+        AssertRoundTrip(new RankStreamLine(Error: "Candidate 3"), SimStreamLine.Json);
     }
 
     [Fact]

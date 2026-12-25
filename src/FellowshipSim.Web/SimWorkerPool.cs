@@ -45,6 +45,21 @@ public sealed class SimWorkerPool(IJSRuntime jsRuntime)
         }
     }
 
+    public async Task<Ranking> StartRankingAsync(string profileJson, string settingsJson, string optionsJson, int? workers)
+    {
+        var pool = await PoolAsync();
+        var run = Interlocked.Increment(ref _nextRun);
+        try
+        {
+            return new Ranking(pool, run,
+                await pool.InvokeAsync<int>("startRanking", CancellationToken.None, run, profileJson, settingsJson, optionsJson, workers));
+        }
+        catch (JSException exception)
+        {
+            throw new SimEngineException(Reason(exception));
+        }
+    }
+
     public async Task<byte[]> ReviewAsync(byte[] rawFight, int playerId, IProgress<string>? progress)
     {
         var pool = await PoolAsync();
@@ -122,6 +137,25 @@ public sealed class SimWorkerPool(IJSRuntime jsRuntime)
     {
         var line = exception.Message.Split('\n')[0].Trim();
         return line.StartsWith(ErrorPrefix, StringComparison.Ordinal) ? line[ErrorPrefix.Length..] : line;
+    }
+
+    public sealed class Ranking(IJSObjectReference pool, int run, int workers) : IAsyncDisposable
+    {
+        public int Workers { get; } = workers;
+
+        public async Task<string> RunAsync(int worker, string batchJson)
+        {
+            try
+            {
+                return await pool.InvokeAsync<string>("rankBatch", CancellationToken.None, run, worker, batchJson);
+            }
+            catch (JSException exception)
+            {
+                throw new SimEngineException(Reason(exception));
+            }
+        }
+
+        public ValueTask DisposeAsync() => pool.InvokeVoidAsync("finishRanking", run);
     }
 
     public sealed class Sink(Func<int, TargetErrorMoments, int>? chunkDone, IProgress<string>? progress)

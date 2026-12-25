@@ -47,8 +47,10 @@ Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progres
 10. Measure, and give the numbers in your report: fights a second for 2,000 candidates of 100 fights on the desktop engine at 8
     threads and in the browser app from an AOT publish (`benchmarks/README.md`), with the time to build a hero apart. Use
     Rime and Helena.
-11. `CandidateLimits` in `src/FellowshipSim.UI/Services/` has one value for each host, the candidates of 10 minutes in stage 1
-    rounded down to a thousand. Each host registers its own.
+11. `CandidateLimits` in `src/FellowshipSim.UI/Services/` has one value for each host and `RankMeasure`, read with
+    `For(RankMeasure)`: the candidates of 10 minutes in stage 1 at the measured speed, rounded down to two significant
+    digits. Rime gives the DPS values, Helena the EHRPS values and Sylvie the HPS values. Stage 1 needs about 106 fights a
+    candidate for Rime, 1,400 for Helena and 10,000 for Sylvie. Each host registers its own.
 
 ## Done when
 

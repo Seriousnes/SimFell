@@ -4,6 +4,7 @@ using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 
 namespace FellowshipSim.Web;
@@ -63,6 +64,25 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
         var result = JsonSerializer.Deserialize<SimResult>(json, SimChunks.Json)!;
         progress?.Report(SimChunks.Progress(settings, result.Iterations, settings.TargetError > 0 ? result.MarginPercent : null, done: true));
         return result;
+    }
+
+    public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
+    {
+        var run = new RankRun(request);
+        SimChunks.CheckDungeon(request.Settings);
+        SimChunks.NewSimulator(request.Base);
+        await using (var ranking = await workers.StartRankingAsync(JsonSerializer.Serialize(request.Base, SimChunks.Json),
+            JsonSerializer.Serialize(request.Settings, SimChunks.Json), JsonSerializer.Serialize(request.Options, SimChunks.Json),
+            request.Settings.DegreeOfParallelism))
+        {
+            await run.RunStagesAsync(ranking.Workers, async (worker, batch, _) =>
+            {
+                var json = await ranking.RunAsync(worker, JsonSerializer.Serialize(batch, SimChunks.Json));
+                var reply = JsonSerializer.Deserialize<RankBatchReply>(json, SimChunks.Json)!;
+                return reply.Results ?? throw new SimEngineException(reply.Error ?? "The worker gave no fights.");
+            }, progress, ct);
+        }
+        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings, fights, ct), progress);
     }
 
     public async Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default)

@@ -45,6 +45,9 @@ onmessage = async ({ data }) => {
       }
       case 'finish': worker.Finish(data.runId); return;
       case 'combine': reply.json = worker.Combine(data.profileJson, data.settingsJson, data.chunks); break;
+      case 'startRanking': worker.StartRanking(data.runId, data.profileJson, data.settingsJson, data.optionsJson); break;
+      case 'rankBatch': reply.json = worker.RankBatch(data.runId, data.batchJson); break;
+      case 'finishRanking': worker.FinishRanking(data.runId); return;
       case 'traceFight': reply.json = await worker.TraceFight(data.profileJson, data.settingsJson); break;
       case 'review':
         worker.HoldFight(data.rawFight);

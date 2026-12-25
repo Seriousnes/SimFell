@@ -110,6 +110,20 @@ then one per efficiency core, then the second of each performance core. On an i7
 Scaling efficiency is iterations per second divided by the core count times the 1-core rate. A run has a fixed cost of
 a few seconds at 1 core, so runs much shorter than 100,000 iterations read low at 1 core and high in efficiency.
 
+## Rankings
+
+```
+bin/Release/net10.0/FellowshipSim.Benchmarks rank [hero] [fixed|stage1|stages] [candidates] [threads] [request file] [result file]
+
+# 2,000 candidates of 100 fights each on 8 threads
+bin/Release/net10.0/FellowshipSim.Benchmarks rank Rime fixed 2000 8
+```
+
+This ranks candidates with random tempers on the gear of the hero's Winter Reset profile, whose own gear has half its
+tempers, in 300 s fights. It prints the fights and candidates a second, the time to build one hero, and each stage's
+report. `fixed` is 100 fights a candidate, `stage1` the first default stage and `stages` all three. The request file is
+the ranking's JSON, for the browser's measure below. Use at most 8 threads.
+
 ## Profiles
 
 `profile <mc|mc8|mc-idle|mc8-idle|freedice> <seconds>` runs fights back to back on one thread for that long. `mc` is
@@ -135,6 +149,18 @@ dotnet run benchmarks/TraceSummary.cs -- mc-cpu.nettrace
 ```
 
 Trace files are not committed.
+
+## Rankings in the browser
+
+`wasm/rank-browser.mjs` opens the published app in headless Chrome and ranks a request file on its workers, through
+`WorkerMeasures.Rank`. Publish the app as for a worker's memory below. `CHROME` is Chrome's path.
+
+```
+node benchmarks/wasm/rank-browser.mjs <publish folder> <request file> [workers] [cancel after ms] [result file]
+```
+
+A small ranking runs first, so the measure has started workers and compiled code. With a cancel time it prints the seconds
+from the cancel to the end of the call.
 
 ## A browser worker's memory
 

@@ -36,19 +36,21 @@ the ones with the highest measured value. Each result row names the modifiers it
 ### Limits
 
 - **Combination limit: 10,000,000.** It limits the combinations a bag can have.
-- **Candidate limit.** It limits the candidates simmed in one job. Each host has its own, from its measured speed.
+- **Candidate limit.** It limits the candidates simmed in one job, by host and measure (`CandidateLimits.For`): the candidates
+  of 10 minutes in stage 1 at the host's measured speed.
 - Combinations with the same stat totals, weapon, relics and Legendary are one candidate.
 
 ### Stages
 
 | Stage | Target error | Fights a candidate (Rime, 4.9% standard deviation) |
 | --- | --- | --- |
-| 1 | 1% | 100 |
+| 1 | 1% | about 106 |
 | 2 | 0.2% | about 2,300 |
 | 3 | 0.05% | about 36,000 |
 
 - After each stage a candidate stays when its mean plus its margin reaches the leader's mean minus the leader's margin.
   Each stage has a most-survivors limit.
+- Stage 1 needs about 1,400 fights a candidate for Helena (EHRPS) and 10,000 for Sylvie (HPS), the stage's most fights.
 - The base build is in every stage.
 - Two rows are a tie when their difference is at most the root of the sum of their squared margins
   (`RunsResult.DifferenceMargin`).
