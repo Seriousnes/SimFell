@@ -2,15 +2,20 @@ namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 public abstract class RuneAbility : VigourAbility
 {
-    public const int GrandDesignTargets = 4;
+    private readonly GrandDesign.Tuning _grandDesign;
 
-    public const int GrandDesignRunes = RuneOfRenewal.Constants.ChargeUpMultipleCost;
+    protected RuneAbility(Vigour owner, int id, string name, AbilityCategory category) : base(owner, id, name, category) =>
+        _grandDesign = Tunings.Of<GrandDesign.Tuning>();
 
-    public const double GrandDesignPower = RuneOfRenewal.Constants.ChargeUpMultipleDamageMultiplier;
+    protected int GrandDesignTargets => _grandDesign.Targets;
 
-    public const int SingleRunes = RuneOfRenewal.Constants.ResourceFractionCost;
+    protected abstract int SingleRunes { get; }
 
-    protected RuneAbility(Vigour owner, int id, string name, AbilityCategory category) : base(owner, id, name, category) { }
+    protected abstract int GrandDesignRunes { get; }
+
+    protected abstract double GrandDesignPower { get; }
+
+    protected virtual double ProliferationPower => Vigour.RunicProliferation.RuneAbilityEnhancement;
 
     public bool GrandProliferation { get; set; }
 
@@ -36,7 +41,7 @@ public abstract class RuneAbility : VigourAbility
     {
         var proliferation = Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime);
         LastCastPower = Vigour.TakeCastPower(ctx, this);
-        var power = (proliferation ? RunicProliferation.RuneAbilityEnhancement : grandDesign ? GrandDesignPower : 1.0) * LastCastPower;
+        var power = (proliferation ? ProliferationPower : grandDesign ? GrandDesignPower : 1.0) * LastCastPower;
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         return power;
     }

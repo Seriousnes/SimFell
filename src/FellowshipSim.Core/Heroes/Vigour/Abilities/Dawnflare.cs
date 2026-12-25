@@ -12,10 +12,11 @@ public partial class Dawnflare : VigourAbility
 
     public Dawnflare(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
+        var tuned = Tunings.Of<Tuning>();
         TargetedOffensive = true;
-        BaseCoefficient = Constants.IntellectDamageCoefficient;
+        BaseCoefficient = tuned.IntellectDamageCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
-        ManaCost = AbilityCost;
+        ManaCost = tuned.AbilityCost;
     }
 
     public override SimTime GetAdjustedCastTime(SimTime now = default)
@@ -35,7 +36,7 @@ public partial class Dawnflare : VigourAbility
             var damage = DealDamage(ctx, target, multiplier);
             Dealt?.Invoke(ctx, damage);
         }
-        Vigour.GainRunes(Constants.MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit, ctx);
+        Vigour.GainRunes(Tuned.MetaResourceCastedSingleTargetDamageResourceFractionGainPerHit, ctx);
         Cast?.Invoke(ctx);
     }
 }
