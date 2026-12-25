@@ -1,0 +1,112 @@
+@using System.Globalization
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
+@inject CandidateLimits Limits
+<Card>
+    <div class="head">
+        <label class="switch">
+            <input type="checkbox" checked="@On" @onchange="Toggle" />
+            <span class="switch-title">@RankingKinds.Title(RankingKind.Droptimizer)</span>
+        </label>
+        @if (!On)
+        {
+            <span class="meta">Off. Enable Droptimizer to rank the items a dungeon run can drop. One mode is on at a time.</span>
+        }
+    </div>
+    <div class="body @(On ? "" : "off")" inert="@(!On)">
+        <p class="hint">Each candidate is your current build with one drop of the dungeons picked. The best candidates get more fights in each of three stages.</p>
+        <div class="dungeons-head">
+            <span id="droptimizer-dungeons" class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
+            <button type="button" class="secondary-button small" @onclick="All">All</button>
+            <button type="button" class="secondary-button small" @onclick="None">None</button>
+        </div>
+        <div class="dungeons" role="group" aria-labelledby="droptimizer-dungeons">
+            @foreach (var dungeon in State.DropDungeons)
+            {
+                var picked = !State.LeftOutDungeons.Contains(dungeon);
+                <label @key="dungeon" class="dungeon @(picked ? "on" : "")">
+                    <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(dungeon, v)" />
+                    <span>@dungeon</span>
+                </label>
+            }
+        </div>
+        <div class="fields">
+            <label class="field" data-tooltip="The tempers each drop has. A count above an item's most is that item's most">
+                Tempers on a drop
+                <select @bind:get="TempersValue" @bind:set="SetTempers">
+                    <option value="@SimProfile.MostDropTempers">Most (@MostTempers)</option>
+                    @for (var tempers = MostTempers - 1; tempers >= 0; tempers--)
+                    {
+                        <option @key="tempers" value="@TextOf(tempers)">@tempers</option>
+                    }
+                </select>
+            </label>
+            <div class="count">
+                @if (State.Build.Gear.Count == 0)
+                {
+                    <span class="field-error">The build has no gear. Wear its items on the Hero tab.</span>
+                }
+                else
+                {
+                    var candidates = State.DropCandidateCount;
+                    <strong>@Candidates(candidates)</strong>
+                    @if (candidates > Limits.For(State.RankMeasure))
+                    {
+                        <span class="field-warning">Expected time of stage 1: about @Minutes(Limits.StageOneMinutes(State.RankMeasure, candidates))</span>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</Card>
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private bool On => State.Extra == SimExtra.Droptimizer;
+
+    private int MostTempers => GearItem.Of(State.Build.Hero).Select(i => i.MaxTempers).DefaultIfEmpty().Max();
+
+    private string TempersValue => State.DropTempers is { } tempers && tempers < MostTempers ? TextOf(tempers) : SimProfile.MostDropTempers;
+
+    public static string Candidates(int count) =>
+        string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", count, count == 1 ? "candidate" : "candidates");
+
+    private static string Minutes(double minutes) =>
+        string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", Math.Ceiling(minutes), Math.Ceiling(minutes) <= 1 ? "minute" : "minutes");
+
+    private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
+
+    private Task Toggle(ChangeEventArgs change)
+    {
+        State.Extra = change.Value is true ? SimExtra.Droptimizer : SimExtra.None;
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task Pick(string dungeon, bool picked)
+    {
+        if (picked) State.LeftOutDungeons.Remove(dungeon);
+        else State.LeftOutDungeons.Add(dungeon);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task All()
+    {
+        State.LeftOutDungeons.Clear();
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task None()
+    {
+        State.LeftOutDungeons.UnionWith(State.DropDungeons);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetTempers(string? value)
+    {
+        State.DropTempers = int.TryParse(value, CultureInfo.InvariantCulture, out var tempers) ? tempers : null;
+        return OnChanged.InvokeAsync();
+    }
+}

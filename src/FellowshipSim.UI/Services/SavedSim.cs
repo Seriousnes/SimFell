@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.UI.Services;
 
@@ -13,7 +15,16 @@ public sealed record SavedSim(
     DateTime CreatedAt,
     IReadOnlyList<SimRun>? Runs = null,
     bool Favorite = false,
-    SimSettings? Settings = null);
+    SimSettings? Settings = null,
+    SavedRanking? Ranking = null)
+{
+    public const string SimTitle = "Sim";
+
+    [JsonIgnore]
+    public string KindTitle => TitleOf(Ranking?.Kind);
+
+    public static string TitleOf(RankingKind? ranking) => ranking is { } kind ? RankingKinds.Title(kind) : SimTitle;
+}
 
 public sealed record SimRun(
     string Label,

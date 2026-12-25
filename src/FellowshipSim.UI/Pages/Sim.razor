@@ -2,6 +2,7 @@
 @using System.Globalization
 @using FellowshipSim.Core.APL
 @using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
 @using Microsoft.JSInterop
 @inject ISimEngine Engine
 @inject VisitorJobs Jobs
@@ -35,7 +36,7 @@
     </nav>
     <div class="run">
         <span class="summary">@Summary()</span>
-        <button type="button" class="run-button" disabled="@((State.Extra == SimExtra.Compare && State.CompareRows.Count == 0) || BuildHeroes.IsBuildOnly(State.Build.Hero))"
+        <button type="button" class="run-button" disabled="@((State.Extra == SimExtra.Compare && State.CompareRows.Count == 0) || (State.Extra == SimExtra.Droptimizer && State.DropCandidateCount == 0) || BuildHeroes.IsBuildOnly(State.Build.Hero))"
                 data-tooltip="@(BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : null)" @onclick="StartAsync">Run sim</button>
     </div>
 </div>
@@ -252,9 +253,13 @@
             Capital(TargetsText()), CompareCard.Runs(State.CompareRows.Count), FightsText()),
         SimExtra.Finder => string.Format(CultureInfo.CurrentCulture, "{0} · {1} finder · {2} × {3} fights",
             Capital(TargetsText()), FinderCard.Title(State.Finder), CompareCard.Runs(FinderRuns()), FightsText()),
+        SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
+            Capital(TargetsText()), DungeonsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
             State.Build.Name, State.Build.Hero, TargetsText(), State.FightSeconds, FightsText(), ActionListName()),
     };
+
+    private string DungeonsText() => State.PickedDungeons is [var only] ? only : $"{State.PickedDungeons.Count} dungeons";
 
     private int FinderRuns()
     {
@@ -386,6 +391,9 @@
                 case SimExtra.Finder:
                     StartFinder();
                     break;
+                case SimExtra.Droptimizer:
+                    StartDroptimizer();
+                    break;
                 default:
                     Start();
                     break;
@@ -451,6 +459,44 @@
         var runs = new List<PlannedRun> { Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, listText) };
         runs.AddRange(variants.Select(v => Plan(v.Label, v.Detail, v.Build, ActionListName(), State.ActionListValue, listText)));
         Enqueue($"{FinderCard.Title(State.Finder)} finder: {State.Build.Name} ({State.Build.Hero}), {CompareCard.Runs(runs.Count)}, {TargetsText()}", runs);
+    }
+
+    private void StartDroptimizer()
+    {
+        var dungeons = State.PickedDungeons;
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        var engine = Engine;
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DungeonsText()}, {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, dungeons, progress: progress, ct: ct);
+                return new RankedBuild(result.Base, result.ToSaved());
+            });
+    }
+
+    private sealed record RankedBuild(SimcProfile Base, SavedRanking Ranking);
+
+    private void EnqueueRanking(string title, string profileText, Func<SimProfile, IProgress<RankingProgress>, CancellationToken, Task<RankedBuild>> rank)
+    {
+        var (results, visitor) = (Results, Jobs.Visitor);
+        var reports = SavedReports.SavesSims ? SavedReports : null;
+        var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
+        {
+            var sim = SimProfile.Parse(profileText);
+            var (worn, ranking) = await rank(sim, new RankingJobProgress(c), c.CancellationToken);
+            var saved = new SavedSim(c.Job.Id, title, worn.Build.Hero, worn.Build.Name, new SimProfile(worn, sim.Settings).Format(), sim.Settings.TargetCount,
+                ranking.Result.Results[0].Result, DateTime.UtcNow, Settings: sim.Settings, Ranking: ranking);
+            await results.SaveAsync(visitor, saved, CancellationToken.None);
+            _ = reports?.SaveAsync(saved, CancellationToken.None);
+            return saved;
+        }, SimProfile.Parse(profileText).Profile);
+        State.Status = MessageState.None;
+        Views.ShowJob(job);
+    }
+
+    private sealed class RankingJobProgress(SimJobContext job) : IProgress<RankingProgress>
+    {
+        public void Report(RankingProgress value) => job.Report(value.Fraction, value.Text);
     }
 
     private void Enqueue(string title, IReadOnlyList<PlannedRun> runs)

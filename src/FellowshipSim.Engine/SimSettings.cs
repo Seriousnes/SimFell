@@ -9,7 +9,8 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
     IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = true,
     int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty,
-    DamagePattern? Pattern = null, PartyComposition? Composition = null, int MaxLegendaries = SimSettings.DefaultMaxLegendaries)
+    DamagePattern? Pattern = null, PartyComposition? Composition = null, int MaxLegendaries = SimSettings.DefaultMaxLegendaries,
+    int? DropTempers = null)
 {
     public const double DefaultProcReactionSeconds = 0.3;
 

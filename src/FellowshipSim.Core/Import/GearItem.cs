@@ -5,6 +5,8 @@ public sealed record GearItem(int Id, string Name, GearKind Kind, int ItemLevel,
 {
     public const int StatPerTemper = 1;
 
+    public string? WeaponPower => GameHeroData.WeaponAbilityNames.GetValueOrDefault(WeaponAbilityId);
+
     public GearStats StatsAt(int tempers)
     {
         var applied = Math.Clamp(tempers, 0, MaxTempers);
@@ -12,6 +14,8 @@ public sealed record GearItem(int Id, string Name, GearKind Kind, int ItemLevel,
     }
 
     public static IReadOnlyList<GearItem> Of(string hero) => GameGearData.Items.GetValueOrDefault(hero) ?? [];
+
+    public static IReadOnlyList<string> DungeonsOf(string hero) => [.. Of(hero).SelectMany(i => i.Dungeons).Distinct().Order(StringComparer.Ordinal)];
 
     public static GearItem? Find(string hero, int id) => Of(hero).FirstOrDefault(i => i.Id == id);
 }

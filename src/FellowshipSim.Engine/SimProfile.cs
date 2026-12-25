@@ -25,6 +25,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string Deaths = "deaths";
     public const string MaxLegendaries = "max_legendaries";
 
+    public const string DropTempers = "drop_tempers";
+
+    public const string MostDropTempers = "max";
+
     public const string IncomingDamage = "incoming_damage";
 
     public const string EnemyDifficulty = "enemy_difficulty";
@@ -59,7 +63,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
-         Composition, MaxLegendaries, .. PatternSettingNames];
+         Composition, MaxLegendaries, DropTempers, .. PatternSettingNames];
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
@@ -197,7 +201,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
             ReadPattern(Read, ReadHits(hits)),
             Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse),
-            Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)));
+            Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)),
+            Read<int?>(DropTempers, null, v => v == MostDropTempers ? null : Integer(v, min: 0)));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (checkHeroRole && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);
@@ -322,6 +327,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         text.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
         text.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
         if (Settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) text.AppendLine($"{MaxLegendaries}={Text(Settings.MaxLegendaries)}");
+        if (Settings.DropTempers is { } dropTempers) text.AppendLine($"{DropTempers}={Text(dropTempers)}");
         if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
@@ -426,6 +432,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.DegreeOfParallelism != null) keys.Add(Threads);
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) keys.Add(MaxLegendaries);
+        if (settings.DropTempers != null) keys.Add(DropTempers);
         if (!settings.Deaths) keys.Add(Deaths);
         if (!settings.IncomingDamage) keys.Add(IncomingDamage);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);

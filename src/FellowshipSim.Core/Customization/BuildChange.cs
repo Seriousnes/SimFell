@@ -29,6 +29,9 @@ public sealed record BuildChange(
         return changed;
     }
 
+    public IReadOnlyList<GearPiece> ChangedPieces(CharacterBuild build) =>
+        [.. (Gear ?? []).Except(build.Gear).OrderByDescending(p => GearItem.Find(build.Hero, p.ItemId)?.Legendary == true).ThenBy(p => p.Slot)];
+
     private static void Change(CharacterBuild build, Modifier modifier, int count)
     {
         switch (modifier.Kind)

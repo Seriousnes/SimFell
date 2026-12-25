@@ -68,6 +68,28 @@ public class CharacterBuild
         return Diamond.StoicsTeachingsArmorAt(Math.Floor(GemPower.GetValueOrDefault(GemColor.Diamond) * multiplier));
     }
 
+    public IEnumerable<GearPiece> ImpliedGear()
+    {
+        var items = GearItem.Of(Hero);
+        if (items.FirstOrDefault(i => i.Id == Relic1ItemId && i.Kind == GearKind.Relic) is { } firstRelic) yield return new GearPiece(GearSlot.Relic1, firstRelic.Id, firstRelic.MaxTempers);
+        if (items.FirstOrDefault(i => i.Id == Relic2ItemId && i.Kind == GearKind.Relic) is { } secondRelic) yield return new GearPiece(GearSlot.Relic2, secondRelic.Id, secondRelic.MaxTempers);
+        if (WeaponAbilityId != 0 && items.FirstOrDefault(i => i.Kind == GearKind.Weapon && i.WeaponAbilityId == WeaponAbilityId) is { } weapon)
+        {
+            yield return new GearPiece(GearSlot.Weapon, weapon.Id, weapon.MaxTempers);
+        }
+        foreach (var legendary in items.Where(i => i.Legendary && LegendaryItemIds.Contains(i.Id)))
+        {
+            yield return new GearPiece(GearSlots.Of(legendary.Kind).First(), legendary.Id, legendary.MaxTempers);
+        }
+    }
+
+    public CharacterBuild WearingWholeGear()
+    {
+        var whole = Copy();
+        whole.WearGear([.. Gear, .. ImpliedGear().Where(implied => Gear.All(p => p.Slot != implied.Slot))]);
+        return whole;
+    }
+
     public void SetGearStats()
     {
         var stats = GearTotals();

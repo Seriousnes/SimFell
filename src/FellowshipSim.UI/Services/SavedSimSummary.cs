@@ -1,4 +1,5 @@
 using System.Globalization;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.UI.Services;
 
@@ -14,11 +15,13 @@ public sealed record SavedSimSummary(
     double? MeanHps = null,
     double? DeathsAFight = null,
     double? Dtps = null,
-    double? Ehrps = null)
+    double? Ehrps = null,
+    RankingKind? Ranking = null)
 {
-    public static SavedSimSummary Of(SavedSim sim) => new(sim.Id, sim.Title, sim.Hero, sim.Result.MeanDps, sim.CreatedAt, sim.Favorite,
+    public static SavedSimSummary Of(SavedSim sim) => new(sim.Id, sim.Title, sim.Hero,
+        sim.Ranking is { Measure: RankMeasure.Dps } ranking ? ranking.Result.Base.Mean : sim.Result.MeanDps, sim.CreatedAt, sim.Favorite,
         sim.Result.MeanExternalHealingRequired, sim.Result.MeanDtps, sim.Result.MeanHps, sim.Result.Deaths?.Deaths, sim.Result.Dtps?.Dtps,
-        sim.Result.MeanExternalHealingRequired != null ? sim.Result.Dtps?.Ehrps : null);
+        sim.Result.MeanExternalHealingRequired != null ? sim.Result.Dtps?.Ehrps : null, sim.Ranking?.Kind);
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Values

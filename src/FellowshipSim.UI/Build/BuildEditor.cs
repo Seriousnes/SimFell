@@ -156,7 +156,7 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public IEnumerable<GearItem> ItemsFor(GearKind kind) => GearItem.Of(Build.Hero).Where(i => i.Kind == kind);
 
-    public GearPiece? Piece(GearSlot slot) => Build.Gear.Count > 0 ? Build.Gear.FirstOrDefault(p => p.Slot == slot) : Implied().FirstOrDefault(p => p.Slot == slot);
+    public GearPiece? Piece(GearSlot slot) => Build.Gear.Count > 0 ? Build.Gear.FirstOrDefault(p => p.Slot == slot) : Build.ImpliedGear().FirstOrDefault(p => p.Slot == slot);
 
     public GearItem? Item(GearSlot slot) => Piece(slot) is { } piece ? GearItem.Find(Build.Hero, piece.ItemId) : null;
 
@@ -231,21 +231,6 @@ public sealed class BuildEditor(CharacterBuild build)
     }
 
     private void SetGear(List<GearPiece> gear) => Build.WearGear(gear);
-
-    private IEnumerable<GearPiece> Implied()
-    {
-        var items = GearItem.Of(Build.Hero);
-        if (items.FirstOrDefault(i => i.Id == Build.Relic1ItemId && i.Kind == GearKind.Relic) is { } firstRelic) yield return new GearPiece(GearSlot.Relic1, firstRelic.Id, firstRelic.MaxTempers);
-        if (items.FirstOrDefault(i => i.Id == Build.Relic2ItemId && i.Kind == GearKind.Relic) is { } secondRelic) yield return new GearPiece(GearSlot.Relic2, secondRelic.Id, secondRelic.MaxTempers);
-        if (Build.WeaponAbilityId != 0 && items.FirstOrDefault(i => i.Kind == GearKind.Weapon && i.WeaponAbilityId == Build.WeaponAbilityId) is { } weapon)
-        {
-            yield return new GearPiece(GearSlot.Weapon, weapon.Id, weapon.MaxTempers);
-        }
-        foreach (var legendary in items.Where(i => i.Legendary && Build.LegendaryItemIds.Contains(i.Id)))
-        {
-            yield return new GearPiece(GearSlots.Of(legendary.Kind).First(), legendary.Id, legendary.MaxTempers);
-        }
-    }
 
     public int? Weapon
     {

@@ -1,8 +1,10 @@
+using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Services;
@@ -14,7 +16,7 @@ public enum SimTab { Hero, Modes, Advanced }
 
 public enum SimMode { Dungeon, TrainingDummies }
 
-public enum SimExtra { None, Compare, Finder }
+public enum SimExtra { None, Compare, Finder, Droptimizer }
 
 public sealed class CompareRow
 {
@@ -51,6 +53,19 @@ public sealed class SimPageState
     }
 
     private int _maxLegendaries = SimSettings.DefaultMaxLegendaries;
+
+    public int? DropTempers { get; set; }
+
+    public HashSet<string> LeftOutDungeons { get; } = [];
+
+    public IReadOnlyList<string> DropDungeons => GearItem.DungeonsOf(Build.Hero);
+
+    public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
+
+    public int DropCandidateCount => Build.Gear.Count == 0 ? 0
+        : DropCandidates.For(Build, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>()).Rows.Count;
+
+    public RankMeasure RankMeasure => RankOptions.For(HeroRole, IncomingDamageOn).Measure;
 
     public bool BuildPlaced { get; private set; }
 
@@ -141,6 +156,7 @@ public sealed class SimPageState
             ThreadsRestored = true;
         }
         if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.MaxLegendaries)) MaxLegendaries = settings.MaxLegendaries;
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.DropTempers)) DropTempers = settings.DropTempers;
         if (keys.Contains(SimProfile.Seed)) FirstSeed = settings.FirstSeed;
         if (keys.Contains(SimProfile.Dungeon))
         {
@@ -451,7 +467,8 @@ public sealed class SimPageState
         EnemyDifficulty: EnemyDifficulty,
         Pattern: PatternFor(role ?? HeroRole),
         Composition: Party == null ? Composition : null,
-        MaxLegendaries: MaxLegendaries);
+        MaxLegendaries: MaxLegendaries,
+        DropTempers: DropTempers);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 
