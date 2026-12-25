@@ -12,7 +12,7 @@ public partial class WisdomOfTheNorth : Talent
         Ability?[] reduced = [hero.GetAbility<IceBlitz>(), hero.GetAbility<FlightOfTheNavir>(), hero.GetAbility<WintersBlessing>()];
         void ReduceCooldowns(int orbs, SimTime now)
         {
-            var amount = SimTime.FromSeconds(Constants.CooldownReductionPerOrbSpent * orbs);
+            var amount = SimTime.FromSeconds(Tuned.CooldownReductionPerOrbSpent * orbs);
             foreach (var ability in reduced)
             {
                 if (ability != null) hero.ReduceCooldown(ability, amount, now);

@@ -71,6 +71,11 @@ public class TunedReadAnalyzerTests
     [InlineData("public AuraDef Read() => Chill.WithDuration(3);", "Chill.WithDuration(3)")]
     [InlineData("public AuraDef Read() => Chill with { MaxStacks = 3 };", "Chill with { MaxStacks = 3 }")]
     [InlineData("public AuraDef Read() => Tunings.Aura(Chill.WithMaxStacks(3));", "Chill.WithMaxStacks(3)")]
+    [InlineData("public double Read() => Chill.Duration.TotalSeconds;", "Chill.Duration")]
+    [InlineData("public bool Read(SimTime now) => Owner.Auras.GetStacks(Chill, now) >= IceLance.Chill.MaxStacks;", "IceLance.Chill.MaxStacks")]
+    [InlineData("public int Read() => Chill.Modifiers.Count;", "Chill.Modifiers")]
+    [InlineData("public static readonly double ChillSeconds = Chill.Duration.TotalSeconds;", "Chill.Duration")]
+    [InlineData("public void Read() => Owner.Auras.Get(Chill)!.Stacks.CompareTo(Chill.MaxStacks);", "Chill.MaxStacks")]
     public void A_Read_Of_A_Compiled_Value_Is_An_Error(string members, string site) => Assert.Equal([site], Sites(members));
 
     [Theory]
@@ -85,6 +90,11 @@ public class TunedReadAnalyzerTests
     [InlineData("public AuraDef Read() => Tunings.Aura(Chill).WithDuration(3);")]
     [InlineData("public AuraDef Read() => Tunings.Aura(Chill) with { MaxStacks = 3 };")]
     [InlineData("public AuraDef Read() => Plain.WithDuration(3);")]
+    [InlineData("public double Read() => Plain.Duration.TotalSeconds + Plain.MaxStacks + Plain.Modifiers.Count;")]
+    [InlineData("public double Read() => Tunings.Aura(Chill).Duration.TotalSeconds + Tunings.Aura(Chill).MaxStacks + Tunings.Aura(Chill).Modifiers.Count;")]
+    [InlineData("public double Read(Aura held) => held.Duration.TotalSeconds + held.MaxStacks + held.Def.Modifiers.Count;")]
+    [InlineData("public string Read() => Chill.Name + Chill.LogId + Chill.Id;")]
+    [InlineData("public static readonly ResourceDef Frost = new(\"Frost\", Max: AbilityDuration, Initial: Constants.ResourceGain);")]
     [InlineData("public bool Read(SimTime now) => Owner.Auras.HasAura(Chill, now);")]
     public void A_Tuned_Read_And_A_Read_That_Needs_A_Constant_Are_No_Error(string members) => Assert.Empty(Sites(members));
 
