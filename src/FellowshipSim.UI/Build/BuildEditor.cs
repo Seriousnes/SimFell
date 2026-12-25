@@ -11,8 +11,6 @@ namespace FellowshipSim.UI.Build;
 
 public sealed class BuildEditor(CharacterBuild build)
 {
-    private readonly record struct WornGear(GearPiece Piece, GearItem? Item);
-
     public CharacterBuild Build { get; } = build;
 
     public BuildCatalog Catalog => BuildCatalog.For(Build.Hero);
@@ -188,20 +186,7 @@ public sealed class BuildEditor(CharacterBuild build)
         }
     }
 
-    private void SetGear(List<GearPiece> gear)
-    {
-        Build.Gear = gear.OrderBy(p => p.Slot).ToList();
-        var worn = Build.Gear.Select(p => new WornGear(p, GearItem.Find(Build.Hero, p.ItemId))).Where(w => w.Item != null).ToList();
-        Build.SetGearStats();
-        Build.MaxHealth = 0;
-        Build.StatsFromOldProfile = false;
-        int RelicOf(GearSlot slot) => worn.FirstOrDefault(w => w.Piece.Slot == slot).Piece is { } piece && CoreCatalog.RelicItemOf(piece.ItemId) != null ? piece.ItemId : 0;
-        Build.Relic1ItemId = RelicOf(GearSlot.Relic1);
-        Build.Relic2ItemId = RelicOf(GearSlot.Relic2);
-        Build.WeaponAbilityId = worn.FirstOrDefault(w => w.Piece.Slot == GearSlot.Weapon).Item?.WeaponAbilityId ?? 0;
-        Build.LegendaryItemIds = worn.Where(w => w.Item!.Legendary && BuildHeroes.LegendaryName(Build.Hero, w.Item.Id) != null)
-            .Select(w => w.Item!.Id).ToList();
-    }
+    private void SetGear(List<GearPiece> gear) => Build.WearGear(gear);
 
     private IEnumerable<GearPiece> Implied()
     {
@@ -384,12 +369,9 @@ public sealed class BuildEditor(CharacterBuild build)
         RecountGemPower();
     }
 
-    public bool HasGemSources => Build.SocketedGemIds.Count > 0 || Build.GearGemBonuses.Count > 0;
+    public bool HasGemSources => Build.HasGemSources;
 
-    private void RecountGemPower()
-    {
-        Build.GemPower = GemItem.PowerByColor(Build.SocketedGemIds, Build.GearGemBonuses, 1.0);
-    }
+    private void RecountGemPower() => Build.RecountGemPower();
 
     public int AugmentationRank(int id) => Build.Augmentations.FirstOrDefault(a => a.Id == id)?.Rank ?? 0;
 

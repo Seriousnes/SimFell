@@ -71,6 +71,44 @@ public class CharacterBuild
         SpiritRating = stats.Spirit;
     }
 
+    private readonly record struct WornItem(GearSlot Slot, GearItem Item);
+
+    public void WearGear(IEnumerable<GearPiece> gear)
+    {
+        Gear = gear.OrderBy(p => p.Slot).ToList();
+        SetGearStats();
+        MaxHealth = 0;
+        StatsFromOldProfile = false;
+        var worn = Gear.Select(p => GearItem.Find(Hero, p.ItemId) is { } item ? new WornItem(p.Slot, item) : (WornItem?)null).OfType<WornItem>().ToList();
+        GearItem? ItemOf(GearSlot slot) => worn.Where(w => w.Slot == slot).Select(w => w.Item).FirstOrDefault();
+        int RelicOf(GearSlot slot) => ItemOf(slot) is { } relic && Catalog.RelicItemOf(relic.Id) != null ? relic.Id : 0;
+        Relic1ItemId = RelicOf(GearSlot.Relic1);
+        Relic2ItemId = RelicOf(GearSlot.Relic2);
+        WeaponAbilityId = ItemOf(GearSlot.Weapon)?.WeaponAbilityId ?? 0;
+        LegendaryItemIds = worn.Where(w => w.Item.Legendary && BuildHeroes.LegendaryName(Hero, w.Item.Id) != null).Select(w => w.Item.Id).ToList();
+    }
+
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasGemSources => SocketedGemIds.Count > 0 || GearGemBonuses.Count > 0;
+
+    public void RecountGemPower() => GemPower = GemItem.PowerByColor(SocketedGemIds, GearGemBonuses, 1.0);
+
+    public CharacterBuild Copy()
+    {
+        var copy = (CharacterBuild)MemberwiseClone();
+        copy.Talents = [.. Talents];
+        copy.Augmentations = [.. Augmentations];
+        copy.Glyphs = [.. Glyphs];
+        copy.GemPower = new(GemPower);
+        copy.SocketedGemIds = [.. SocketedGemIds];
+        copy.GearGemBonuses = new(GearGemBonuses);
+        copy.StatEnchants = [.. StatEnchants];
+        copy.StatEnchantCounts = new(StatEnchantCounts);
+        copy.LegendaryItemIds = [.. LegendaryItemIds];
+        copy.Gear = [.. Gear];
+        return copy;
+    }
+
     public double EnchantRating(StatType rating) =>
         StatEnchants.Sum(e => Customization.StatEnchants.StatEnchant.Find(e.Id) is { } enchant
                               && (enchant.FirstRating == rating || enchant.SecondRating == rating) ? e.Rank : 0);

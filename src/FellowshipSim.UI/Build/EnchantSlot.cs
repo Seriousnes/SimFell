@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Customization.ProtectiveEnchants;
+using FellowshipSim.Core.Customization.StatEnchants;
 
 namespace FellowshipSim.UI.Build;
 
@@ -20,7 +21,7 @@ public static class EnchantSlots
     public const int WeaponStatEnchants = 2;
     public const int WeaponAspects = 1;
 
-    public const double RatingPerStatEnchant = 6;
+    public const double RatingPerStatEnchant = StatEnchant.RatingPerEnchant;
 
     public const int StatEnchantsPerBuild = 26;
     public const int GemsPerBuild = 26;
