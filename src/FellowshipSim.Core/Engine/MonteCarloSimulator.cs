@@ -362,6 +362,7 @@ public class MonteCarloSimulator
 
         hero.Auras.FinalizeUptimes(end);
         recorder.End(end, targetSeconds, bossSeconds, party);
+        if (hero.FightGuard != null) FightGuard.CheckDamage(ctx.TotalDamage);
         return new FoughtFight(ctx, end);
     }
 

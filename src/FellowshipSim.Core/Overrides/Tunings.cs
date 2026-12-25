@@ -27,11 +27,12 @@ public sealed class Tunings
         if (_copies == null || aura.Retuned is not { } retuned || !ReferenceEquals(retuned.Compiled, aura)) return aura;
         if (_auras.TryGetValue(retuned, out var tuned)) return tuned;
         tuned = retuned.Make(this);
+        if (tuned.Duration == SimTime.Infinite && retuned.Compiled.Duration != SimTime.Infinite) tuned = tuned with { Duration = SimTime.Zero, ExpiryLagSeconds = 0 };
         _auras.Add(retuned, tuned);
         return tuned;
     }
 
-    public static Tunings Of(EngineOverrides overrides) => overrides.Entries.Count == 0 ? Default : Of(overrides, TunedValues.All);
+    public static Tunings Of(EngineOverrides overrides) => overrides.Entries.Count == 0 && !overrides.HasEveryRecord ? Default : Of(overrides, TunedValues.All);
 
     internal static Tunings Of(EngineOverrides overrides, IReadOnlyList<TunedValue> values)
     {
@@ -43,15 +44,24 @@ public sealed class Tunings
                 if (value.IsNamedBy(entry) && value.InRange(entry.Amount)) value.Replace(copies, entry.Amount);
             }
         }
-        return copies.ToTunings();
+        return copies.ToTunings(overrides.HasEveryRecord);
     }
 
-    public bool HasRecord(Type type) => _records.Contains(type);
+    public bool HasRecord(Type type)
+    {
+        for (var record = type; record != null; record = record.DeclaringType)
+        {
+            if (_records.Contains(record)) return true;
+        }
+        return false;
+    }
 
-    internal void NoteRecord(object record)
+    internal void NoteRecord(object record) => NoteRecord(record.GetType());
+
+    internal void NoteRecord(Type record)
     {
         if (_copies == null) return;
-        for (var type = record.GetType(); type != null; type = type.BaseType) _records.Add(type);
+        for (var type = record; type != null; type = type.BaseType) _records.Add(type);
     }
 
     internal static Tunings SetOnce(Tunings? current, Tunings value, object record)

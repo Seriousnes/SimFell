@@ -209,8 +209,8 @@ public class SimPageOverridesTests
     {
         var page = Imported($"{FrostBolt}\nrime=\"Base\"\n{Actions}");
 
-        page.OverrideLines.Read(Edit("override.abilty.x.cooldown=1", new SimProfileProblem(1, "'abilty' is no kind of override (ability)")));
-        Assert.Equal("'abilty' is no kind of override (ability)", page.OverridesProblem());
+        page.OverrideLines.Read(Edit("override.abilty.x.cooldown=1", new SimProfileProblem(1, "'abilty' is no kind of override (ability, hero, talent, aspect, sigil, protective_enchant, glyph, relic, weapon, legendary, gem)")));
+        Assert.Equal("'abilty' is no kind of override (ability, hero, talent, aspect, sigil, protective_enchant, glyph, relic, weapon, legendary, gem)", page.OverridesProblem());
         Assert.Equal("override.abilty.x.cooldown=1", page.OverrideLines.Text);
         Assert.Equal([FrostBolt], Lines(page.Overrides));
 
@@ -406,5 +406,45 @@ public class SimPageOverridesTests
         Assert.Contains("Frost Bolt cast time", notice);
         Assert.Contains(">4<", notice);
         Assert.Equal("", (await RenderAsync<OverrideNotice>(new() { ["Overrides"] = null })).Trim());
+    }
+
+    [Fact]
+    public async Task The_Fields_List_Every_Kind_And_Have_A_Numbers_Own_Minimum()
+    {
+        var build = BuildEditor.NewBuild("Rime");
+        var fields = System.Net.WebUtility.HtmlDecode(await RenderAsync<OverrideFields>(new()
+        {
+            ["Build"] = build,
+            ["Overrides"] = (IReadOnlyList<EngineOverride>)[Entry("override.hero.rime.anima_per_winter_orb=6")],
+        }));
+
+        Assert.All(EngineOverrideLine.Kinds, kind => Assert.Contains($">{EngineOverrideLine.KindTitle(kind)}</option>", fields));
+        Assert.Contains(">Protective enchant</option>", fields);
+        Assert.Contains(">anima per winter orb<", fields);
+        Assert.Contains(">Game 9<", fields);
+        Assert.Contains("min=\"0\"", fields);
+        Assert.Null(new OverrideValueName("x", -1, null).Least);
+    }
+
+    [Fact]
+    public void A_Coefficient_And_Its_Tuned_Value_Are_A_Problem_Of_The_Page_And_Of_A_Rows_Own_Line()
+    {
+        const string tuned = "override.ability.frost_bolt.intellect_coefficient=3", problem = "coefficient and intellect_coefficient set the same value";
+        var page = Imported($"rime=\"Base\"\n{Actions}");
+        page.Overrides = [Entry(FrostBolt), Entry(tuned)];
+        Assert.Equal(problem, page.OverridesProblem());
+
+        page.Overrides = [Entry(FrostBolt)];
+        page.Extra = SimExtra.Compare;
+        page.CompareRows.Clear();
+        page.CompareRows.Add(new CompareRow());
+        var row = new CompareRow { Overrides = [Entry(tuned)] };
+        page.CompareRows.Add(row);
+        Assert.Null(page.OverridesProblem());
+        Assert.Equal([tuned], LinesOf(RunText(page, row)));
+
+        page.Overrides = [Entry(tuned)];
+        row.Overrides = [Entry(FrostBolt)];
+        Assert.Equal(problem, page.OverridesProblem());
     }
 }

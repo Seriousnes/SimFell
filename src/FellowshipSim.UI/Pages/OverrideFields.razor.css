@@ -41,7 +41,7 @@
 
 .add-row {
   display: grid;
-  grid-template-columns: 110px minmax(0, 1fr) minmax(0, 1fr) 110px auto;
+  grid-template-columns: 170px minmax(0, 1fr) minmax(0, 1fr) 110px auto;
   align-items: end;
   gap: 12px;
   margin-top: 14px;

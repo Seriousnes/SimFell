@@ -17,9 +17,16 @@ public static class EngineOverrideLine
 
     private const int KindPart = (int)OverridePart.Kind, RecordPart = (int)OverridePart.Record, ValuePart = (int)OverridePart.Value;
 
-    public static IReadOnlyList<OverrideKind> Kinds { get; } = [OverrideKind.Ability];
+    public static IReadOnlyList<OverrideKind> Kinds { get; } = Enum.GetValues<OverrideKind>();
 
     public static IReadOnlyList<string> KindNames { get; } = [.. Kinds.Select(IncomingHitLine.WordOf)];
+
+    public static string KindWords(OverrideKind kind) => AppliedOverride.ValueText(IncomingHitLine.WordOf(kind));
+
+    public static string KindTitle(OverrideKind kind) => string.Concat(kind.ToString()[..1], KindWords(kind)[1..]);
+
+    public static string Words(string typeName) =>
+        string.Concat(typeName.Select((letter, at) => at > 0 && char.IsUpper(letter) ? $" {letter}" : letter.ToString()));
 
     public static bool IsKey(string key) => key.StartsWith(Prefix, StringComparison.Ordinal);
 

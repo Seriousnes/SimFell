@@ -4,6 +4,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Rime;
 using FellowshipSim.Core.Heroes.Rime.Abilities;
+using FellowshipSim.Core.Heroes.Rime.Talents;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
@@ -315,5 +316,40 @@ public class TuningsTests
         Assert.False(IsLost(Ward));
         Assert.True(IsLost(Ward with { IsProc = true }));
         Assert.DoesNotContain(AuraDef.DeclaredOn(typeof(AuraDef).Assembly.GetTypes()), IsLost);
+    }
+
+    private sealed class ToughnessTuning
+    {
+        public sealed class Tuning : RecordTuning;
+    }
+
+    private sealed class NotingHero : Hero
+    {
+        public override GameHeroRecord Record => GameHeroData.ByName("Helena")!;
+
+        public override IReadOnlyList<TalentSlot> TalentTreeSlots => [];
+
+        public override MainStat MainStat => MainStat.Strength;
+
+        public override void Initialize() => Tunings.NoteRecord(typeof(ToughnessTuning));
+
+        public override void ResetForIteration() => ResetCombatState();
+    }
+
+    [Fact]
+    public void A_Record_A_Hero_Notes_In_Initialize_Is_In_Every_Build_Of_The_Hero_And_One_It_Reads_Alone_Is_Not()
+    {
+        var hero = new NotingHero { Tunings = Tunings.Of(EngineOverrides.None.WithEveryRecord()) };
+        Assert.False(hero.Tunings.HasRecord(typeof(ToughnessTuning)));
+        hero.Initialize();
+        _ = hero.Tunings.Of<ToughnessTuning.Tuning>();
+        _ = hero.Tunings.Of<HarrowingIce.Tuning>();
+        Assert.True(hero.Tunings.HasRecord(typeof(ToughnessTuning)));
+        Assert.True(hero.Tunings.HasRecord(typeof(NotingHero)));
+        Assert.False(hero.Tunings.HasRecord(typeof(HarrowingIce)));
+
+        var plain = new NotingHero { Tunings = Tunings.Default };
+        plain.Initialize();
+        Assert.False(Tunings.Default.HasRecord(typeof(ToughnessTuning)));
     }
 }

@@ -398,4 +398,32 @@ public class SimEngineContractTests
         await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, settings));
         Assert.Throws<SimEngineException>(() => new SimChunks(profile, settings));
     }
+
+    [Fact]
+    public async Task A_Request_And_A_Result_With_Tuned_Values_Read_Back_From_Their_Json()
+    {
+        EngineOverride[] overrides =
+        [
+            new(OverrideKind.Hero, "rime", "anima_per_winter_orb", 6), new(OverrideKind.Ability, "frost_bolt", "resource_gain", 4),
+            new(OverrideKind.Talent, "avalanche", "multi_strike_chance_to_strike_twice", 0.3),
+        ];
+        var profile = SimcProfile.Parse("rime=\"x\"\nprimary_stat=1000\nstamina=500\ntalents=avalanche\nactions=/ice_comet\nactions+=/frost_bolt\n");
+        var request = new SimRequest(profile, new SimSettings(5, 60, DegreeOfParallelism: 1, Overrides: overrides));
+        AssertRoundTrip(request);
+        AssertRoundTrip(request, SimChunks.Json);
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+        Assert.Equal(overrides, sent.Settings.Overrides);
+
+        var result = await _engine.SimulateAsync(sent.Profile, sent.Settings);
+        Assert.Equal(
+            [
+                new AppliedOverride("override.hero.rime.anima_per_winter_orb", "Rime", "anima_per_winter_orb", 9, 6),
+                new AppliedOverride("override.ability.frost_bolt.resource_gain", "Frost Bolt", "resource_gain", 3, 4),
+                new AppliedOverride("override.talent.avalanche.multi_strike_chance_to_strike_twice", "Avalanche", "multi_strike_chance_to_strike_twice", 0.18, 0.3),
+            ], result.Overrides);
+        Assert.True(result.MeanDps > (await _engine.SimulateAsync(sent.Profile, sent.Settings with { Overrides = null })).MeanDps);
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
+    }
 }

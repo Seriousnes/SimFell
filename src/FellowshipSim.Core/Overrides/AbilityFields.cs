@@ -4,9 +4,13 @@ namespace FellowshipSim.Core.Overrides;
 
 public static class AbilityFields
 {
-    private const string NumberRange = "a number of at least 0";
+    public const string NumberRange = "a number of at least 0";
 
     private const string WholeNumberRange = "a whole number of at least 1";
+
+    public const string LeastWholeNumberRange = "a whole number from 0 to 2147483647";
+
+    public const string WholeNumber = "a whole number";
 
     private readonly record struct Row(AbilityField Field, string Slug, bool IsWhole = false);
 

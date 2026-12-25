@@ -93,7 +93,7 @@ public class SimProfileFileTests
         var profiles = Read(Lines("rime=\"Base\"", "seed=3", "party_member=A", "role=tank", "party_member=B", "role=healer", "copy=One", "crit_rating=20", "seed=7",
             "party_member=C", "damage_scale=2", DefaultDungeons.Default.Format(), "copy=Two", "stamina=9"));
 
-        Assert.All(profiles, p => Assert.Equal(7, p.Settings.FirstSeed));
+        Assert.All(profiles, p => Assert.Equal(7, p.Settings.Seed));
         Assert.All(profiles, p => Assert.Equal(2, p.Settings.Pattern!.Scale));
         Assert.All(profiles, p => Assert.Equal(DefaultDungeons.Default.Format(), p.Settings.Dungeon!.Format()));
         Assert.All(profiles, p => Assert.Equal(["A", "B", "C"], p.Settings.Party!.Select(m => m.Name)));

@@ -53,7 +53,9 @@ public class SimulationContext
     private IReadOnlyList<EnemyTarget>? _othersOf;
     private EnemyTarget? _othersExcept;
 
-    public SimulationKernel Kernel { get; } = new();
+    public SimulationKernel Kernel { get; }
+
+    private readonly FightGuard? _guard;
 
     public double CurrentTickFraction { get; internal set; } = 1.0;
 
@@ -128,9 +130,12 @@ public class SimulationContext
     public SimulationContext(Hero player)
     {
         Player = player;
+        _guard = player.FightGuard;
+        _guard?.BeginFight();
+        Kernel = new SimulationKernel { IsGuarded = _guard != null };
         player.SimContext = this;
         player.Auras.RunOutIn(this);
-        Outcomes = new RandomOutcomeSource(Rng);
+        Outcomes = _guard == null ? new RandomOutcomeSource(Rng) : new GuardedOutcomes(_guard, new RandomOutcomeSource(Rng));
         HeroMember = new PartyMember(new PartyMemberSpec(player.Name, player.Record.Role, player.Record.Name, player.Stats.TotalStamina, player.Stats.Armor),
             player, player.Record, takesDamage: true);
         _party.Add(HeroMember);
@@ -209,9 +214,12 @@ public class SimulationContext
 
     public bool RunUntil(SimTime time, Func<bool>? stop)
     {
+        var guard = _guard;
+        guard?.Count(CurrentTime);
         while (Kernel.TryDequeueNode(time) is { } scheduledEvent)
         {
             if (scheduledEvent.Time > CurrentTime) CurrentTime = scheduledEvent.Time;
+            guard?.Count(CurrentTime);
             if (scheduledEvent.Hit is { } hit) Land(hit);
             else scheduledEvent.Action!(this);
             if (stop != null && stop()) return true;
