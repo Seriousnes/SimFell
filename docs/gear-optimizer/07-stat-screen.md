@@ -18,7 +18,9 @@ is within the browser app's. `new CombinationKeys(selection, armorCounts).Of(can
 1. `StatScreen` in `src/FellowshipSim.Engine/Ranking/`, between the enumeration and the ranking of `BestInBagRun`. It runs when the
    distinct candidates are above the candidate limit.
 2. Sample: a set of candidates that covers the range of each stat total and every combination of weapon, relics and
-   Legendary, simmed with `RankAsync` in one stage. The sample is part of the candidate limit, at most a quarter of it.
+   Legendary, simmed with `RankAsync` in one stage of 100 fights a candidate. Its budget is in fights: at most a quarter of the fights the
+   candidate limit has in stage 1. A fit takes its precision from all fights together, so a healer's sample has many candidates
+   where the candidate limit is 150, or 27 in the browser app.
 3. Fit: the measure as a quadratic in the stat totals, shared by every combination of weapon, relics and Legendary, with a
    constant and a linear part for each. Use a ridge term, and solve the normal equations in plain C#.
 4. Check the fit on sampled candidates it did not see. Its error is the standard deviation of the difference, less the sims'
@@ -28,7 +30,10 @@ is within the browser app's. `new CombinationKeys(selection, armorCounts).Of(can
 6. Add a second round when the picked candidates' sims disagree with the fit by more than its error: fit again with them, and
    pick again within the limit.
 7. The result shows the combinations, the distinct candidates, the sample, the picked candidates and the fit's error.
-8. Compare at least one simpler and one richer fit than the quadratic on the check bags, and keep the one with the best
+8. In the browser app the enumeration, the fit and the pick run on a worker, and the page stays responsive. Package 06 froze it for
+   1.9 s with a bag of 1,440,000 combinations. Progress has a step for the enumeration and one for the sample, and cancel ends
+   each.
+9. Compare at least one simpler and one richer fit than the quadratic on the check bags, and keep the one with the best
    evidence. The report has the numbers of each.
 
 ## Check bags
@@ -43,4 +48,6 @@ profile, the seed and the engine's commit. The test compares the screen's picks 
   it.
 - For each check bag the report has the DPS lost against the full ranking's best, and the rank correlation of the fit.
 - A bag of about 10,000,000 combinations finishes in the desktop app within its time estimate, with the time in the report.
+- A bag of about 10,000,000 combinations finishes in the browser app, with its time, its longest freeze of the page and its peak
+  memory in the report.
 - A bag below the candidate limit has the same result as before.
