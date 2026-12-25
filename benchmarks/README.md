@@ -125,8 +125,8 @@ report. `fixed` is 100 fights a candidate, `stage1` the first default stage and 
 runs Droptimizer for every dungeon, in place of the random tempers, and prints the time and fights a second of each stage. The request file is
 the ranking's JSON, for the browser's measure below. Use at most 8 threads.
 
-Windows can run a process with no window on the efficiency cores alone. Helena then has about 1,000 fights a second in
-place of 3,000 on the performance cores of an i7-14700KF. Set the process's affinity to compare two measures.
+Windows can run a process with no window on the efficiency cores alone. Helena then has 808 fights a second in
+place of 3,054 on the performance cores of an i7-14700KF, at 8 threads. Set the process's affinity to compare two measures.
 
 ## Profiles
 

@@ -81,7 +81,7 @@
     private string ExpectedTime(DropCandidates candidates)
     {
         var settings = State.FightSettings(State.Iterations, State.Threads);
-        return Minutes(Limits.Minutes(State.RankMeasure, ExpectedFights.OfDroptimizer(State.Build, settings, candidates), State.Threads, State.FightSeconds));
+        return Minutes(Limits.Minutes(State.Build.Hero, State.RankMeasure, ExpectedFights.OfDroptimizer(State.Build, settings, candidates), State.Threads, State.FightSeconds));
     }
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
