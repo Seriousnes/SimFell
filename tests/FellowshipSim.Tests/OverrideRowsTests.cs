@@ -11,7 +11,7 @@ public class OverrideRowsTests
 {
     public static TheoryData<string> Heroes => [.. Catalog.Heroes.Keys];
 
-    public static TheoryData<OverrideKind> KindsWithRows => [.. TunedValues.All.Select(value => value.Kind).Distinct()];
+    public static TheoryData<OverrideKind> KindsWithRows => [.. OverrideValues.All.Select(value => value.Kind).Distinct()];
 
     private static bool IsOf(TunedValue value, string hero)
     {
@@ -23,7 +23,7 @@ public class OverrideRowsTests
     [MemberData(nameof(Heroes))]
     public void Every_Row_Of_A_Hero_And_Its_Gear_Is_A_Line_Of_One_Of_Its_Builds(string hero)
     {
-        var missing = TunedValues.All.Where(value => IsOf(value, hero) && (value.Kind != OverrideKind.Legendary || Catalog.GearTypes(hero).Contains(value.Record))).ToList();
+        var missing = OverrideValues.All.Where(value => IsOf(value, hero) && (value.Kind != OverrideKind.Legendary || Catalog.GearTypes(hero).Contains(value.Record))).ToList();
         foreach (var build in OverrideBuilds.WithEveryRecord(hero))
         {
             var names = OverrideNames.Of(build);
@@ -59,7 +59,7 @@ public class OverrideRowsTests
     public void Every_Record_Of_The_Game_Has_A_Name_That_Finds_It()
     {
         Assert.All(OverrideRecord.All, record => Assert.True(record.IsNamed(record.Slug) && record.IsNamed(AplNames.Slug(record.Name))));
-        foreach (var kind in new[] { OverrideKind.Talent, OverrideKind.Aspect, OverrideKind.Sigil, OverrideKind.ProtectiveEnchant, OverrideKind.Glyph, OverrideKind.Relic, OverrideKind.Weapon, OverrideKind.Legendary })
+        foreach (var kind in new[] { OverrideKind.Talent, OverrideKind.Aspect, OverrideKind.Sigil, OverrideKind.ProtectiveEnchant, OverrideKind.Glyph, OverrideKind.Relic, OverrideKind.Weapon, OverrideKind.Legendary, OverrideKind.Gem })
         {
             Assert.Contains(OverrideRecord.All, record => record.Kind == kind);
         }

@@ -15,7 +15,7 @@ public partial class GleamingShield : Talent
 
     internal void SetArmorPerStack(Hero hero)
     {
-        var stoics = hero.Gems.OfType<Diamond>().Sum(d => Diamond.StoicsTeachingsArmorAt(d.Power));
+        var stoics = hero.Gems.OfType<Diamond>().Sum(d => Diamond.StoicsTeachingsArmorAt(d.Power, d));
         hero.RuntimeAuras.Remove(Buff);
         hero.LoggedSituationalAuras.Remove(LoggedBuff);
         Buff = hero.Register(BuffOf(Tuned.AdditionalArmorPerStack * (hero.Stats.Armor - stoics)));

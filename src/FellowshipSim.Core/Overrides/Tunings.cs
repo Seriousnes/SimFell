@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Customization.Gems;
+
 namespace FellowshipSim.Core.Overrides;
 
 public sealed class Tunings
@@ -13,6 +15,8 @@ public sealed class Tunings
 
     private readonly HashSet<Type> _records = [];
 
+    private readonly HashSet<int> _gemNodes = [];
+
     private Tunings() { }
 
     internal Tunings(Dictionary<Type, RecordTuning> copies) => _copies = copies;
@@ -27,12 +31,12 @@ public sealed class Tunings
         if (_copies == null || aura.Retuned is not { } retuned || !ReferenceEquals(retuned.Compiled, aura)) return aura;
         if (_auras.TryGetValue(retuned, out var tuned)) return tuned;
         tuned = retuned.Make(this);
-        if (tuned.Duration == SimTime.Infinite && retuned.Compiled.Duration != SimTime.Infinite) tuned = tuned with { Duration = SimTime.Zero, ExpiryLagSeconds = 0 };
+        if (tuned.Duration == SimTime.Infinite && retuned.Compiled.Duration != SimTime.Infinite) tuned = tuned.OverAtOnce();
         _auras.Add(retuned, tuned);
         return tuned;
     }
 
-    public static Tunings Of(EngineOverrides overrides) => overrides.Entries.Count == 0 && !overrides.HasEveryRecord ? Default : Of(overrides, TunedValues.All);
+    public static Tunings Of(EngineOverrides overrides) => overrides.Entries.Count == 0 && !overrides.HasEveryRecord ? Default : Of(overrides, OverrideValues.All);
 
     internal static Tunings Of(EngineOverrides overrides, IReadOnlyList<TunedValue> values)
     {
@@ -62,6 +66,13 @@ public sealed class Tunings
     {
         if (_copies == null) return;
         for (var type = record; type != null; type = type.BaseType) _records.Add(type);
+    }
+
+    public bool HasGemNode(GemNode node) => _gemNodes.Contains(node.Id);
+
+    internal void NoteGemNode(GemNode node)
+    {
+        if (_copies != null) _gemNodes.Add(node.Id);
     }
 
     internal static Tunings SetOnce(Tunings? current, Tunings value, object record)

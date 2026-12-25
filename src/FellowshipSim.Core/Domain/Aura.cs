@@ -54,6 +54,14 @@ public sealed partial record AuraDef(string Name, int LogId, SimTime Duration, i
 
     public static AuraDef Tuned(Func<Tunings, AuraDef> make) => new RetunedAura(make).Compiled;
 
+    internal AuraDef OverAtOnce() => this with { Duration = SimTime.Zero, ExpiryLagSeconds = 0 };
+
+    internal AuraDef Lasting(double seconds)
+    {
+        var duration = SimTime.FromSeconds(seconds);
+        return duration == SimTime.Zero ? OverAtOnce() : duration == Duration ? this : this with { Duration = duration };
+    }
+
     public AuraDef WithDuration(double seconds) => this with { Duration = SimTime.FromSeconds(seconds) };
     public AuraDef WithModifiers(params StatModifier[] modifiers) => this with { Modifiers = modifiers };
     public AuraDef WithMaxStacks(int maxStacks) => this with { MaxStacks = maxStacks };

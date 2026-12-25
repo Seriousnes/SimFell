@@ -25,6 +25,7 @@ public class OverrideExtremesTests(ITestOutputHelper output)
     {
         Name = "x", Hero = hero, PrimaryStat = 1000, Stamina = 500, CritRating = 200, HasteRating = 200, SpiritRating = 100,
         Talents = [.. Catalog.CreateHero(hero).TalentTreeSlots.Select(slot => slot.TalentId)],
+        GemPower = OverrideBuilds.OfEveryColour(OverrideBuilds.RankTwoPower),
     };
 
     private static string EveryAbility(CharacterBuild build)
