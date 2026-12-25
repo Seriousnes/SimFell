@@ -4,14 +4,14 @@ public partial class IronleafWard : SylvieAbility
 {
     public const int BuffEffectId = 1484;
 
-    public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration,
-        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, Constants.DamageMultiplier));
+    public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(AbilityName, BuffEffectId, t.Of<Tuning>().AbilityDuration,
+        modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageMultiplier)));
 
     public event Action<SimulationContext, PartyMember>? Warded;
 
     public IronleafWard(Sylvie owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        ManaCost = AbilityCost;
+        ManaCost = Tunings.Of<Tuning>().AbilityCost;
         SetCooldown(AbilityCooldown);
         UsableDuringGcd = true;
         IgnoresGcd = true;
