@@ -356,8 +356,11 @@ else
         }
     };
 
-    private static string BagText(BagCounts bag) =>
-        $"{BestInBagCard.Combinations(bag.Combinations)}, {FormatNumber(bag.Distinct)} with different stats, {FormatNumber(bag.Simmed)} simmed against the gear worn.";
+    private string BagText(BagCounts bag) =>
+        $"{BestInBagCard.Combinations(bag.Combinations)}, {FormatNumber(bag.Distinct)} with different stats, {(bag.Screen is { } screen ? ScreenText(screen) : $"{FormatNumber(bag.Simmed)} simmed against the gear worn.")}";
+
+    private string ScreenText(ScreenCounts screen) =>
+        $"{FormatNumber(screen.Sampled + screen.Checked)} simmed for a fit of {Unit} to stats. The fit's error is {screen.ErrorPercent.ToString("0.00", CultureInfo.CurrentCulture)}%. It picked {FormatNumber(screen.Picked)} to sim against the gear worn.";
 
     private string GroupText(RankingGroup group)
     {

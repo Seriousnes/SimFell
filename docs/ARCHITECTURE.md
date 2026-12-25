@@ -40,6 +40,11 @@
 - `ISimEngine.RankAsync` ranks candidate builds in stages. `Ranking/RankRun` has the stage logic for every engine, and
   `Ranking/RankSims` runs its batches: on threads in `LocalSimEngine`, on web workers in `WorkerSimEngine`. Each row is
   equal in every engine and at any thread count. `CandidateLimits` has the most candidates by host and measure.
+- `BestInBagRun` ranks every candidate of a bag within the candidate limit. For a larger bag, `StatScreen` sims a sample, fits
+  the measure to its stats and picks the candidates to rank. `ScreenedBag` enumerates, samples and picks. In the browser app
+  each of these three calls runs on a web worker of its own, which ends with the call and frees its memory. A test compares
+  the picks with the full rankings in `Fixtures/check-bags`, and `CheckBagWriter` writes one:
+  `SIMFELL_WRITE_CHECK_BAG=rime-dungeon dotnet test tests/FellowshipSim.Tests -c Release --filter CheckBagWriter`.
 - Everything a replay needs to read a log is in `Replay/`, and none of it is in Core.
 - Hosts that run fights in-process copy the engine server's runtime options (`CallCountingDelayMs=0`, server GC, no
   concurrent GC). Without them fights take about 2.5 times as long.

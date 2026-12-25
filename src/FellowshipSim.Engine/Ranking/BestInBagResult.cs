@@ -6,11 +6,15 @@ public sealed record BestInBagResult(SimcProfile Base, SimSettings Settings, Ran
 {
     private const int MostNamesInLabel = 2;
 
+    private IReadOnlyList<string> Notes => Counts.Screen is { LimitReached: true } screen
+        ? [$"The limit cut the list: {screen.Reaching:N0} candidates could be the best by the fit's error, and the best {screen.Picked:N0} of them were simmed. Lock a slot or uncheck items to sim more of them."]
+        : [];
+
     public SavedRanking ToSaved()
     {
         var byId = Candidates.ToDictionary(c => c.Id);
         return SavedRanking.Of(RankingKind.BestInBag, Measure, Result,
-            [.. Result.Rows.Take(SavedRanking.MostRows).Select(r => RowOf(byId[r.CandidateId!.Value]))], Settings, [], Counts);
+            [.. Result.Rows.Take(SavedRanking.MostRows).Select(r => RowOf(byId[r.CandidateId!.Value]))], Settings, Notes, Counts);
     }
 
     private SavedRankingRow RowOf(BestInBagCandidate candidate)

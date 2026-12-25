@@ -53,6 +53,23 @@ public static partial class SimWorker
     [JSExport]
     public static void FinishRanking(int runId) => Rankings.Remove(runId);
 
+    [JSExport]
+    public static string EnumerateBag(string bagJson) => JsonSerializer.Serialize(new ScreenedBag(Read<BagRequest>(bagJson)).Enumeration(), SimChunks.Json);
+
+    [JSExport]
+    public static string SampleBag(string requestJson)
+    {
+        var request = Read<SampleRequest>(requestJson);
+        return JsonSerializer.Serialize(new ScreenedBag(request.Bag).Sample(request.Count), SimChunks.Json);
+    }
+
+    [JSExport]
+    public static string PickBag(string requestJson)
+    {
+        var request = Read<PickRequest>(requestJson);
+        return JsonSerializer.Serialize(new ScreenedBag(request.Bag).Pick(request), SimChunks.Json);
+    }
+
     private static RawFightHolder? HeldFight;
 
     [JSExport]

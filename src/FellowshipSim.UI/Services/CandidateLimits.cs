@@ -12,8 +12,6 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public const double StageOneMinutesAtLimit = 10;
 
-    public double StageOneMinutes(RankMeasure measure, int candidates) => StageOneMinutesAtLimit * candidates / For(measure);
-
     public const int MeasuredThreads = 8;
 
     public const double MeasuredSeconds = 300;

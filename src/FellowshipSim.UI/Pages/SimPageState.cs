@@ -75,7 +75,7 @@ public sealed class SimPageState
 
     public BagPicks BagPicks => new(LeftOutItems.ToHashSet(), LockedSlots.ToHashSet());
 
-    private BagSelection BagSelection => BagPicks.SelectionOf(Build, MaxLegendaries);
+    public BagSelection BagSelection => BagPicks.SelectionOf(Build, MaxLegendaries);
 
     public long BagCombinationCount => BagCombinations.Count(BagSelection);
 

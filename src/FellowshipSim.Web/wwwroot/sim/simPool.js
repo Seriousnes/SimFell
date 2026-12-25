@@ -3,6 +3,7 @@ const MaxWorkers = 16;
 const workers = [];
 const cancelled = new Set();
 const rankings = new Map();
+const bags = new Map();
 let nextCall = 1;
 
 export function cores() {
@@ -153,6 +154,23 @@ export function finishRanking(runId) {
     release(w);
   }
   rankings.delete(runId);
+}
+
+export async function bag(runId, type, json) {
+  const w = spawn();
+  bags.set(runId, w);
+  try {
+    await w.ready;
+    return (await call(w, { type, json })).json;
+  } finally {
+    bags.delete(runId);
+    if (!w.dead) fail(w, new Error('The bag is done.'));
+  }
+}
+
+export function cancelBag(runId) {
+  const w = bags.get(runId);
+  if (w) fail(w, new DOMException('The bag was cancelled.', 'AbortError'));
 }
 
 export async function reviewFight(reportCode, fightId, playerId, accessToken, clientId, clientSecret, sink) {

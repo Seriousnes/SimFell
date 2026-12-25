@@ -7,7 +7,8 @@ Branch `gear-07-stat-screen`. Needs 06. Read the [shared page](README.md) first.
 Best in bag accepts every bag within the combination limit: a fit of DPS to stats picks which candidates to sim.
 
 A bag with 3 items a slot has about 1,300,000 distinct candidates, and stage 1 for all of them is about 12 hours at 2,900 fights
-a second. The candidate limit is `CandidateLimits.For(measure)`: 18,000 for DPS on the desktop, 760 for EHRPS and 150 for HPS.
+a second. The candidate limit is `CandidateLimits.For(measure)`: 18,000 for DPS on the desktop, 1,180 for
+EHRPS and 1,660 for HPS.
 
 Weapons and relic pairs never merge, so some bags keep most of their combinations: a Rime bag of 9,841,500 combinations with 40 weapon
 and relic choices has 7,184,010 distinct candidates. The sample and the fit work with that many choices, and the memory of the screen
@@ -19,12 +20,11 @@ is within the browser app's. `new CombinationKeys(selection, armorCounts).Of(can
    distinct candidates are above the candidate limit.
 2. Sample: a set of candidates that covers the range of each stat total and every combination of weapon, relics and
    Legendary, simmed with `RankAsync` in one stage of 100 fights a candidate. Its budget is in fights: at most a quarter of the fights the
-   candidate limit has in stage 1. A fit takes its precision from all fights together, so a healer's sample has many candidates
-   where the candidate limit is 150, or 27 in the browser app.
+   candidate limit has in stage 1, from the hero's `MeasuredFights`. A fit takes its precision from all fights together.
 3. Fit: the measure as a quadratic in the stat totals, shared by every combination of weapon, relics and Legendary, with a
    constant and a linear part for each. Use a ridge term, and solve the normal equations in plain C#.
 4. Check the fit on sampled candidates it did not see. Its error is the standard deviation of the difference, less the sims'
-   own margin.
+   own margin, and at least the sims' noise in the fit.
 5. Pick: every candidate whose fit plus twice the error reaches the best fit less twice the error, best first, up to the rest of
    the limit. When the limit cuts that list, the result says so.
 6. Add a second round when the picked candidates' sims disagree with the fit by more than its error: fit again with them, and
@@ -38,9 +38,20 @@ is within the browser app's. `new CombinationKeys(selection, armorCounts).Of(can
 
 ## Check bags
 
-Bags small enough to sim in full, about 2,000 distinct candidates each: Rime and Mara (DPS), Helena (EHRPS) and Vigour (HPS),
-each on one training dummy and on the `Default` dungeon. Rank each bag in full once, and store the ranking as a test fixture with the
-profile, the seed and the engine's commit. The test compares the screen's picks with it.
+Each check bag has 12 choices of weapon, relics and Legendary. Its ranking is a test fixture in `Fixtures/check-bags` with the profile, the
+seed and the engine's commit, and `StatScreenTests` compares the screen's picks with it.
+
+| Bag | Fight | Candidates | Ranking |
+| --- | --- | --- | --- |
+| Rime (DPS) | training dummy | 2,016 | 500 fights each, in 5 samples of 100 |
+| Mara (DPS) | training dummy | 1,944 | 500 fights each, in 5 samples of 100 |
+| Rime (DPS) | `Default` dungeon | 503 | stages of up to 40,000 fights |
+| Helena (EHRPS) | training dummy | 575 | stages of up to 40,000 fights |
+| Vigour (HPS) | training dummy | 575 | stages of up to 15,000 fights |
+
+A limit of a tenth of the Rime dungeon bag is 50 candidates, so its sample is 12. In 90 trials with other samples of that size, 48 lost the best
+candidate and its ties. With a limit of a quarter of the bag, 126 candidates, all 90 had it. The smallest sample in the app is 450 candidates, for
+Vigour in the browser app.
 
 ## Done when
 

@@ -167,16 +167,6 @@ public class BestInBagRunTests
     }
 
     [Fact]
-    public async Task A_Bag_With_More_Candidates_Than_The_Limit_Is_An_Error_With_Both_Numbers_And_The_Slots()
-    {
-        var profile = WithBag("Rime", new BagItems(GearKind.Neck, 4), new BagItems(GearKind.Weapon, 2));
-        var message = (await Assert.ThrowsAsync<SimEngineException>(() => Run(profile, limit: 13))).Message;
-        Assert.Equal("The bag has 14 candidates with different stats, and the limit is 13. The slots with the most options: Neck (5), Weapon (3).", message);
-        Assert.Empty(_engine.Requests);
-        Assert.Equal(14, (await Run(profile, limit: 14)).Counts.Simmed);
-    }
-
-    [Fact]
     public async Task A_Bag_With_Nothing_To_Try_Is_An_Error()
     {
         var profile = RankingFixture.Profile("Rime");

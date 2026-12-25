@@ -49,6 +49,23 @@ public class ExpectedFightsTests
     }
 
     [Fact]
+    public void A_Bag_Expects_At_Most_Its_Candidates_Or_The_Limit_And_The_Most_Survivors_Of_Each_Stage()
+    {
+        var build = RankingFixture.Profile("Rime").Build;
+        var settings = new SimSettings(1000, 300);
+        foreach (var neck in GearItem.Of("Rime").Where(i => i.Kind == GearKind.Neck)) build.AddToBag(new BagItem(neck.Id, 8));
+        BagSelection Selection() => BagPicks.Every.SelectionOf(build, 1);
+        Assert.Equal(17 * 100 + 17 * 2200 + 17 * 33_200 + 11_000, ExpectedFights.MostOfBag(build, settings, Selection(), 18_000));
+        Assert.Equal(6 * 100 + 6 * 2200 + 6 * 33_200 + 6_000, ExpectedFights.MostOfBag(build, settings, Selection(), 5));
+
+        var legendary = build.Gear.Single(p => GearItem.Find("Rime", p.ItemId)!.Legendary);
+        var item = GearItem.Of("Rime").First(i => i.Kind == GearSlots.Kind(legendary.Slot) && !i.Legendary);
+        build.AddToBag(new BagItem(item.Id, 8));
+        var values = (ModifierValues.Changes(build).Count + 1) * 2300;
+        Assert.Equal(values + 6 * 100 + 6 * 2200 + 6 * 33_200 + 6_000, ExpectedFights.MostOfBag(build, settings, Selection(), 5));
+    }
+
+    [Fact]
     public void The_Expected_Time_Is_10_Minutes_For_The_Limits_First_Stage_At_8_Threads_And_300_Seconds()
     {
         var limits = CandidateLimits.Desktop;

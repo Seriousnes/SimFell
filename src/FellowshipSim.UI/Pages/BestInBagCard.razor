@@ -74,10 +74,10 @@
                 }
                 else
                 {
-                    <span class="meta">Expected time of stage 1: at most about @Minutes</span>
+                    <span class="meta">Expected time: at most about @Minutes</span>
                     @if (State.BagCombinationCount > Limit)
                     {
-                        <span class="field-warning">The sim counts the combinations with different stats first, and takes at most @Limit.ToString("N0", CultureInfo.CurrentCulture) of them.</span>
+                        <span class="meta">With more than @Limit.ToString("N0", CultureInfo.CurrentCulture) different stat totals, a fit of @State.RankMeasure.ToString().ToUpperInvariant() to the stats of a sample picks the ones to sim.</span>
                     }
                 }
             </div>
@@ -120,7 +120,9 @@
     {
         get
         {
-            var minutes = Math.Ceiling(Limits.StageOneMinutes(State.RankMeasure, (int)Math.Min(State.BagCombinationCount, Limit)));
+            var settings = State.FightSettings(State.Iterations, State.Threads);
+            var fights = ExpectedFights.MostOfBag(State.Build, settings, State.BagSelection, Limit);
+            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankMeasure, fights, State.Threads, State.FightSeconds));
             return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
         }
     }

@@ -85,6 +85,18 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
         return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings, fights, ct), progress);
     }
 
+    public Task<BagEnumeration> EnumerateBagAsync(BagRequest bag, CancellationToken ct = default) =>
+        BagAsync<BagRequest, BagEnumeration>(BagCall.EnumerateBag, bag, ct);
+
+    public Task<IReadOnlyList<BagCandidate>> SampleBagAsync(SampleRequest request, CancellationToken ct = default) =>
+        BagAsync<SampleRequest, IReadOnlyList<BagCandidate>>(BagCall.SampleBag, request, ct);
+
+    public Task<ScreenPicks> PickBagAsync(PickRequest request, CancellationToken ct = default) =>
+        BagAsync<PickRequest, ScreenPicks>(BagCall.PickBag, request, ct);
+
+    private async Task<TReply> BagAsync<TRequest, TReply>(BagCall call, TRequest request, CancellationToken ct) =>
+        JsonSerializer.Deserialize<TReply>(await workers.BagAsync(call, JsonSerializer.Serialize(request, SimChunks.Json), ct), SimChunks.Json)!;
+
     public async Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default)
     {
         SimChunks.CheckDungeon(settings);

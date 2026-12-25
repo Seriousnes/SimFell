@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.Json;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Engine;
 using FellowshipSim.UI.Services;
@@ -53,6 +54,26 @@ public sealed class SimWorkerPool(IJSRuntime jsRuntime)
         {
             return new Ranking(pool, run,
                 await pool.InvokeAsync<int>("startRanking", CancellationToken.None, run, profileJson, settingsJson, optionsJson, workers));
+        }
+        catch (JSException exception)
+        {
+            throw new SimEngineException(Reason(exception));
+        }
+    }
+
+    public async Task<string> BagAsync(BagCall call, string json, CancellationToken ct)
+    {
+        var pool = await PoolAsync();
+        ct.ThrowIfCancellationRequested();
+        var run = Interlocked.Increment(ref _nextRun);
+        await using var stop = ct.Register(() => _ = pool.InvokeVoidAsync("cancelBag", run).AsTask());
+        try
+        {
+            return await pool.InvokeAsync<string>("bag", CancellationToken.None, run, JsonNamingPolicy.CamelCase.ConvertName(call.ToString()), json);
+        }
+        catch (JSException) when (ct.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(ct);
         }
         catch (JSException exception)
         {

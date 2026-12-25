@@ -38,41 +38,32 @@ public static class BestInBagRun
         if (ProblemOf(profile.Build, selection) is { } problem) throw new SimEngineException(problem);
 
         var ranked = options ?? RankOptions.For(worn.Build.Hero, settings);
-        var bag = Enumerate(worn.Build, selection, settings, ct);
-        var simmed = bag.BesidesWorn;
-        if (simmed.Count == 0) throw new SimEngineException(NoCandidatesProblem);
-        if (simmed.Count > candidateLimit)
-            throw new SimEngineException($"The bag has {simmed.Count:N0} candidates with different stats, and the limit is {candidateLimit:N0}. {SlotsToReduce(selection)}");
+        progress?.Report(new RankingProgress(RankingStep.Combinations, 0, ranked.Stages.Count, new RankProgress(1, 1, 0, 0)));
+        var role = GameHeroData.ByName(worn.Build.Hero)?.Role ?? Role.Dps;
+        var bag = new BagRequest(worn.Build, selection, role != Role.Dps || settings.IncomingDamageFor(role), candidateLimit);
+        var enumeration = await engine.EnumerateBagAsync(bag, ct);
+        if (enumeration.BesidesWorn == 0) throw new SimEngineException(NoCandidatesProblem);
 
-        var changesCapacity = ChangesCapacity(worn.Build, selection, simmed);
-        var stagesBefore = changesCapacity ? 1 : 0;
+        var stagesOfValues = enumeration.ChangesCapacity ? 1 : 0;
+        var stagesBefore = stagesOfValues + (enumeration.WithinLimit == null ? 1 : 0);
         var stages = stagesBefore + ranked.Stages.Count;
-        var values = changesCapacity
+        var values = enumeration.ChangesCapacity
             ? await ModifierValues.MeasureAsync(engine, worn, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, 0), ct)
             : new Dictionary<Modifier, double>();
-        var candidates = simmed.Select((c, i) => new BestInBagCandidate(i + 1, c.Combinations, c.ToChange(selection, worn.Build, values))).ToList();
+        var screened = enumeration.WithinLimit == null
+            ? await StatScreen.RunAsync(engine, worn, settings, ranked, bag, values, ProgressOf(RankingStep.Sample, stagesOfValues), ct)
+            : null;
+        var simmed = enumeration.WithinLimit ?? screened!.Picked;
+        var changes = await BagChanges.OfAsync(simmed, selection, worn.Build, values, ct);
+        var candidates = simmed.Select((c, i) => new BestInBagCandidate(i + 1, c.Combinations, changes[i])).ToList();
         var result = await engine.RankAsync(
             new RankRequest(worn, settings, [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             ProgressOf(RankingStep.Candidates, stagesBefore), ct);
-        return new BestInBagResult(worn, settings, ranked.Measure, new BagCounts(BagCombinations.Count(selection), bag.Distinct, candidates.Count), candidates, result);
+        return new BestInBagResult(worn, settings, ranked.Measure,
+            new BagCounts(BagCombinations.Count(selection), enumeration.Distinct, candidates.Count, screened?.Counts), candidates, result);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
             progress == null ? null : new RankingStepProgress(step, before, stages, progress);
-    }
-
-    private static DistinctCandidates Enumerate(CharacterBuild worn, BagSelection selection, SimSettings settings, CancellationToken ct)
-    {
-        var role = GameHeroData.ByName(worn.Hero)?.Role ?? Role.Dps;
-        var armorCounts = role != Role.Dps || settings.IncomingDamageFor(role);
-        var keys = new CombinationKeys(selection, armorCounts);
-        var distinct = BagCombinations.Distinct(selection, armorCounts, ct);
-        return new DistinctCandidates([.. distinct.Where(c => keys.Of(c) != keys.Worn)], distinct.Count);
-    }
-
-    private static bool ChangesCapacity(CharacterBuild worn, BagSelection selection, IReadOnlyList<BagCandidate> candidates)
-    {
-        var capacity = GearCapacity.Of(worn);
-        return candidates.Any(c => GearCapacity.Of(new BuildChange(Gear: c.Pieces(selection)).ApplyTo(worn)) != capacity);
     }
 
     private static string SlotsToReduce(BagSelection selection)

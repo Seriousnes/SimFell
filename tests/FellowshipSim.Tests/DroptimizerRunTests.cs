@@ -182,7 +182,6 @@ public sealed class DroptimizerRunTests : IDisposable
         Assert.InRange(state.DropCandidateCount, 1, every - 1);
         state.LeftOutDungeons.UnionWith(state.DropDungeons);
         Assert.Equal(0, state.DropCandidateCount);
-        Assert.Equal(20, CandidateLimits.Browser.StageOneMinutes(RankMeasure.Ehrps, 2 * CandidateLimits.Browser.Ehrps));
     }
 
     private sealed class Fractions : IProgress<RankingProgress>
