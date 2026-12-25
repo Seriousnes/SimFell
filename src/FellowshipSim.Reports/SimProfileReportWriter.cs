@@ -36,6 +36,7 @@ h3{font-family:inherit;color:var(--muted);font-size:12px;font-weight:600;letter-
 .value{flex:none;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .scroll{overflow-x:auto}
 td.hero{white-space:nowrap}td.hero a{color:inherit}td.hero img{width:24px;height:24px;border-radius:6px;background:var(--bg);vertical-align:middle;margin-right:8px}
+.overrides{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--warn);border-radius:999px;color:var(--warn);font-size:11px;white-space:nowrap}
 tr.hero-row td{border-bottom:none}
 tr.profile-row td{padding-top:0}
 details summary{cursor:pointer;color:var(--muted);font-size:13px}
@@ -140,7 +141,9 @@ tr.profile-row td{padding:6px 0 12px;border:none}
             html.Append("<tr class=\"hero-row\" data-hero=\"").Append(Encoded(row.Hero)).Append("\" data-profile=\"").Append(Encoded(row.ProfileName)).Append("\">");
             html.Append("<td class=\"hero\"><img src=\"").Append(Encoded(row.Portrait)).Append("\" alt=\"\" width=\"24\" height=\"24\"><a href=\"").Append(Encoded(views[row].Address)).Append("\">").Append(Encoded(row.Hero)).Append("</a></td>");
             html.Append("<td data-label=\"Role\">").Append(RoleName(row.Role)).Append("</td>");
-            html.Append("<td class=\"profile\" data-label=\"Profile\">").Append(Encoded(row.ProfileName)).Append("</td>");
+            html.Append("<td class=\"profile\" data-label=\"Profile\">").Append(Encoded(row.ProfileName));
+            if (row.Overrides > 0) html.Append(" <span class=\"overrides\">").Append(AppliedOverride.CountText(row.Overrides)).Append("</span>");
+            html.Append("</td>");
             html.Append("<td class=\"num\" data-label=\"DPS\">").Append(FormatNumber(row.Dps)).Append(" <span class=\"margin\">± ").Append(FormatNumber(row.DpsMargin)).Append("</span></td>");
             html.Append("<td class=\"num\" data-label=\"HPS\">").Append(Optional(row.Hps)).Append("</td>");
             html.Append("<td class=\"num\" data-label=\"DTPS\">").Append(Optional(row.Dtps)).Append("</td>");

@@ -1,9 +1,15 @@
 <Card>
     <div class="head">
-        <label class="switch">
-            <input type="checkbox" checked="@On" @onchange="Toggle" />
-            <span class="switch-title">Finder</span>
-        </label>
+        <div class="start">
+            <label class="switch">
+                <input type="checkbox" checked="@On" @onchange="Toggle" />
+                <span class="switch-title">Finder</span>
+            </label>
+            @if (State.Overrides.Count > 0)
+            {
+                <span class="meta">With @AppliedOverride.CountText(State.Overrides.Count)</span>
+            }
+        </div>
         @if (!On)
         {
             <span class="meta">Off. Enable Finder to sim changes to your build. One mode is on at a time.</span>

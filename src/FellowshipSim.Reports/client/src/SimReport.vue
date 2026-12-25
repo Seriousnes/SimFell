@@ -12,6 +12,7 @@ import DistributionChart from './DistributionChart.vue'
 import { clock, perSecond, whole } from './format'
 import GameIcon from './GameIcon.vue'
 import LineChart from './LineChart.vue'
+import OverrideNotice from './OverrideNotice.vue'
 import PartyDeathTable from './PartyDeathTable.vue'
 import PartyTable from './PartyTable.vue'
 import ReportOutline from './ReportOutline.vue'
@@ -57,6 +58,7 @@ const rolled = (values: number[]) => rolling(values, props.data.windowSeconds)
   <div class="sim-report">
     <div class="report">
       <div class="report-body">
+        <OverrideNotice v-if="result.overrides?.length" :overrides="result.overrides" />
         <SummaryTiles :data="data" />
 
         <ReportSection v-if="result.timeline && result.timeline.dps.length > 1" name="dps" title="DPS">

@@ -60,7 +60,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         var ofFile = new List<SimulatedProfile>();
         try
         {
-            file = SimProfileFile.Parse(await File.ReadAllTextAsync(path, cancel));
+            file = SimProfileFile.Parse(options.WithOverrides(await File.ReadAllTextAsync(path, cancel)));
             var oldPatch = false;
             foreach (var profile in file.Profiles)
             {
@@ -73,7 +73,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         }
         catch (FormatException exception)
         {
-            error.WriteLine($"simfell: {path}: {exception.Message}");
+            error.WriteLine($"simfell: {path}: {options.ProblemText(exception)}");
             return 1;
         }
         catch (CliUsageException exception)

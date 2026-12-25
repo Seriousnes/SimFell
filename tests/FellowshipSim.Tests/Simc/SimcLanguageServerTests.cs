@@ -672,9 +672,9 @@ public class SimcLanguageServerTests
         string[] keys = [SimProfile.Override];
         var build = new CharacterBuild { Hero = "Rime", Name = "x" };
         const string text = "override.ability.frost_bolt.coefficient=2.2\n override.ability.fros_bolt.coefficient=2.2";
-        Assert.Equal([new SimProfileProblem(2, "Rime has no ability 'fros_bolt'", new LinePlace(18, 9))], SimcLanguage.CheckLines(text, keys, build)!.Problems);
+        Assert.Equal([new SimProfileProblem(2, "Rime has no ability 'fros_bolt'", new LinePlace(18, 9))], SimcLanguage.CheckLines(text, keys, [build])!.Problems);
         Assert.Empty(SimcLanguage.CheckLines(text, keys)!.Problems);
-        Assert.Equal("seed is not a line of this card: its lines are override", Assert.Single(SimcLanguage.CheckLines("seed=1", keys, build)!.Problems).Problem);
+        Assert.Equal("seed is not a line of this card: its lines are override", Assert.Single(SimcLanguage.CheckLines("seed=1", keys, [build])!.Problems).Problem);
         Assert.Contains(SimcLanguage.CompleteLines("override.ability.", 17, true, keys, build)!.Items, i => i.Text == "frost_bolt");
         Assert.Equal("override.", Assert.Single(SimcLanguage.CompleteLines("over", 4, true, keys, build)!.Items).Written);
         Assert.Null(SimcLanguage.CompleteLines("override.ability.", 17, true, [SimProfile.Seed], build));

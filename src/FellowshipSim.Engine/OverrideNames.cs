@@ -22,6 +22,8 @@ public sealed class OverrideNames
         ]
         : [];
 
+    public string? RecordName(OverrideKind kind, string record) => kind == OverrideKind.Ability && Named(record) is [var found, ..] ? found.Ability.Name : null;
+
     public IReadOnlyList<OverrideValueName> Values(OverrideKind kind, string record)
     {
         if (kind != OverrideKind.Ability) return [];

@@ -18,13 +18,15 @@ public sealed record SavedSimSummary(
     double? Ehrps = null,
     RankingKind? Ranking = null,
     double? PartyDeathsAFight = null,
-    double? HealingDeficit = null)
+    double? HealingDeficit = null,
+    bool HasOverrides = false)
 {
     public static SavedSimSummary Of(SavedSim sim) => new(sim.Id, sim.Title, sim.Hero,
         sim.Ranking is { Measure: RankMeasure.Dps } ranking ? ranking.Result.Base.Mean : sim.Result.MeanDps, sim.CreatedAt, sim.Favorite,
         sim.Result.MeanExternalHealingRequired, sim.Result.MeanDtps, sim.Result.MeanHps, sim.Result.Deaths?.Deaths, sim.Result.Dtps?.Dtps,
         sim.Result.MeanExternalHealingRequired != null ? sim.Result.Dtps?.Ehrps : null, sim.Ranking?.Kind,
-        sim.Result.PartyDeathsAFight, sim.Result.HealingDeficit?.PerSecond);
+        sim.Result.PartyDeathsAFight, sim.Result.HealingDeficit?.PerSecond,
+        (sim.Runs?.Select(r => r.Result) ?? [sim.Result]).Any(r => r.Overrides is { Count: > 0 }));
 
     [System.Text.Json.Serialization.JsonIgnore]
     public string? Values

@@ -248,7 +248,8 @@ public class SimProfileFileTests
         var row = state.CompareRows[1];
         var run = SimProfile.Parse(state.SimProfileText(row.Copy!.Build, state.OwnListText(row)!, row.Overrides));
         Assert.Equal("Longer blitz", run.Profile.Build.Name);
-        Assert.Equal([IceBlitz], Overrides(run));
+        Assert.Equal([FrostBolt, IceComet, IceBlitz], Overrides(run));
+        Assert.Equal([FrostBolt, IceComet], state.Overrides.Select(EngineOverrideLine.Format));
     }
 
     [Fact]

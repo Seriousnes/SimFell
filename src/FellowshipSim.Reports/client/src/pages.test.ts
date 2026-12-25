@@ -58,6 +58,26 @@ test('the outline has each section of the report', async () => {
   expect([...report().querySelectorAll('.outline a')].every((a) => document.getElementById(a.getAttribute('href')!.slice(1)))).toBe(true)
 })
 
+test('a report with overrides has their notice first, and one without them has none', async () => {
+  await go('#hr_rime')
+  expect(report().querySelector('.override-notice')).toBeNull()
+  await go('')
+  const data = dataOf('hr_rime')
+  data.result.overrides = [
+    { line: 'override.ability.frost_bolt.coefficient', record: 'Frost Bolt', value: 'coefficient', default: 2.017, amount: 2.2 },
+    { line: 'override.ability.frost_bolt.cast_time', record: 'Frost Bolt', value: 'cast_time', default: 1.5, amount: 0.0125 },
+  ]
+  document.querySelector<HTMLScriptElement>('script[data-report="hr_rime"]')!.textContent = JSON.stringify(data)
+  await go('#hr_rime')
+  const notice = report().querySelector('.report-body')!.firstElementChild!
+  expect(notice.querySelector('h3')!.textContent).toBe('Overridden game values')
+  expect([...notice.querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent))).toEqual([
+    ['Value', 'Game', 'Sim'],
+    ['Frost Bolt coefficient', '2.017', '2.2'],
+    ['Frost Bolt cast time', '1.5', '0.0125'],
+  ])
+})
+
 test('a group of abilities opens and closes', async () => {
   await go('#hr_rime')
   buttonNamed('Frost Bolt').click()

@@ -49,7 +49,7 @@ public sealed class OverrideCheck
             ? $"{name} has several coefficients ({string.Join(", ", defaults.Select(AbilityFields.Text))})"
             : field == AbilityField.DamageMultiplier
                 ? $"{name} deals no damage of its own"
-                : $"{name} has no {AbilityFields.Slug(field).Replace('_', ' ')} in this build");
+                : $"{name} has no {AppliedOverride.ValueText(AbilityFields.Slug(field))} in this build");
     }
 
     private IReadOnlyList<AppliedOverride> Applied()
