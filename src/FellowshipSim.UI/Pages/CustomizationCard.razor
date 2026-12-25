@@ -14,7 +14,7 @@
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each round sims changes to your current build and applies the best one. The run ends when no change has a gain above its margin of error.</p>
+        <p class="hint">Each round sims changes to your current build and applies the best one. The run ends when no change has a gain above its margin of error. A run from a different build can end at a better one.</p>
         <div class="kinds-head">
             <span id="customization-kinds" class="label">Kinds to change (@State.CustomizationKinds.Count of @CustomizationKinds.All.Count)</span>
             <button type="button" class="secondary-button small" disabled="@(State.LeftOutKinds.Count == 0)" @onclick="All">All</button>

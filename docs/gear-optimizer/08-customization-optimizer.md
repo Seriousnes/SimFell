@@ -45,6 +45,8 @@ For the gear worn, find better gems, stat enchants, gem power bonuses, glyphs, s
 - A build with every slot filled has candidates of every kind picked.
 - Every build of every round fits its capacity, and no modifier is above its most ranks.
 - A Rime build whose stat enchants are all replaced by its worst one gets back to within the margins of the original.
-- From two different allocations of one build, the two results are a tie. The report has any difference, with both builds.
+- From two different allocations of one build, the report has the difference of the two results, with both builds. For Rime they tie
+  with stat enchants alone, and are 0.63% ± 0.07% apart with every kind: a result is the best build that single changes with a gain
+  reach from its start.
 - Kinds left unchecked stay as they were.
 - The time of a full run for Rime and Helena is in the report.
