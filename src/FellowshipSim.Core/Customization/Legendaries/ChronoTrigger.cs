@@ -4,15 +4,13 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 public partial class ChronoTrigger : Legendary
 {
-    public const double DebuffSeconds = Heroes.Aeona.Abilities.UnfoldingDoom.DebuffSeconds * Constants.AbilityDamageIncreaseDurationMultiplier;
-
     public override void Bind(Hero hero)
     {
         if (hero is not Aeona aeona) return;
         var doom = aeona.UnfoldingDoom;
         doom.ScaleCooldown(Constants.AbilityDamageIncreaseCooldownMultiplier);
         doom.ManaCostMultipliers.Add(_ => Constants.AbilityDamageIncreaseManaMultiplier);
-        doom.DebuffDurationSeconds = DebuffSeconds;
+        doom.DebuffDurationSeconds *= Constants.AbilityDamageIncreaseDurationMultiplier;
         aeona.EchoesOfRuin.PeriodScaler = ctx => TickScaler(aeona, ctx);
         aeona.EntropysClaim.PeriodScaler = ctx => TickScaler(aeona, ctx);
         doom.Doomed += (ctx, _) =>

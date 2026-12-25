@@ -1,6 +1,8 @@
+using FellowshipSim.Core.Overrides;
+
 namespace FellowshipSim.Core.Heroes.Aeona;
 
-public sealed class DeferredFate
+public sealed partial class DeferredFate(Aeona owner)
 {
     public const int AuraEffectId = 2739;
     public const int StaggerEffectId = 2696;
@@ -12,6 +14,10 @@ public sealed class DeferredFate
     public const int Buckets = 5;
 
     public const double MaxHealthShare = 0.6;
+
+    public sealed partial class Tuning : RecordTuning;
+
+    public Tuning Tuned { get; } = owner.Tunings.Of<Tuning>();
 
     public static int StaggerLogId => LogIds.Effect(StaggerEffectId);
 
@@ -48,6 +54,8 @@ public sealed class DeferredFate
         _fight = ctx;
         _pools.Clear();
         _clockStart = ctx.CurrentTime;
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Tuned.TickSeconds);
+        if (Tuned.Buckets <= 0) return;
         foreach (var member in ctx.Party)
         {
             _pools[member] = new Pool();
@@ -77,9 +85,9 @@ public sealed class DeferredFate
     private double Stagger(SimulationContext ctx, PartyMember member, double amount)
     {
         if (amount <= 0 || !_pools.TryGetValue(member, out var pool)) return 0.0;
-        var share = ShareOverride(member, ctx.CurrentTime) ?? StaggerShare;
+        var share = ShareOverride(member, ctx.CurrentTime) ?? Tuned.StaggerShare;
         var part = amount * share;
-        Add(ctx, member, pool, Math.Min(part, Math.Max(0.0, MaxHealthShare * member.Health.Max - Held(pool))));
+        Add(ctx, member, pool, Math.Min(part, Math.Max(0.0, Tuned.MaxHealthShare * member.Health.Max - Held(pool))));
         Staggered?.Invoke(ctx, member, part);
         member.AddStaggered(part);
         return part;
@@ -88,7 +96,7 @@ public sealed class DeferredFate
     public void Add(SimulationContext ctx, PartyMember member, double amount)
     {
         if (amount <= 0 || !_pools.TryGetValue(member, out var pool)) return;
-        Add(ctx, member, pool, Math.Min(amount, Math.Max(0.0, MaxHealthShare * member.Health.Max - Held(pool))));
+        Add(ctx, member, pool, Math.Min(amount, Math.Max(0.0, Tuned.MaxHealthShare * member.Health.Max - Held(pool))));
     }
 
     private void Add(SimulationContext ctx, PartyMember member, Pool pool, double amount)
@@ -96,10 +104,10 @@ public sealed class DeferredFate
         if (amount <= 0) return;
         var now = ctx.CurrentTime;
         var elapsed = (now - _clockStart).TotalSeconds;
-        var next = _clockStart.TotalSeconds + (Math.Floor(elapsed / TickSeconds) + 1) * TickSeconds;
-        var fraction = Math.Clamp((next - now.TotalSeconds) / TickSeconds, 0.0, 1.0);
-        var perTick = amount / (Buckets - 1 + fraction);
-        pool.Parts.Add(new Part { PerTick = perTick, FirstTick = perTick * fraction, TicksLeft = Buckets });
+        var next = _clockStart.TotalSeconds + (Math.Floor(elapsed / Tuned.TickSeconds) + 1) * Tuned.TickSeconds;
+        var fraction = Math.Clamp((next - now.TotalSeconds) / Tuned.TickSeconds, 0.0, 1.0);
+        var perTick = amount / (Tuned.Buckets - 1 + fraction);
+        pool.Parts.Add(new Part { PerTick = perTick, FirstTick = perTick * fraction, TicksLeft = Tuned.Buckets });
         if (pool.Ticking) return;
         pool.Ticking = true;
         ctx.ScheduleAt(SimTime.FromSeconds(next), c => Tick(c, member, pool), "Stagger");
@@ -132,7 +140,7 @@ public sealed class DeferredFate
             pool.Ticking = false;
             return;
         }
-        ctx.Schedule(SimTime.FromSeconds(TickSeconds), c => Tick(c, member, pool), "Stagger");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.TickSeconds), c => Tick(c, member, pool), "Stagger");
     }
 
     public double Cleanse(PartyMember member, double amount)
