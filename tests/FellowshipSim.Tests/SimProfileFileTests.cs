@@ -116,8 +116,8 @@ public class SimProfileFileTests
     [InlineData("rime=\"Base\"\ncopy=One\nparty_member=A\nparty_member=B\nparty_member=C\ntalents=avalanche", 6, SimProfile.HeroLineAfterPartyProblem)]
     public void A_Problem_Is_Once_On_Its_Line_Of_The_File(string text, int line, string problem)
     {
-        Assert.Equal([new SimProfileProblem(line, problem)], SimProfileFile.Problems(text));
-        Assert.Equal([new SimProfileProblem(line, problem)], new SimcLanguage().Check(null, text)!.Problems);
+        Assert.Equal([new SimProfileProblem(line, problem)], WithoutPlaces(SimProfileFile.Problems(text)));
+        Assert.Equal([new SimProfileProblem(line, problem)], WithoutPlaces(new SimcLanguage().Check(null, text)!.Problems));
         var thrown = Assert.Throws<SimcLineException>(() => Read(text));
         Assert.Equal(line, thrown.Line);
         Assert.Equal(problem, thrown.Problem);
@@ -137,8 +137,8 @@ public class SimProfileFileTests
         Assert.Empty(SimProfileFile.Problems(Lines(file)));
         Assert.Empty(Overrides(profiles[0]));
         Assert.Equal([invictus], Overrides(profiles[1]));
-        Assert.Equal([new SimProfileProblem(1, "Xavian has no ability 'invictus'")], SimProfileFile.Problems(Lines(file[..3])));
-        Assert.Equal([new SimProfileProblem(3, "Xavian has no ability 'invictus'")], SimProfileFile.Problems(Lines("xavian=\"Base\"", "copy=One", invictus, "copy=Two,Base", "talents=invictus")));
+        Assert.Equal([new SimProfileProblem(1, "Xavian has no ability 'invictus'")], WithoutPlaces(SimProfileFile.Problems(Lines(file[..3]))));
+        Assert.Equal([new SimProfileProblem(3, "Xavian has no ability 'invictus'")], WithoutPlaces(SimProfileFile.Problems(Lines("xavian=\"Base\"", "copy=One", invictus, "copy=Two,Base", "talents=invictus"))));
     }
 
     [Fact]
@@ -275,6 +275,8 @@ public class SimProfileFileTests
         state.ImportProfile();
         Assert.All(state.CompareRows, r => Assert.Equal("actions=/ice_comet", state.OwnListText(r)));
     }
+
+    private static IEnumerable<SimProfileProblem> WithoutPlaces(IEnumerable<SimProfileProblem> problems) => problems.Select(p => p with { At = null });
 
     private static int Run(params string[] args) => (int)typeof(CliOptions).Assembly.EntryPoint!.Invoke(null, [args])!;
 }
