@@ -32,6 +32,8 @@ public sealed partial class Helena : Hero
 
     public override MainStat MainStat => HeroMainStat;
 
+    public override bool WeaponHasArmor => true;
+
     public const double DragonMaxHealthShare = 0.06;
 
     public override PerkHeroRow PerkRow { get; } = new(ShieldsUp.AbilityId, DragonMaxHealthShare);

@@ -13,7 +13,14 @@ public sealed record GearItem(int Id, string Name, GearKind Kind, int ItemLevel,
         return Stats.Raised(applied * StatPerTemper, applied * StaminaPerTemper);
     }
 
-    public static IReadOnlyList<GearItem> Of(string hero) => GameGearData.Items.GetValueOrDefault(hero) ?? [];
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<GearItem>> ItemsByHero = GameGearData.Items
+        .ToDictionary(h => h.Key, h => WithWornArmor(h.Key, h.Value), StringComparer.OrdinalIgnoreCase);
+
+    private static IReadOnlyList<GearItem> WithWornArmor(string hero, IReadOnlyList<GearItem> items) => BuildHeroes.Create(hero).WeaponHasArmor
+        ? items
+        : [.. items.Select(i => i.Kind == GearKind.Weapon ? i with { Armor = 0 } : i)];
+
+    public static IReadOnlyList<GearItem> Of(string hero) => ItemsByHero.GetValueOrDefault(hero) ?? [];
 
     public static IReadOnlyList<string> DungeonsOf(string hero) => [.. Of(hero).SelectMany(i => i.Dungeons).Distinct().Order(StringComparer.Ordinal)];
 

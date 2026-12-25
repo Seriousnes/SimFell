@@ -33,6 +33,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private const string HasteStat = "Haste";
     private const string SpiritStat = "Spirit";
     private const string ArmorStat = "Armor";
+    private const int ArmorTolerance = 1;
 
     private static readonly DiagnosticDescriptor UnheldStat = new(
         "CODEX040", "An item has a stat no build holds",
@@ -57,6 +58,10 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private static readonly DiagnosticDescriptor NoSlotIcon = new(
         "CODEX045", "A wearable slot has no empty slot icon",
         "The wearable slot {0} has no icon in slotIcons", "Codex", DiagnosticSeverity.Error, true);
+
+    private static readonly DiagnosticDescriptor ArmorCheck = new(
+        "CODEX060", "An item's armor differs from the SDK's by more than the rounding",
+        "Item {0} ({1}) of {2} at item level {3} has {4} armor, and the SDK has {5}", "Codex", DiagnosticSeverity.Error, true);
 
     private sealed record Item(string Hero, int Id, string Name, string Slot, int ItemLevel, int MaxTempers, int StaminaPerTemper, bool Legendary,
         int WeaponAbilityId, EquatableArray<int> Stats, EquatableArray<string> Dungeons, string Icon);
@@ -189,13 +194,31 @@ public sealed class ItemGenerator : IIncrementalGenerator
             }
             stats[at] += (int)line.Value;
         }
+        var sdkArmor = stats[ArmorIndex];
+        stats[ArmorIndex] = ArmorOf(export.Settings.StatCalculation, item, level);
+        if (Math.Abs(stats[ArmorIndex] - sdkArmor) > ArmorTolerance)
+        {
+            problems.Add(new Problem(ArmorCheck.Id, new([item.Id.ToString(CultureInfo.InvariantCulture), (item.Name ?? "").Trim(), hero,
+                level.ToString(CultureInfo.InvariantCulture), stats[ArmorIndex].ToString(CultureInfo.InvariantCulture), sdkArmor.ToString(CultureInfo.InvariantCulture)])));
+        }
         return stats;
+    }
+
+    private static int ArmorOf(StatCalculationFile calculation, ItemDocument item, int level)
+    {
+        if (item.Slot is not { } slot || item.ArmorType?.ToString() is not { } type) return 0;
+        var slotWeight = (float)calculation.SlotWeights[slot].ArmorWeight;
+        var typeWeight = calculation.ArmorWeights[type];
+        var perLevel = (float)typeWeight.ArmorWeight;
+        var flat = (float)typeWeight.FlatArmor;
+        var pool = (float)(level * perLevel) + flat;
+        return (int)MathF.Ceiling(slotWeight * pool);
     }
 
     private static void Write(SourceProductionContext context, Export? export, EquatableArray<string> kinds)
     {
         if (export == null || !kinds.Any()) return;
-        var descriptors = new[] { UnheldStat, TemperCheck, NoGearKind, SharedId, NoWeaponAbility }.ToDictionary(d => d.Id);
+        var descriptors = new[] { UnheldStat, TemperCheck, NoGearKind, SharedId, NoWeaponAbility, ArmorCheck }.ToDictionary(d => d.Id);
         foreach (var problem in export.Problems)
         {
             context.ReportDiagnostic(Diagnostic.Create(descriptors[problem.Id], Location.None, [.. problem.Arguments]));

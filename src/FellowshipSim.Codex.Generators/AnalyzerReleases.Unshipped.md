@@ -56,3 +56,4 @@ CODEX056 | Codex | Warning | CreatureGenerator: an effect of a creature ability 
 CODEX057 | Codex | Error | GameSettingsGenerator: a settings row has no member name
 CODEX058 | Codex | Error | GameSettingsGenerator: a settings table member's name is a member of the class or a base class
 CODEX059 | Codex | Warning | AugmentationGenerator: a protective enchant's hero description names no ability of the hero
+CODEX060 | Codex | Error | ItemGenerator: an item's armor differs from the SDK's by more than the rounding
