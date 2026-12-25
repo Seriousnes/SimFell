@@ -49,7 +49,7 @@ the ones with the highest measured value. Each result row names the modifiers it
 | 3 | 0.05% | about 36,000 |
 
 - After each stage a candidate stays when its mean plus its margin reaches the leader's mean minus the leader's margin.
-  Each stage has a most-survivors limit.
+  Each stage has a most-survivors limit. Droptimizer's stage 1 takes the base in place of the leader.
 - Stage 1 needs about 1,400 fights a candidate for Helena (EHRPS) and 10,000 for Sylvie (HPS), the stage's most fights.
 - The base build is in every stage.
 - Two rows are a tie when their difference is at most the root of the sum of their squared margins
@@ -66,8 +66,9 @@ the ones with the highest measured value. Each result row names the modifiers it
 | [04](04-bag.md) | The bag in the profile | `gear-04-bag` | 00 | 1 |
 | [03](03-droptimizer.md) | Droptimizer | `gear-03-droptimizer` | 01, 02 | 2 |
 | [05](05-bag-combinations.md) | Combinations of the bag | `gear-05-combinations` | 01, 04 | 2 |
+| [13](13-ranking-speed.md) | Time and precision of a ranking | `gear-13-ranking-speed` | 03 | 3 |
 | [06](06-best-in-bag.md) | Best in bag | `gear-06-best-in-bag` | 03, 05 | 3 |
-| [08](08-customization-optimizer.md) | Customization optimizer | `gear-08-customizations` | 03 | 3 |
+| [08](08-customization-optimizer.md) | Customization optimizer | `gear-08-customizations` | 03, 13 | 4 |
 | [09](09-item-levels.md) | Item level and rarity of a gear piece | `gear-09-item-levels` | 03, 05 | 3 |
 | [07](07-stat-screen.md) | Stat screen | `gear-07-stat-screen` | 06 | 4 |
 | [10](10-reward-tables.md) | Reward tables and expected gain | `gear-10-rewards` | 03, 09 | 4 |

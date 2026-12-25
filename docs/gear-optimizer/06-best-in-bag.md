@@ -19,8 +19,7 @@ A player picks items from the bag, and the sim finds the best gear to wear.
    combination count, the distinct count and the simmed count. Package 07 adds the stat screen between enumerating and ranking,
    so keep that step separate. Package 11 calls the run from the command line.
    A profile's relic or weapon line with no `tempers` has no gear piece, and `WearGear` then clears that relic or weapon. Before the
-   selection, the run gives the build a whole gear list with the pieces `BuildEditor.Implied` has, and the base wears it too. Move
-   that logic to Core.
+   selection, the run takes `CharacterBuild.WearingWholeGear()`, and the base wears it too.
 2. `SimExtra.BestInBag`, with a `BestInBagCard` on the Modes tab:
    - The options by slot, each with a check box, and a lock for each slot. Every item is checked at first.
    - The combination count, updated at each change. The distinct count needs the enumeration, so it is part of the job.

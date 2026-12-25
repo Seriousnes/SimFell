@@ -1,6 +1,6 @@
 # 08. Customization optimizer
 
-Branch `gear-08-customizations`. Needs 03. Read the [shared page](README.md) first.
+Branch `gear-08-customizations`. Needs 03 and 13. Read the [shared page](README.md) first.
 
 ## Goal
 
