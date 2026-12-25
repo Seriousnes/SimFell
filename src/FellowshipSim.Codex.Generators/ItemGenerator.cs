@@ -15,7 +15,6 @@ namespace FellowshipSim.Codex.Generators;
 [Generator(LanguageNames.CSharp)]
 public sealed class ItemGenerator : IIncrementalGenerator
 {
-    private const string GearKindType = "FellowshipSim.Core.Import.GearKind";
     private const string Namespace = "FellowshipSim.Core.Import";
 
     private const int StaminaIndex = 0;
@@ -101,12 +100,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
             .Where(f => Path.GetFileName(f.Path) is ExportFiles.Entities or ExportFiles.Settings)
             .Collect()
             .Select((all, ct) => Read(all, ct));
-        var kinds = context.CompilationProvider.Select((compilation, _) =>
-            compilation.GetTypeByMetadataName(GearKindType) is { TypeKind: TypeKind.Enum } type
-                ? new EquatableArray<string>([.. type.GetMembers().OfType<IFieldSymbol>().Where(f => f.HasConstantValue)
-                    .OrderBy(f => Convert.ToInt64(f.ConstantValue, CultureInfo.InvariantCulture)).Select(f => f.Name)])
-                : new EquatableArray<string>([]));
-        context.RegisterSourceOutput(export.Combine(kinds), (spc, pair) => Write(spc, pair.Left, pair.Right));
+        context.RegisterSourceOutput(export.Combine(GearKinds.Of(context.CompilationProvider)), (spc, pair) => Write(spc, pair.Left, pair.Right));
     }
 
     private static Export? Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
@@ -329,7 +323,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
         var kindOf = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var slot in export.Slots)
         {
-            var kind = kindList.Contains(slot.Name) ? slot.Name : kindList.FirstOrDefault(k => k + "s" == slot.Name);
+            var kind = GearKinds.OfSlot(kindList, slot.Name);
             if (kind == null) context.ReportDiagnostic(Diagnostic.Create(NoGearKind, Location.None, slot.Name));
             else kindOf[slot.Name] = kind;
             if (slot.Icon.Length == 0) context.ReportDiagnostic(Diagnostic.Create(NoSlotIcon, Location.None, slot.Name));

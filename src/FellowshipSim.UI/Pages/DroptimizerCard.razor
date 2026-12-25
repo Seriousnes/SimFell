@@ -14,22 +14,60 @@
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each candidate is your current build with one drop of the dungeons picked. The best candidates get more fights in each of three stages.</p>
-        <div class="dungeons-head">
-            <span id="droptimizer-dungeons" class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
-            <button type="button" class="secondary-button small" @onclick="All">All</button>
-            <button type="button" class="secondary-button small" @onclick="None">None</button>
-        </div>
-        <div class="dungeons" role="group" aria-labelledby="droptimizer-dungeons">
-            @foreach (var dungeon in State.DropDungeons)
+        <p class="hint">Each candidate is your current build with one drop of the run. The best candidates get more fights in each of three stages.</p>
+        <div class="fields run">
+            <label class="field">
+                League
+                <select @bind:get="Run.League" @bind:set="SetLeague">
+                    @foreach (var league in Enum.GetValues<League>())
+                    {
+                        <option @key="league" value="@league">@league</option>
+                    }
+                </select>
+            </label>
+            <label class="field">
+                Difficulty
+                <select @bind:get="Run.Difficulty" @bind:set="v => SetRun(Run with { Difficulty = v })">
+                    @foreach (var difficulty in RunRewards.Tables[Run.League].Difficulties)
+                    {
+                        <option @key="difficulty" value="@difficulty">@DungeonRun.DifficultyName(Run.League, difficulty)</option>
+                    }
+                </select>
+            </label>
+            @if (Run.RaisesTheLowestSlot)
             {
-                var picked = !State.LeftOutDungeons.Contains(dungeon);
-                <label @key="dungeon" class="dungeon @(picked ? "on" : "")">
-                    <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(dungeon, v)" />
-                    <span>@dungeon</span>
+                <label class="field" data-tooltip="The game data has no rarity for the drops of a Casual run">
+                    Rarity of a drop
+                    <select @bind:get="Run.CasualRarity" @bind:set="v => SetRun(Run with { CasualRarity = v })">
+                        @foreach (var rarity in TopDrops.OtherRarities.Reverse())
+                        {
+                            <option @key="rarity" value="@rarity">@rarity</option>
+                        }
+                    </select>
                 </label>
             }
+            <div class="count">
+                <span class="meta">@DropsText</span>
+            </div>
         </div>
+        @if (Run.DropsItsDungeonsItems)
+        {
+            <div class="dungeons-head">
+                <span id="droptimizer-dungeons" class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
+                <button type="button" class="secondary-button small" @onclick="All">All</button>
+                <button type="button" class="secondary-button small" @onclick="None">None</button>
+            </div>
+            <div class="dungeons" role="group" aria-labelledby="droptimizer-dungeons">
+                @foreach (var dungeon in State.DropDungeons)
+                {
+                    var picked = !State.LeftOutDungeons.Contains(dungeon);
+                    <label @key="dungeon" class="dungeon @(picked ? "on" : "")">
+                        <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(dungeon, v)" />
+                        <span>@dungeon</span>
+                    </label>
+                }
+            </div>
+        }
         <div class="fields">
             <label class="field" data-tooltip="The tempers each drop has. A count above an item's most is that item's most">
                 Tempers on a drop
@@ -67,6 +105,43 @@
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private bool On => State.Extra == SimExtra.Droptimizer;
+
+    private const int MostSlotsNamed = 3;
+
+    private DungeonRun Run => State.DropRun;
+
+    private string DropsText
+    {
+        get
+        {
+            var drops = new RunDrops(State.Build.WearingWholeGear(), Run);
+            var levels = Run.RarityWeights.Keys.Select(r => LevelsText(drops, r)).Distinct().ToList();
+            var weights = Run.RarityWeights.Values.Sum();
+            var rarities = string.Join(", ", Run.RarityWeights.Select(w => $"{w.Key} {(w.Value / weights).ToString("0.#%", CultureInfo.CurrentCulture)}"));
+            if (Run.RaisesTheLowestSlot)
+            {
+                var slots = drops.LowestSlots.Select(GearSlots.Label).Distinct().ToList();
+                var kinds = slots.Count > MostSlotsNamed ? $"{slots.Count} kinds of item" : string.Join(", ", slots);
+                return $"Item level {levels[0]} · For {kinds} at your lowest item level, {drops.LowestItemLevel} · The game data has no rarity for a Casual run, so you pick it.";
+            }
+            return $"Item level {string.Join(", Legendary ", levels)} · {rarities}{(Run.DropsItsDungeonsItems ? "" : " · items of every dungeon")}";
+        }
+    }
+
+    private static string LevelsText(RunDrops drops, GearRarity rarity)
+    {
+        var (low, high) = (drops.ItemLevelOf(GearRoll.Low, rarity), drops.ItemLevelOf(GearRoll.High, rarity));
+        return low == high ? $"{low}" : $"{low} or {high}";
+    }
+
+    private Task SetLeague(League league) =>
+        SetRun(Run with { League = league, Difficulty = league == DungeonRun.Default.League ? DungeonRun.DefaultDifficulty : RunRewards.Tables[league].Difficulties[0] });
+
+    private Task SetRun(DungeonRun run)
+    {
+        State.DropRun = run;
+        return OnChanged.InvokeAsync();
+    }
 
     private int MostTempers => GearItem.Of(State.Build.Hero).Select(i => i.MaxTempers).DefaultIfEmpty().Max();
 

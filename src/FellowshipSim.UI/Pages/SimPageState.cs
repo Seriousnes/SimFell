@@ -62,13 +62,16 @@ public sealed class SimPageState
 
     public int? DropTempers { get; set; }
 
+    public DungeonRun DropRun { get; set; } = DungeonRun.Default;
+
     public HashSet<string> LeftOutDungeons { get; } = [];
 
     public IReadOnlyList<string> DropDungeons => GearItem.DungeonsOf(Build.Hero);
 
     public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
 
-    public DropCandidates DropCandidates => DropCandidates.For(Build, Build.Gear.Count == 0 ? [] : PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>());
+    public DropCandidates DropCandidates => Build.Gear.Count == 0 ? new([], [], false, []) :
+        DropCandidates.For(Build, DropRun, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>());
 
     public int DropCandidateCount => DropCandidates.Rows.Count;
 

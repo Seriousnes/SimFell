@@ -301,6 +301,18 @@ tr.group th {
   background: var(--row-hover);
 }
 
+.run-gain {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.run-gain strong {
+  color: var(--text);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
 .group-title {
   color: var(--heading);
   font-size: 14px;

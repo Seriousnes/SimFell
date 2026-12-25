@@ -39,7 +39,7 @@ public class ExpectedFightsTests
     {
         var build = RankingFixture.Profile(hero).Build;
         var settings = new SimSettings(1000, 300);
-        var drops = DropCandidates.For(build, GearItem.DungeonsOf(hero), null, 1, new Dictionary<Modifier, double>());
+        var drops = DropCandidates.For(build, DungeonRun.Default, GearItem.DungeonsOf(hero), null, 1, new Dictionary<Modifier, double>());
         var expected = ExpectedFights.OfDroptimizer(build, settings, drops);
         Assert.InRange((double)expected / measured, 0.8, 1.2);
         Assert.Equal(expected - 11_000, ExpectedFights.OfDroptimizer(build, settings with { TargetError = 0.1 }, drops));

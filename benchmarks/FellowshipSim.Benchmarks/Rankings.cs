@@ -72,7 +72,7 @@ public static class Rankings
     private static async Task RankDropsAsync(string hero, int threads, string? resultFile)
     {
         var steps = new StepClock();
-        var result = await DroptimizerRun.RunAsync(new LocalSimEngine(), Profile(hero), Settings(threads), GearItem.DungeonsOf(hero), progress: steps);
+        var result = await DroptimizerRun.RunAsync(new LocalSimEngine(), Profile(hero), Settings(threads), DungeonRun.Default, GearItem.DungeonsOf(hero), progress: steps);
         steps.Write();
         foreach (var stage in result.Result.Stages) Console.WriteLine($"  {stage}");
         if (resultFile != null) await File.WriteAllTextAsync(resultFile, JsonSerializer.Serialize(result.ToSaved(), SimChunks.Json));

@@ -27,7 +27,7 @@ public sealed class DroptimizerRunTests : IDisposable
     private Task<DroptimizerResult> Run(string hero, SimSettings settings, IReadOnlyList<string> dungeons, IProgress<RankingProgress>? progress = null)
     {
         var profile = RankingFixture.Profile(hero);
-        return DroptimizerRun.RunAsync(_engine, profile, settings, dungeons, DroptimizerRun.OptionsFor(hero, settings) with { Stages = Stages, FullResults = 2 }, progress);
+        return DroptimizerRun.RunAsync(_engine, profile, settings, DungeonRun.Default, dungeons, DroptimizerRun.OptionsFor(hero, settings) with { Stages = Stages, FullResults = 2 }, progress);
     }
 
     private static SavedSim Saved(DroptimizerResult result) => new("d1", "Droptimizer: x", result.Base.Build.Hero, result.Base.Build.Name,
@@ -133,7 +133,7 @@ public sealed class DroptimizerRunTests : IDisposable
     {
         var bare = SimcProfile.Parse("rime=\"x\"\n");
         Assert.Equal(DroptimizerRun.NoGearProblem,
-            (await Assert.ThrowsAsync<SimEngineException>(() => DroptimizerRun.RunAsync(_engine, bare, Settings, GearItem.DungeonsOf("Rime")))).Message);
+            (await Assert.ThrowsAsync<SimEngineException>(() => DroptimizerRun.RunAsync(_engine, bare, Settings, DungeonRun.Default, GearItem.DungeonsOf("Rime")))).Message);
         Assert.Equal(DroptimizerRun.NoCandidatesProblem, (await Assert.ThrowsAsync<SimEngineException>(() => Run("Rime", Settings, []))).Message);
     }
 

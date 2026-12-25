@@ -45,7 +45,7 @@ timings, proc keys, other records' effect IDs.
 | Dungeon affix | `Dungeons/Affixes` | `AffixId`, `AffixName`, its abilities' timings and effects |
 
 Other generators write whole classes: each `<Name>GameCreature` (attributes, `Abilities`, `Passives`, `FoundIn`), the
-tables of `settings.json` (`EffectCalculationPresets`, `DifficultyScaling`...), `GameDefensives`, `GameGearData` (gear
+tables of `settings.json` (`EffectCalculationPresets`, `DifficultyScaling`, `RunRewards`...), `GameDefensives`, `GameGearData` (gear
 items), `GameHeroData` and `GameIcons`.
 
 **Tuning values** are in the class's nested `Constants`:

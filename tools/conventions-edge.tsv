@@ -55,6 +55,7 @@ src/FellowshipSim.Engine/Services/Vocabularies.cs	Action-list vocabularies by th
 src/FellowshipSim.Core/Import/GearItem.cs	The dungeon names of the game data, for the pages' and the command line's dungeon lists.
 src/FellowshipSim.Engine/Ranking/DropCandidates.cs	The dungeon names a page or the command line picks.
 src/FellowshipSim.Engine/Ranking/DroptimizerRun.cs	The dungeon names a page or the command line picks.
+src/FellowshipSim.Engine/Ranking/ExpectedGains.cs	The dungeon names picked, for the rows of the saved ranking.
 src/FellowshipSim.Engine/Ranking/DroptimizerResult.cs	The dungeon names picked, for the rows of the saved ranking.
 src/FellowshipSim.Engine/Ranking/SavedRanking.cs	A saved ranking: JSON, with its notes for display.
 src/FellowshipSim.Engine/Ranking/SavedRankingRow.cs	A row of a saved ranking: JSON, with its dungeon names for display.

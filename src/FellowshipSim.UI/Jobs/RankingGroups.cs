@@ -14,8 +14,13 @@ public static class RankingGroups
             rows[result.CandidateId.Value].Change.ChangedPieces(build), i > 0 && RankComparison.Tie(result, best!), reports.Contains(result.CandidateId)))];
     }
 
-    public static IReadOnlyList<RankingGroup> By(RankingGrouping grouping, IReadOnlyList<RankingLine> lines)
+    public static IReadOnlyList<RankingGroup> By(RankingGrouping grouping, IReadOnlyList<RankingLine> lines, RunGains? drops = null)
     {
+        if (grouping == RankingGrouping.Dungeon && drops != null)
+        {
+            return [.. drops.Dungeons.Select(d => new RankingGroup(d.Name, [.. lines.Where(l => l.Row.Dungeons.Contains(d.Name))], d))
+                .OrderByDescending(g => g.Gain!.ExpectedGain).ThenBy(g => g, Comparer<RankingGroup>.Create(ComparePlaces))];
+        }
         var groups = grouping == RankingGrouping.Dungeon
             ? lines.SelectMany(l => l.Row.Dungeons).Distinct().Select(d => new RankingGroup(d, [.. lines.Where(l => l.Row.Dungeons.Contains(d))]))
             : lines.GroupBy(l => GearSlots.Label(l.Pieces[0].Slot)).Select(g => new RankingGroup(g.Key, [.. g]));

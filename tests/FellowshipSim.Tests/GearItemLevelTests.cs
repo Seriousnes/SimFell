@@ -386,11 +386,11 @@ public class GearItemLevelTests
         var worn = build.Gear.First(p => p.Slot == GearSlot.Feet);
         var item = GearItem.Find("Rime", worn.ItemId)!;
         IReadOnlyDictionary<Modifier, double> values = BuildModifiers.Options("Rime").ToDictionary(o => o.Key, _ => 1.0);
-        Assert.Empty(DropCandidates.Of(build, [item], null, 1, values).Rows);
+        Assert.Empty(DropCandidates.Of(build, DungeonRun.Default, [item], null, 1, values).Rows);
 
         var rare = new BuildChange(Gear: [.. build.Gear.Where(p => p != worn), worn with { ItemLevel = 240, Rarity = GearRarity.Rare, Tempers = 3 }]).ApplyTo(build);
         rare = new BuildChange(Modifiers: new BuildModifiers(rare).ToFit(GearCapacity.Of(rare), values, fill: true)).ApplyTo(rare);
-        var row = Assert.Single(DropCandidates.Of(rare, [item], null, 1, values).Rows);
+        var row = Assert.Single(DropCandidates.Of(rare, DungeonRun.Default, [item], null, 1, values).Rows);
 
         Assert.Equal(new GearPiece(GearSlot.Feet, item.Id, 8), row.Change.Gear!.Single(p => p.Slot == GearSlot.Feet));
         Assert.Equal(2, row.Change.Modifiers!.Sum(m => m.Count));

@@ -16,14 +16,14 @@ public static class DroptimizerRun
         return options with { Stages = [options.Stages[0] with { SurvivorsReach = RankReach.Base }, .. options.Stages.Skip(1)] };
     }
 
-    public static async Task<DroptimizerResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, IReadOnlyList<string> dungeons,
-        RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
+    public static async Task<DroptimizerResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, DungeonRun run,
+        IReadOnlyList<string> dungeons, RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
     {
         if (profile.Build.Gear.Count == 0) throw new SimEngineException(NoGearProblem);
         var ranked = options ?? OptionsFor(profile.Build.Hero, settings);
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var candidates = CandidatesWith(new Dictionary<Modifier, double>());
-        if (candidates.Rows.Count == 0) throw new SimEngineException(NoCandidatesProblem);
+        if (candidates.Rows.Count == 0) throw new SimEngineException(run.DropsItsDungeonsItems ? NoCandidatesProblem : $"A {run.Title} run drops no item that changes the build.");
 
         var stagesBefore = candidates.ChangesCapacity ? 1 : 0;
         var stages = stagesBefore + ranked.Stages.Count;
@@ -35,9 +35,9 @@ public static class DroptimizerRun
         var result = await engine.RankAsync(
             new RankRequest(worn, settings, [.. candidates.Rows.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             progress == null ? null : new RankingStepProgress(RankingStep.Candidates, stagesBefore, stages, progress), ct);
-        return new DroptimizerResult(worn, settings, dungeons, ranked.Measure, candidates, result);
+        return new DroptimizerResult(worn, settings, run, dungeons, ranked.Measure, candidates, result);
 
         DropCandidates CandidatesWith(IReadOnlyDictionary<Modifier, double> values) =>
-            DropCandidates.For(worn.Build, dungeons, settings.DropTempers, settings.MaxLegendaries, values);
+            DropCandidates.For(worn.Build, run, dungeons, settings.DropTempers, settings.MaxLegendaries, values);
     }
 }

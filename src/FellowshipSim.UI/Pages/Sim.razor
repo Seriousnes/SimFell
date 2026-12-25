@@ -255,7 +255,7 @@
         SimExtra.Finder => string.Format(CultureInfo.CurrentCulture, "{0} · {1} finder · {2} × {3} fights",
             Capital(TargetsText()), FinderCard.Title(State.Finder), CompareCard.Runs(FinderRuns()), FightsText()),
         SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
-            Capital(TargetsText()), DungeonsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
+            Capital(TargetsText()), DropsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
         SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {BestInBagCard.Combinations(State.BagCombinationCount)}",
         SimExtra.Customizations => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.Customizations)} · at most {CustomizationCard.Rounds(State.MostRounds)}",
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
@@ -271,7 +271,8 @@
         _ => false,
     };
 
-    private string DungeonsText() => State.PickedDungeons is [var only] ? only : $"{State.PickedDungeons.Count} dungeons";
+    private string DropsText() => !State.DropRun.DropsItsDungeonsItems ? State.DropRun.Title
+        : $"{State.DropRun.Title}, {(State.PickedDungeons is [var only] ? only : $"{State.PickedDungeons.Count} dungeons")}";
 
     private int FinderRuns()
     {
@@ -481,13 +482,13 @@
 
     private void StartDroptimizer()
     {
-        var dungeons = State.PickedDungeons;
+        var (run, dungeons) = (State.DropRun, State.PickedDungeons);
         var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
         var engine = Engine;
-        EnqueueRanking($"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DungeonsText()}, {TargetsText()}", plan.ProfileText,
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DropsText()}, {TargetsText()}", plan.ProfileText,
             async (sim, progress, ct) =>
             {
-                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, dungeons, progress: progress, ct: ct);
+                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, run, dungeons, progress: progress, ct: ct);
                 return new RankedBuild(result.Base, result.ToSaved());
             });
     }

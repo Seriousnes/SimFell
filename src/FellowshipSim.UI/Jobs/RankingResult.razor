@@ -81,7 +81,7 @@ else
             @if (Ranking.Kind == RankingKind.Droptimizer)
             {
                 <div class="controls">
-                    <span class="meta">@DropTempersText</span>
+                    <span class="meta">@DropsText</span>
                     <span class="group-by" role="radiogroup" aria-label="Group by">
                         @foreach (var grouping in Enum.GetValues<RankingGrouping>())
                         {
@@ -146,6 +146,12 @@ else
                                     <button type="button" class="group-toggle" aria-expanded="@(open ? "true" : "false")" @onclick="() => Fold(title)">
                                         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
                                         <span class="group-title">@title</span>
+                                        @if (group.Gain is { } gain)
+                                        {
+                                            <span class="run-gain" data-tooltip="The mean gain of one drop, with 0 for each item whose gain is within its margin of error">Expected gain <strong>@Signed(Percent(gain.ExpectedGain))</strong></span>
+                                            <span class="run-gain" data-tooltip="The chance that one run drops an item whose gain is above its margin">Chance of a gain <strong>@ChanceText(gain.Chance)</strong></span>
+                                            <span class="run-gain" data-tooltip="@($"Gear rolls of one run: {gain.Rolls.Low} Low and {gain.Rolls.High} High")"><strong>@gain.Rolls.Total</strong> rolls</span>
+                                        }
                                         <span class="meta">@GroupText(group)</span>
                                     </button>
                                 </th>
@@ -242,6 +248,10 @@ else
             {
                 <p class="hint">The best @FormatNumber(_lines.Count) rows are here. @FormatNumber(Ranking.LeftOutRows) more ranked below them.</p>
             }
+            @if (Ranking.Drops != null)
+            {
+                <p class="hint">@AssumptionsText</p>
+            }
             <p class="hint">@StagesText</p>
         </section>
     }
@@ -317,7 +327,7 @@ else
     private void MakeGroups() =>
         _groups = Ranking.Kind switch
         {
-            RankingKind.Droptimizer => RankingGroups.By(_grouping, _lines),
+            RankingKind.Droptimizer => RankingGroups.By(_grouping, _lines, Ranking.Drops),
             RankingKind.BestInBag => RankingGroups.OfBag(Ranking, _lines),
             _ => [new RankingGroup(null, _lines)],
         };
@@ -361,6 +371,16 @@ else
         return worn.Tempers < item.MaxTempersAt(worn.ItemLevel, worn.Rarity) ? $"{name} ({TempersText(worn.Tempers)})" : name;
     }
 
+    private const double MostChanceShown = 0.999;
+
+    private static string ChanceText(double chance) =>
+        (chance is > MostChanceShown and < 1 ? "> " : "") + (chance < 1 ? Math.Min(chance, MostChanceShown) : chance).ToString("0.#%", CultureInfo.CurrentCulture);
+
+    private string DropsText => Ranking.Drops is { } drops ? $"Drops of {drops.Run.Title}{(drops.Run.RaisesTheLowestSlot ? $", {drops.Run.CasualRarity}" : "")}. {DropTempersText}" : DropTempersText;
+
+    private const string AssumptionsText = "Expected gain is per drop, and the chance of a gain is per run. Both assume that items of one rarity have equal weights, that rolls are independent, " +
+        "that a run can drop an item again, and that a Low roll has the low item level and a High roll the high one. The game's server picks the items, so the game data does not have these rules.";
+
     private string DropTempersText => Ranking.Settings.DropTempers is { } tempers ? $"The drops have {TempersText(tempers)}, or their most." : "The drops have their most tempers.";
 
     private static string TempersText(int tempers) => $"{tempers} {(tempers == 1 ? "temper" : "tempers")}";
@@ -393,6 +413,7 @@ else
     private string GroupText(RankingGroup group)
     {
         if (IsBag) return BestInBagCard.Combinations(group.Lines.Count);
+        if (group.Lines.Count == 0) return "no candidate";
         var better = group.Lines.Count(l => Verdict(l.Result) > 0);
         return $"{Signed(Percent(Gain(group.Lines[0].Result)))} best · {better} of {group.Lines.Count} better";
     }

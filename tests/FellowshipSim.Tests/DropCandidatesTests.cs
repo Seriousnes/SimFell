@@ -19,7 +19,7 @@ public class DropCandidatesTests
 
     private static DropCandidates Drops(CharacterBuild build, int? tempers = null, int maxLegendaries = 1, IReadOnlyDictionary<Modifier, double>? values = null,
         params string[] dungeons) =>
-        DropCandidates.For(build, dungeons.Length > 0 ? dungeons : GearItem.DungeonsOf(build.Hero), tempers, maxLegendaries, values ?? NoValues);
+        DropCandidates.For(build, DungeonRun.Default, dungeons.Length > 0 ? dungeons : GearItem.DungeonsOf(build.Hero), tempers, maxLegendaries, values ?? NoValues);
 
     private static IReadOnlyDictionary<Modifier, double> Values(string hero) =>
         BuildModifiers.Options(hero).Keys.OrderBy(m => m.Kind).ThenBy(m => m.Id).Index().ToDictionary(m => m.Item, m => m.Index + 1.0);
@@ -151,7 +151,7 @@ public class DropCandidatesTests
     [Fact]
     public void A_Legendary_With_No_Regal_Item_For_The_Worn_Ones_Slot_Is_Left_Out_With_That_Slot()
     {
-        var drops = DropCandidates.Of(Build("Rime"), [.. GearItem.Of("Rime").Where(i => i.Legendary || i.Kind != GearKind.Head)], null, 1, NoValues);
+        var drops = DropCandidates.Of(Build("Rime"), DungeonRun.Default, [.. GearItem.Of("Rime").Where(i => i.Legendary || i.Kind != GearKind.Head)], null, 1, NoValues);
         Assert.DoesNotContain(drops.Rows, r => r.Item.Legendary);
         Assert.Contains(new LeftOutDrop(GearItem.Find("Rime", ChestLegendary)!, GearSlot.Head), drops.LeftOut);
     }

@@ -92,6 +92,10 @@
   font-size: 14px;
 }
 
+.count .meta {
+  max-width: 90ch;
+}
+
 .count {
   display: flex;
   flex-wrap: wrap;
