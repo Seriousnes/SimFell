@@ -10,8 +10,10 @@ using FellowshipSim.UI.Pages;
 using FellowshipSim.UI.Services;
 using FellowshipSim.UI.Shared;
 using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.JSInterop;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace FellowshipSim.Tests;
@@ -321,6 +323,66 @@ public class SimPageOverridesTests
 
         page.Overrides = [];
         Assert.Contains("Every value is the game's.", System.Net.WebUtility.HtmlDecode(await RenderAsync<OverridesCard>(parameters)));
+    }
+
+    private sealed class NoScripts : IJSRuntime
+    {
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException();
+
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException();
+    }
+
+    private sealed class CardHost : ComponentBase
+    {
+        [Parameter] public SimPageState Page { get; set; } = null!;
+
+        [Parameter] public Action<CardHost> Created { get; set; } = null!;
+
+        protected override void OnInitialized() => Created(this);
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenComponent<OverridesCard>(0);
+            builder.AddComponentParameter(1, "State", Page);
+            builder.CloseComponent();
+        }
+
+        public void Render() => StateHasChanged();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_Talent_Added_To_The_Same_Build_Object_Checks_The_Same_Overrides_Again(bool inText)
+    {
+        const string problem = "Xavian has no ability 'invictus'";
+        var page = Imported("xavian=\"Base\"\nactions=/sun_strike\n");
+        if (inText) page.OverrideLines.Read(Edit($"{Invictus}\noverride.x=1"));
+        else page.Overrides = [Entry(Invictus)];
+        var build = page.Build;
+        var talent = SimcProfile.Parse("xavian=\"With\"\ntalents=invictus\n").Build.Talents.Single();
+        CardHost? host = null;
+        await using var services = new ServiceCollection().AddSingleton<IJSRuntime>(new NoScripts()).BuildServiceProvider();
+        await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
+        await renderer.Dispatcher.InvokeAsync(async () =>
+        {
+            var card = await renderer.RenderComponentAsync<CardHost>(ParameterView.FromDictionary(new Dictionary<string, object?>
+            {
+                ["Page"] = page, ["Created"] = (Action<CardHost>)(created => host = created),
+            }));
+            string Html() => System.Net.WebUtility.HtmlDecode(card.ToHtmlString());
+            Assert.Equal(inText, Html().Contains(EngineOverrideLine.KeyProblem));
+            Assert.Contains(problem, Html());
+            Assert.DoesNotContain("value=\"invictus\"", Html());
+
+            build.Talents.Add(talent);
+            host!.Render();
+
+            Assert.Same(build, page.Build);
+            Assert.DoesNotContain(problem, Html());
+            Assert.Equal(!inText, Html().Contains("value=\"invictus\""));
+            Assert.Equal(inText, Html().Contains(EngineOverrideLine.KeyProblem));
+        });
     }
 
     [Fact]

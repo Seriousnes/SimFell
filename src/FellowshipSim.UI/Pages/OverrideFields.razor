@@ -78,7 +78,7 @@ else
 
     [Parameter] public EventCallback<IReadOnlyList<EngineOverride>> OnChange { get; set; }
 
-    private CharacterBuild? _namesOf;
+    private string? _namesOf;
     private OverrideNames? _names;
     private IReadOnlyList<OverrideRecordName> _records = [];
     private OverrideKind _kind;
@@ -89,8 +89,9 @@ else
 
     protected override void OnParametersSet()
     {
-        if (ReferenceEquals(Build, _namesOf)) return;
-        _namesOf = Build;
+        var build = Build == null ? null : new SimcProfile(Build, "").Format();
+        if (build == _namesOf) return;
+        _namesOf = build;
         _names = Build == null ? null : OverrideNames.Of(Build);
         PickKind(_kind);
     }
