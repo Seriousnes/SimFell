@@ -1,4 +1,6 @@
 using FellowshipSim.Cli;
+using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
@@ -29,9 +31,7 @@ public sealed class BrokenFightTests : IDisposable
         { Swallows, "hero.rime.anima_per_winter_orb=0.3", NoEnd },
         { "", "hero.rime.anima_per_winter_orb=0", NoEnd },
         { "", "ability.ice_blitz.cooldown=0", NoEnd },
-        { Swallows, "hero.rime.swallows_per_winter_orb=1000000000", NoEnd },
-        { "", "ability.cold_snap.orb_gain=1000000000", NoEnd },
-        { "", "ability.freezing_torrent.channel_time=1000000000", NoEnd },
+        { Swallows, "hero.rime.swallows_per_winter_orb=10000", NoEnd },
         { "", "ability.bursting_ice.aoe_pulse_period=0.0001", NoEnd },
         { "", "ability.freezing_torrent.channel_tick=0.0000001", NoEnd },
         { "", "ability.bursting_ice.aoe_pulse_period=0", Error },
@@ -129,6 +129,34 @@ public sealed class BrokenFightTests : IDisposable
         Assert.All(broken, found => Assert.Equal("The fight has no finite result with these overrides: ability.frost_bolt.cast_time=1",
             Assert.Throws<SimEngineException>(() => OverriddenSim.Checked(found, sim.Settings.Overrides)).Message));
         Assert.Same(broken[0], OverriddenSim.Checked(broken[0], null));
+    }
+
+    [Fact]
+    public async Task A_Fight_Longer_Than_Its_Limit_Of_10_Seconds_Of_Real_Time_Ends_The_Sim()
+    {
+        EngineOverride[] overrides = [new(OverrideKind.Ability, "frost_bolt", "cast_time", 1)];
+        var build = Read("", "ability.frost_bolt.cast_time=1").Profile.Build;
+        var hero = HeroImporter.Import(build, EngineOverrides.Of(overrides));
+        Assert.Equal(TimeSpan.FromSeconds(10), hero.FightGuard!.LongestFight);
+        hero.FightGuard.LongestFight = TimeSpan.Zero;
+        var simulator = new MonteCarloSimulator(() => hero, AplParser.ParseScript(Actions));
+
+        var sim = await Assert.ThrowsAsync<SimEngineException>(() => Task.Run(() =>
+            OverriddenSim.Run(overrides, () => simulator.Run(SimTime.FromSeconds(600), 1, degreeOfParallelism: 1))));
+
+        Assert.Equal("The fight takes too long with these overrides: ability.frost_bolt.cast_time=1", sim.Message);
+    }
+
+    [Fact]
+    public void One_Instant_Has_At_Most_100000_Events()
+    {
+        var guard = HeroImporter.Import(new CharacterBuild { Hero = "Rime" }, EngineOverrides.Of([new(OverrideKind.Ability, "frost_bolt", "cast_time", 1)])).FightGuard!;
+        guard.BeginFight();
+        for (var at = 0; at < 3; at++)
+        {
+            for (var events = 0; events < 100_000; events++) guard.Count(SimTime.FromSeconds(at));
+        }
+        Assert.Equal(NoEnd, Assert.Throws<BrokenFightException>(() => guard.Count(SimTime.FromSeconds(2))).Message);
     }
 
     [Fact]

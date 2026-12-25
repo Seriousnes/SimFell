@@ -4,6 +4,8 @@ namespace FellowshipSim.Core.Overrides;
 
 public sealed class TunedValue
 {
+    private const double WholeNumberScale = 10;
+
     private readonly Func<Tunings, IReadOnlyList<double>> _read;
     private readonly Action<TuningCopies, double> _replace;
 
@@ -37,8 +39,13 @@ public sealed class TunedValue
     public bool IsNamedBy(EngineOverride entry) => entry.Kind == Kind && entry.Value == Slug
         && (AplNames.SameName(entry.Record, Record.Name) || RecordName is { } name && AplNames.SameName(entry.Record, name));
 
-    public bool InRange(double amount) => double.IsFinite(amount) && (!IsWhole || double.IsInteger(amount) && Math.Abs(amount) <= int.MaxValue)
-        && (amount >= 0 || Defaults.Any(value => value < 0));
+    public double? Least => Defaults.All(value => value >= 0) ? 0 : IsWhole ? -Most : null;
+
+    public double? Most => IsWhole ? Math.Max(AbilityFields.MostWholeNumber, WholeNumberScale * Defaults.Max(Math.Abs)) : null;
+
+    public bool InRange(double amount) => double.IsFinite(amount) && (!IsWhole || double.IsInteger(amount)) && !(amount < Least) && !(amount > Most);
+
+    public string Range(double amount) => !IsWhole ? AbilityFields.NumberRange : double.IsInteger(amount) ? AbilityFields.WholeNumbers(Least ?? 0, Most ?? 0) : AbilityFields.WholeNumber;
 
     internal void Replace(TuningCopies copies, double amount) => _replace(copies, amount);
 

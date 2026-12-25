@@ -139,8 +139,8 @@ public class SimProfileTests
     [InlineData("Rime", "override.ability.frost_bolt.speed=1", "'speed' is no value of frost_bolt (coefficient, cast_time, damage_multiplier, intellect_coefficient, resource_gain)")]
     [InlineData("Rime", "override.ability.bursting_ice.cooldown+=1", "'cooldown+' is no value of bursting_ice (coefficient, cast_time, cooldown, charges, damage_multiplier, aoe_damage_intellect_coefficient, aoe_duration, aoe_pulse_period, buff_while_active_damage_scale_other_abilities, damage_scaling_target_count_threshold, resource_gain_per_hit)")]
     [InlineData("Rime", "override.ability.bursting_ice.cooldown=-1", "'-1' is not a number of at least 0")]
-    [InlineData("Rime", "override.ability.bursting_ice.charges=0", "'0' is not a whole number of at least 1")]
-    [InlineData("Rime", "override.ability.bursting_ice.charges=2.5", "'2.5' is not a whole number of at least 1")]
+    [InlineData("Rime", "override.ability.bursting_ice.charges=0", "'0' is not a whole number from 1 to 10000")]
+    [InlineData("Rime", "override.ability.bursting_ice.charges=2.5", "'2.5' is not a whole number from 1 to 10000")]
     [InlineData("Rime", "override.ability.bursting_ice.cooldown=soon", "'soon' is not a number")]
     [InlineData("Rime", "override.ability.bursting_ice.cooldown=Infinity", "'Infinity' is not a number")]
     [InlineData("Rime", "override.ability.frost_bolt.cooldown=1", "Frost Bolt has no cooldown in this build")]
@@ -156,7 +156,10 @@ public class SimProfileTests
     [InlineData("Rime", "override.hero.ardeos.base_health=1", "Ardeos is not in this build")]
     [InlineData("Rime", "override.hero.rime.speed=1", "'speed' is no value of rime (anima_per_winter_orb, balancing_damage_aura, base_health, max_winter_orbs, spirit_points_per_refund, stamina_to_max_health_multiplier, swallows_per_winter_orb)")]
     [InlineData("Rime", "override.hero.rime.max_winter_orbs=2.5", "'2.5' is not a whole number")]
-    [InlineData("Rime", "override.hero.rime.max_winter_orbs=-1", "'-1' is not a whole number from 0 to 2147483647")]
+    [InlineData("Rime", "override.hero.rime.max_winter_orbs=-1", "'-1' is not a whole number from 0 to 10000")]
+    [InlineData("Rime", "override.hero.rime.max_winter_orbs=10001", "'10001' is not a whole number from 0 to 10000")]
+    [InlineData("Rime", "override.hero.rime.base_health=17111", "'17111' is not a whole number from 0 to 17110")]
+    [InlineData("Rime", "override.ability.bursting_ice.charges=10001", "'10001' is not a whole number from 1 to 10000")]
     [InlineData("Rime", "override.hero.rime.anima_per_winter_orb=-1", "'-1' is not a number of at least 0")]
     public void A_Bad_Override_Has_A_Problem_On_Its_Line(string hero, string line, string problem)
     {
@@ -252,5 +255,16 @@ public class SimProfileTests
         var profiles = SimProfileFile.Parse(file).Profiles.Select(p => SimProfile.Parse(p.Text)).ToList();
         Assert.Equal(["coefficient"], profiles[0].Settings.Overrides!.Select(o => o.Value));
         Assert.Equal(["intellect_coefficient"], profiles[1].Settings.Overrides!.Select(o => o.Value));
+    }
+
+    [Fact]
+    public void A_Whole_Number_Takes_At_Most_10000_Or_10_Times_Its_Default()
+    {
+        const string rime = "rime=\"x\"\nprimary_stat=500\n";
+        Assert.Empty(SimProfile.Problems(rime + "override.hero.rime.max_winter_orbs=10000\noverride.hero.rime.base_health=17110\noverride.ability.bursting_ice.charges=10000\noverride.hero.rime.anima_per_winter_orb=10001\n"));
+        var values = OverrideNames.Of(SimProfile.Parse(rime).Profile.Build);
+        Assert.Equal(new OverrideValueName("base_health", 1711, 0, 17110), values.Values(OverrideKind.Hero, "rime").Single(v => v.Name == "base_health"));
+        Assert.Equal(new OverrideValueName("anima_per_winter_orb", 9), values.Values(OverrideKind.Hero, "rime").Single(v => v.Name == "anima_per_winter_orb"));
+        Assert.Equal(new OverrideValueName("charges", 1, 0, 10000), values.Values(OverrideKind.Ability, "bursting_ice").Single(v => v.Name == "charges"));
     }
 }

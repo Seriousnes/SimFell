@@ -67,14 +67,14 @@ override.talent.avalanche.multi_strike_chance_to_strike_twice=0.3
 
 The record is the game's name in snake case. The value names are the game's tuning names in snake case, and the editor
 completes them. A value is a number of at least 0, or any number where the game's own is below 0. A count takes a whole
-number. An ability has five more values:
+number of at most 10,000, or 10 times its default where that is more. An ability has five more values:
 
 | Value | Unit | Range |
 | --- | --- | --- |
 | `coefficient` | the ability's damage as a factor of the main stat: 2.2 is 220% | a number of at least 0 |
 | `cast_time` | seconds | a number of at least 0 |
 | `cooldown` | seconds | a number of at least 0 |
-| `charges` | charges | a whole number of at least 1 |
+| `charges` | charges | a whole number from 1 to 10,000 |
 | `damage_multiplier` | a factor of the ability's damage: 1.1 is 10% more | a number of at least 0 |
 
 - An override replaces the base value. Talents and gear apply after it.
@@ -86,7 +86,8 @@ number. An ability has five more values:
   of the main hit changes with it.
 - Of two lines of one value, the later one wins.
 - A line that matches nothing in the build is a problem of its line.
-- A number that gives a fight no end, an error or no finite result ends the sim with one problem that names its overrides:
+- A number that gives a fight no end, an error or no finite result, or a fight that takes over 10 seconds of real time (60 in
+  the browser app), ends the sim with one problem that names its overrides:
   `The fight has no end with these overrides: talent.bursting_swallows.proc_chance=1`.
 - Results and reports name each override with its default.
 - On the **Sim** page, the **Overrides** card on Modes has the overrides of every run, and **Overrides** on a **Compare** row

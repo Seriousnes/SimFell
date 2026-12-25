@@ -19,7 +19,7 @@ else
                     <span class="record">@record</span>
                     <span class="value">@value</span>
                     <span class="game">Game @(game == null ? "–" : AbilityFields.Text(game.Default))</span>
-                    <input type="number" min="@game?.Least" step="any" aria-label="@record @value" @bind:get="(double?)entry.Amount" @bind:set="amount => SetAsync(index, amount)" />
+                    <input type="number" min="@game?.Least" max="@game?.Most" step="any" aria-label="@record @value" @bind:get="(double?)entry.Amount" @bind:set="amount => SetAsync(index, amount)" />
                     <button type="button" class="icon-button danger-button" data-tooltip="Remove" aria-label="Remove @record @value" @onclick="() => RemoveAsync(index)">
                         <Icon Shape="IconShape.Bin" />
                     </button>
@@ -64,7 +64,7 @@ else
     </label>
     <label class="edit-field">
         Number
-        <input type="number" min="@Chosen?.Least" step="any" disabled="@(_value.Length == 0)" @bind="_amount" />
+        <input type="number" min="@Chosen?.Least" max="@Chosen?.Most" step="any" disabled="@(_value.Length == 0)" @bind="_amount" />
     </label>
     <button type="button" class="secondary-button" disabled="@(_value.Length == 0)" @onclick="AddAsync">Add</button>
 </div>
