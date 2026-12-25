@@ -50,7 +50,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     public async Task<SimResult> SimulateAsync(SimcProfile profile, SimSettings settings, IProgress<SimProgress>? progress = null,
         CancellationToken ct = default)
     {
-        SimChunks.NewSimulator(profile);
+        SimChunks.NewSimulator(profile, settings);
         var chunks = new SimChunkProgress(settings);
         var json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json), chunks.ResultChunks, settings.DegreeOfParallelism,
@@ -100,7 +100,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
     public async Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default)
     {
         SimChunks.CheckDungeon(settings);
-        SimChunks.NewSimulator(profile);
+        SimChunks.NewSimulator(profile, settings);
         var json = await workers.TraceFightAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json));
         var reply = JsonSerializer.Deserialize<TraceReply>(json, SimChunks.Json)!;

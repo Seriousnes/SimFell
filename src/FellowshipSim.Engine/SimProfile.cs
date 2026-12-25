@@ -4,6 +4,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Engine;
@@ -46,6 +47,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public const string Composition = "party_composition";
 
+    public const string Override = "override";
+
     public const int DefaultIterations = 1000;
 
     public const int DefaultTargetErrorIterations = 1_000_000;
@@ -85,9 +88,9 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return new SimProfile(profile, settings with { Dungeon = dungeon, DurationSeconds = dungeon.TimeLimitSeconds, TargetCount = 1, Party = party, Pattern = pattern });
     }
 
-    public static SimProfile Parse(string text) => Parse(text, checkHeroRole: true);
+    public static SimProfile Parse(string text) => Parse(text, hasHeroLine: true);
 
-    private static SimProfile Parse(string text, bool checkHeroRole)
+    private static SimProfile Parse(string text, bool hasHeroLine)
     {
         var lines = text.Split('\n');
         var character = new string[lines.Length];
@@ -98,6 +101,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var values = new Dictionary<string, SettingLine>();
         var party = new List<PartyBlock>();
         var hits = new List<SettingLine>();
+        var overrideLines = new List<SettingLine>();
         var comments = new List<int>();
         string[]? last = null;
         for (var i = 0; i < lines.Length; i++)
@@ -139,6 +143,13 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             {
                 keys.Add(IncomingHit);
                 hits.Add(new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim()));
+                comments.Clear();
+                continue;
+            }
+            if (EngineOverrideLine.IsKey(key))
+            {
+                keys.Add(Override);
+                overrideLines.Add(new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim()));
                 comments.Clear();
                 continue;
             }
@@ -202,9 +213,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             ReadPattern(Read, ReadHits(hits)),
             Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse),
             Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)),
-            Read<int?>(DropTempers, null, v => v == MostDropTempers ? null : Integer(v, min: 0)));
+            Read<int?>(DropTempers, null, v => v == MostDropTempers ? null : Integer(v, min: 0)),
+            ReadOverrides(overrideLines));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
-        if (checkHeroRole && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
+        if (hasHeroLine && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);
         if (settings.Party != null && values.TryGetValue(Composition, out var given))
         {
@@ -218,6 +230,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             var at = Array.FindLastIndex(character, l => WearsLegendary(profile.Build, KeyOf(l.Trim())));
             throw Error(at + 1, character[at].Trim(), $"{TooManyLegendariesProblem}: the build has {worn}, and {MaxLegendaries} is {settings.MaxLegendaries}");
         }
+        if (hasHeroLine && settings.Overrides is { } overrides) CheckOverrides(profile.Build, overrides, overrideLines);
         return new SimProfile(profile, settings, keys);
     }
 
@@ -260,6 +273,33 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
         }
         return kinds;
+    }
+
+    private static IReadOnlyList<EngineOverride>? ReadOverrides(List<SettingLine> lines)
+    {
+        if (lines.Count == 0) return null;
+        var entries = new List<EngineOverride>();
+        foreach (var (line, text, _) in lines)
+        {
+            try
+            {
+                entries.Add(EngineOverrideLine.Parse(text));
+            }
+            catch (FormatException exception)
+            {
+                throw Error(line, text, exception.Message);
+            }
+        }
+        return entries;
+    }
+
+    private static void CheckOverrides(CharacterBuild build, IReadOnlyList<EngineOverride> overrides, List<SettingLine> lines)
+    {
+        var check = new OverrideCheck(build, overrides);
+        for (var i = 0; i < overrides.Count; i++)
+        {
+            if (check.Problem(overrides[i]) is { } problem) throw Error(lines[i].Line, lines[i].Text, problem);
+        }
     }
 
     private sealed record PartyBlock(int Line, string Text, string Value, List<MemberKeyLine> Lines);
@@ -333,6 +373,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
         foreach (var setting in GivenPatternSettings(Settings)) text.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
         if (Settings.Party == null && Settings.Composition is { } others) text.AppendLine($"{Composition}={PartyCompositionLine.Format(others)}");
+        foreach (var entry in Settings.Overrides ?? []) text.AppendLine(EngineOverrideLine.Format(entry));
         if (Settings.Party is { } members)
         {
             text.AppendLine();
@@ -369,7 +410,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         {
             try
             {
-                Parse(heroLine + string.Join('\n', lines), checkHeroRole: !standIn);
+                Parse(heroLine + string.Join('\n', lines), hasHeroLine: !standIn);
                 return problems;
             }
             catch (SimcLineException exception) when (exception.Problem == PartyMemberLine.CountProblem)
@@ -399,7 +440,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var trimmed = line.Trim();
         var key = KeyOf(trimmed);
         return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party
-            && key != IncomingHit;
+            && key != IncomingHit && !EngineOverrideLine.IsKey(key);
     }
 
     public static string FormatParty(IReadOnlyList<PartyMemberLine> members) => string.Join("\n", members.Select(m => m.Format()));
@@ -419,6 +460,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public static bool IsPartyLine(string line) => KeyOf(line.Trim()) == Party;
 
     public static bool IsIncomingHitLine(string line) => KeyOf(line.Trim()) == IncomingHit;
+
+    public static bool IsOverrideLine(string line) => EngineOverrideLine.IsKey(KeyOf(line.Trim()));
 
     public static bool IsDungeonLine(string line) => IsDungeonKey(KeyOf(line.Trim()));
 
@@ -440,6 +483,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.Party != null) keys.Add(Party);
         else if (settings.Composition != null) keys.Add(Composition);
         if (settings.Pattern?.Hits != null) keys.Add(IncomingHit);
+        if (settings.Overrides is { Count: > 0 }) keys.Add(Override);
         if (settings.Dungeon != null) keys.Add(Dungeon);
         else keys.UnionWith([Duration, Targets]);
         return keys;

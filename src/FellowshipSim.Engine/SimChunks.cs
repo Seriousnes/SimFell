@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using Superpower;
 
 namespace FellowshipSim.Engine;
@@ -17,13 +18,15 @@ public sealed class SimChunks
     private readonly MonteCarloSimulator _simulator;
     private readonly SimSettings _settings;
     private readonly FightOptions _fight;
+    private readonly IReadOnlyList<AppliedOverride>? _overrides;
 
     public SimChunks(SimcProfile profile, SimSettings settings)
     {
         CheckDungeon(settings);
-        _simulator = NewSimulator(profile);
+        _simulator = NewSimulator(profile, settings);
         _settings = settings;
         _fight = settings.FightFor(profile);
+        _overrides = OverrideCheck.Applied(profile.Build, settings.Overrides);
     }
 
     public static int Count(SimSettings settings) => MonteCarloSimulator.ChunkCount(settings.Iterations, settings.TargetError);
@@ -41,7 +44,7 @@ public sealed class SimChunks
     {
         var duration = SimTime.FromSeconds(_settings.DurationSeconds);
         var combined = MonteCarloSimulator.Combine(chunks, duration, _settings.Iterations, targetError: _settings.TargetError);
-        var result = SimResult.From(combined);
+        var result = SimResult.From(combined) with { Overrides = _overrides };
         if (combined.TypicalFight is not { } typical) return result;
         var rolled = _simulator.RollFight(typical, duration, _settings.TargetCount, _settings.FirstSeed, _fight);
         return result with { Casts = rolled.Casts, Hits = rolled.Hits, HitsTaken = rolled.HitsTaken, Heals = rolled.Heals, DeathEvents = rolled.Deaths };
@@ -52,11 +55,12 @@ public sealed class SimChunks
         if (settings.Dungeon?.Problem() is { } problem) throw new SimEngineException(problem);
     }
 
-    public static MonteCarloSimulator NewSimulator(SimcProfile profile)
+    public static MonteCarloSimulator NewSimulator(SimcProfile profile, SimSettings settings)
     {
+        OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
         try
         {
-            return new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList));
+            return new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList), EngineOverrides.Of(settings.Overrides));
         }
         catch (Exception exception) when (exception is ParseException or InvalidOperationException)
         {

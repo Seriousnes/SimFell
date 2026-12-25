@@ -24,6 +24,8 @@ public abstract class RuneAbility : VigourAbility
 
     public override double RuneCostNow(SimulationContext ctx) => GrandDesignNow(ctx) ? GrandDesignRunes : SingleRunes;
 
+    public override bool UsesCastTime => false;
+
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
         if (!Held || GrandProliferationNow(now) || !HasGrandDesignRunes) return SimTime.Zero;

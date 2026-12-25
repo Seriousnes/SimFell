@@ -60,6 +60,7 @@ export interface SimResult {
   tank?: TankReport
   dtps?: DtpsReport
   healingDeficit?: HealingDeficitReport
+  overrides?: AppliedOverride[]
 }
 
 export interface SimReportIcons {
@@ -288,6 +289,14 @@ export interface HealingDeficitReport {
   heroPerSecond: number
   members: MemberHealingDeficitReport[]
   timeline: number[]
+}
+
+export interface AppliedOverride {
+  line: string
+  record: string
+  value: string
+  default: number
+  amount: number
 }
 
 export interface DeathCauseReport {

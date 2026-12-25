@@ -84,7 +84,7 @@ public sealed class LocalSimEngine : ISimEngine
         Task.Run(() =>
         {
             SimChunks.CheckDungeon(settings);
-            var simulator = SimChunks.NewSimulator(profile);
+            var simulator = SimChunks.NewSimulator(profile, settings);
             object? error = null;
             var result = simulator.Run(SimTime.FromSeconds(settings.DurationSeconds), settings.Iterations, settings.TargetCount,
                 settings.FirstSeed, settings.DegreeOfParallelism, rollTypicalFight: true,
@@ -92,7 +92,7 @@ public sealed class LocalSimEngine : ISimEngine
                 cancellationToken: ct, fight: settings.FightFor(profile), targetError: settings.TargetError,
                 merged: progress == null || settings.TargetError <= 0 ? null : moments => error = moments.MarginPercent);
             progress?.Report(SimChunks.Progress(settings, result.Iterations, (double?)error, done: true));
-            return SimResult.From(result);
+            return SimResult.From(result) with { Overrides = OverrideCheck.Applied(profile.Build, settings.Overrides) };
         }, ct);
 
     public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
@@ -108,7 +108,7 @@ public sealed class LocalSimEngine : ISimEngine
         Task.Run(() =>
         {
             SimChunks.CheckDungeon(settings);
-            return SimChunks.NewSimulator(profile).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
+            return SimChunks.NewSimulator(profile, settings).TraceFight(0, SimTime.FromSeconds(settings.DurationSeconds), settings.TargetCount,
                 settings.FirstSeed, settings.FightFor(profile));
         }, ct);
 }

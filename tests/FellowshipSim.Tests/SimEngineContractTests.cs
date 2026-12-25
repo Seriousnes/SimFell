@@ -5,6 +5,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Tests.Functional;
@@ -329,5 +330,72 @@ public class SimEngineContractTests
             lock (Reports) Reports.Add(value);
             onReport?.Invoke();
         }
+    }
+
+    private static readonly EngineOverride[] FrostBoltOverrides =
+    [
+        new(OverrideKind.Ability, "frost_bolt", "coefficient", 3), new(OverrideKind.Ability, "bursting_ice", "cooldown", 12.5),
+        new(OverrideKind.Ability, "frostbolt", "coefficient", 2.2),
+    ];
+
+    [Fact]
+    public async Task A_Request_And_A_Result_With_Overrides_Read_Back_From_Their_Json()
+    {
+        var request = new SimRequest(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1, Overrides: FrostBoltOverrides));
+        AssertRoundTrip(request);
+        AssertRoundTrip(request, SimChunks.Json);
+        var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
+        Assert.Equal(FrostBoltOverrides, sent.Settings.Overrides);
+
+        var result = await _engine.SimulateAsync(request.Profile, request.Settings);
+        Assert.Equal(
+            [
+                new AppliedOverride("override.ability.bursting_ice.cooldown", "Bursting Ice", "cooldown", 10, 12.5),
+                new AppliedOverride("override.ability.frostbolt.coefficient", "Frost Bolt", "coefficient", 2.017, 2.2),
+            ], result.Overrides);
+        Assert.Equal(JsonSerializer.Serialize(result, Web), JsonSerializer.Serialize(await _engine.SimulateAsync(sent.Profile, sent.Settings), Web));
+        AssertRoundTrip(result);
+        AssertRoundTrip(result, SimChunks.Json);
+        AssertRoundTrip(new SimStreamLine(Result: result), SimStreamLine.Json);
+        Assert.Null((await _engine.SimulateAsync(request.Profile, request.Settings with { Overrides = null })).Overrides);
+    }
+
+    [Fact]
+    public async Task A_Profile_Text_With_Overrides_Has_The_Result_Of_The_Same_Settings()
+    {
+        var plain = new SimSettings(20, 60, DegreeOfParallelism: 2);
+        var read = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), plain).Format()
+            + "override.ability.frost_bolt.coefficient=3\noverride.ability.bursting_ice.cooldown=12.5\noverride.ability.frostbolt.coefficient=2.2\n");
+        var profile = read.Profile;
+
+        var coded = await _engine.SimulateAsync(profile, plain with { Overrides = FrostBoltOverrides });
+        Assert.Equal(coded.MeanDps, (await _engine.SimulateAsync(profile, read.Settings)).MeanDps);
+        Assert.NotEqual(coded.MeanDps, (await _engine.SimulateAsync(profile, plain)).MeanDps);
+    }
+
+    [Fact]
+    public async Task Two_Sims_At_Once_With_Different_Overrides_Each_Have_Their_Result_Alone()
+    {
+        var profile = SimcProfile.Parse(Profile);
+        var one = new SimSettings(40, 60, DegreeOfParallelism: 2, Overrides: FrostBoltOverrides);
+        var other = one with { Overrides = [new(OverrideKind.Ability, "frost_bolt", "damage_multiplier", 3)] };
+        var alone = await _engine.SimulateAsync(profile, one);
+        var otherAlone = await _engine.SimulateAsync(profile, other);
+        Assert.NotEqual(alone.MeanDps, otherAlone.MeanDps);
+
+        var together = await Task.WhenAll(_engine.SimulateAsync(profile, one), _engine.SimulateAsync(profile, other));
+        Assert.Equal(JsonSerializer.Serialize(alone, Web), JsonSerializer.Serialize(together[0], Web));
+        Assert.Equal(JsonSerializer.Serialize(otherAlone, Web), JsonSerializer.Serialize(together[1], Web));
+    }
+
+    [Fact]
+    public async Task A_Sim_Or_Trace_With_A_Bad_Override_Is_Refused()
+    {
+        var profile = SimcProfile.Parse(Profile);
+        var settings = new SimSettings(1, 10, Overrides: [new(OverrideKind.Ability, "frost_bolt", "cooldown", 1)]);
+        var refused = await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(profile, settings));
+        Assert.Equal("override.ability.frost_bolt.cooldown=1: Frost Bolt has no cooldown in this build.", refused.Message);
+        await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, settings));
+        Assert.Throws<SimEngineException>(() => new SimChunks(profile, settings));
     }
 }

@@ -51,6 +51,8 @@ public abstract class Ability
 
     public double DamageMultiplier { get; protected set; }
 
+    public virtual bool DealsOwnDamage => BaseCoefficient > 0;
+
     public double CritChanceBonus { get; set; } = 0.0;
 
     public List<Func<SimulationContext, double>> HitCritChanceBonuses { get; } = new();
@@ -168,6 +170,8 @@ public abstract class Ability
     public void ResetDamageMultiplier() => DamageMultiplier = _baseDamageMultiplier;
 
     public bool IsInstant => CastTime == SimTime.Zero;
+
+    public virtual bool UsesCastTime => true;
 
     public bool Held { get; set; }
 

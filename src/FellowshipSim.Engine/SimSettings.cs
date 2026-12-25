@@ -1,6 +1,7 @@
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Engine;
 
@@ -10,7 +11,7 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = true,
     int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty,
     DamagePattern? Pattern = null, PartyComposition? Composition = null, int MaxLegendaries = SimSettings.DefaultMaxLegendaries,
-    int? DropTempers = null)
+    int? DropTempers = null, IReadOnlyList<EngineOverride>? Overrides = null)
 {
     public const double DefaultProcReactionSeconds = 0.3;
 
@@ -42,7 +43,7 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
         var fight = played.Fight with { Composition = CompositionFor(role) };
         var lines = played.PartyFor(role, profile.Build.Hero);
         if (lines.Count == 0) return fight;
-        var hero = HeroImporter.Import(profile.Build);
+        var hero = HeroImporter.Import(profile.Build, EngineOverrides.Of(Overrides));
         return fight with { Party = [.. lines.Select(l => l.Resolve(hero.Stats.TotalStamina, profile.Build.SheetArmor()))] };
     }
 }
