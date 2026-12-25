@@ -113,7 +113,7 @@ a few seconds at 1 core, so runs much shorter than 100,000 iterations read low a
 ## Rankings
 
 ```
-bin/Release/net10.0/FellowshipSim.Benchmarks rank [hero] [fixed|stage1|stages] [candidates] [threads] [request file] [result file]
+bin/Release/net10.0/FellowshipSim.Benchmarks rank [hero] [fixed|stage1|stages|droptimizer] [candidates] [threads] [request file] [result file]
 
 # 2,000 candidates of 100 fights each on 8 threads
 bin/Release/net10.0/FellowshipSim.Benchmarks rank Rime fixed 2000 8
@@ -121,8 +121,12 @@ bin/Release/net10.0/FellowshipSim.Benchmarks rank Rime fixed 2000 8
 
 This ranks candidates with random tempers on the gear of the hero's Winter Reset profile, whose own gear has half its
 tempers, in 300 s fights. It prints the fights and candidates a second, the time to build one hero, and each stage's
-report. `fixed` is 100 fights a candidate, `stage1` the first default stage and `stages` all three. The request file is
+report. `fixed` is 100 fights a candidate, `stage1` the first default stage and `stages` all three. `droptimizer`
+runs Droptimizer for every dungeon, in place of the random tempers, and prints the time and fights a second of each stage. The request file is
 the ranking's JSON, for the browser's measure below. Use at most 8 threads.
+
+Windows can run a process with no window on the efficiency cores alone. Helena then has about 1,000 fights a second in
+place of 3,000 on the performance cores of an i7-14700KF. Set the process's affinity to compare two measures.
 
 ## Profiles
 

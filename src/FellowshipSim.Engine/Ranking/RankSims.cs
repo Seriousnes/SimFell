@@ -36,20 +36,19 @@ public sealed class RankSims
     }
 
     public IReadOnlyList<RankWorkResult> Run(IReadOnlyList<RankWork> batch, CancellationToken ct = default) =>
-        batch.Select(work => new RankWorkResult(work.Index, Run(work, ct))).ToList();
+        batch.Select(work => new RankWorkResult(work.Index, work.FirstChunk, Run(work, ct))).ToList();
 
-    private TargetErrorMoments Run(RankWork work, CancellationToken ct)
+    private IReadOnlyList<TargetErrorMoments> Run(RankWork work, CancellationToken ct)
     {
         var (simulator, fight) = SimOf(work.Candidate);
-        var stage = _options.Stages[work.Stage - 1];
-        var moments = work.Moments;
-        for (var chunk = 0; chunk < work.MostChunks && !stage.Ends(moments); chunk++)
+        var chunks = new List<TargetErrorMoments>(work.Chunks);
+        for (var chunk = work.FirstChunk; chunk < work.FirstChunk + work.Chunks; chunk++)
         {
-            var fights = simulator.RunChunk((int)(moments.Fights.Count / ChunkFights), SimTime.FromSeconds(_settings.DurationSeconds),
+            var fights = simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds),
                 ChunkRunFights, _settings.TargetCount, _settings.FirstSeed, cancellationToken: ct, fight: fight, targetError: ChunkRunTargetError);
-            moments = moments.Merge(MomentsOf(fights, _options.Measure));
+            chunks.Add(MomentsOf(fights, _options.Measure));
         }
-        return moments;
+        return chunks;
     }
 
     private CandidateSim SimOf(RankCandidate? candidate)

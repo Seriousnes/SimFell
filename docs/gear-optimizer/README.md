@@ -42,15 +42,19 @@ the ones with the highest measured value. Each result row names the modifiers it
 
 ### Stages
 
-| Stage | Target error | Fights a candidate (Rime, 4.9% standard deviation) |
-| --- | --- | --- |
-| 1 | 1% | about 106 |
-| 2 | 0.2% | about 2,300 |
-| 3 | 0.05% | about 36,000 |
+Target error, and the fights a candidate has at that error:
+
+| Stage | DPS (Rime) | EHRPS (Helena) | HPS (Sylvie) |
+| --- | --- | --- | --- |
+| Modifier values | 0.2%, 2,000 | 0.7%, 3,600 | 1.5%, 6,300 |
+| 1 | 1%, 106 | 1.5%, 790 | 4%, 880 |
+| 2 | 0.2%, 2,000 | 0.7%, 3,600 | 2%, 3,500 |
+| 3 | 0.05%, 30,000 | 0.4%, 11,000 | 1%, 14,000 |
+
+Two rows of stage 3 are told apart from a difference of 0.07% DPS, 0.57% EHRPS and 1.4% HPS.
 
 - After each stage a candidate stays when its mean plus its margin reaches the leader's mean minus the leader's margin.
   Each stage has a most-survivors limit. Droptimizer's stage 1 takes the base in place of the leader.
-- Stage 1 needs about 1,400 fights a candidate for Helena (EHRPS) and 10,000 for Sylvie (HPS), the stage's most fights.
 - The base build is in every stage.
 - Two rows are a tie when their difference is at most the root of the sum of their squared margins
   (`RunsResult.DifferenceMargin`).

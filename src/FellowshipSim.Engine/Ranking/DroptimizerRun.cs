@@ -12,8 +12,8 @@ public static class DroptimizerRun
 
     public static RankOptions OptionsFor(string hero, SimSettings settings)
     {
-        var role = GameHeroData.ByName(hero)?.Role ?? Role.Dps;
-        return RankOptions.For(role, settings.IncomingDamageFor(role));
+        var options = RankOptions.For(hero, settings);
+        return options with { Stages = [options.Stages[0] with { SurvivorsReach = RankReach.Base }, .. options.Stages.Skip(1)] };
     }
 
     public static async Task<DroptimizerResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, IReadOnlyList<string> dungeons,

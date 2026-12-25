@@ -22,9 +22,12 @@ public class RankRunTests
     private static TargetErrorMoments Fights(double mean, long count = 100, double deviation = Deviation) =>
         new DpsMoments(count, mean, deviation * deviation * count);
 
+    private static RankWorkResult Result(RankWork work, double mean, double deviation = Deviation) =>
+        new(work.Index, work.FirstChunk, [.. Enumerable.Repeat(Fights(mean, deviation: deviation), work.Chunks)]);
+
     private static void EndStage(RankRun run, params double[] means)
     {
-        while (run.Take(1) is { Count: > 0 } batch) run.Add([.. batch.Select(w => new RankWorkResult(w.Index, Fights(means[w.Index], run.Stage * 100)))]);
+        while (run.Take(1) is { Count: > 0 } batch) run.Add([.. batch.Select(w => Result(w, means[w.Index]))]);
         run.EndStage();
     }
 
@@ -61,7 +64,7 @@ public class RankRunTests
     {
         var run = new RankRun(Request(4, [First with { MostSurvivors = 2 }, Second]));
         EndStage(run, 999, 1000, 1003, 1001, 1002);
-        EndStage(run, 999, 1000, 1003, 1001, 1004);
+        EndStage(run, 999, 1000, 1003, 1001, 1006);
         var simmed = new List<SimcProfile>();
         var result = await FinishAsync(run, simmed);
 
@@ -124,12 +127,11 @@ public class RankRunTests
 
         var run = new RankRun(Request(0, [stage]));
         var work = Assert.Single(run.Take(1));
-        Assert.Equal(1, work.MostChunks);
-        run.Add([new RankWorkResult(0, Fights(1000, deviation: 100))]);
+        Assert.Equal(new RankWork(0, null, 1, FirstChunk: 0, Chunks: 1), work);
+        run.Add([Result(work, 1000, deviation: 100)]);
         Assert.Throws<InvalidOperationException>(run.EndStage);
         work = Assert.Single(run.Take(1));
-        Assert.Equal(100, work.Moments.Fights.Count);
-        Assert.Equal(2, work.MostChunks);
+        Assert.Equal(new RankWork(0, null, 1, FirstChunk: 1, Chunks: 2), work);
         Assert.Equal(new RankProgress(1, 1, 100, 300 + 10), run.Progress);
     }
 
@@ -141,6 +143,57 @@ public class RankRunTests
         Assert.Equal(2, run.Take(4).Count);
         Assert.Equal(4, run.Take(1).Count);
         Assert.Empty(run.Take(1));
+    }
+
+    [Fact]
+    public async Task With_Fewer_Candidates_Than_Workers_The_Chunks_Of_One_Are_Merged_In_Order_And_Those_After_Its_End_Are_Dropped()
+    {
+        var run = new RankRun(Request(0, [new RankStage(TargetError: 1, MostFights: 100_000, MostSurvivors: 1)]));
+        run.Add([Result(Assert.Single(run.Take(8)), 1000, deviation: 200)]);
+        var works = Enumerable.Range(0, 8).Select(_ => run.Take(8)).Where(b => b.Count > 0).Select(b => Assert.Single(b)).ToList();
+        Assert.Equal([1, 5, 9, 13], works.Select(w => w.FirstChunk));
+        Assert.Equal([4, 4, 4, 3], works.Select(w => w.Chunks));
+
+        run.Add([Result(works[2], 5000)]);
+        Assert.Equal(100, run.Progress.FightsDone);
+        run.Add([Result(works[1], 1000, deviation: 1)]);
+        Assert.Equal(100, run.Progress.FightsDone);
+        run.Add([Result(works[0], 1000, deviation: 1)]);
+        Assert.Empty(run.Take(8));
+        run.Add([Result(works[3], 5000)]);
+        run.EndStage();
+
+        var result = await FinishAsync(run);
+        Assert.Equal(400, result.Stages[0].Fights);
+        var merged = Enumerable.Range(1, 3).Aggregate(Fights(1000, deviation: 200), (moments, _) => moments.Merge(Fights(1000, deviation: 1)));
+        Assert.Equal(new RankRow(null, 1000, merged.Fights.Margin, 400, 1), result.Base);
+    }
+
+    [Fact]
+    public async Task A_Survivor_By_The_Base_Reaches_The_Base_And_One_By_The_Leader_The_Leader()
+    {
+        var margin = Fights(1000).Fights.Margin;
+        double[] means = [1000, 2000, 1000 - 2 * margin + 0.01, 1000 - 2 * margin - 0.01, 2000 - 2 * margin + 0.01];
+        var byBase = new RankRun(Request(4, [First with { SurvivorsReach = RankReach.Base }]));
+        EndStage(byBase, means);
+        Assert.Equal(3, (await FinishAsync(byBase)).Stages[0].Survivors);
+        var byLeader = new RankRun(Request(4, [First]));
+        EndStage(byLeader, means);
+        Assert.Equal(2, (await FinishAsync(byLeader)).Stages[0].Survivors);
+        var limited = new RankRun(Request(4, [First with { SurvivorsReach = RankReach.Base, MostSurvivors = 2 }]));
+        EndStage(limited, means);
+        Assert.Equal(new RankStageReport(4, 2, true, 500), (await FinishAsync(limited)).Stages[0]);
+    }
+
+    [Theory]
+    [InlineData("Rime")]
+    [InlineData("Helena")]
+    [InlineData("Sylvie")]
+    public void Droptimizers_First_Stage_Keeps_By_The_Base_And_Every_Other_Stage_By_The_Leader(string hero)
+    {
+        var settings = new SimSettings(1000, 300);
+        Assert.Equal([RankReach.Base, RankReach.Leader, RankReach.Leader], DroptimizerRun.OptionsFor(hero, settings).Stages.Select(s => s.SurvivorsReach));
+        Assert.All(RankOptions.For(hero, settings).Stages, s => Assert.Equal(RankReach.Leader, s.SurvivorsReach));
     }
 
     [Fact]

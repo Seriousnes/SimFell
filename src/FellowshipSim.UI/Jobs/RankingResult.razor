@@ -29,7 +29,7 @@ else
         <div class="tile">
             <span>Better</span>
             <strong class="gain">@_lines.Count(l => Verdict(l.Result) > 0) of @FormatNumber(_lines.Count + Ranking.LeftOutRows)</strong>
-            <em>a real gain, not chance</em>
+            <em data-tooltip="Each margin has 95% confidence. Of 20 rows equal to the current build, about 1 is outside its margin by chance, as Better or as Worse">at 95% confidence</em>
         </div>
         <div class="tile">
             <span>@(IsBag && _best == null ? "Ties of the gear worn" : "Ties with the best")</span>

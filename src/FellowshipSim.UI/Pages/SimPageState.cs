@@ -65,8 +65,9 @@ public sealed class SimPageState
 
     public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
 
-    public int DropCandidateCount => Build.Gear.Count == 0 ? 0
-        : DropCandidates.For(Build, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>()).Rows.Count;
+    public DropCandidates DropCandidates => DropCandidates.For(Build, Build.Gear.Count == 0 ? [] : PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>());
+
+    public int DropCandidateCount => DropCandidates.Rows.Count;
 
     public HashSet<int> LeftOutItems { get; } = [];
 

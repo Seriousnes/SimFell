@@ -36,6 +36,35 @@ public class RankingTests
     }
 
     [Theory]
+    [InlineData(1)]
+    [InlineData(200)]
+    public async Task Few_And_Many_Candidates_Have_Equal_Rows_At_1_2_And_8_Threads(int candidates)
+    {
+        var request = RankingFixture.Request("Rime", candidates);
+        var one = await _engine.RankAsync(request with { Settings = request.Settings with { DegreeOfParallelism = 1 } });
+        foreach (var threads in new[] { 2, 8 })
+        {
+            Assert.Equal(Json(one), Json(await _engine.RankAsync(request with { Settings = request.Settings with { DegreeOfParallelism = threads } })));
+        }
+    }
+
+    [Fact]
+    public async Task One_Candidate_Has_Every_Worker_At_Once()
+    {
+        var request = RankingFixture.Request("Rime", candidates: 0) with { Options = new([new RankStage(0, 10_000, 1)], RankMeasure.Dps, 0) };
+        var sims = new RankSims(request.Base, request.Settings, request.Options);
+        var running = 0;
+        var every = new TaskCompletionSource();
+        await new RankRun(request).RunStagesAsync(8, async (_, batch, stop) =>
+        {
+            if (Interlocked.Increment(ref running) == 8) every.TrySetResult();
+            await every.Task.WaitAsync(TimeSpan.FromSeconds(30), stop);
+            return sims.Run(batch, stop);
+        }, null, CancellationToken.None);
+        Assert.True(every.Task.IsCompletedSuccessfully);
+    }
+
+    [Theory]
     [InlineData("Rime")]
     [InlineData("Helena")]
     [InlineData("Sylvie")]

@@ -48,11 +48,12 @@
                 }
                 else
                 {
-                    var candidates = State.DropCandidateCount;
-                    <strong>@Candidates(candidates)</strong>
-                    @if (candidates > Limits.For(State.RankMeasure))
+                    var candidates = State.DropCandidates;
+                    <strong>@Candidates(candidates.Rows.Count)</strong>
+                    @if (candidates.Rows.Count > 0)
                     {
-                        <span class="field-warning">Expected time of stage 1: about @Minutes(Limits.StageOneMinutes(State.RankMeasure, candidates))</span>
+                        <span class="@(candidates.Rows.Count > Limits.For(State.RankMeasure) ? "field-warning" : "meta")"
+                              data-tooltip="The modifier values and the three stages, at this app's measured speed for one enemy. More enemies take longer">Expected time: about @ExpectedTime(candidates)</span>
                     }
                 }
             </div>
@@ -76,6 +77,12 @@
 
     private static string Minutes(double minutes) =>
         string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", Math.Ceiling(minutes), Math.Ceiling(minutes) <= 1 ? "minute" : "minutes");
+
+    private string ExpectedTime(DropCandidates candidates)
+    {
+        var settings = State.FightSettings(State.Iterations, State.Threads);
+        return Minutes(Limits.Minutes(State.RankMeasure, ExpectedFights.OfDroptimizer(State.Build, settings, candidates), State.Threads, State.FightSeconds));
+    }
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
 

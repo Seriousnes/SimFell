@@ -37,7 +37,7 @@ public static class BestInBagRun
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
         if (ProblemOf(profile.Build, selection) is { } problem) throw new SimEngineException(problem);
 
-        var ranked = options ?? DroptimizerRun.OptionsFor(worn.Build.Hero, settings);
+        var ranked = options ?? RankOptions.For(worn.Build.Hero, settings);
         var bag = Enumerate(worn.Build, selection, settings, ct);
         var simmed = bag.BesidesWorn;
         if (simmed.Count == 0) throw new SimEngineException(NoCandidatesProblem);

@@ -17,6 +17,8 @@ public static class Rankings
     public const string FirstStage = "stage1";
     public const string EveryStage = "stages";
 
+    public const string EveryDrop = "droptimizer";
+
     private const int HeroArgument = 1;
     private const int StagesArgument = 2;
     private const int CandidatesArgument = 3;
@@ -37,6 +39,11 @@ public static class Rankings
         var stages = args.ElementAtOrDefault(StagesArgument) ?? FixedFights;
         var candidates = int.Parse(args.ElementAtOrDefault(CandidatesArgument) ?? DefaultCandidates, CultureInfo.InvariantCulture);
         var threads = int.Parse(args.ElementAtOrDefault(ThreadsArgument) ?? DefaultThreads, CultureInfo.InvariantCulture);
+        if (stages == EveryDrop)
+        {
+            await RankDropsAsync(hero, threads, args.ElementAtOrDefault(ResultFileArgument));
+            return;
+        }
         var request = Request(hero, stages, candidates, threads);
         if (args.ElementAtOrDefault(RequestFileArgument) is { } file)
         {
@@ -62,6 +69,53 @@ public static class Rankings
         }
     }
 
+    private static async Task RankDropsAsync(string hero, int threads, string? resultFile)
+    {
+        var steps = new StepClock();
+        var result = await DroptimizerRun.RunAsync(new LocalSimEngine(), Profile(hero), Settings(threads), GearItem.DungeonsOf(hero), progress: steps);
+        steps.Write();
+        foreach (var stage in result.Result.Stages) Console.WriteLine($"  {stage}");
+        if (resultFile != null) await File.WriteAllTextAsync(resultFile, JsonSerializer.Serialize(result.ToSaved(), SimChunks.Json));
+    }
+
+    private sealed class StepClock : IProgress<RankingProgress>
+    {
+        private readonly Stopwatch _clock = Stopwatch.StartNew();
+        private readonly List<StepTime> _steps = [];
+
+        private readonly record struct StepTime(RankingStep Step, int Stage, double Start, double End, long Fights);
+
+        public void Report(RankingProgress value)
+        {
+            lock (_steps)
+            {
+                var now = _clock.Elapsed.TotalSeconds;
+                if (_steps.Count > 0 && _steps[^1].Step == value.Step && _steps[^1].Stage == value.Rank.Stage)
+                {
+                    _steps[^1] = _steps[^1] with { End = now, Fights = value.Rank.FightsDone };
+                }
+                else _steps.Add(new StepTime(value.Step, value.Rank.Stage, _steps.Count > 0 ? _steps[^1].End : 0, now, value.Rank.FightsDone));
+            }
+        }
+
+        public void Write()
+        {
+            foreach (var (step, stage, start, end, fights) in _steps)
+            {
+                Console.WriteLine($"{step} stage {stage}: {end - start:F1} s, {fights:N0} fights, {fights / (end - start):N0} fights/s");
+            }
+            Console.WriteLine($"{_clock.Elapsed.TotalSeconds:F1} s in all");
+        }
+    }
+
+    private static SimcProfile Profile(string hero) =>
+        SimcProfile.Load(Path.Combine(RepositoryRoot(), ProfilesFolder, PatchFolder, $"{PatchFolder}_{hero.ToLowerInvariant()}.simc")) with
+        {
+            ActionList = DefaultActionLists.Read(hero, DefaultActionLists.Names(hero)[0])!,
+        };
+
+    private static SimSettings Settings(int threads) => new(Iterations: 1, DurationSeconds: Fight.Duration.TotalSeconds, DegreeOfParallelism: threads);
+
     private static string RepositoryRoot()
     {
         var folder = new DirectoryInfo(AppContext.BaseDirectory);
@@ -71,9 +125,8 @@ public static class Rankings
 
     private static RankRequest Request(string hero, string stages, int candidates, int threads)
     {
-        var character = SimcProfile.Load(Path.Combine(RepositoryRoot(), ProfilesFolder, PatchFolder, $"{PatchFolder}_{hero.ToLowerInvariant()}.simc"));
-        var profile = character with { ActionList = DefaultActionLists.Read(hero, DefaultActionLists.Names(hero)[0])! };
-        var settings = new SimSettings(Iterations: 1, DurationSeconds: Fight.Duration.TotalSeconds, DegreeOfParallelism: threads);
+        var profile = Profile(hero);
+        var settings = Settings(threads);
         var role = GameHeroData.ByName(hero)!.Role;
         var options = RankOptions.For(role, incomingDamage: true) with { FullResults = 0 };
         options = stages switch

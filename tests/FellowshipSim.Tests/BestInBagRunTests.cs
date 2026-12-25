@@ -31,7 +31,7 @@ public class BestInBagRunTests
     }
 
     private static RankOptions Options(SimcProfile profile, SimSettings settings) =>
-        DroptimizerRun.OptionsFor(profile.Build.Hero, settings) with { Stages = Stages, FullResults = 2 };
+        RankOptions.For(profile.Build.Hero, settings) with { Stages = Stages, FullResults = 2 };
 
     private Task<BestInBagResult> Run(SimcProfile profile, BagPicks? picks = null, int limit = 1000) =>
         BestInBagRun.RunAsync(_engine, profile, Settings, picks ?? BagPicks.Every, limit, Options(profile, Settings));
@@ -131,7 +131,7 @@ public class BestInBagRunTests
         var legendary = RankingFixture.Profile("Rime").Build.Gear.Single(p => GearItem.Find("Rime", p.ItemId)!.Legendary);
         var profile = WithBag("Rime", new BagItems(GearSlots.Kind(legendary.Slot), 1));
         var result = await BestInBagRun.RunAsync(_engine, profile, Settings, BagPicks.Every, 1000, Options(profile, Settings), progress);
-        Assert.Equal([ModifierValues.Stage], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor(RankMeasure.Dps)], _engine.Requests[0].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         var candidate = Assert.Single(result.Candidates);
         Assert.Equal(3, candidate.Change.Modifiers!.Sum(m => m.Count));

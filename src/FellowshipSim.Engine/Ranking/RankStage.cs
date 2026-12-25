@@ -1,6 +1,6 @@
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record RankStage(double TargetError, int MostFights, int MostSurvivors)
+public sealed record RankStage(double TargetError, int MostFights, int MostSurvivors, RankReach SurvivorsReach = RankReach.Leader)
 {
     public bool Ends(TargetErrorMoments moments) =>
         moments.Fights.Count > 0 && (moments.Fights.Count >= MostFights || moments.Reached(TargetError));
