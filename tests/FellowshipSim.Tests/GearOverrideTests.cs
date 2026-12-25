@@ -480,12 +480,14 @@ public class GearOverrideTests
     [Theory]
     [InlineData("natures_fury", "hits", WeaponAbility.NaturesFury.AbilityId)]
     [InlineData("icicles_of_anzhyr", "aoe_number_of_volleys", WeaponAbility.IciclesOfAnzhyr.AbilityId)]
-    public async Task A_Billion_Hits_End_The_Sim_With_A_Problem(string record, string value, int weaponAbilityId)
+    public async Task Ten_Thousand_Hits_Sim_And_One_More_Is_A_Problem(string record, string value, int weaponAbilityId)
     {
         var build = WithWeapon(weaponAbilityId);
-        var settings = new SimSettings(1, 30, DegreeOfParallelism: 1, Overrides: [Ability(record, value, 1e9)]);
-        var problem = await Assert.ThrowsAsync<SimEngineException>(() => new LocalSimEngine().SimulateAsync(new SimcProfile(build, $"actions=/{record}"), settings));
-        Assert.EndsWith($"ability.{record}.{value}=1000000000", problem.Message);
+        async Task<SimResult> Sim(double hits) => await new LocalSimEngine().SimulateAsync(new SimcProfile(build, $"actions=/{record}"),
+            new SimSettings(1, 30, DegreeOfParallelism: 1, Overrides: [Ability(record, value, hits)]));
+        Assert.True(double.IsFinite((await Sim(10_000)).MeanDps));
+        var problem = await Assert.ThrowsAsync<SimEngineException>(() => Sim(10_001));
+        Assert.Contains("'10001' is not a whole number from 0 to 10000", problem.Message);
     }
 
     private static readonly Dictionary<Type, int> WeaponOf = Catalog.AllWeapons.ToDictionary(
