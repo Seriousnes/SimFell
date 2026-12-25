@@ -20,7 +20,7 @@ public partial class IronleafWard : SylvieAbility
 
     public void WithCharges(int charges)
     {
-        SetCooldown(AbilityCooldown, charges);
+        ChangeCooldown(addedCharges: charges - DefaultCharges);
         ChargesRechargeWithHaste = true;
     }
 

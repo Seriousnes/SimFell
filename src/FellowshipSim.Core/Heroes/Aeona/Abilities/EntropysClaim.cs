@@ -34,7 +34,7 @@ public partial class EntropysClaim : AeonaAbility
         };
     }
 
-    public void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges);
+    public void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {

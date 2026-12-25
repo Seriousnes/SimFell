@@ -3,6 +3,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Engine;
 
@@ -35,7 +36,8 @@ public class MonteCarloSimulator
         _idle.Add(NewWorker());
     }
 
-    public MonteCarloSimulator(CharacterBuild build, AplActionLists actions) : this(() => HeroImporter.Import(build), actions) { }
+    public MonteCarloSimulator(CharacterBuild build, AplActionLists actions, EngineOverrides? overrides = null)
+        : this(() => HeroImporter.Import(build, overrides), actions) { }
 
     public static int DefaultDegreeOfParallelism => Math.Max(1, Environment.ProcessorCount * CoreShareNumerator / CoreShareDenominator);
 

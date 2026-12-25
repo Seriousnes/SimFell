@@ -24,7 +24,7 @@ public partial class LuminousBarrier : RuneAbility
         TargetKind = AbilityTargetKind.LivingMember;
     }
 
-    public void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    public void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     public double ShieldAmount(SimulationContext ctx, double power)
     {

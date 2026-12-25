@@ -54,7 +54,7 @@ public partial class HoldTheLine : HelenaAbility
         VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(Shockwave), ReductionSeconds));
     }
 
-    public void UseChargesWithHaste(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    public void UseChargesWithHaste(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     public override void Connect()
     {

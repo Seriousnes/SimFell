@@ -3,6 +3,7 @@ using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Customization.Legendaries;
 using StatEnchants = FellowshipSim.Core.Customization.StatEnchants;
 using FellowshipSim.Core.Customization.RelicPassives;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Import;
 
@@ -21,12 +22,15 @@ public static class HeroImporter
         return relicPassive;
     }
 
-    public static Hero Import(CharacterBuild build) => Import(build, Catalog.CreateHero(build.Hero));
+    public static Hero Import(CharacterBuild build, EngineOverrides? overrides = null) =>
+        Import(build, Catalog.CreateHero(build.Hero), overrides);
 
-    public static Hero ImportForSheet(CharacterBuild build) => Import(build, BuildHeroes.Create(build.Hero));
+    public static Hero ImportForSheet(CharacterBuild build, EngineOverrides? overrides = null) =>
+        Import(build, BuildHeroes.Create(build.Hero), overrides);
 
-    private static Hero Import(CharacterBuild build, Hero hero)
+    private static Hero Import(CharacterBuild build, Hero hero, EngineOverrides? overrides)
     {
+        hero.Overrides = overrides ?? EngineOverrides.None;
         hero.Name = build.Name;
 
         hero.Stats.PrimaryStat = build.PrimaryStat + StatBlock.BasePrimaryStat;

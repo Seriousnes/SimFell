@@ -33,7 +33,7 @@ public partial class UnfoldingDoom : AeonaAbility
         owner.TargetDamageMultipliers.Add((enemy, now) => enemy.Auras.HasAura(Debuff, now) ? DamageTakenMultiplier : 1.0);
     }
 
-    public void ScaleCooldown(double multiplier) => SetCooldown(AbilityCooldown * multiplier);
+    public void ScaleCooldown(double multiplier) => ChangeCooldown(multiplier);
 
     public bool IsActive(SimulationContext ctx)
     {

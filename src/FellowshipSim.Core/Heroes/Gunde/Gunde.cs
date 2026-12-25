@@ -31,7 +31,7 @@ public sealed partial class Gunde : Hero
 
     public override MainStat MainStat => HeroMainStat;
 
-    public Rend Rend { get; }
+    public Rend Rend { get; private set; } = null!;
 
     public double SerratedEdgeShare { get; set; } = BloodArc.SerratedEdgeShare;
 
@@ -56,14 +56,10 @@ public sealed partial class Gunde : Hero
 
     public int FeathersPerGroupOnOneEnemy { get; set; }
 
-    public Gunde()
+    public override void Initialize()
     {
         Rend = new Rend(this);
         Register(Rend.Debuff);
-    }
-
-    public override void Initialize()
-    {
         ClassDamageTuning = HeroBalancingDamageAura;
         Stats.BaseHealth = HeroBaseHealth;
         Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
