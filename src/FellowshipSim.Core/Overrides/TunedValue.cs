@@ -1,10 +1,13 @@
 using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Customization.Gems;
 
 namespace FellowshipSim.Core.Overrides;
 
 public sealed class TunedValue
 {
     private const double WholeNumberScale = 10;
+
+    private const string RankSeparator = " - ";
 
     private readonly Func<Tunings, IReadOnlyList<double>> _read;
     private readonly Action<TuningCopies, double> _replace;
@@ -28,6 +31,8 @@ public sealed class TunedValue
 
     public string? RecordName { get; }
 
+    public GemNode? Node { get; private init; }
+
     public string Slug { get; }
 
     public bool IsWhole { get; }
@@ -37,7 +42,7 @@ public sealed class TunedValue
     public IReadOnlyList<double> Defaults => _read(Tunings.Default);
 
     public bool IsNamedBy(EngineOverride entry) => entry.Kind == Kind && entry.Value == Slug
-        && (AplNames.SameName(entry.Record, Record.Name) || RecordName is { } name && AplNames.SameName(entry.Record, name));
+        && (Node == null && AplNames.SameName(entry.Record, Record.Name) || RecordName is { } name && AplNames.SameName(entry.Record, name));
 
     public double? Least => Defaults.All(value => value >= 0) ? 0 : IsWhole ? -Most : null;
 
@@ -48,6 +53,13 @@ public sealed class TunedValue
     public string Range(double amount) => !IsWhole ? AbilityFields.NumberRange : double.IsInteger(amount) ? AbilityFields.WholeNumbers(Least ?? 0, Most ?? 0) : AbilityFields.WholeNumber;
 
     internal void Replace(TuningCopies copies, double amount) => _replace(copies, amount);
+
+    internal static TunedValue OfGemNode(Type gem, GemNode node, GemValue value) =>
+        new(OverrideKind.Gem, gem, node.Name.Replace(RankSeparator, " "), Snake(value.ToString()), tunings => [tunings.Of<GemTuning>().NodeOf(node).Value(value)],
+            (copies, amount) => copies.Of<GemTuning>().Set(node, value, amount), isWhole: value == GemValue.MaxStacks) { Node = node };
+
+    private static string Snake(string name) =>
+        string.Concat(name.Select((letter, at) => at > 0 && char.IsUpper(letter) ? $"_{letter}" : letter.ToString())).ToLowerInvariant();
 
     internal static TunedValue Number<T>(OverrideKind kind, Type record, string? recordName, string slug, Func<T, double> read, Action<T, double> set)
         where T : RecordTuning, new() =>

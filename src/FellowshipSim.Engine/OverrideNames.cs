@@ -13,7 +13,7 @@ public sealed class OverrideNames
     private OverrideNames(Hero hero)
     {
         _hero = hero;
-        _records = [.. OverrideRecord.All.Where(record => hero.Tunings.HasRecord(record.Type))];
+        _records = [.. OverrideRecord.All.Where(record => record.IsIn(hero.Tunings))];
     }
 
     public static OverrideNames Of(CharacterBuild build, EngineOverrides? overrides = null) =>

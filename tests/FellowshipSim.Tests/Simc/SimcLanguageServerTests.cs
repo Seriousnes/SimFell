@@ -693,7 +693,7 @@ public class SimcLanguageServerTests
     public static TheoryData<OverrideKind, int> KindsInSections()
     {
         var cases = new TheoryData<OverrideKind, int>();
-        foreach (var kind in TunedValues.All.Select(value => value.Kind).Distinct())
+        foreach (var kind in OverrideValues.All.Select(value => value.Kind).Distinct())
         {
             for (var section = 0; section < 3; section++) cases.Add(kind, section);
         }

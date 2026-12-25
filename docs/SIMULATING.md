@@ -80,6 +80,8 @@ number of at most 10,000, or 10 times its default where that is more. An ability
 - An override replaces the base value. Talents and gear apply after it.
 - A value of an aspect, sigil, protective enchant or glyph has one number for each rank. An override sets the number of
   every rank, and results name the default of the equipped rank.
+- Each rank of a gem node is a record of its own: `might_of_the_minotaur` and `might_of_the_minotaur_ii`. A build has the nodes its
+  gem power activates, and those of the same colour that Anomalous Residue can activate in a dungeon with Anomalous Orbs.
 - `coefficient` and an ability's own tuning value of the same number, such as `intellect_coefficient`, set the same value.
   A profile has one of the two.
 - `coefficient` is that of the ability's damage. Its heals and absorbs have their own values, and a hit defined as a share
