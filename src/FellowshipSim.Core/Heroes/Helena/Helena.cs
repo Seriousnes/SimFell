@@ -45,6 +45,7 @@ public sealed partial class Helena : Hero
 
     public override void Initialize()
     {
+        Tunings.NoteRecord(typeof(SecondWind));
         AddResource(Toughness);
         ClassDamageTuning = Tuned.HeroBalancingDamageAura;
         Stats.BaseHealth = Tuned.HeroBaseHealth;

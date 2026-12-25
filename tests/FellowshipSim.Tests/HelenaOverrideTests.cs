@@ -6,6 +6,7 @@ using FellowshipSim.Core.Heroes.Helena.Abilities;
 using FellowshipSim.Core.Heroes.Helena.Talents;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
+using FellowshipSim.Engine;
 using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
@@ -242,6 +243,15 @@ public class HelenaOverrideTests
         EngineOverride[] lines = value != null ? [Talent("second_wind", value, amount!.Value)] : [];
         Assert.Equal(multiplier, Taken(Fight([SecondWind.TalentId], lines), share) / Taken(Fight([SecondWind.TalentId], lines), 0.0), 9);
         Assert.Equal(4, Helena.ToughnessTier(0.8));
+    }
+
+    [Theory]
+    [InlineData("second_wind", "max_toughness_strength_scaler", true)]
+    [InlineData("gleaming_shield", "max_stacks", false)]
+    public void Second_Winds_Toughness_Is_In_Every_Build_And_Another_Talents_Value_Is_Not(string record, string value, bool isInBuild)
+    {
+        var line = Talent(record, value, 10);
+        Assert.Equal(isInBuild, new OverrideCheck(Build([]), [line]).Problem(line) == null);
     }
 
     [Fact]
