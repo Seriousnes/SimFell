@@ -72,16 +72,16 @@ public sealed partial class Ardeos : Hero, ITargetEffects
             : new TargetEffect(picked.ExpiresAt, picked.Stacks, maxStacks, SimTime.FromSeconds(effect.Duration));
     }
 
-    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / CindersPerBurningEmber + Tolerance.CountRounding);
+    public int BurningEmbers => (int)Math.Floor(ResourceAmount(Cinders) / Tuned.CindersPerBurningEmber + Tolerance.CountRounding);
 
     public override void Initialize()
     {
         Dots = new DotTracker(this);
-        AddResource(Cinders);
+        AddResource(Cinders, Tuned.HeroMaxResources, Tuned.HeroResources);
         SpiritRefundResource = Cinders;
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
 
         Abilities.Add(new FireBall(this));
         Abilities.Add(new FireFrogs(this));
