@@ -64,3 +64,4 @@ src/FellowshipSim.Engine/Ranking/SavedRanking.cs	A saved ranking: JSON, with its
 src/FellowshipSim.Engine/Ranking/SavedRankingRow.cs	A row of a saved ranking: JSON, with its dungeon names for display.
 src/FellowshipSim.Engine/Ranking/BestInBagResult.cs	The notes of a saved ranking, for display.
 src/FellowshipSim.Engine/Ranking/CustomizationResult.cs	The notes of a saved ranking, for display.
+src/FellowshipSim.Engine/SimProfileSection.cs	A profile's or a copy's lines of a .simc file, by the line keys of its text.
