@@ -1,4 +1,6 @@
 @using FellowshipSim.Core.APL
+@using FellowshipSim.Core.Import
+@using FellowshipSim.Core.Overrides
 @inject SimPageState State
 @inject ProfileStore Profiles
 @inject Visitor Visitor
@@ -24,6 +26,8 @@
             {
                 var row = State.CompareRows[i];
                 var hero = HeroOf(row);
+                var problem = State.OverridesProblem(row);
+                var open = _open.Contains(row);
                 <li @key="row" class="compare-row @(i == 0 ? "base" : "")">
                     <span class="num">@(i + 1)</span>
                     <span class="hero">@hero</span>
@@ -48,6 +52,8 @@
                             <option @key="Sim.ListValue(list)" value="@Sim.ListValue(list)">@list.Name@(list.Shared ? " (shared)" : "")</option>
                         }
                     </select>
+                    <button type="button" class="secondary-button overrides @(problem != null ? "invalid" : "")" aria-expanded="@(open ? "true" : "false")"
+                            data-tooltip="The game values this run alone replaces" @onclick="() => ToggleOverrides(row)">Overrides@(row.Overrides.Count > 0 ? $" ({row.Overrides.Count})" : "")</button>
                     <span class="end">
                         @if (i == 0)
                         {
@@ -55,6 +61,21 @@
                         }
                         <button type="button" class="remove" data-tooltip="Remove this run" aria-label="Remove run @(i + 1)" @onclick="() => Remove(row)">✕</button>
                     </span>
+                    @if (open)
+                    {
+                        <div class="editor">
+                            <SettingLinesTabs State="State" Keys="SimPageState.OverrideKeys" Overrides="row.OverrideLines" Build="State.BuildOf(row)"
+                                              CheckBuilds="() => State.BuildOf(row) is { } build ? [build] : []" OnChanged="OnChanged"
+                                              Placeholder="override.ability.frost_bolt.coefficient=2.2">
+                                <OverrideFields Build="State.BuildOf(row)" Overrides="row.Overrides" Problem="entry => State.OverrideProblem(row, entry)"
+                                                OnChange="overrides => SetOverrides(row, overrides)" />
+                            </SettingLinesTabs>
+                        </div>
+                    }
+                    else if (problem != null)
+                    {
+                        <p class="field-error">@problem</p>
+                    }
                 </li>
             }
         </ol>
@@ -94,6 +115,42 @@
         {
             _error = exception.Message;
         }
+        _open.UnionWith(State.CompareRows.Where(r => r.OverrideLines.UnreadText != null));
+        if (await ReadSavedBuildsAsync(State.CompareRows)) await OnChanged.InvokeAsync();
+    }
+
+    private readonly HashSet<CompareRow> _open = [];
+
+    private void ToggleOverrides(CompareRow row)
+    {
+        if (!_open.Remove(row)) _open.Add(row);
+    }
+
+    private Task SetOverrides(CompareRow row, IReadOnlyList<EngineOverride> overrides)
+    {
+        row.Overrides = overrides;
+        return OnChanged.InvokeAsync();
+    }
+
+    private async Task<bool> ReadSavedBuildsAsync(IEnumerable<CompareRow> rows)
+    {
+        var read = false;
+        foreach (var row in rows.ToList())
+        {
+            if (row.Saved is not { } saved) continue;
+            try
+            {
+                var text = await Profiles.ReadAsync(Visitor, saved);
+                if (row.Saved != saved) continue;
+                row.SavedBuild = text == null ? null : SimcProfile.Parse(text).Build;
+                read = true;
+            }
+            catch (Exception exception) when (exception is IOException or FormatException)
+            {
+                _error = exception.Message;
+            }
+        }
+        return read;
     }
 
     public static string Runs(int count) => $"{count} {(count == 1 ? "run" : "runs")}";
@@ -114,24 +171,26 @@
         await OnChanged.InvokeAsync();
     }
 
-    private void PickBuild(CompareRow row, string? value)
+    private async Task PickBuild(CompareRow row, string? value)
     {
         if (value == CopyValue) return;
         var before = HeroOf(row);
         row.Copy = null;
         row.Saved = _saved.FirstOrDefault(s => BuildValue(s) == value);
+        row.SavedBuild = null;
         if (row.ListValue.Length == 0 || !HeroOf(row).Equals(before, StringComparison.OrdinalIgnoreCase)) row.ListValue = DefaultList(HeroOf(row));
+        await ReadSavedBuildsAsync([row]);
+        await OnChanged.InvokeAsync();
     }
 
     private void AddRun() => State.CompareRows.Add(new CompareRow { ListValue = DefaultList(State.Build.Hero) });
 
-    private Task AddEverySavedBuild()
+    private async Task AddEverySavedBuild()
     {
-        foreach (var saved in _saved)
-        {
-            State.CompareRows.Add(new CompareRow { Saved = saved, ListValue = DefaultList(saved.Hero) });
-        }
-        return OnChanged.InvokeAsync();
+        List<CompareRow> added = [.. _saved.Select(s => new CompareRow { Saved = s, ListValue = DefaultList(s.Hero) })];
+        State.CompareRows.AddRange(added);
+        await ReadSavedBuildsAsync(added);
+        await OnChanged.InvokeAsync();
     }
 
     private Task AddEverySavedList()

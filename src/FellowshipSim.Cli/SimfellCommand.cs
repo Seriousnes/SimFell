@@ -113,6 +113,12 @@ public sealed class SimfellCommand : RootCommand
         AllowMultipleArgumentsPerToken = true,
     };
 
+    public Option<string[]> Override { get; } = new("--override")
+    {
+        Description = "Replaces one game value in every profile: ability.frost_bolt.coefficient=2.2 is the line override.ability.frost_bolt.coefficient=2.2 at the top of each file. A profile's own override of the same value wins. Repeatable, once for each value.",
+        HelpName = "kind.record.value=number",
+    };
+
     public Option<string?> ImportFight { get; } = new("--import-fight")
     {
         Description = "The dungeon, party and damage pattern of a logged fight, from its whole-fight file (<report>_fight<N>.raw.json, every party member's events). They replace the profile's dungeon, party_member and incoming_hit lines, and the profile's character plays as --player. A tank or healer hero gets the party's incoming_hit lines and incoming_damage=true.",
@@ -244,11 +250,19 @@ public sealed class SimfellCommand : RootCommand
         {
             if (result.Tokens.Any(t => string.IsNullOrWhiteSpace(t.Value))) result.AddError("--profile is required.");
         });
+        Override.Validators.Add(result =>
+        {
+            foreach (var token in result.Tokens)
+            {
+                if (EngineOverrideLine.Read(EngineOverrideLine.Prefix + token.Value, out var problem) == null)
+                    result.AddError($"--override is <kind>.<record>.<value>=<number>, not '{token.Value}': {problem!.Text}.");
+            }
+        });
         Reactions.AcceptOnlyFromAmong(On, Off);
         Format.AcceptOnlyFromAmong([.. Formats]);
         foreach (var option in new Option[]
                  {
-                     Profile, Iterations, TargetError, Duration, Dungeon, Targets, Seed, Threads, Reactions, ProcReaction, ImportFight, Player,
+                     Profile, Iterations, TargetError, Duration, Dungeon, Targets, Seed, Threads, Reactions, ProcReaction, Override, ImportFight, Player,
                      Rank, From, League, Difficulty, DropRarity, DropTempers, LeaveOut, Lock, Kinds, Rounds, Candidates, MaxLegendaries, PrintProfile, Format, Output,
                  })
         {

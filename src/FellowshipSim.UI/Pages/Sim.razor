@@ -38,8 +38,9 @@
     </nav>
     <div class="run">
         <span class="summary">@Summary()</span>
-        <button type="button" class="run-button" disabled="@NothingToRun"
-                data-tooltip="@(BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : null)" @onclick="StartAsync">Run sim</button>
+        @{ var problem = BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : State.OverridesProblem(); }
+        <button type="button" class="run-button" disabled="@(NothingToRun || problem != null)"
+                data-tooltip="@problem" @onclick="StartAsync">Run sim</button>
     </div>
 </div>
 <p class="summary-line">@Summary()</p>
@@ -83,7 +84,7 @@
                 </div>
             </Card>
             <Card Title="Profile">
-                <p class="hint">The <code>.simc</code> profile the sim runs: the build, the sim settings, the dungeon of a dungeon fight, then the action list.</p>
+                <p class="hint">The <code>.simc</code> profile the sim runs: the overrides, the build, the sim settings, the dungeon of a dungeon fight, then the action list.</p>
                 <pre class="profile preview">@ProfilePreview()</pre>
             </Card>
             break;
@@ -105,7 +106,7 @@
                 <ImportCard Title="Import from a log" PickHint="Pick a player, then Import their build."
                             BuildOnlyHeroes="true" OnImport="ImportFromLogAsync" />
                 <Card Title="Import a .simc profile or share link">
-                    <p class="hint">Load a <code>.simc</code> file, or paste its text or a build's share link. Its build goes to the Hero tab, a profile's sim settings to Modes and Advanced, and its action list to Modes.</p>
+                    <p class="hint">Load a <code>.simc</code> file, or paste its text or a build's share link. Its build goes to the Hero tab, a profile's sim settings to Modes and Advanced, and its action list to Modes. Its overrides go to the Overrides card on Modes, and each <code>copy=</code> profile to a Compare row.</p>
                     <label class="secondary-button file-button profile-file">
                         <Icon Shape="IconShape.Import" />
                         Choose a .simc file
@@ -249,7 +250,9 @@
         if (keyboard.Key == KeyboardKeys.Escape) CloseImport();
     }
 
-    private string Summary() => State.Extra switch
+    private string Summary() => State.Overrides.Count == 0 ? RunsSummary() : $"{RunsSummary()} · {AppliedOverride.CountText(State.Overrides.Count)}";
+
+    private string RunsSummary() => State.Extra switch
     {
         SimExtra.Compare => string.Format(CultureInfo.CurrentCulture, "{0} · Compare · {1} × {2} fights",
             Capital(TargetsText()), CompareCard.Runs(State.CompareRows.Count), FightsText()),
@@ -306,7 +309,7 @@
     {
         try
         {
-            return State.SimProfileText(State.Build, ActionListText());
+            return State.PreviewText(ActionListText());
         }
         catch (Exception exception)
         {
@@ -390,6 +393,11 @@
             State.Status = MessageState.Error(composition);
             return;
         }
+        if (State.OverridesProblem() is { } overrides)
+        {
+            State.Status = MessageState.Error(overrides);
+            return;
+        }
         if (State.Mode == SimMode.Dungeon && State.Dungeon.Problem() is { } problem)
         {
             State.Status = MessageState.Error(problem);
@@ -445,26 +453,28 @@
             State.Status = MessageState.Error("Compare has no runs: add one on the Modes tab.");
             return;
         }
+        foreach (var row in State.CompareRows)
+        {
+            if (row.Saved is not { } saved) continue;
+            var text = await Profiles.ReadAsync(Visitor, saved) ?? throw new InvalidOperationException($"The saved build {saved.Name} is gone.");
+            row.SavedBuild = SimcProfile.Parse(text).Build;
+        }
+        if (State.OverridesProblem() is { } problem)
+        {
+            State.Status = MessageState.Error(problem);
+            return;
+        }
         var runs = new List<PlannedRun>();
         foreach (var row in State.CompareRows)
         {
-            CharacterBuild build;
-            if (row.Saved is { } saved)
-            {
-                var text = await Profiles.ReadAsync(Visitor, saved) ?? throw new InvalidOperationException($"The saved build {saved.Name} is gone.");
-                build = SimcProfile.Parse(text).Build;
-            }
-            else
-            {
-                build = BuildFinders.Copy(row.Copy?.Build ?? State.Build);
-            }
+            var build = BuildFinders.Copy(State.BuildOf(row)!);
             var list = _lists.FirstOrDefault(l => ListValue(l) == row.ListValue);
             var ownList = State.OwnListText(row);
             var listName = ownList != null ? State.OwnListName(row) : list?.Name ?? DefaultActionLists.DefaultName;
             var listText = ownList ?? (list == null
                 ? DefaultActionLists.Read(build.Hero, DefaultActionLists.DefaultName) ?? ""
                 : (await _savedLists.ReadAsync(list)).Text);
-            runs.Add(Plan(row.Saved?.Name ?? row.Copy?.Build.Name ?? $"{build.Name} (current)", listName, build, listName, row.ListValue, listText, row.Overrides));
+            runs.Add(Plan(row.Saved?.Name ?? row.Copy?.Build.Name ?? $"{build.Name} (current)", SimPageState.RunDetail(listName, build, row.Overrides), build, listName, row.ListValue, listText, row.Overrides));
         }
         Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {FormatNumber(State.FightSeconds)} s", runs);
     }

@@ -66,6 +66,9 @@ The kind is `ability`, and the record is the ability's name in snake case. The v
 - Of two lines of one value, the later one wins.
 - A line that matches nothing in the build is a problem of its line.
 - Results and reports name each override with its default.
+- On the **Sim** page, the **Overrides** card on Modes has the overrides of every run, and **Overrides** on a **Compare** row
+  those of that run alone. The row's own wins.
+- On the command line, `--override ability.frost_bolt.coefficient=2.2` is the line at the top of each file. It is repeatable.
 - The [editor](VSCODE_EXTENSION.md#overrides-and-copies) completes the names, with each value's default.
 
 ### Copies of a profile
@@ -503,7 +506,7 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles
 `simfell` writes the result to stdout and its progress to stderr. Each setting option is a line added at the end of the
 profile. A profile with no sim settings has 100 iterations here. `simfell --help` describes every option:
 
-- Settings: `--iterations`, `--target-error`, `--duration`, `--targets`, `--dungeon <name|file>`, `--seed`, `--threads`,
+- Settings: `--iterations`, `--target-error`, `--duration`, `--targets`, `--dungeon <name|file>`, `--seed`, `--threads`, `--override`,
   `--reactions <on|off>`, `--proc-reaction <ms>`
 - Logged fight: `--import-fight <file>` with `--player <id|name>`
 - Gear rankings: `--rank` and [its options](#rank-gear-from-the-command-line)

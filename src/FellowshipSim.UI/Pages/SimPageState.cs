@@ -24,9 +24,17 @@ public sealed class CompareRow
 {
     public ProfileEntry? Saved { get; set; }
 
+    public CharacterBuild? SavedBuild { get; set; }
+
     public SimcProfile? Copy { get; set; }
 
-    public IReadOnlyList<EngineOverride> Overrides { get; set; } = [];
+    public OverrideLines OverrideLines { get; } = new();
+
+    public IReadOnlyList<EngineOverride> Overrides
+    {
+        get => OverrideLines.Entries;
+        set => OverrideLines.Entries = value;
+    }
 
     public string ListValue { get; set; } = "";
 
@@ -201,6 +209,7 @@ public sealed class SimPageState
                 ActionListValue = "";
             }
             UseSettings(sim);
+            Overrides = sim.Settings.Overrides ?? [];
             if (profiles.Count > 1) UseCopies(profiles);
             ImportStatus = MessageState.None;
         }
@@ -212,7 +221,6 @@ public sealed class SimPageState
 
     private void UseCopies(IReadOnlyList<SimProfile> profiles)
     {
-        var ofProfile = profiles[0].Settings.Overrides ?? [];
         CompareRows.Clear();
         CompareRows.Add(new CompareRow { ListValue = ActionListValue });
         foreach (var copy in profiles.Skip(1))
@@ -221,7 +229,7 @@ public sealed class SimPageState
             CompareRows.Add(new CompareRow
             {
                 Copy = copy.Profile with { ActionList = list },
-                Overrides = [.. (copy.Settings.Overrides ?? []).Except(ofProfile)],
+                Overrides = [.. EngineOverrides.Of(copy.Settings.Overrides).Entries.Except(Overrides)],
                 ListValue = list.Length > 0 ? "" : ActionListValue,
             });
         }
@@ -240,6 +248,22 @@ public sealed class SimPageState
         if (loaded) Extra = SimExtra.None;
         NotifyChanged();
         return loaded;
+    }
+
+    public void LoadRun(SimRun run)
+    {
+        var sim = SimProfile.Parse(run.Profile);
+        Editor = new BuildEditor(sim.Profile.Build);
+        SavedName = "";
+        MarkBuildClean();
+        ActionListText = sim.Profile.ActionList;
+        ActionListName = run.ActionListName;
+        ActionListValue = run.ActionListValue;
+        Overrides = sim.Settings.Overrides ?? [];
+        BuildStatus = MessageState.None;
+        Extra = SimExtra.None;
+        Tab = SimTab.Hero;
+        NotifyChanged();
     }
 
     private void UseSettings(SimProfile sim)
@@ -315,11 +339,85 @@ public sealed class SimPageState
         if (keys.Contains(SimProfile.DamageScale)) Pattern = Pattern with { Scale = pattern.Scale };
     }
 
-    public string SimProfileText(CharacterBuild build, string actionList, IReadOnlyList<EngineOverride>? overrides = null)
+    public string SimProfileText(CharacterBuild build, string actionList, IReadOnlyList<EngineOverride>? overrides = null) =>
+        FormattedProfile(build, actionList, OverridesFor(build, overrides ?? []));
+
+    public string PreviewText(string actionList)
+    {
+        var text = FormattedProfile(Build, actionList, []);
+        return OverrideLines.Text is { Length: > 0 } lines ? $"{lines}\n\n{text}" : text;
+    }
+
+    private string FormattedProfile(CharacterBuild build, string actionList, IReadOnlyList<EngineOverride> overrides)
     {
         var settings = FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero));
-        return new SimProfile(new SimcProfile(build, actionList), settings with { Overrides = overrides is { Count: > 0 } ? overrides : null }).Format();
+        return new SimProfile(new SimcProfile(build, actionList), settings with { Overrides = overrides.Count > 0 ? overrides : null }).Format();
     }
+
+    public OverrideLines OverrideLines { get; } = new();
+
+    public IReadOnlyList<EngineOverride> Overrides
+    {
+        get => OverrideLines.Entries;
+        set => OverrideLines.Entries = value;
+    }
+
+    private IReadOnlyList<EngineOverride> OverridesFor(CharacterBuild build, IReadOnlyList<EngineOverride> own)
+    {
+        var joined = EngineOverrides.Of([.. Overrides, .. own]).Entries;
+        return Extra == SimExtra.None ? joined : [.. joined.Where(o => own.Contains(o) || ProblemIn(build, o) == null)];
+    }
+
+    private static string? ProblemIn(CharacterBuild build, EngineOverride entry) => new OverrideCheck(build, [entry]).Problem(entry)?.Text;
+
+    public CharacterBuild? BuildOf(CompareRow row) => row.Saved != null ? row.SavedBuild : row.Copy?.Build ?? Build;
+
+    private IEnumerable<CharacterBuild?> EachRunBuild()
+    {
+        if (Extra == SimExtra.Compare && CompareRows.Count > 0)
+        {
+            foreach (var row in CompareRows) yield return BuildOf(row);
+            yield break;
+        }
+        yield return Build;
+        if (Extra != SimExtra.Finder) yield break;
+        foreach (var variant in BuildFinders.Variants(Build, Finder, FinderRanks)) yield return variant.Build;
+    }
+
+    public IReadOnlyList<CharacterBuild> RunBuilds()
+    {
+        var builds = EachRunBuild().ToList();
+        return builds.Contains(null) ? [] : [.. builds.OfType<CharacterBuild>()];
+    }
+
+    public string? OverrideProblem(EngineOverride entry)
+    {
+        string? problem = null;
+        foreach (var build in EachRunBuild())
+        {
+            if (build == null || ProblemIn(build, entry) is not { } found) return null;
+            problem ??= found;
+        }
+        return problem;
+    }
+
+    public string? OverrideProblem(CompareRow row, EngineOverride entry) => BuildOf(row) is { } build ? ProblemIn(build, entry) : null;
+
+    public string? OverridesProblem(CompareRow row) =>
+        row.OverrideLines.Problem ?? row.Overrides.Select(o => OverrideProblem(row, o)).FirstOrDefault(p => p != null);
+
+    public string? OverridesProblem() =>
+        OverrideLines.Problem ?? Overrides.Select(OverrideProblem).FirstOrDefault(p => p != null)
+        ?? (Extra == SimExtra.Compare ? CompareRows.Select(OverridesProblem).FirstOrDefault(p => p != null) : null);
+
+    private const int MostNamedOverrides = 2;
+
+    public static string RunDetail(string listName, CharacterBuild build, IReadOnlyList<EngineOverride> own) => OverrideCheck.Applied(build, own) switch
+    {
+        null or [] => listName,
+        { Count: > MostNamedOverrides } many => $"{listName} · {AppliedOverride.CountText(many.Count)}",
+        var few => $"{listName} · {string.Join(", ", few.Select(o => o.Text()))}",
+    };
 
     public static Role RoleOf(string hero) => GameHeroData.ByName(hero)?.Role ?? Role.Dps;
 
@@ -469,6 +567,8 @@ public sealed class SimPageState
 
     public static IReadOnlyList<string> CompositionKeys { get; } = [SimProfile.Composition];
 
+    public static IReadOnlyList<string> OverrideKeys { get; } = [SimProfile.Override];
+
     public static IReadOnlyList<string> PatternKeys { get; } = [SimProfile.IncomingHit, .. SimProfile.PatternSettingNames];
 
     public string LinesOf(IReadOnlyCollection<string> keys)
@@ -478,7 +578,7 @@ public sealed class SimPageState
         var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
         var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
             .Select(l => l.TrimEnd('\r'))
-            .Where(l => keys.Contains(SimProfile.KeyOf(l.Trim())));
+            .Where(l => keys.Contains(SimProfile.SettingKeyOf(l)));
         return string.Join('\n', lines);
     }
 
@@ -569,7 +669,8 @@ public sealed class SimPageState
         Pattern: PatternFor(role ?? HeroRole),
         Composition: Party == null ? Composition : null,
         MaxLegendaries: MaxLegendaries,
-        DropTempers: DropTempers);
+        DropTempers: DropTempers,
+        Overrides: Overrides.Count > 0 ? Overrides : null);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

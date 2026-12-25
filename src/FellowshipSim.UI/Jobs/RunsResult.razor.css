@@ -228,6 +228,11 @@ td.same {
   color: var(--heading);
 }
 
+.tag.overrides {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
 .buttons {
   display: flex;
   justify-content: flex-end;

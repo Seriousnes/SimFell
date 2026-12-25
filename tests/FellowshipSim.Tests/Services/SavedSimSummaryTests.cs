@@ -65,6 +65,18 @@ public sealed class SavedSimSummaryTests : IDisposable
     }
 
     [Fact]
+    public void A_Summary_Has_The_Overrides_Of_Any_Run()
+    {
+        var overridden = Result() with { Overrides = [new AppliedOverride("override.ability.shield_slam.cooldown", "Shield Slam", "cooldown", 6, 5)] };
+        SimRun Run(SimResult result) => new("run", "", "Helena", "Default", "", "", result);
+
+        Assert.False(SavedSimSummary.Of(Saved(Result())).HasOverrides);
+        Assert.True(SavedSimSummary.Of(Saved(overridden)).HasOverrides);
+        Assert.True(SavedSimSummary.Of(Saved(Result()) with { Runs = [Run(Result()), Run(overridden)] }).HasOverrides);
+        Assert.False(SavedSimSummary.Of(Saved(Result()) with { Runs = [Run(Result())] }).HasOverrides);
+    }
+
+    [Fact]
     public void A_Result_With_Some_Values_Lists_Only_Those()
     {
         var summary = SavedSimSummary.Of(Saved(Result() with { MeanDtps = 1000, Deaths = new DeathsReport(0, 0, null, 0, []) }));
