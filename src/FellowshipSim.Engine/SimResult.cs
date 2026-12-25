@@ -52,7 +52,8 @@ public sealed record SimResult(
     TankReport? Tank = null,
     DtpsReport? Dtps = null,
     HealingDeficitReport? HealingDeficit = null,
-    FightSeeds? Seeds = null)
+    FightSeeds? Seeds = null,
+    IReadOnlyList<AppliedOverride>? Overrides = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double Margin => DpsMoments.MarginOf(StandardDeviation, Iterations);

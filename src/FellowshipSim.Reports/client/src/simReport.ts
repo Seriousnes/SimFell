@@ -61,6 +61,7 @@ export interface SimResult {
   dtps?: DtpsReport
   healingDeficit?: HealingDeficitReport
   seeds?: FightSeeds
+  overrides?: AppliedOverride[]
 }
 
 export interface SimReportIcons {
@@ -297,6 +298,14 @@ export interface FightSeeds {
   round: number
   build: number
   firstFight: number
+}
+
+export interface AppliedOverride {
+  line: string
+  record: string
+  value: string
+  default: number
+  amount: number
 }
 
 export interface DeathCauseReport {

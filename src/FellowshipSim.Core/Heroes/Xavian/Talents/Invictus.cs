@@ -39,6 +39,8 @@ public partial class Invictus : Talent
             ScalesWithExpertise = false;
         }
 
+        public override bool DealsOwnDamage => true;
+
         public void Strike(SimulationContext ctx, double absorb)
         {
             if (ctx.ActiveEnemies.Count == 0) return;

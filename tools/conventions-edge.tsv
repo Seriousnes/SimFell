@@ -29,6 +29,7 @@ src/FellowshipSim.Engine/Simc/SimcProfileEdits.cs	A .simc file's completions: th
 src/FellowshipSim.Engine/SimProfile.cs	A sim profile's lines and setting names.
 src/FellowshipSim.Engine/IncomingHitLine.cs	A profile's incoming_hit line.
 src/FellowshipSim.Engine/PartyMemberLine.cs	A profile's party member line.
+src/FellowshipSim.Engine/EngineOverrideLine.cs	A profile's override line.
 src/FellowshipSim.Core/Engine/TallyName.cs	The one table from a tally row's name to its TallyName, the key of every tally a fight writes.
 src/FellowshipSim.Core/Engine/ProcKey.cs	The one table from a proc key's text to its ProcKey, read once at each key's declaration.
 src/FellowshipSim.Core/Engine/MonteCarloChunk.cs	A chunk's totals by name: JSON between the browser app's workers.
