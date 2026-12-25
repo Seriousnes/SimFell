@@ -59,3 +59,4 @@ src/FellowshipSim.Engine/Ranking/DroptimizerResult.cs	The dungeon names picked, 
 src/FellowshipSim.Engine/Ranking/SavedRanking.cs	A saved ranking: JSON, with its notes for display.
 src/FellowshipSim.Engine/Ranking/SavedRankingRow.cs	A row of a saved ranking: JSON, with its dungeon names for display.
 src/FellowshipSim.Engine/Ranking/BestInBagResult.cs	The notes of a saved ranking, for display.
+src/FellowshipSim.Engine/Ranking/CustomizationResult.cs	The notes of a saved ranking, for display.

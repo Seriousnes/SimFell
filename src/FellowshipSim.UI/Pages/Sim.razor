@@ -257,6 +257,7 @@
         SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
             Capital(TargetsText()), DungeonsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
         SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {BestInBagCard.Combinations(State.BagCombinationCount)}",
+        SimExtra.Customizations => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.Customizations)} · at most {CustomizationCard.Rounds(State.MostRounds)}",
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
             State.Build.Name, State.Build.Hero, TargetsText(), State.FightSeconds, FightsText(), ActionListName()),
     };
@@ -266,6 +267,7 @@
         SimExtra.Compare => State.CompareRows.Count == 0,
         SimExtra.Droptimizer => State.DropCandidateCount == 0,
         SimExtra.BestInBag => State.BagProblem != null,
+        SimExtra.Customizations => State.CustomizationProblem != null,
         _ => false,
     };
 
@@ -407,6 +409,9 @@
                 case SimExtra.BestInBag:
                     StartBestInBag();
                     break;
+                case SimExtra.Customizations:
+                    StartCustomizations();
+                    break;
                 default:
                     Start();
                     break;
@@ -495,6 +500,18 @@
             async (sim, progress, ct) =>
             {
                 var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, progress: progress, ct: ct);
+                return new RankedBuild(result.Base, result.ToSaved());
+            });
+    }
+
+    private void StartCustomizations()
+    {
+        var (engine, customizations) = (Engine, State.CustomizationOptions);
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.Customizations)}: {State.Build.Name} ({State.Build.Hero}), {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await CustomizationRun.RunAsync(engine, sim.Profile, sim.Settings, customizations, progress: progress, ct: ct);
                 return new RankedBuild(result.Base, result.ToSaved());
             });
     }

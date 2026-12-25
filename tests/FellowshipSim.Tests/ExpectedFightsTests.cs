@@ -48,6 +48,15 @@ public class ExpectedFightsTests
             ExpectedFights.OfDroptimizer(build, settings, drops with { ChangesCapacity = false }));
     }
 
+    [Theory]
+    [InlineData("Rime", 335_800)]
+    [InlineData("Helena", 397_080)]
+    public void A_Customization_Round_Expects_The_Mean_Fights_Of_The_Rounds_Measured_Within_A_Fifth(string hero, long measured)
+    {
+        var expected = ExpectedFights.OfCustomizationRound(RankingFixture.Profile(hero).Build, new SimSettings(1000, 300), CustomizationOptions.Every);
+        Assert.InRange((double)expected / measured, 0.8, 1.2);
+    }
+
     [Fact]
     public void A_Bag_Expects_At_Most_Its_Candidates_Or_The_Limit_And_The_Most_Survivors_Of_Each_Stage()
     {

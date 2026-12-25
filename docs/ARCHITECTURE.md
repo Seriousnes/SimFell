@@ -45,6 +45,8 @@
   each of these three calls runs on a web worker of its own, which ends with the call and frees its memory. A test compares
   the picks with the full rankings in `Fixtures/check-bags`, and `CheckBagWriter` writes one:
   `SIMFELL_WRITE_CHECK_BAG=rime-dungeon dotnet test tests/FellowshipSim.Tests -c Release --filter CheckBagWriter`.
+- `CustomizationRun` applies the best change of gems, modifiers or protective enchants in rounds, until no change has a gain
+  above its margin. Its rounds have equal seeds, and the whole gain is from a sim with other seeds.
 - Everything a replay needs to read a log is in `Replay/`, and none of it is in Core.
 - Hosts that run fights in-process copy the engine server's runtime options (`CallCountingDelayMs=0`, server GC, no
   concurrent GC). Without them fights take about 2.5 times as long.

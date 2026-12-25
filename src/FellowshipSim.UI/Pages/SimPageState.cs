@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Customization;
+using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
@@ -16,7 +17,7 @@ public enum SimTab { Hero, Modes, Advanced }
 
 public enum SimMode { Dungeon, TrainingDummies }
 
-public enum SimExtra { None, Compare, Finder, Droptimizer, BestInBag }
+public enum SimExtra { None, Compare, Finder, Droptimizer, BestInBag, Customizations }
 
 public sealed class CompareRow
 {
@@ -44,6 +45,8 @@ public sealed class SimPageState
             SwapActionList(value.Build.Hero);
             LeftOutItems.Clear();
             LockedSlots.Clear();
+            LeftOutKinds.Clear();
+            Array.Clear(GemTiers);
         }
     }
 
@@ -80,6 +83,18 @@ public sealed class SimPageState
     public long BagCombinationCount => BagCombinations.Count(BagSelection);
 
     public string? BagProblem => BestInBagRun.ProblemOf(Build, BagSelection);
+
+    public HashSet<CustomizationKind> LeftOutKinds { get; } = [];
+
+    public IReadOnlySet<CustomizationKind> CustomizationKinds => Engine.Ranking.CustomizationKinds.All.Except(LeftOutKinds).ToHashSet();
+
+    public int?[] GemTiers { get; } = new int?[GemItem.Sockets];
+
+    public int MostRounds { get; set; } = CustomizationOptions.DefaultMostRounds;
+
+    public CustomizationOptions CustomizationOptions => new(CustomizationKinds, [.. GemTiers], MostRounds);
+
+    public string? CustomizationProblem => CustomizationRun.ProblemOf(Build, CustomizationOptions);
 
     public bool BagFocus { get; set; }
 
