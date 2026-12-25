@@ -21,7 +21,7 @@ public sealed record CustomizationResult(SimcProfile Base, CharacterBuild Best, 
     [
         .. GemTiersChanged ? [GemTiersNote] : Array.Empty<string>(),
         .. CustomizationCandidates.HasUnsourcedGemPower(Base.Build) ? [UnsourcedGemPowerNote] : Array.Empty<string>(),
-        .. Steps.RoundLimitReached ? [$"The run ended at its {Steps.Rounds} {(Steps.Rounds == 1 ? "round" : "rounds")}. Another run from this build can find more."] : Array.Empty<string>(),
+        .. Steps.RoundLimitReached ? [$"The run ended at its {Steps.Rounds} {(Steps.Rounds == 1 ? "round" : "rounds")}. Load the best build and run again to find more."] : Array.Empty<string>(),
     ];
 
     private string StepsText => $"{Steps.Steps.Count} {(Steps.Steps.Count == 1 ? "change" : "changes")}";
