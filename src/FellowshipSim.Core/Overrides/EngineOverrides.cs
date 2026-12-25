@@ -4,12 +4,12 @@ namespace FellowshipSim.Core.Overrides;
 
 public sealed class EngineOverrides
 {
-    private readonly bool _hasEveryAbility;
+    internal bool HasEveryRecord { get; }
 
-    private EngineOverrides(IReadOnlyList<EngineOverride> entries, bool hasEveryAbility = false)
+    private EngineOverrides(IReadOnlyList<EngineOverride> entries, bool hasEveryRecord = false)
     {
         Entries = entries;
-        _hasEveryAbility = hasEveryAbility;
+        HasEveryRecord = hasEveryRecord;
     }
 
     public static EngineOverrides None { get; } = new([]);
@@ -28,11 +28,11 @@ public sealed class EngineOverrides
         return new EngineOverrides(kept);
     }
 
-    public EngineOverrides WithEveryAbility() => new(Entries, hasEveryAbility: true);
+    public EngineOverrides WithEveryRecord() => new(Entries, hasEveryRecord: true);
 
     public AbilityOverride? ForAbility(Ability ability)
     {
-        Dictionary<AbilityField, double>? amounts = _hasEveryAbility ? [] : null;
+        Dictionary<AbilityField, double>? amounts = HasEveryRecord ? [] : null;
         foreach (var entry in Entries)
         {
             if (entry.Kind != OverrideKind.Ability || !AplNames.NamesAbility(entry.Record, ability)) continue;

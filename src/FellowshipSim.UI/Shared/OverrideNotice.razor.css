@@ -46,5 +46,8 @@ th {
 .name,
 .runs {
   text-align: left;
+}
+
+.name {
   overflow-wrap: anywhere;
 }

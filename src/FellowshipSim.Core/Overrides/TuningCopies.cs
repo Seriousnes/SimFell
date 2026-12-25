@@ -12,5 +12,5 @@ internal sealed class TuningCopies
         return added;
     }
 
-    public Tunings ToTunings() => _byType.Count == 0 ? Tunings.Default : new Tunings(_byType);
+    public Tunings ToTunings(bool hasEveryRecord = false) => _byType.Count == 0 && !hasEveryRecord ? Tunings.Default : new Tunings(_byType);
 }

@@ -73,6 +73,8 @@ public abstract class Hero : Actor
 
     public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
 
+    internal FightGuard? FightGuard { get; set; }
+
     public Tunings Tunings
     {
         get => field ??= Tunings.Default;

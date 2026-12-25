@@ -150,6 +150,7 @@ public static class HeroImporter
         }
 
         hero.FinalizeBuild();
+        if (hero.Overrides.Entries.Count > 0) hero.FightGuard = new FightGuard(hero);
         return hero;
     }
 }

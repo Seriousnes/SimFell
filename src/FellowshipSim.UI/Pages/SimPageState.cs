@@ -365,10 +365,12 @@ public sealed class SimPageState
     private IReadOnlyList<EngineOverride> OverridesFor(CharacterBuild build, IReadOnlyList<EngineOverride> own)
     {
         var joined = EngineOverrides.Of([.. Overrides, .. own]).Entries;
-        return Extra == SimExtra.None ? joined : [.. joined.Where(o => own.Contains(o) || ProblemIn(build, o) == null)];
+        if (Extra == SimExtra.None) return joined;
+        var check = new OverrideCheck(build, joined);
+        return [.. joined.Where(o => own.Contains(o) || check.Problem(o) == null)];
     }
 
-    private static string? ProblemIn(CharacterBuild build, EngineOverride entry) => new OverrideCheck(build, [entry]).Problem(entry)?.Text;
+    private static string? ProblemIn(CharacterBuild build, EngineOverride entry, IEnumerable<EngineOverride> all) => new OverrideCheck(build, [.. all]).Problem(entry)?.Text;
 
     public CharacterBuild? BuildOf(CompareRow row) => row.Saved != null ? row.SavedBuild : row.Copy?.Build ?? Build;
 
@@ -395,13 +397,13 @@ public sealed class SimPageState
         string? problem = null;
         foreach (var build in EachRunBuild())
         {
-            if (build == null || ProblemIn(build, entry) is not { } found) return null;
+            if (build == null || ProblemIn(build, entry, Overrides) is not { } found) return null;
             problem ??= found;
         }
         return problem;
     }
 
-    public string? OverrideProblem(CompareRow row, EngineOverride entry) => BuildOf(row) is { } build ? ProblemIn(build, entry) : null;
+    public string? OverrideProblem(CompareRow row, EngineOverride entry) => BuildOf(row) is { } build ? ProblemIn(build, entry, [.. Overrides, .. row.Overrides]) : null;
 
     public string? OverridesProblem(CompareRow row) =>
         row.OverrideLines.Problem ?? row.Overrides.Select(o => OverrideProblem(row, o)).FirstOrDefault(p => p != null);

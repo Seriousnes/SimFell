@@ -176,4 +176,36 @@ public class RimeOverrideTests
             }
         }
     }
+
+    [Fact]
+    public void A_Duration_Of_0_In_Place_Of_12_Ends_Harrowing_Ice_At_Once_And_Glacial_Assault_With_No_Duration_Has_No_End()
+    {
+        const string Duration = "casted_debuff_aoe_damage_talent_stacking_damage_bonus_duration";
+        var none = Fight([HarrowingIce.TalentId, GlacialAssault.TalentId], Talent("harrowing_ice", Duration, 0),
+            Talent("glacial_assault", "instant_and_bonus_damage_max_stacks", 3));
+        Assert.Equal(SimTime.Zero, none.Hero.Tunings.Aura(HarrowingIce.Buff).Duration);
+        none.Wait(1.0);
+        none.Hero.Auras.Apply(HarrowingIce.Buff, none.Now);
+        Assert.False(none.Has(HarrowingIce.Buff));
+
+        Assert.Equal(SimTime.Infinite, GlacialAssault.Buff.Duration);
+        Assert.Equal(SimTime.Infinite, none.Hero.Tunings.Aura(GlacialAssault.Buff).Duration);
+        none.Hero.Auras.Apply(GlacialAssault.Buff, none.Now);
+        none.Wait(60.0);
+        Assert.True(none.Has(GlacialAssault.Buff));
+    }
+
+    [Fact]
+    public void Ice_Blitz_Of_0_Seconds_Raises_No_Damage()
+    {
+        static double Hit(params EngineOverride[] lines)
+        {
+            var fight = Fight([], lines).WithoutDamageSpread();
+            fight.Cast<IceBlitz>();
+            fight.Cast<FrostBolt>();
+            fight.Wait(3.0);
+            return Assert.Single(fight.Damage<FrostBolt>()).Value;
+        }
+        Assert.Equal(1.2, Hit() / Hit(Ability("ice_blitz", "buff_duration", 0)), 9);
+    }
 }

@@ -25,7 +25,7 @@ public sealed class SimChunks
         CheckDungeon(settings);
         _simulator = NewSimulator(profile, settings);
         _settings = settings;
-        _fight = settings.FightFor(profile);
+        _fight = OverriddenSim.Run(settings.Overrides, () => settings.FightFor(profile));
         _overrides = OverrideCheck.Applied(profile.Build, settings.Overrides);
     }
 
@@ -37,10 +37,13 @@ public sealed class SimChunks
             : new SimProgress(completed, settings.Iterations);
 
     public MonteCarloChunk Run(int chunk, CancellationToken ct = default) =>
-        _simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds), _settings.Iterations, _settings.TargetCount,
-            _settings.FirstSeed, cancellationToken: ct, fight: _fight, targetError: _settings.TargetError);
+        OverriddenSim.Run(_settings.Overrides, () => _simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds), _settings.Iterations, _settings.TargetCount,
+            _settings.FirstSeed, cancellationToken: ct, fight: _fight, targetError: _settings.TargetError));
 
-    public SimResult Combine(IReadOnlyList<MonteCarloChunk> chunks)
+    public SimResult Combine(IReadOnlyList<MonteCarloChunk> chunks) =>
+        OverriddenSim.Checked(OverriddenSim.Run(_settings.Overrides, () => CombineAll(chunks)), _settings.Overrides);
+
+    private SimResult CombineAll(IReadOnlyList<MonteCarloChunk> chunks)
     {
         var duration = SimTime.FromSeconds(_settings.DurationSeconds);
         var combined = MonteCarloSimulator.Combine(chunks, duration, _settings.Iterations, targetError: _settings.TargetError);
@@ -58,6 +61,11 @@ public sealed class SimChunks
     public static MonteCarloSimulator NewSimulator(SimcProfile profile, SimSettings settings)
     {
         OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
+        return OverriddenSim.Run(settings.Overrides, () => CheckedSimulator(profile, settings));
+    }
+
+    private static MonteCarloSimulator CheckedSimulator(SimcProfile profile, SimSettings settings)
+    {
         try
         {
             return new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList), EngineOverrides.Of(settings.Overrides));

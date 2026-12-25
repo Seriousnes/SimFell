@@ -418,7 +418,7 @@ public class SimcLanguageServerTests
         { "override.ability.frost_bolt.coefficient=2.2\n" + Base, "override:Keyword .:Operator ability:Keyword .:Operator frost_bolt:Named .:Operator coefficient:Keyword =:Operator 2.2:Number",
             "[override.ability.frost_bolt.coefficient]\n" + Base, "an override is override.<kind>.<record>.<value>=<number>" },
         { "override.ability.frost_bolt.coefficient=2.2\n" + Base, "override:Keyword .:Operator ability:Keyword .:Operator frost_bolt:Named .:Operator coefficient:Keyword =:Operator 2.2:Number",
-            "override.[abilty].frost_bolt.coefficient=2.2\n" + Base, "'abilty' is no kind of override (ability)" },
+            "override.[abilty].frost_bolt.coefficient=2.2\n" + Base, "'abilty' is no kind of override (ability, hero, talent, aspect, sigil, protective_enchant, glyph, relic, weapon, legendary, gem)" },
         { Base + "override.ability.frost_bolt.coefficient=2.2", "override:Keyword .:Operator ability:Keyword .:Operator frost_bolt:Named .:Operator coefficient:Keyword =:Operator 2.2:Number",
             Base + "override.ability.[fros_bolt].coefficient=2.2", "Rime has no ability 'fros_bolt'" },
         { Base + "override.ability.ice_blitz.cooldown=90", "override:Keyword .:Operator ability:Keyword .:Operator ice_blitz:Named .:Operator cooldown:Keyword =:Operator 90:Number",
@@ -495,17 +495,17 @@ public class SimcLanguageServerTests
 
         Assert.Equal(At("override."), Applied(At("over|"), "override"));
         Assert.Contains("override", Items(At("|")));
-        Assert.Equal(["ability"], Items(At("override.|")));
+        Assert.Equal(EngineOverrideLine.KindNames, Items(At("override.|")));
         Assert.Equal(At("override.ability."), Applied(At("override.ab|"), "ability"));
         Assert.Equal(At("override.ability.frost_bolt."), Applied(At("override.ability.fro|"), "frost_bolt"));
         Assert.Equal("Frost Bolt", Detail(At("override.ability.|"), "frost_bolt"));
-        Assert.Equal(["coefficient", "cast_time", "damage_multiplier"], Items(At("override.ability.frost_bolt.|")));
-        Assert.Equal(["coefficient", "cast_time", "damage_multiplier"], Items(At("override.ability.frostbolt.|")));
+        Assert.Equal(["coefficient", "cast_time", "damage_multiplier", "intellect_coefficient", "resource_gain"], Items(At("override.ability.frost_bolt.|")));
+        Assert.Equal(["coefficient", "cast_time", "damage_multiplier", "intellect_coefficient", "resource_gain"], Items(At("override.ability.frostbolt.|")));
         Assert.Equal("2.017", Detail(At("override.ability.frost_bolt.|"), "coefficient"));
         Assert.Equal(At("override.ability.frost_bolt.coefficient="), Applied(At("override.ability.frost_bolt.co|"), "coefficient"));
         Assert.Equal(At("override.ability.frost_bolt.coefficient=2"), Applied(At("override.ability.fro|.coefficient=2"), "frost_bolt"));
         Assert.Equal(At("override.ability.frost_bolt.coefficient=2"), Applied(At("override.ability.frost_bolt.cast|_time=2").Replace("cast|", "c|"), "coefficient"));
-        Assert.Empty(Items(At("override.talent.|")));
+        Assert.Empty(Items(At("override.gem.|")));
         Assert.Empty(Items(At("override.ability.frost_bolt.coefficient=|")));
         Assert.Empty(Items(At("override.ability.frost_bolt.coefficient.|")));
     }
@@ -513,7 +513,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void An_Override_With_No_Hero_Completes_To_Its_Kind()
     {
-        Assert.Equal(["ability"], Items("override.|"));
+        Assert.Equal(EngineOverrideLine.KindNames, Items("override.|"));
         Assert.Empty(Items("override.ability.|"));
     }
 
@@ -528,7 +528,8 @@ public class SimcLanguageServerTests
         {
             var build = new CharacterBuild { Hero = hero, Name = "x" };
             var names = OverrideNames.Of(build);
-            var lines = names.Records(OverrideKind.Ability).SelectMany(r => r.Values.Select(v => $"override.ability.{r.Slug}.{v.Name}={AbilityFields.Text(v.Default)}")).ToList();
+            var lines = EngineOverrideLine.Kinds.SelectMany(kind => names.Records(kind).SelectMany(r => r.Values
+                .Select(v => EngineOverrideLine.Format(new EngineOverride(kind, r.Slug, v.Name, v.Default))))).ToList();
             Assert.NotEmpty(lines);
             Assert.Empty(SimProfile.Problems($"{AplNames.Slug(hero)}=\"x\"\n{string.Join('\n', lines)}"));
         }
@@ -687,5 +688,55 @@ public class SimcLanguageServerTests
         var rules = package["contributes"]!["configurationDefaults"]!["editor.semanticTokenColorCustomizations"]!["rules"]!;
         AplTokenKind[] kinds = [AplTokenKind.Keyword, AplTokenKind.Named, AplTokenKind.Operator, AplTokenKind.Number, AplTokenKind.Unknown];
         Assert.All(kinds, k => Assert.NotNull(rules[$"{SemanticTokenTypes.Of(k)}:{ExtensionContributes.Language}"]?["foreground"]));
+    }
+
+    public static TheoryData<OverrideKind, int> KindsInSections()
+    {
+        var cases = new TheoryData<OverrideKind, int>();
+        foreach (var kind in TunedValues.All.Select(value => value.Kind).Distinct())
+        {
+            for (var section = 0; section < 3; section++) cases.Add(kind, section);
+        }
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(KindsInSections))]
+    public void A_Line_Of_Each_Kind_Has_Its_Colours_Its_Problem_And_Its_Completion_In_Each_Section(OverrideKind kind, int section)
+    {
+        var known = OverrideBuilds.LineOf(kind)!;
+        var profile = new SimcProfile(known.Build, "").Format();
+        string File(string line) => section switch { 0 => $"{line}\n{profile}", 1 => $"{profile}{line}\n", _ => $"{profile}copy=One\n{line}\n" };
+        var word = EngineOverrideLine.KindNames[(int)kind];
+        var (record, value) = (known.Record.Slug, known.Value.Name);
+
+        var text = File(known.Text);
+        var check = Language.Check(null, text)!;
+        Assert.Empty(SimcLanguageServer.Diagnostics(text, check));
+        Assert.Equal($"override:Keyword .:Operator {word}:Keyword .:Operator {record}:Named .:Operator {value}:Keyword =:Operator {AbilityFields.Text(known.Value.Default)}:Number",
+            string.Join(' ', LineTokens(text, check, text[..text.IndexOf(known.Text, StringComparison.Ordinal)].Count(c => c == '\n'))));
+
+        var bad = File($"override.{word}.{record}.nothing=1");
+        var diagnostic = Assert.Single(SimcLanguageServer.Diagnostics(bad, Language.Check(null, bad)!))!;
+        Assert.Contains($"'nothing' is no value of {record} (", (string)diagnostic["message"]!);
+
+        Assert.Contains(record, Items(File($"override.{word}.{record[..^1]}|")));
+        Assert.Equal(File($"override.{word}.{record}."), Applied(File($"override.{word}.{record[..^1]}|"), record));
+        Assert.Equal(File($"override.{word}.{record}.{value}="), Applied(File($"override.{word}.{record}.{value[..^1]}|"), value));
+        Assert.Equal(AbilityFields.Text(known.Value.Default), Detail(File($"override.{word}.{record}.{value[..^1]}|"), value));
+    }
+
+    [Fact]
+    public void A_Talents_Values_Complete_With_The_Talent_And_A_Gear_Records_When_It_Is_Equipped()
+    {
+        Assert.Equal(["comet_spacing_seconds", "comets_from_striking_trice", "comets_from_striking_twice", "multi_strike_chance_to_strike_trice", "multi_strike_chance_to_strike_twice"],
+            Items(Base + "override.talent.avalanche.|"));
+        Assert.Equal(["avalanche"], Items(Base + "override.talent.|"));
+        Assert.Empty(Items("rime=\"x\"\noverride.talent.|"));
+        Assert.Empty(Items("rime=\"x\"\noverride.talent.avalanche.|"));
+        foreach (var kind in new[] { OverrideKind.Aspect, OverrideKind.Sigil, OverrideKind.ProtectiveEnchant, OverrideKind.Glyph, OverrideKind.Relic, OverrideKind.Weapon, OverrideKind.Legendary })
+        {
+            Assert.Empty(Items($"rime=\"x\"\noverride.{EngineOverrideLine.KindNames[(int)kind]}.|"));
+        }
     }
 }

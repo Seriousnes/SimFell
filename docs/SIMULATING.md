@@ -47,10 +47,27 @@ An `override.<kind>.<record>.<value>=<number>` line replaces one game value for 
 
 ```
 override.ability.frost_bolt.coefficient=2.2
-override.ability.ice_blitz.cooldown=90
+override.ability.frost_bolt.resource_gain=4
+override.talent.avalanche.multi_strike_chance_to_strike_twice=0.3
 ```
 
-The kind is `ability`, and the record is the ability's name in snake case. The values are:
+| Kind | Record | Example |
+| --- | --- | --- |
+| `ability` | an ability of the hero, a talent, a weapon or a relic | `override.ability.ice_blitz.cooldown=90` |
+| `hero` | the hero | `override.hero.rime.anima_per_winter_orb=8` |
+| `talent` | a talent of the build | `override.talent.bursting_swallows.proc_chance=0.2` |
+| `aspect` | an aspect of the build | `override.aspect.amethyst_splinters.debuff_damage_percentage=0.05` |
+| `sigil` | a sigil of the build | `override.sigil.hunters_focus.additional_haste_rating=60` |
+| `protective_enchant` | a protective enchant of the build | `override.protective_enchant.the_mountain.cooldown_seconds=300` |
+| `glyph` | a glyph of the build | `override.glyph.the_monarch.cooldown_acceleration=0.2` |
+| `relic` | an equipped relic | `override.relic.gilded_broach.health_threshold=0.5` |
+| `weapon` | the equipped weapon. The numbers of its ability are of kind `ability` | `override.ability.icicles_of_anzhyr.aoe_volley_interval=2` |
+| `legendary` | an equipped legendary | `override.legendary.frostwyrms_spite.stack_buff_for_instant_single_damage_max_num_stacks=20` |
+| `gem` | a gem node the hero's gem power activates | `override.gem.might_of_the_minotaur.primary_stat_increase=0.05` |
+
+The record is the game's name in snake case. The value names are the game's tuning names in snake case, and the editor
+completes them. A value is a number of at least 0, or any number where the game's own is below 0. A count takes a whole
+number. An ability has five more values:
 
 | Value | Unit | Range |
 | --- | --- | --- |
@@ -61,10 +78,16 @@ The kind is `ability`, and the record is the ability's name in snake case. The v
 | `damage_multiplier` | a factor of the ability's damage: 1.1 is 10% more | a number of at least 0 |
 
 - An override replaces the base value. Talents and gear apply after it.
+- A value of an aspect, sigil, protective enchant or glyph has one number for each rank. An override sets the number of
+  every rank, and results name the default of the equipped rank.
+- `coefficient` and an ability's own tuning value of the same number, such as `intellect_coefficient`, set the same value.
+  A profile has one of the two.
 - `coefficient` is that of the ability's damage. Its heals and absorbs have their own values, and a hit defined as a share
   of the main hit changes with it.
 - Of two lines of one value, the later one wins.
 - A line that matches nothing in the build is a problem of its line.
+- A number that gives a fight no end, an error or no finite result ends the sim with one problem that names its overrides:
+  `The fight has no end with these overrides: talent.bursting_swallows.proc_chance=1`.
 - Results and reports name each override with its default.
 - On the **Sim** page, the **Overrides** card on Modes has the overrides of every run, and **Overrides** on a **Compare** row
   those of that run alone. The row's own wins.

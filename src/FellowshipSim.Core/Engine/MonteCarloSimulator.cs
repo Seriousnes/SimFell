@@ -322,6 +322,7 @@ public class MonteCarloSimulator
         worker.Recorder.End(end, targetSeconds, bossSeconds, party);
 
         foreach (var (source, damage) in ctx.AbilityDamage) totals.AddAbilityDamage(source, damage);
+        if (hero.FightGuard != null) FightGuard.CheckDamage(ctx.TotalDamage);
         return new FightOutcome(ctx.TotalDamage, end);
     }
 

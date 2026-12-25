@@ -19,7 +19,7 @@ else
                     <span class="record">@record</span>
                     <span class="value">@value</span>
                     <span class="game">Game @(game == null ? "–" : AbilityFields.Text(game.Default))</span>
-                    <input type="number" min="0" step="any" aria-label="@record @value" @bind:get="(double?)entry.Amount" @bind:set="amount => SetAsync(index, amount)" />
+                    <input type="number" min="@game?.Least" step="any" aria-label="@record @value" @bind:get="(double?)entry.Amount" @bind:set="amount => SetAsync(index, amount)" />
                     <button type="button" class="icon-button danger-button" data-tooltip="Remove" aria-label="Remove @record @value" @onclick="() => RemoveAsync(index)">
                         <Icon Shape="IconShape.Bin" />
                     </button>
@@ -38,7 +38,7 @@ else
         <select disabled="@(_names == null)" @bind:get="_kind" @bind:set="PickKind">
             @foreach (var kind in EngineOverrideLine.Kinds)
             {
-                <option @key="kind" value="@kind">@kind</option>
+                <option @key="kind" value="@kind">@EngineOverrideLine.KindTitle(kind)</option>
             }
         </select>
     </label>
@@ -64,7 +64,7 @@ else
     </label>
     <label class="edit-field">
         Number
-        <input type="number" min="0" step="any" disabled="@(_value.Length == 0)" @bind="_amount" />
+        <input type="number" min="@Chosen?.Least" step="any" disabled="@(_value.Length == 0)" @bind="_amount" />
     </label>
     <button type="button" class="secondary-button" disabled="@(_value.Length == 0)" @onclick="AddAsync">Add</button>
 </div>
@@ -86,6 +86,8 @@ else
     private double? _amount;
 
     private IReadOnlyList<OverrideValueName> Values => _records.FirstOrDefault(r => r.Slug == _record)?.Values ?? [];
+
+    private OverrideValueName? Chosen => Values.FirstOrDefault(v => v.Name == _value);
 
     protected override void OnParametersSet()
     {
@@ -112,7 +114,7 @@ else
     private void PickValue(string? value)
     {
         _value = value ?? "";
-        _amount = Values.FirstOrDefault(v => v.Name == _value)?.Default;
+        _amount = Chosen?.Default;
     }
 
     private async Task AddAsync()

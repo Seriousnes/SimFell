@@ -132,12 +132,12 @@ public class SimProfileTests
         $"{hero.ToLowerInvariant()}=\"x\"\nprimary_stat=500\n{string.Join('\n', lines)}\n";
 
     [Theory]
-    [InlineData("Rime", "override.abilty.x.cooldown=1", "'abilty' is no kind of override (ability)")]
+    [InlineData("Rime", "override.abilty.x.cooldown=1", "'abilty' is no kind of override (ability, hero, talent, aspect, sigil, protective_enchant, glyph, relic, weapon, legendary, gem)")]
     [InlineData("Rime", "override.ability.cooldown=1", "an override is override.<kind>.<record>.<value>=<number>")]
     [InlineData("Rime", "override.ability.frost_bolt.cast.time=1", "an override is override.<kind>.<record>.<value>=<number>")]
     [InlineData("Rime", "override.ability.fros_bolt.cooldown=1", "Rime has no ability 'fros_bolt'")]
-    [InlineData("Rime", "override.ability.frost_bolt.speed=1", "'speed' is no value of frost_bolt (coefficient, cast_time, damage_multiplier)")]
-    [InlineData("Rime", "override.ability.bursting_ice.cooldown+=1", "'cooldown+' is no value of bursting_ice (coefficient, cast_time, cooldown, charges, damage_multiplier)")]
+    [InlineData("Rime", "override.ability.frost_bolt.speed=1", "'speed' is no value of frost_bolt (coefficient, cast_time, damage_multiplier, intellect_coefficient, resource_gain)")]
+    [InlineData("Rime", "override.ability.bursting_ice.cooldown+=1", "'cooldown+' is no value of bursting_ice (coefficient, cast_time, cooldown, charges, damage_multiplier, aoe_damage_intellect_coefficient, aoe_duration, aoe_pulse_period, buff_while_active_damage_scale_other_abilities, damage_scaling_target_count_threshold, resource_gain_per_hit)")]
     [InlineData("Rime", "override.ability.bursting_ice.cooldown=-1", "'-1' is not a number of at least 0")]
     [InlineData("Rime", "override.ability.bursting_ice.charges=0", "'0' is not a whole number of at least 1")]
     [InlineData("Rime", "override.ability.bursting_ice.charges=2.5", "'2.5' is not a whole number of at least 1")]
@@ -150,6 +150,14 @@ public class SimProfileTests
     [InlineData("Ardeos", "override.ability.incinerate.coefficient=1", "Incinerate has several coefficients (3.2015, 0.3895)")]
     [InlineData("Rime", "override.ability.ice_dash.damage_multiplier=2", "Ice Dash deals no damage of its own")]
     [InlineData("Gunde", "override.ability.rend.damage_multiplier=2", "Rend deals no damage of its own")]
+    [InlineData("Rime", "override.talent.avalanche.multi_strike_chance_to_strike_twice=0.3", "Avalanche is not in this build")]
+    [InlineData("Rime", "override.talent.avalanch.multi_strike_chance_to_strike_twice=0.3", "there is no talent 'avalanch'")]
+    [InlineData("Rime", "override.protective_enchant.the_oat.armor_multiplier=2", "there is no protective enchant 'the_oat'")]
+    [InlineData("Rime", "override.hero.ardeos.base_health=1", "Ardeos is not in this build")]
+    [InlineData("Rime", "override.hero.rime.speed=1", "'speed' is no value of rime (anima_per_winter_orb, balancing_damage_aura, base_health, max_winter_orbs, spirit_points_per_refund, stamina_to_max_health_multiplier, swallows_per_winter_orb)")]
+    [InlineData("Rime", "override.hero.rime.max_winter_orbs=2.5", "'2.5' is not a whole number")]
+    [InlineData("Rime", "override.hero.rime.max_winter_orbs=-1", "'-1' is not a whole number from 0 to 2147483647")]
+    [InlineData("Rime", "override.hero.rime.anima_per_winter_orb=-1", "'-1' is not a number of at least 0")]
     public void A_Bad_Override_Has_A_Problem_On_Its_Line(string hero, string line, string problem)
     {
         var text = WithOverrides(hero, "seed=3", line, "actions=frost_bolt");
@@ -172,7 +180,7 @@ public class SimProfileTests
     public void Override_Lines_With_No_Hero_Line_Have_The_Problems_Of_Their_Form_Alone()
     {
         Assert.Empty(SimProfile.Problems("override.ability.fros_bolt.cooldown=1"));
-        Assert.Equal([new SimProfileProblem(1, "'abilty' is no kind of override (ability)")], WithoutPlaces(SimProfile.Problems("override.abilty.x.cooldown=1")));
+        Assert.Equal([new SimProfileProblem(1, "'abilty' is no kind of override (ability, hero, talent, aspect, sigil, protective_enchant, glyph, relic, weapon, legendary, gem)")], WithoutPlaces(SimProfile.Problems("override.abilty.x.cooldown=1")));
     }
 
     [Fact]
@@ -223,5 +231,26 @@ public class SimProfileTests
         Assert.Null(read.Settings.Overrides);
         Assert.DoesNotContain(SimProfile.Override, read.SettingKeys);
         Assert.DoesNotContain(read.Format().Split('\n'), SimProfile.IsOverrideLine);
+    }
+
+    [Fact]
+    public void A_Field_And_A_Tuned_Value_That_Both_Set_The_Coefficient_Are_A_Problem_Of_The_Fields_Line()
+    {
+        const string coefficient = "override.ability.frost_bolt.coefficient=2.2", tuned = "override.ability.frost_bolt.intellect_coefficient=3";
+        Assert.Equal([new SimProfileProblem(3, "coefficient and intellect_coefficient set the same value")], WithoutPlaces(SimProfile.Problems(WithOverrides("Rime", coefficient, tuned))));
+        Assert.Equal([new SimProfileProblem(4, "coefficient and intellect_coefficient set the same value")], WithoutPlaces(SimProfile.Problems(WithOverrides("Rime", tuned, coefficient))));
+        Assert.Empty(SimProfile.Problems(WithOverrides("Rime", "override.ability.frost_bolt.cast_time=1", tuned)));
+        Assert.Empty(SimProfile.Problems(WithOverrides("Rime", coefficient, "override.ability.frost_bolt.resource_gain=4")));
+        Assert.Empty(SimProfile.Problems(WithOverrides("Rime", coefficient, "override.hero.rime.anima_per_winter_orb=0")));
+    }
+
+    [Fact]
+    public void A_Copys_Tuned_Value_Takes_The_Place_Of_The_Profiles_Coefficient()
+    {
+        const string file = "rime=\"Base\"\noverride.ability.frost_bolt.coefficient=2.2\ncopy=One\noverride.ability.frost_bolt.intellect_coefficient=3\n";
+        Assert.Empty(SimProfileFile.Problems(file));
+        var profiles = SimProfileFile.Parse(file).Profiles.Select(p => SimProfile.Parse(p.Text)).ToList();
+        Assert.Equal(["coefficient"], profiles[0].Settings.Overrides!.Select(o => o.Value));
+        Assert.Equal(["intellect_coefficient"], profiles[1].Settings.Overrides!.Select(o => o.Value));
     }
 }
