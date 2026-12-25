@@ -19,8 +19,8 @@ dungeon has an expected gain.
   50, and 1, 2 and 3 for Pinnacle. Eternal 50 has 8 rolls in a `Dungeon` and 6 in an `Adventure`.
 - An Eternal run drops its dungeon's items. Pinnacle and Casual drop from every dungeon.
 - A type starts to drop at an item level: Neck, Wrist and Ring 45, Relic 105, Weapon 150.
-- The base rolls are in the client binary (`UCRContractSuccessDroptableGenerator::CreateHeroItemGroups`), and the curves in the
-  export.
+- The base rolls come from the client binary (`UCRContractSuccessDroptableGenerator::CreateHeroItemGroups`). The export has them
+  beside the curves.
 
 These come from another session's report. The item selection is on the game's server, and the use of these tables in place of the
 older ones is an inference from the game's configuration. A Low roll's use of the low item level, and a High roll's of the high
@@ -32,9 +32,14 @@ one, is an inference from the names the generator passes.
    `settings.items.itemTypeStartsDropAtItemLevel` and `item.uniqueEquipped`. Its `docs/run-rewards.md` has the shape. The user merges
    it and deploys the codex. Update `Fellowship.SDK` to the package version of that merge.
    - Casual is one entry with three leagues, at difficulties 1, 2 and 3. `settings.leagues` lists difficulty 1 for all three.
+   - A `runRewards` entry has its base rolls: `gearRolls` with `low` and `high`, and `gearRollsByLevelType` (`Dungeon` 2 and 2).
    - An absent curve is an absent field.
-2. A generator writes `Generated/Codex/GameSettings/RunRewards.g.cs` from the export: rarity weights, item levels, extra rolls and
-   the start levels of the types. It has no hand-written copy of a value the export has. The base rolls are public constants.
+   - The deployed export has each constant on the entity that binds it, since extractor commit d76e430b4. `Rend`'s duration and
+     period are on effect 3231 and absent from ability 2286. About 20 abilities each have duration, period, radius, range, cast time
+     or coefficients elsewhere. Change the generators to read each from its new entity, in a commit of its own before this
+     package's. Every generated value stays equal, and the replay tests pass.
+2. A generator writes `Generated/Codex/GameSettings/RunRewards.g.cs` from the export: rarity weights, item levels, extra rolls, base rolls and
+   the start levels of the types. It has no hand-written copy of a value the export has.
 3. `RunReward.For(League, int difficulty)` in Core gives the item levels, rarity weights and rolls of a dungeon's
    `levelType`, linear between keys.
 4. The Droptimizer card has a league and a difficulty in place of the fixed drop, with Eternal 7 as the default. Pinnacle and
