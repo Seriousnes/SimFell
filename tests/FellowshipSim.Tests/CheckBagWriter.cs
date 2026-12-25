@@ -33,6 +33,7 @@ public class CheckBagWriter(ITestOutputHelper output)
         var profile = RankingFixture.Profile(data.Name);
         CheckBag.Fill(profile.Build, randomTempers: data.Name is "Mara" or "Vigour", armorCounts: data.Role != Role.Dps, LeastCandidates, MostCandidates);
         var settings = new SimSettings(1, 300, DegreeOfParallelism: 4, Dungeon: dungeon ? DefaultDungeons.Default : null);
+        profile = SimProfile.Parse(new SimProfile(profile, settings).Format()).Profile;
         var options = RankOptions.For(data.Name, settings) with { FullResults = 0 };
         var engine = new LocalSimEngine();
         var bag = CheckBag.Request(new SimProfile(profile, settings), int.MaxValue);

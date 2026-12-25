@@ -43,13 +43,13 @@ seed and the engine's commit, and `StatScreenTests` compares the screen's picks 
 
 | Bag | Fight | Candidates | Ranking |
 | --- | --- | --- | --- |
-| Rime (DPS) | training dummy | 2,016 | 500 fights each, in 5 samples of 100 |
+| Rime (DPS) | training dummy | 2,016 | 500 fights each, then stages of up to 40,000 for the best 80 |
 | Mara (DPS) | training dummy | 1,944 | 500 fights each, in 5 samples of 100 |
 | Rime (DPS) | `Default` dungeon | 503 | stages of up to 40,000 fights |
 | Helena (EHRPS) | training dummy | 575 | stages of up to 40,000 fights |
 | Vigour (HPS) | training dummy | 575 | stages of up to 15,000 fights |
 
-A limit of a tenth of the Rime dungeon bag is 50 candidates, so its sample is 12. In 90 trials with other samples of that size, 48 lost the best
+A limit of a tenth of the Rime dungeon bag is 50 candidates, so its sample is 12. In 90 trials with other samples of that size, 32 lost the best
 candidate and its ties. With a limit of a quarter of the bag, 126 candidates, all 90 had it. The smallest sample in the app is 450 candidates, for
 Vigour in the browser app.
 
