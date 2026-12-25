@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.Tests;
 
@@ -99,6 +100,20 @@ public class RunRewardTests
         }, RunRewards.StartItemLevels);
         Assert.All(RunRewards.StartItemLevels, s => Assert.Equal(s.Value, GameGearData.FirstItemLevels[s.Key]));
         Assert.Equal(150, GameGearData.FirstLegendaryItemLevel);
+    }
+
+    [Theory]
+    [InlineData(1, "Empyrean Sands", "Silken Hollow", "Wyrmheart")]
+    [InlineData(7, "Empyrean Sands", "Sailor's Abyss", "Stormwatch", "Urrak Markets")]
+    [InlineData(50, "Cithrel's Fall", "Ransack of Drakheim", "The Heart of Tuzari")]
+    public void The_Dungeons_Of_An_Eternal_Difficulty_Are_LeagueDifficulties_Of_League5(int difficulty, params string[] dungeons) =>
+        Assert.Equal(dungeons, GearItem.DungeonsOf("Rime").Where(new DungeonRun(League.Eternal, difficulty).Offers));
+
+    [Fact]
+    public void Every_Eternal_Difficulty_Has_A_Dungeon_And_Every_Dungeon_A_Difficulty()
+    {
+        Assert.All(RunRewards.Tables[League.Eternal].Difficulties, d => Assert.Contains(GearItem.DungeonsOf("Rime"), new DungeonRun(League.Eternal, d).Offers));
+        Assert.All(GearItem.DungeonsOf("Rime"), d => Assert.NotEmpty(RunRewards.EternalDifficulties[d]));
     }
 
     [Fact]

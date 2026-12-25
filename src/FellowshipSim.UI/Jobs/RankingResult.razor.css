@@ -301,6 +301,16 @@ tr.group th {
   background: var(--row-hover);
 }
 
+.not-offered {
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
 .run-gain {
   color: var(--muted);
   font-size: 12px;

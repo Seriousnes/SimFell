@@ -56,14 +56,20 @@
                 <span id="droptimizer-dungeons" class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
                 <button type="button" class="secondary-button small" @onclick="All">All</button>
                 <button type="button" class="secondary-button small" @onclick="None">None</button>
+                <button type="button" class="secondary-button small" data-tooltip="@($"The dungeons the game offers at {Run.Title}")" @onclick="Offered">Offered</button>
             </div>
             <div class="dungeons" role="group" aria-labelledby="droptimizer-dungeons">
                 @foreach (var dungeon in State.DropDungeons)
                 {
                     var picked = !State.LeftOutDungeons.Contains(dungeon);
-                    <label @key="dungeon" class="dungeon @(picked ? "on" : "")">
+                    var offered = Run.Offers(dungeon);
+                    <label @key="dungeon" class="dungeon @(picked ? "on" : "")" data-tooltip="@(offered ? null : OfferedText(dungeon))">
                         <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(dungeon, v)" />
                         <span>@dungeon</span>
+                        @if (!offered)
+                        {
+                            <span class="not-offered">not at @Run.Difficulty</span>
+                        }
                     </label>
                 }
             </div>
@@ -185,6 +191,14 @@
         State.LeftOutDungeons.UnionWith(State.DropDungeons);
         return OnChanged.InvokeAsync();
     }
+
+    private Task Offered()
+    {
+        State.PickOfferedDungeons();
+        return OnChanged.InvokeAsync();
+    }
+
+    private static string OfferedText(string dungeon) => $"{dungeon} is at Eternal {string.Join(", ", RunRewards.EternalDifficulties[dungeon])}";
 
     private Task SetTempers(string? value)
     {

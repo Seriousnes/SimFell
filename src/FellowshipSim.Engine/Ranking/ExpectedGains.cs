@@ -21,7 +21,7 @@ public static class ExpectedGains
             var low = OfDrop(drops, items, GearRoll.Low, gains);
             var high = OfDrop(drops, items, GearRoll.High, gains);
             return new DungeonGain(name, rolls, (low.Gain * rolls.Low + high.Gain * rolls.High) / rolls.Total,
-                1 - Math.Pow(1 - low.Chance, rolls.Low) * Math.Pow(1 - high.Chance, rolls.High));
+                1 - Math.Pow(1 - low.Chance, rolls.Low) * Math.Pow(1 - high.Chance, rolls.High), run.Offers(name));
         }
     }
 

@@ -148,6 +148,10 @@ else
                                         <span class="group-title">@title</span>
                                         @if (group.Gain is { } gain)
                                         {
+                                            @if (!gain.Offered)
+                                            {
+                                                <span class="not-offered">not at @Ranking.Drops!.Run.Title</span>
+                                            }
                                             <span class="run-gain" data-tooltip="The mean gain of one drop, with 0 for each item whose gain is within its margin of error">Expected gain <strong>@Signed(Percent(gain.ExpectedGain))</strong></span>
                                             <span class="run-gain" data-tooltip="The chance that one run drops an item whose gain is above its margin">Chance of a gain <strong>@ChanceText(gain.Chance)</strong></span>
                                             <span class="run-gain" data-tooltip="@($"Gear rolls of one run: {gain.Rolls.Low} Low and {gain.Rolls.High} High")"><strong>@gain.Rolls.Total</strong> rolls</span>

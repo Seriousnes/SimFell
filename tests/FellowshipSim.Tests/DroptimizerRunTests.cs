@@ -176,6 +176,7 @@ public sealed class DroptimizerRunTests : IDisposable
         var state = new SimPageState();
         Assert.Equal(0, state.DropCandidateCount);
         state.UseBuild(RankingFixture.Profile("Rime").Build);
+        state.LeftOutDungeons.Clear();
         var every = state.DropCandidateCount;
         Assert.Equal(state.DropDungeons, state.PickedDungeons);
         state.LeftOutDungeons.UnionWith(state.DropDungeons.Skip(1));

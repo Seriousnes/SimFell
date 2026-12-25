@@ -63,6 +63,13 @@
   accent-color: var(--accent);
 }
 
+.not-offered {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
 .dungeon.on {
   border-color: var(--accent);
   background: var(--selected);

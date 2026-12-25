@@ -43,6 +43,7 @@ public sealed class SimPageState
             BuildPlaced = true;
             if (value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) return;
             SwapActionList(value.Build.Hero);
+            PickOfferedDungeons();
             LeftOutItems.Clear();
             LockedSlots.Clear();
             LeftOutKinds.Clear();
@@ -62,13 +63,30 @@ public sealed class SimPageState
 
     public int? DropTempers { get; set; }
 
-    public DungeonRun DropRun { get; set; } = DungeonRun.Default;
+    public DungeonRun DropRun
+    {
+        get => _dropRun;
+        set
+        {
+            var sameDungeons = value.League == _dropRun.League && value.Difficulty == _dropRun.Difficulty;
+            _dropRun = value;
+            if (!sameDungeons) PickOfferedDungeons();
+        }
+    }
+
+    private DungeonRun _dropRun = DungeonRun.Default;
 
     public HashSet<string> LeftOutDungeons { get; } = [];
 
     public IReadOnlyList<string> DropDungeons => GearItem.DungeonsOf(Build.Hero);
 
     public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
+
+    public void PickOfferedDungeons()
+    {
+        LeftOutDungeons.Clear();
+        LeftOutDungeons.UnionWith(DropDungeons.Where(d => !DropRun.Offers(d)));
+    }
 
     public DropCandidates DropCandidates => Build.Gear.Count == 0 ? new([], [], false, []) :
         DropCandidates.For(Build, DropRun, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>());
@@ -120,7 +138,11 @@ public sealed class SimPageState
 
     private string _cleanProfile;
 
-    public SimPageState() => _cleanProfile = new SimcProfile(Build, "").Format();
+    public SimPageState()
+    {
+        _cleanProfile = new SimcProfile(Build, "").Format();
+        PickOfferedDungeons();
+    }
 
     public bool HasBuildEdits => new SimcProfile(Build, "").Format() != _cleanProfile;
 

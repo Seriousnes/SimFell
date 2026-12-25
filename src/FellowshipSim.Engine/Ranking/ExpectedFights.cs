@@ -19,9 +19,9 @@ public static class ExpectedFights
 
     private static readonly RoundShares SurvivalRoundShares = new(0.3, 0.05);
 
-    public static long OfCandidate(RankStage stage, MeasuredFights measured)
+    public static long OfCandidate(RankStage stage, MeasuredFights measured, double seconds = MeasuredFights.SpeedSeconds)
     {
-        var share = DpsMoments.ConfidenceZScore * measured.DeviationPercent / stage.TargetError;
+        var share = DpsMoments.ConfidenceZScore * measured.DeviationPercentAt(seconds) / stage.TargetError;
         return Math.Clamp((long)Math.Ceiling(share * share / RankSims.ChunkFights) * RankSims.ChunkFights, RankSims.ChunkFights, stage.MostFights);
     }
 
@@ -56,12 +56,12 @@ public static class ExpectedFights
     private static long OfRanking(CharacterBuild build, SimSettings settings, RankOptions options, Func<RankStage, double> shareAfter, int candidates, int values)
     {
         var measured = MeasuredFights.Of(build.Hero, options.Measure);
-        var fights = values > 0 ? (values + 1) * OfCandidate(ModifierValues.StageFor(options.Measure), measured) : 0;
+        var fights = values > 0 ? (values + 1) * OfCandidate(ModifierValues.StageFor(options.Measure), measured, settings.DurationSeconds) : 0;
         var inStage = (double)candidates;
         var before = 0L;
         foreach (var stage in options.Stages)
         {
-            var each = OfCandidate(stage, measured);
+            var each = OfCandidate(stage, measured, settings.DurationSeconds);
             fights += (long)((inStage + 1) * (each - before));
             before = each;
             inStage = Math.Min(stage.MostSurvivors, Math.Ceiling(candidates * shareAfter(stage)));

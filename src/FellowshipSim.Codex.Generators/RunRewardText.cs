@@ -29,6 +29,19 @@ internal static class RunRewardText
         return text.Append("    };\n").ToString();
     }
 
+    public static string EternalDifficulties(SettingsFile settings, IReadOnlyList<DungeonDocument> dungeons)
+    {
+        var tags = new HashSet<string>(settings.RunRewards.Where(r => r.Kind == LeagueKind.Eternal).SelectMany(r => r.Leagues).Select(l => l.Tag), StringComparer.Ordinal);
+        var text = new StringBuilder("    public static IReadOnlyDictionary<string, IReadOnlyList<int>> EternalDifficulties { get; } = new Dictionary<string, IReadOnlyList<int>>\n    {\n");
+        foreach (var dungeon in dungeons.OrderBy(d => d.Id))
+        {
+            var difficulties = (dungeon.LeagueDifficulties ?? []).Where(l => tags.Contains(l.LeagueID)).SelectMany(l => l.Difficulties).Distinct().Order().ToList();
+            if (difficulties.Count == 0) continue;
+            text.Append("        [").Append(GameTables.Literal((dungeon.Name ?? "").Trim())).Append("] = [").Append(string.Join(", ", difficulties)).Append("],\n");
+        }
+        return text.Append("    };\n").ToString();
+    }
+
     public static string StartItemLevels(IEnumerable<NamedLevel> starts)
     {
         var text = new StringBuilder("    public static IReadOnlyDictionary<GearKind, int> StartItemLevels { get; } = new Dictionary<GearKind, int>\n    {\n");

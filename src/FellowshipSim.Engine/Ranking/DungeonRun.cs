@@ -25,6 +25,9 @@ public sealed record DungeonRun(League League, int Difficulty, GearRarity Casual
     public IReadOnlyDictionary<GearRarity, double> RarityWeights =>
         Reward.RarityWeights is { Count: > 0 } weights ? weights : new Dictionary<GearRarity, double> { [CasualRarity] = 1 };
 
+    public bool Offers(string dungeon) =>
+        !DropsItsDungeonsItems || RunRewards.EternalDifficulties.TryGetValue(dungeon, out var difficulties) && difficulties.Contains(Difficulty);
+
     public static string DifficultyName(League league, int difficulty) =>
         RunRewards.Tables[league].Leagues is { Count: > 1 } leagues ? leagues.First(l => l.Difficulties.Contains(difficulty)).Name : $"{difficulty}";
 }

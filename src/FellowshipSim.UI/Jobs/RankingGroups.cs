@@ -19,7 +19,7 @@ public static class RankingGroups
         if (grouping == RankingGrouping.Dungeon && drops != null)
         {
             return [.. drops.Dungeons.Select(d => new RankingGroup(d.Name, [.. lines.Where(l => l.Row.Dungeons.Contains(d.Name))], d))
-                .OrderByDescending(g => g.Gain!.ExpectedGain).ThenBy(g => g, Comparer<RankingGroup>.Create(ComparePlaces))];
+                .OrderByDescending(g => g.Gain!.Offered).ThenByDescending(g => g.Gain!.ExpectedGain).ThenBy(g => g, Comparer<RankingGroup>.Create(ComparePlaces))];
         }
         var groups = grouping == RankingGrouping.Dungeon
             ? lines.SelectMany(l => l.Row.Dungeons).Distinct().Select(d => new RankingGroup(d, [.. lines.Where(l => l.Row.Dungeons.Contains(d))]))

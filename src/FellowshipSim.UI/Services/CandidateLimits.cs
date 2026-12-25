@@ -14,14 +14,12 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public const int MeasuredThreads = 8;
 
-    public const double MeasuredSeconds = 300;
-
     public double Minutes(string hero, RankMeasure measure, long fights, int threads, double seconds)
     {
         var reference = MeasuredFights.ReferenceOf(measure);
         return StageOneMinutesAtLimit * fights / (For(measure) * (double)ExpectedFights.OfCandidate(RankOptions.StagesFor(measure)[0], reference))
             * reference.FightsPerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
-            * MeasuredThreads / threads * seconds / MeasuredSeconds;
+            * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
     }
 
     public int For(RankMeasure measure) => measure switch

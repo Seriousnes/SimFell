@@ -49,6 +49,25 @@ public class ExpectedFightsTests
     }
 
     [Theory]
+    [InlineData("Rime", RankMeasure.Dps, 60, 9.5)]
+    [InlineData("Rime", RankMeasure.Dps, 90, 8.2)]
+    [InlineData("Rime", RankMeasure.Dps, 300, 4.8)]
+    [InlineData("Helena", RankMeasure.Ehrps, 10, 54.7)]
+    [InlineData("Sylvie", RankMeasure.Hps, 1620, 61.9)]
+    public void A_Heros_Deviation_Is_The_Measured_One_Of_The_Fights_Length(string hero, RankMeasure measure, double seconds, double percent) =>
+        Assert.Equal(percent, MeasuredFights.Of(hero, measure).DeviationPercentAt(seconds), 9);
+
+    [Fact]
+    public void Droptimizer_For_Rimes_Gear_With_3_Tempers_In_60_Second_Fights_Expects_The_210_Seconds_Measured_At_4_Threads_Within_A_Fifth()
+    {
+        var build = RankingFixture.Profile("Rime").Build;
+        build.WearGear(build.Gear.Select(p => p with { Tempers = Math.Min(p.Tempers, 3) }));
+        var drops = DropCandidates.For(build, DungeonRun.Default, GearItem.DungeonsOf("Rime"), null, 1, new Dictionary<Modifier, double>());
+        var fights = ExpectedFights.OfDroptimizer(build, new SimSettings(1000, 60), drops);
+        Assert.InRange(CandidateLimits.Desktop.Minutes("Rime", RankMeasure.Dps, fights, threads: 4, seconds: 60) * 60 / 210, 0.8, 1.2);
+    }
+
+    [Theory]
     [InlineData("Rime", 335_800)]
     [InlineData("Helena", 397_080)]
     public void A_Customization_Round_Expects_The_Mean_Fights_Of_The_Rounds_Measured_Within_A_Fifth(string hero, long measured)

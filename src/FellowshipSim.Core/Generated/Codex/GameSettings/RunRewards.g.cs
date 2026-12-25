@@ -73,6 +73,23 @@ public static partial class RunRewards
         ["Crown of the Wild"] = LevelType.Adventure,
     };
 
+    public static IReadOnlyDictionary<string, IReadOnlyList<int>> EternalDifficulties { get; } = new Dictionary<string, IReadOnlyList<int>>
+    {
+        ["The Heart of Tuzari"] = [6, 18, 26, 30, 38, 42, 46, 50],
+        ["Empyrean Sands"] = [1, 7, 11, 13, 16, 23, 27, 31, 36, 43, 48],
+        ["Cithrel's Fall"] = [2, 10, 22, 30, 34, 38, 42, 46, 50],
+        ["Wyrmheart"] = [1, 8, 12, 19, 21, 24, 28, 32, 36, 43, 48],
+        ["Everdawn Grove"] = [5, 8, 15, 20, 27, 29, 32, 36, 40, 45, 47],
+        ["Stormwatch"] = [5, 7, 12, 19, 24, 31, 33, 36, 40, 45, 47],
+        ["Sailor's Abyss"] = [3, 7, 11, 15, 19, 23, 25, 28, 32, 39, 44, 49],
+        ["Urrak Markets"] = [3, 7, 9, 12, 16, 20, 27, 32, 39, 44, 48],
+        ["Ransack of Drakheim"] = [4, 14, 22, 26, 34, 38, 42, 46, 50],
+        ["Silken Hollow"] = [1, 11, 15, 17, 20, 24, 31, 35, 40, 44, 48],
+        ["Godfall Quarry"] = [5, 11, 16, 20, 24, 28, 35, 39, 41, 43, 47],
+        ["Scryer's Peak"] = [3, 8, 12, 16, 23, 28, 35, 37, 40, 44, 49],
+        ["Crown of the Wild"] = [8, 15, 19, 23, 27, 31, 35, 39, 43, 47],
+    };
+
     public static IReadOnlyDictionary<GearKind, int> StartItemLevels { get; } = new Dictionary<GearKind, int>
     {
         [GearKind.Neck] = 45,

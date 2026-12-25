@@ -128,6 +128,7 @@ public sealed class GameSettingsGenerator : IIncrementalGenerator
         return new Table(ImportNamespace, "RunRewards", new([
             new Member("Tables", RunRewardText.Tables(settings, dungeons, problems)),
             new Member("DungeonLevelTypes", RunRewardText.DungeonLevelTypes(settings, dungeons)),
+            new Member("EternalDifficulties", RunRewardText.EternalDifficulties(settings, dungeons)),
             new Member("StartItemLevels", RunRewardText.StartItemLevels(starts)),
         ]));
     }

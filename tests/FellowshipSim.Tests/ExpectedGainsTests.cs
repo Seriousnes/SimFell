@@ -2,6 +2,7 @@ using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Ranking;
 using FellowshipSim.UI.Jobs;
+using FellowshipSim.UI.Pages;
 
 namespace FellowshipSim.Tests;
 
@@ -169,5 +170,37 @@ public class ExpectedGainsTests
         Assert.Equal(["B", "A", "C"], groups.Select(g => g.Title));
         Assert.Equal(drops.Dungeons[1], groups[0].Gain);
         Assert.Empty(RankingGroups.By(RankingGrouping.Slot, [], drops));
+    }
+
+    [Fact]
+    public void Offered_Dungeons_Sort_First_Then_By_Expected_Gain()
+    {
+        var drops = new RunGains(DungeonRun.Default, [new("A", new(1, 1), 9, 0.2, Offered: false), new("B", new(2, 2), 3, 0.1), new("C", new(1, 1), 5, 0), new("D", new(1, 1), 12, 0, Offered: false)]);
+        Assert.Equal(["C", "B", "D", "A"], RankingGroups.By(RankingGrouping.Dungeon, [], drops).Select(g => g.Title));
+        Assert.False(Gain(DungeonRun.Default, [Drop(GearKind.Hands)], _ => 5).Offered);
+        Assert.True(Gain(new DungeonRun(League.Eternal, 10), [Drop(GearKind.Hands)], _ => 5).Offered);
+        Assert.True(Gain(new DungeonRun(League.Pinnacle, 14), [Drop(GearKind.Hands)], _ => 5).Offered);
+    }
+
+    [Fact]
+    public void The_Page_Picks_The_Offered_Dungeons_Again_After_A_Change_Of_Difficulty_League_Or_Hero()
+    {
+        string[] seven = ["Empyrean Sands", "Sailor's Abyss", "Stormwatch", "Urrak Markets"];
+        var state = new SimPageState();
+        Assert.Equal(seven, state.PickedDungeons);
+        Assert.Equal(13, state.DropDungeons.Count);
+        state.LeftOutDungeons.Clear();
+        state.DropRun = state.DropRun with { Difficulty = 50 };
+        Assert.Equal(["Cithrel's Fall", "Ransack of Drakheim", "The Heart of Tuzari"], state.PickedDungeons);
+        state.DropRun = new DungeonRun(League.Pinnacle, 14);
+        state.DropRun = DungeonRun.Default;
+        Assert.Equal(seven, state.PickedDungeons);
+        state.LeftOutDungeons.Clear();
+        state.DropRun = state.DropRun with { CasualRarity = GearRarity.Rare };
+        Assert.Equal(13, state.PickedDungeons.Count);
+        state.UseBuild(RankingFixture.Profile("Rime").Build);
+        Assert.Equal(13, state.PickedDungeons.Count);
+        state.UseBuild(RankingFixture.Profile("Mara").Build);
+        Assert.Equal(seven, state.PickedDungeons);
     }
 }

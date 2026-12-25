@@ -17,6 +17,8 @@ dungeon has an expected gain.
 - A run has Low and High gear rolls. An Eternal or Pinnacle run in a dungeon of `levelType` `Dungeon` has 2 of each, and in an
   `Adventure` 1 of each. A Casual run has 1 of each. `ExtraGearRolls` adds Low rolls: 1, 2, 3 and 4 from Eternal 21, 30, 40 and
   50, and 1, 2 and 3 for Pinnacle. Eternal 50 has 8 rolls in a `Dungeon` and 6 in an `Adventure`.
+- The game offers each dungeon at its own Eternal difficulties (`leagueDifficulties`). The card picks the dungeons offered at the chosen
+  difficulty, and the result has the offered dungeons first.
 - An Eternal run drops its dungeon's items. Pinnacle and Casual drop from every dungeon.
 - A type starts to drop at an item level: Neck, Wrist and Ring 45, Relic 105, Weapon 150.
 - The base rolls come from the client binary (`UCRContractSuccessDroptableGenerator::CreateHeroItemGroups`). The export has them
