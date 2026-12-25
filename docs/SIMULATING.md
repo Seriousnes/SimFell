@@ -41,6 +41,73 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 
 A dungeon fight has a [dungeon's lines](#dungeon-text) in place of `duration` and `targets`.
 
+## Overrides
+
+An `override.<kind>.<record>.<value>=<number>` line replaces one game value for the sim:
+
+```
+override.ability.frost_bolt.coefficient=2.2
+override.ability.ice_blitz.cooldown=90
+```
+
+The kind is `ability`, and the record is the ability's name in snake case. The values are:
+
+| Value | Unit | Range |
+| --- | --- | --- |
+| `coefficient` | the ability's damage as a factor of the main stat: 2.2 is 220% | a number of at least 0 |
+| `cast_time` | seconds | a number of at least 0 |
+| `cooldown` | seconds | a number of at least 0 |
+| `charges` | charges | a whole number of at least 1 |
+| `damage_multiplier` | a factor of the ability's damage: 1.1 is 10% more | a number of at least 0 |
+
+- An override replaces the base value. Talents and gear apply after it.
+- `coefficient` is that of the ability's damage. Its heals and absorbs have their own values, and a hit defined as a share
+  of the main hit changes with it.
+- Of two lines of one value, the later one wins.
+- A line that matches nothing in the build is a problem of its line.
+- Results and reports name each override with its default.
+- The [editor](VSCODE_EXTENSION.md#overrides-and-copies) completes the names, with each value's default.
+
+### Copies of a profile
+
+A file has one profile and any number of copies of it. Each is a sim of its own, and the result has a row for each:
+
+```
+override.ability.frost_bolt.coefficient=2.2
+
+rime="Base"
+talents=avalanche/coalescing_frost
+override.ability.ice_comet.damage_multiplier=1.1
+actions+=/frost_bolt
+
+copy="Longer blitz"
+override.ability.ice_blitz.cooldown=90
+
+copy="No blitz change",Base
+talents=avalanche/chilling_finesse
+```
+
+`copy=<name>` copies the profile directly above it, and `copy=<name>,<source>` the named profile above it. A copy has its
+source's lines, then its own: `key=value` replaces the source's lines of that key, `key+=value` adds to them, and an
+override replaces the source's override of the same value.
+
+An override's place in the file sets the profiles it applies to:
+
+| Section | Lines | An override applies to |
+| --- | --- | --- |
+| top | above the hero line | every profile of the file |
+| profile | from the hero line to the first `copy=` | that profile, and each copy made from it |
+| copy | from a `copy=` line to the next | that copy, and each copy made from it |
+
+| Override | Base | Longer blitz | No blitz change |
+| --- | --- | --- | --- |
+| `frost_bolt.coefficient` | yes | yes | yes |
+| `ice_comet.damage_multiplier` | yes | yes | yes |
+| `ice_blitz.cooldown` | | yes | |
+
+- An override applies to those of its profiles with a use for it, and is a problem of its line when none has one.
+- Settings, the dungeon, the party and the damage pattern are the whole file's, wherever they are.
+
 ## The party
 
 A party is 4 heroes, and the simulated hero alone casts. With no `party_member` line the other three are the standard

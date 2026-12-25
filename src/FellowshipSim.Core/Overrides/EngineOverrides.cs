@@ -4,7 +4,13 @@ namespace FellowshipSim.Core.Overrides;
 
 public sealed class EngineOverrides
 {
-    private EngineOverrides(IReadOnlyList<EngineOverride> entries) => Entries = entries;
+    private readonly bool _hasEveryAbility;
+
+    private EngineOverrides(IReadOnlyList<EngineOverride> entries, bool hasEveryAbility = false)
+    {
+        Entries = entries;
+        _hasEveryAbility = hasEveryAbility;
+    }
 
     public static EngineOverrides None { get; } = new([]);
 
@@ -22,9 +28,11 @@ public sealed class EngineOverrides
         return new EngineOverrides(kept);
     }
 
+    public EngineOverrides WithEveryAbility() => new(Entries, hasEveryAbility: true);
+
     public AbilityOverride? ForAbility(Ability ability)
     {
-        Dictionary<AbilityField, double>? amounts = null;
+        Dictionary<AbilityField, double>? amounts = _hasEveryAbility ? [] : null;
         foreach (var entry in Entries)
         {
             if (entry.Kind != OverrideKind.Ability || !AplNames.NamesAbility(entry.Record, ability)) continue;

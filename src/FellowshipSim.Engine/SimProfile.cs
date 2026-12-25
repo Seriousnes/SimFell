@@ -154,7 +154,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
                 comments.Clear();
                 continue;
             }
-            if (EngineOverrideLine.IsKey(key))
+            if (EngineOverrideLine.IsKey(line))
             {
                 keys.Add(Override);
                 overrideLines.Add(new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim()));
@@ -295,14 +295,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var entries = new List<EngineOverride>();
         foreach (var (line, text, _) in lines)
         {
-            try
-            {
-                entries.Add(EngineOverrideLine.Parse(text));
-            }
-            catch (FormatException exception)
-            {
-                throw Error(line, text, exception.Message);
-            }
+            entries.Add(EngineOverrideLine.Read(text, out var problem) ?? throw OverrideError(line, text, problem!));
         }
         return entries;
     }
@@ -312,9 +305,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var check = new OverrideCheck(build, overrides);
         for (var i = 0; i < overrides.Count; i++)
         {
-            if (check.Problem(overrides[i]) is { } problem) throw Error(lines[i].Line, lines[i].Text, problem);
+            if (check.Problem(overrides[i]) is { } problem) throw OverrideError(lines[i].Line, lines[i].Text, problem);
         }
     }
+
+    private static SimcLineException OverrideError(int line, string text, OverrideProblem problem) =>
+        Error(line, text, problem.Text, EngineOverrideLine.PlaceOf(text, problem.Part));
 
     private sealed record PartyBlock(int Line, string Text, string Value, List<MemberKeyLine> Lines);
 
@@ -434,7 +430,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
             catch (SimcLineException exception)
             {
-                problems.Add(new SimProfileProblem(exception.Line - offset, exception.Problem));
+                problems.Add(new SimProfileProblem(exception.Line - offset, exception.Problem, exception.At).Indented(textLines[exception.Line - offset - 1]));
                 if (exception.Problem == SimcProfile.NoHeroProblem || exception.Problem.StartsWith(TooManyLegendariesProblem, StringComparison.Ordinal)) return problems;
                 lines[exception.Line - offset - 1] = "";
             }
@@ -449,12 +445,14 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static string KeyOf(string line) => line.IndexOf('=') is > 0 and var assignAt ? line[..assignAt].Trim().TrimEnd('+') : "";
 
+    public static string SettingKeyOf(string line) => IsOverrideLine(line) ? Override : KeyOf(line.Trim());
+
     public static bool IsCharacterLine(string line)
     {
         var trimmed = line.Trim();
         var key = KeyOf(trimmed);
         return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party
-            && key != IncomingHit && key != Copy && !EngineOverrideLine.IsKey(key);
+            && key != IncomingHit && key != Copy && !EngineOverrideLine.IsKey(trimmed);
     }
 
     public static string FormatParty(IReadOnlyList<PartyMemberLine> members) => string.Join("\n", members.Select(m => m.Format()));
@@ -475,7 +473,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static bool IsIncomingHitLine(string line) => KeyOf(line.Trim()) == IncomingHit;
 
-    public static bool IsOverrideLine(string line) => EngineOverrideLine.IsKey(KeyOf(line.Trim()));
+    public static bool IsOverrideLine(string line) => EngineOverrideLine.IsKey(line.Trim());
 
     public static bool IsCopyLine(string line) => KeyOf(line.Trim()) == Copy;
 
@@ -505,8 +503,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return keys;
     }
 
-    internal static SimcLineException Error(int lineNumber, string line, string problem) =>
-        new("Profile", lineNumber, line, problem);
+    internal static SimcLineException Error(int lineNumber, string line, string problem, LinePlace? at = null) =>
+        new("Profile", lineNumber, line, problem, at);
 
     private static int Integer(string value, int min) =>
         int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer) && integer >= min

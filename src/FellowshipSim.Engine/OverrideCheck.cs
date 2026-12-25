@@ -1,5 +1,3 @@
-using FellowshipSim.Core.APL;
-using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
@@ -7,7 +5,7 @@ namespace FellowshipSim.Engine;
 
 public sealed class OverrideCheck
 {
-    private readonly Hero _hero;
+    private readonly OverrideNames _names;
     private readonly string _heroName;
     private readonly EngineOverrides _overrides;
 
@@ -15,7 +13,7 @@ public sealed class OverrideCheck
     {
         _heroName = build.Hero;
         _overrides = EngineOverrides.Of(overrides);
-        _hero = HeroImporter.ImportForSheet(build, _overrides);
+        _names = OverrideNames.Of(build, _overrides);
     }
 
     public static void ThrowOnProblem(CharacterBuild build, IReadOnlyList<EngineOverride>? overrides)
@@ -24,36 +22,34 @@ public sealed class OverrideCheck
         var check = new OverrideCheck(build, overrides);
         foreach (var entry in overrides)
         {
-            if (check.Problem(entry) is { } problem) throw new SimEngineException($"{EngineOverrideLine.Format(entry)}: {problem}.");
+            if (check.Problem(entry) is { } problem) throw new SimEngineException($"{EngineOverrideLine.Format(entry)}: {problem.Text}.");
         }
     }
 
     public static IReadOnlyList<AppliedOverride>? Applied(CharacterBuild build, IReadOnlyList<EngineOverride>? overrides) =>
         overrides is { Count: > 0 } ? new OverrideCheck(build, overrides).Applied() : null;
 
-    public string? Problem(EngineOverride entry)
+    public OverrideProblem? Problem(EngineOverride entry)
     {
-        var named = Named(entry);
-        if (named.Count == 0) return $"{_heroName} has no ability '{entry.Record}'";
+        var named = _names.Named(entry.Record);
+        if (named.Count == 0) return new OverrideProblem(OverridePart.Record, $"{_heroName} has no ability '{entry.Record}'");
         if (AbilityFields.Find(entry.Value) is not { } field)
         {
-            var values = AbilityFields.All.Where(known => With(known, named).Count > 0).Select(AbilityFields.Slug);
-            return $"'{entry.Value}' is no value of {entry.Record} ({string.Join(", ", values)})";
+            var values = _names.Values(entry.Kind, entry.Record).Select(value => value.Name);
+            return new OverrideProblem(OverridePart.Value, $"'{entry.Value}' is no value of {entry.Record} ({string.Join(", ", values)})");
         }
-        if (!AbilityFields.InRange(field, entry.Amount)) return $"'{AbilityFields.Text(entry.Amount)}' is not {AbilityFields.Range(field)}";
-        var having = With(field, named);
-        if (having.Count == 0)
+        if (!AbilityFields.InRange(field, entry.Amount))
         {
-            var name = named[0].Ability.Name;
-            return field == AbilityField.DamageMultiplier
-                ? $"{name} deals no damage of its own"
-                : $"{name} has no {AbilityFields.Slug(field).Replace('_', ' ')} in this build";
+            return new OverrideProblem(OverridePart.Number, $"'{AbilityFields.Text(entry.Amount)}' is not {AbilityFields.Range(field)}");
         }
-        if (field != AbilityField.Coefficient) return null;
-        var coefficients = having.Select(found => found.Defaults[field]).Distinct().ToList();
-        return coefficients.Count == 1
-            ? null
-            : $"{having[0].Ability.Name} has several coefficients ({string.Join(", ", coefficients.Select(AbilityFields.Text))})";
+        var defaults = OverrideNames.Defaults(field, named);
+        if (defaults.Count == 1) return null;
+        var name = (OverrideNames.With(field, named) is [var first, ..] ? first : named[0]).Ability.Name;
+        return new OverrideProblem(OverridePart.Value, defaults.Count > 1
+            ? $"{name} has several coefficients ({string.Join(", ", defaults.Select(AbilityFields.Text))})"
+            : field == AbilityField.DamageMultiplier
+                ? $"{name} deals no damage of its own"
+                : $"{name} has no {AbilityFields.Slug(field).Replace('_', ' ')} in this build");
     }
 
     private IReadOnlyList<AppliedOverride> Applied()
@@ -62,22 +58,9 @@ public sealed class OverrideCheck
         foreach (var entry in _overrides.Entries)
         {
             if (Problem(entry) != null || AbilityFields.Find(entry.Value) is not { } field) continue;
-            var first = With(field, Named(entry))[0];
+            var first = OverrideNames.With(field, _names.Named(entry.Record))[0];
             applied.Add(new AppliedOverride(EngineOverrideLine.Key(entry), first.Ability.Name, entry.Value, first.Defaults[field], entry.Amount));
         }
         return applied;
     }
-
-    private IReadOnlyList<AbilityOverride> Named(EngineOverride entry) =>
-        [.. _hero.AbilityOverrides.Where(found => AplNames.NamesAbility(entry.Record, found.Ability))];
-
-    private static IReadOnlyList<AbilityOverride> With(AbilityField field, IReadOnlyList<AbilityOverride> named) =>
-        [.. named.Where(found => HasUse(found, field))];
-
-    private static bool HasUse(AbilityOverride found, AbilityField field) => field switch
-    {
-        AbilityField.DamageMultiplier => found.Ability.DealsOwnDamage,
-        AbilityField.CastTime => found.Ability.UsesCastTime && found.Defaults.ContainsKey(field),
-        _ => found.Defaults.ContainsKey(field),
-    };
 }

@@ -46,19 +46,22 @@ internal sealed class SimProfileSections
             _comments.Add(raw);
             return;
         }
-        if (SimProfile.IsCopyLine(line)) Open(raw.Number, line);
+        if (SimProfile.IsCopyLine(line)) Open(raw);
         else if (KindOf(line, out var problem) is { } kind) Add(new SimProfileFileLine(kind, SimProfile.KeyOf(line), SimProfileFileLine.IsAdding(line), raw with { Text = line }, [.. _comments]));
         else if (problem != null) _problems.Add(new SimProfileProblem(raw.Number, problem));
         _comments.Clear();
     }
 
-    private void Open(int number, string line)
+    private void Open(NumberedText raw)
     {
+        var line = raw.Text.Trim();
+        var places = CopyLine.PlacesOf(line);
+        void Problem(string text, LinePlace? at) => _problems.Add(new SimProfileProblem(raw.Number, text, at).Indented(raw.Text));
         _last = null;
         _inParty = false;
         if (_profiles.Count == 0)
         {
-            _problems.Add(new SimProfileProblem(number, SimProfileFile.CopyAboveHeroProblem));
+            Problem(SimProfileFile.CopyAboveHeroProblem, places?.Name);
             return;
         }
         var above = _profiles[^1];
@@ -69,21 +72,21 @@ internal sealed class SimProfileSections
         }
         catch (FormatException exception)
         {
-            _problems.Add(new SimProfileProblem(number, exception.Message));
-            _profiles.Add(new SimProfileSection(above.Name, above, namesSource: false));
+            Problem(exception.Message, null);
+            _profiles.Add(new SimProfileSection(above.Name, raw.Number, above, namesSource: false));
             return;
         }
         var source = copy.Source == null ? above : _profiles.FirstOrDefault(p => p.Name == copy.Source);
-        if (_profiles.Any(p => p.Name == copy.Name)) _problems.Add(new SimProfileProblem(number, $"'{copy.Name}' is already a profile of this file"));
-        else if (source == null) _problems.Add(new SimProfileProblem(number, $"there is no profile '{copy.Source}' above this line"));
-        _profiles.Add(new SimProfileSection(copy.Name, source ?? above, source != null && source != above));
+        if (_profiles.Any(p => p.Name == copy.Name)) Problem($"'{copy.Name}' is already a profile of this file", places?.Name);
+        else if (source == null) Problem($"there is no profile '{copy.Source}' above this line", places?.Source);
+        _profiles.Add(new SimProfileSection(copy.Name, raw.Number, source ?? above, source != null && source != above));
     }
 
     private void Add(SimProfileFileLine line)
     {
         if (line.Kind == SimProfileLineKind.Hero)
         {
-            var profile = new SimProfileSection(line.Value.Trim('"').Trim(), null, namesSource: false);
+            var profile = new SimProfileSection(line.Value.Trim('"').Trim(), line.Line.Number, null, namesSource: false);
             profile.Own.AddRange(_aboveHero);
             _profiles.Add(profile);
         }

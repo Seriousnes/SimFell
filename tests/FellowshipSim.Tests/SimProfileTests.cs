@@ -126,6 +126,8 @@ public class SimProfileTests
         Assert.StartsWith($"Profile line {lineNumber} ", exception.Message);
     }
 
+    private static IEnumerable<SimProfileProblem> WithoutPlaces(IEnumerable<SimProfileProblem> problems) => problems.Select(p => p with { At = null });
+
     private static string WithOverrides(string hero, params string[] lines) =>
         $"{hero.ToLowerInvariant()}=\"x\"\nprimary_stat=500\n{string.Join('\n', lines)}\n";
 
@@ -152,9 +154,9 @@ public class SimProfileTests
     {
         var text = WithOverrides(hero, "seed=3", line, "actions=frost_bolt");
 
-        Assert.Equal([new SimProfileProblem(4, problem)], SimProfile.Problems(text));
+        Assert.Equal([new SimProfileProblem(4, problem)], WithoutPlaces(SimProfile.Problems(text)));
         Assert.Equal(4, Assert.Throws<SimcLineException>(() => SimProfile.Parse(text)).Line);
-        Assert.Equal([new SimProfileProblem(1, problem)], SimProfile.Problems($"{line}\n{WithOverrides(hero)}"));
+        Assert.Equal([new SimProfileProblem(1, problem)], WithoutPlaces(SimProfile.Problems($"{line}\n{WithOverrides(hero)}")));
     }
 
     [Fact]
@@ -170,7 +172,7 @@ public class SimProfileTests
     public void Override_Lines_With_No_Hero_Line_Have_The_Problems_Of_Their_Form_Alone()
     {
         Assert.Empty(SimProfile.Problems("override.ability.fros_bolt.cooldown=1"));
-        Assert.Equal([new SimProfileProblem(1, "'abilty' is no kind of override (ability)")], SimProfile.Problems("override.abilty.x.cooldown=1"));
+        Assert.Equal([new SimProfileProblem(1, "'abilty' is no kind of override (ability)")], WithoutPlaces(SimProfile.Problems("override.abilty.x.cooldown=1")));
     }
 
     [Fact]
@@ -180,9 +182,9 @@ public class SimProfileTests
 
         Assert.Empty(SimProfile.Problems(character + "override.ability.invictus.damage_multiplier=2\n"));
         Assert.Equal([new SimProfileProblem(4, "Invictus has no coefficient in this build")],
-            SimProfile.Problems(character + "override.ability.invictus.coefficient=2\n"));
+            WithoutPlaces(SimProfile.Problems(character + "override.ability.invictus.coefficient=2\n")));
         Assert.Equal([new SimProfileProblem(3, "Xavian has no ability 'invictus'")],
-            SimProfile.Problems(WithOverrides("Xavian", "override.ability.invictus.damage_multiplier=2")));
+            WithoutPlaces(SimProfile.Problems(WithOverrides("Xavian", "override.ability.invictus.damage_multiplier=2"))));
     }
 
     [Fact]

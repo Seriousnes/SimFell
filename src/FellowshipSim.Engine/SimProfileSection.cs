@@ -1,8 +1,10 @@
 namespace FellowshipSim.Engine;
 
-internal sealed class SimProfileSection(string name, SimProfileSection? source, bool namesSource)
+internal sealed class SimProfileSection(string name, int line, SimProfileSection? source, bool namesSource)
 {
     public string Name { get; } = name;
+
+    public int Line { get; } = line;
 
     public List<SimProfileFileLine> Own { get; } = [];
 
