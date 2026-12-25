@@ -21,7 +21,7 @@ also builds the ranking's result page and saved form, and packages 06 and 08 use
 
 1. `ModifierValues.MeasureAsync(ISimEngine, SimcProfile, SimSettings, RankMeasure, ...)` returns
    `IReadOnlyDictionary<Modifier, double>`. Its candidates are the base less one of each modifier worn, and the base plus one of
-   each modifier below its most ranks. It ranks them with one stage at 0.2%. A worn modifier's value is the loss without it, and
+   each modifier below its most ranks. It ranks them with one stage at 0.2% and at most 20,000 fights a candidate. A worn modifier's value is the loss without it, and
    another's is the gain with it. For EHRPS a fall is a gain.
 2. `DropCandidates.For(CharacterBuild, IReadOnlyList<string> dungeons, int? dropTempers, int maxLegendaries, values)` returns
    `DropCandidate(int Id, GearItem Item, GearSlot Slot, GearItem? Replaced, BuildChange Change)` rows:
@@ -42,6 +42,8 @@ also builds the ranking's result page and saved form, and packages 06 and 08 use
 
 5. `SimExtra.Droptimizer`, with a `DroptimizerCard` on the Modes tab in the pattern of `FinderCard`: a switch, a check box for
    each dungeon with **All** and **None**, a tempers field, and the number of candidates. One mode is on at a time.
+   Above `CandidateLimits.For(measure)` the card also shows the expected time of stage 1: 10 minutes times the candidates
+   divided by the limit. The sim can still start.
 6. A job of kind `Sim` runs `DroptimizerRun` and saves a `SavedSim` with the new optional member `Ranking`.
 7. `SavedRanking` has the kind (`Droptimizer`, `BestInBag`, `Customizations`), the measure, the `RankResult`, a `SavedRankingRow`
    for each candidate (ID, label, detail, `BuildChange`, source dungeons, modifiers removed and added) and the settings used.

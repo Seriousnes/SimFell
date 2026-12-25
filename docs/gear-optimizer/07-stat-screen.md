@@ -7,7 +7,7 @@ Branch `gear-07-stat-screen`. Needs 06. Read the [shared page](README.md) first.
 Best in bag accepts every bag within the combination limit: a fit of DPS to stats picks which candidates to sim.
 
 A bag with 3 items a slot has about 1,300,000 distinct candidates, and stage 1 for all of them is about 12 hours at 2,900 fights
-a second. The candidate limit is about 17,000 for 10 minutes.
+a second. The candidate limit is `CandidateLimits.For(measure)`: 18,000 for DPS on the desktop, 760 for EHRPS and 150 for HPS.
 
 Weapons and relic pairs never merge, so some bags keep most of their combinations: a Rime bag of 9,841,500 combinations with 40 weapon
 and relic choices has 7,184,010 distinct candidates. The sample and the fit work with that many choices, and the memory of the screen
