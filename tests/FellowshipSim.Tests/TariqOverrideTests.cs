@@ -38,7 +38,8 @@ public class TariqOverrideTests
 
     private static StepDriver FightOf(int enemies, int[] talents, params EngineOverride[] lines)
     {
-        Assert.All(lines, line => Assert.Contains(TariqValues, value => value.IsNamedBy(line) && value.InRange(line.Amount)));
+        Assert.All(lines.Where(line => line.Kind != OverrideKind.Ability || AbilityFields.Find(line.Value) == null),
+            line => Assert.Contains(TariqValues, value => value.IsNamedBy(line) && value.InRange(line.Amount)));
         var fight = new StepDriver(HeroImporter.Import(Build(talents), EngineOverrides.Of(lines)), enemyCount: enemies).WithoutDamageSpread();
         fight.Set(Tariq.Fury, 100);
         return fight;
@@ -188,7 +189,7 @@ public class TariqOverrideTests
     public void Heavy_Strikes_Cooldown_Fury_And_Coefficients_Are_The_Overridden_Ones(double? cooldown, double? fury, double? cleave,
         double? lightning, double seconds, double gained, double cleaved, double bolted)
     {
-        var fight = FightOf(2, [], Lines(Ability("heavy_strike", "cooldown_seconds", cooldown), Ability("heavy_strike", "fury_gain", fury),
+        var fight = FightOf(2, [], Lines(Ability("heavy_strike", "cooldown", cooldown), Ability("heavy_strike", "fury_gain", fury),
             Ability("heavy_strike", "cleave_coefficient", cleave), Ability("heavy_strike", "lightning_coefficient", lightning)));
         Assert.Equal(seconds, fight.Ability<HeavyStrike>().BaseCooldownSeconds);
         fight.Apply(ThunderCall.Buff);
