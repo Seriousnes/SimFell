@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Customization.ProtectiveEnchants;
 using FellowshipSim.Core.Customization.RelicPassives;
@@ -5,6 +6,7 @@ using FellowshipSim.Core.Customization.StatEnchants;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using CoreCatalog = FellowshipSim.Core.Catalog;
+using FellowshipSim.Engine;
 using Hero = FellowshipSim.Core.Domain.Hero;
 
 namespace FellowshipSim.UI.Build;
@@ -165,14 +167,23 @@ public sealed class BuildEditor(CharacterBuild build)
         : Item(slot) is { MaxTempers: > 0 } && Piece(slot) is { } piece ? piece.Tempers
         : DefaultTempers;
 
+    public int MaxLegendaries { get; set; } = SimSettings.DefaultMaxLegendaries;
+
     public void Wear(GearSlot slot, int? itemId)
     {
         var gear = GearSlots.All.Select(Piece).OfType<GearPiece>().Where(p => p.Slot != slot).ToList();
         if (itemId is { } id && GearItem.Find(Build.Hero, id) is { } item && item.Kind == GearSlots.Kind(slot))
         {
+            if (item.Legendary) TakeOffLegendaries(gear, MaxLegendaries - 1);
             gear.Add(new GearPiece(slot, id, Math.Min(Tempers(slot), item.MaxTempers)));
         }
         SetGear(gear);
+    }
+
+    private void TakeOffLegendaries(List<GearPiece> gear, int most)
+    {
+        var legendaries = gear.Where(p => GearItem.Find(Build.Hero, p.ItemId) is { Legendary: true }).OrderBy(p => p.Slot).ToList();
+        foreach (var piece in legendaries.Take(legendaries.Count - most)) gear.Remove(piece);
     }
 
     public void SetTempers(GearSlot slot, int tempers)
@@ -237,38 +248,27 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public bool HasWeapon => Build.WeaponAbilityId != 0;
 
-    public int Used(EnchantSlot slot) => slot switch
-    {
-        EnchantSlot.StatEnchants => Build.StatEnchants.Sum(e => StatEnchantCount(e.Id)),
-        EnchantSlot.Gems => Build.GearGemBonuses.Values.Sum(),
-        EnchantSlot.Aspects => Catalog.Aspects.Sum(o => AugmentationRank(o.Id)),
-        EnchantSlot.Sigils => Catalog.Sigils.Sum(o => AugmentationRank(o.Id)),
-        EnchantSlot.Glyphs => Catalog.Glyphs.Sum(o => GlyphRank(o.Id)),
-        _ => ProtectiveEnchantCount,
-    };
+    public BuildModifiers Modifiers { get; } = new(build);
 
-    public int Limit(EnchantSlot slot) => EnchantSlots.Limit(slot, HasWeapon);
+    public GearCapacity Capacity => GearCapacity.Of(Build);
+
+    public int Used(EnchantSlot slot) => Modifiers.Used(slot);
+
+    public int Limit(EnchantSlot slot) => EnchantSlots.Limit(slot, Capacity);
 
     public int UsedTotal => Enum.GetValues<EnchantSlot>().Where(s => s != EnchantSlot.Protective).Sum(Used);
 
-    public int TotalLimit => EnchantSlots.TotalLimit(HasWeapon);
+    public int TotalLimit => EnchantSlots.TotalLimit(Capacity);
 
     public int Room(EnchantSlot slot, int? optionId = null) => slot == EnchantSlot.Protective
         ? Math.Max(0, Limit(slot) - Used(slot))
-        : GearFit.Room(slot, Used, HasWeapon, Distinct, another: optionId is not { } id || Worn(slot, id) == 0);
+        : GearFit.Room(slot, Used, Capacity, Distinct, another: optionId is not { } id || Worn(slot, id) == 0);
 
-    public bool FitsGear => GearFit.Fits(Used, HasWeapon, Distinct);
+    public bool FitsGear => Modifiers.Fits(Capacity);
 
-    public int WeaponUsed(EnchantSlot slot) => Math.Min(Math.Min(Used(slot), Distinct(slot)), GearFit.WeaponLimit(slot, HasWeapon));
+    public int WeaponUsed(EnchantSlot slot) => Math.Min(Math.Min(Used(slot), Distinct(slot)), GearFit.WeaponLimit(slot, Capacity));
 
-    public int Distinct(EnchantSlot slot) => slot switch
-    {
-        EnchantSlot.StatEnchants => Build.StatEnchants.Count(e => StatEnchantCount(e.Id) > 0),
-        EnchantSlot.Aspects => Catalog.Aspects.Count(o => AugmentationRank(o.Id) > 0),
-        EnchantSlot.Sigils => Catalog.Sigils.Count(o => AugmentationRank(o.Id) > 0),
-        EnchantSlot.Glyphs => Catalog.Glyphs.Count(o => GlyphRank(o.Id) > 0),
-        _ => Build.GearGemBonuses.Count(g => g.Value > 0),
-    };
+    public int Distinct(EnchantSlot slot) => Modifiers.Distinct(slot);
 
     private int Worn(EnchantSlot slot, int id) => slot switch
     {
@@ -279,10 +279,7 @@ public sealed class BuildEditor(CharacterBuild build)
 
     public int GearUsed(EnchantSlot slot) => Used(slot) - WeaponUsed(slot);
 
-    public static int StatEnchantsFor(double rating) => (int)Math.Ceiling(rating / EnchantSlots.RatingPerStatEnchant - Tolerance.CountRounding);
-
-    public int StatEnchantCount(int id) =>
-        Build.StatEnchantCounts.TryGetValue(id, out var count) && StatEnchantRating(id) > 0 ? count : StatEnchantsFor(StatEnchantRating(id));
+    public int StatEnchantCount(int id) => BuildModifiers.StatEnchantCount(Build, id);
 
     public void SetStatEnchantCount(StatEnchant enchant, int count)
     {
@@ -378,7 +375,7 @@ public sealed class BuildEditor(CharacterBuild build)
     public void SetAugmentationRank(BuildOption augmentation, int rank) =>
         SetRank(Build.Augmentations, augmentation, Allowed(augmentation, AugmentationRank(augmentation.Id), rank));
 
-    public int ProtectiveEnchantCount => Catalog.ProtectiveEnchants.Count(p => AugmentationRank(p.Id) > 0);
+    public int ProtectiveEnchantCount => Used(EnchantSlot.Protective);
 
     public bool ToggleProtectiveEnchant(BuildOption enchant)
     {

@@ -23,6 +23,7 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 | `health_follows_time`, `starting_spirit` | whether a dummy's health falls with the fight's time (`true`), and the hero's Spirit Points at the start (0) |
 | `reaction_delays` | a player's reaction time before the cast after a channel (`true`) |
 | `proc_reaction` | seconds until the action list sees a proc's gain (0.3) |
+| `max_legendaries` | the most Legendaries the build wears (1). A profile with more is a problem |
 | `incoming_damage` | a tank's or a healer's incoming damage (`true`); a DPS hero has none |
 | `deaths` | `false` stops health at 1 (`true`) |
 | `enemy_difficulty` | the Eternal level of a training fight's hits (38) |

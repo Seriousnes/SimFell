@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Microsoft.JSInterop
+@using FellowshipSim.Core.Customization
 @using FellowshipSim.Core.Customization.Gems
 @using FellowshipSim.Core.Import
 @using FellowshipSim.Core.Engine
@@ -238,7 +239,7 @@
                 }
             </div>
             <div class="slots-total @(Editor.UsedTotal > Editor.TotalLimit || !Editor.FitsGear ? "over" : "")"
-                 data-tooltip="@($"Slots filled: stat enchants, gem power bonuses, and aspect, sigil and glyph ranks (protective enchants not counted){(Editor.HasWeapon ? "; the weapon adds 5" : "")}")">
+                 data-tooltip="@($"Slots filled: stat enchants, gem power bonuses, and aspect, sigil and glyph ranks (protective enchants not counted). {Editor.Capacity.Pieces} pieces have {EnchantSlots.SlotsPerPiece} slots each{(Editor.HasWeapon ? $", and the weapon adds {EnchantSlots.WeaponTotal(Editor.Capacity)}" : "")}")">
                 <span>Slots</span>
                 <strong>@Editor.UsedTotal / @Editor.TotalLimit</strong>
             </div>
@@ -686,14 +687,14 @@
     private string SlotCount(EnchantSlot slot) => $"{Editor.Used(slot)} / {Editor.Limit(slot)}";
 
     private string SlotTitle(EnchantSlot slot) => $"{EnchantSlots.Name(slot)} worn, of {Editor.Limit(slot)}" +
-        (Editor.HasWeapon && Editor.Limit(slot) != EnchantSlots.Limit(slot, weapon: false) ? " (the weapon adds some)" : "");
+        (Editor.HasWeapon && Editor.Limit(slot) != EnchantSlots.Limit(slot, Editor.Capacity with { Weapon = false }) ? " (the weapon adds some)" : "");
 
     private bool SlotOver(EnchantSlot slot) => Editor.Used(slot) > Editor.Limit(slot);
 
     private RenderFragment GearCount(EnchantSlot slot) => __builder =>
     {
         var room = Editor.Room(slot);
-        var weaponLimit = GearFit.WeaponLimit(slot, Editor.HasWeapon);
+        var weaponLimit = GearFit.WeaponLimit(slot, Editor.Capacity);
         <span class="gear-count">
             <span>
                 <span class="@(room > 0 ? "room" : "full")">@(room > 0 ? $"{room} Slots Available" : "Full")</span>
@@ -706,17 +707,17 @@
     };
 
     private string GearTitle(EnchantSlot slot) => slot is EnchantSlot.StatEnchants or EnchantSlot.Gems
-        ? $"{EnchantSlots.Name(slot)} on gear, of the {GearFit.GearLimit(slot)} its {EnchantSlots.ArmorPieces + EnchantSlots.OtherPieces} pieces hold (2 each). Room: how many more fit with the rest of your enchants."
-        : $"{EnchantSlots.Name(slot)} on armor, of the {GearFit.GearLimit(slot)} its {EnchantSlots.ArmorPieces} pieces hold (2 each). Room: how many more fit; stat enchants and gems fill the other pieces first.";
+        ? $"{EnchantSlots.Name(slot)} on gear, of the {GearFit.GearLimit(slot, Editor.Capacity)} its {Editor.Capacity.Pieces} pieces hold (2 each). Room: how many more fit with the rest of your enchants."
+        : $"{EnchantSlots.Name(slot)} on armor, of the {GearFit.GearLimit(slot, Editor.Capacity)} its {Editor.Capacity.ArmorPieces} pieces hold (2 each). Room: how many more fit; stat enchants and gems fill the other pieces first.";
 
-    private bool GearOver(EnchantSlot slot) => Editor.GearUsed(slot) > GearFit.GearLimit(slot) || !Editor.FitsGear;
+    private bool GearOver(EnchantSlot slot) => Editor.GearUsed(slot) > GearFit.GearLimit(slot, Editor.Capacity) || !Editor.FitsGear;
 
     private string FullText(EnchantSlot slot) => (slot == EnchantSlot.Protective || Editor.Used(slot) >= Editor.Limit(slot)
         ? $"At the limit of {Editor.Limit(slot)} {EnchantSlots.Name(slot)}"
         : slot is EnchantSlot.StatEnchants or EnchantSlot.Gems
             ? $"No slot left that takes {EnchantSlots.Name(slot)}: take off another enchant to make room"
             : $"No armor slot left for {EnchantSlots.Name(slot)}: stat enchants and gems fill the other pieces first, then armor")
-        + (GearFit.WeaponLimit(slot, Editor.HasWeapon) > 1 ? ". The weapon's slots take different ones, never two of the same" : "");
+        + (GearFit.WeaponLimit(slot, Editor.Capacity) > 1 ? ". The weapon's slots take different ones, never two of the same" : "");
 
     private static string TalentTitle(TalentOption option) => $"{option.Slot.Code}: {option.Talent.Name}";
 

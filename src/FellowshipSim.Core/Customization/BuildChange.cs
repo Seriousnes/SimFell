@@ -43,11 +43,13 @@ public sealed record BuildChange(
     private static void ChangeStatEnchant(CharacterBuild build, Modifier modifier, int count)
     {
         var enchant = StatEnchant.Find(modifier.Id) ?? throw Unknown(modifier);
-        var worn = build.StatEnchants.Any(e => e.Id == enchant.Id);
-        ChangeRank(build.StatEnchants, modifier, count * StatEnchant.RatingPerEnchant, enchant.Key);
-        if (build.StatEnchants.All(e => e.Id != enchant.Id)) build.StatEnchantCounts.Remove(enchant.Id);
-        else if (!worn) build.StatEnchantCounts[enchant.Id] = count;
-        else if (build.StatEnchantCounts.TryGetValue(enchant.Id, out var counted)) build.StatEnchantCounts[enchant.Id] = Math.Max(0, counted + count);
+        var rating = build.StatEnchants.FirstOrDefault(e => e.Id == enchant.Id)?.Rank ?? 0;
+        var left = BuildModifiers.StatEnchantCount(build, enchant.Id) + count;
+        if (left < 0) throw TooFew(modifier);
+        var changed = left == 0 ? 0 : Math.Max(left, rating + count * StatEnchant.RatingPerEnchant);
+        ChangeRank(build.StatEnchants, modifier, changed - rating, enchant.Key);
+        if (left == 0) build.StatEnchantCounts.Remove(enchant.Id);
+        else if (rating == 0 || build.StatEnchantCounts.ContainsKey(enchant.Id)) build.StatEnchantCounts[enchant.Id] = left;
     }
 
     private static void ChangeGemPower(CharacterBuild build, Modifier modifier, int count)

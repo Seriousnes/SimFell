@@ -1,14 +1,14 @@
-namespace FellowshipSim.UI.Build;
+namespace FellowshipSim.Core.Customization;
 
 public static class GearFit
 {
     public static IReadOnlyList<EnchantSlot> Kinds { get; } =
         [EnchantSlot.Aspects, EnchantSlot.Sigils, EnchantSlot.Glyphs, EnchantSlot.StatEnchants, EnchantSlot.Gems];
 
-    public static int GearLimit(EnchantSlot kind) =>
-        EnchantSlots.MostOfAKindPerPiece * (TakesOtherPieces(kind) ? EnchantSlots.ArmorPieces + EnchantSlots.OtherPieces : EnchantSlots.ArmorPieces);
+    public static int GearLimit(EnchantSlot kind, GearCapacity capacity) =>
+        EnchantSlots.MostOfAKindPerPiece * (TakesOtherPieces(kind) ? capacity.Pieces : capacity.ArmorPieces);
 
-    public static int WeaponLimit(EnchantSlot kind, bool weapon) => !weapon ? 0 : kind switch
+    public static int WeaponLimit(EnchantSlot kind, GearCapacity capacity) => !capacity.Weapon ? 0 : kind switch
     {
         EnchantSlot.Aspects => EnchantSlots.WeaponAspects,
         EnchantSlot.Sigils => EnchantSlots.WeaponSigils,
@@ -16,21 +16,24 @@ public static class GearFit
         _ => 0,
     };
 
-    public static bool Fits(Func<EnchantSlot, int> used, bool weapon, Func<EnchantSlot, int>? distinct = null) =>
-        Fits(Kinds.Select(used).ToArray(), weapon, Distinct(distinct));
+    public static bool Fits(Func<EnchantSlot, int> used, GearCapacity capacity, Func<EnchantSlot, int>? distinct = null) =>
+        Overflow(used, capacity, distinct) == 0;
 
-    public static int Room(EnchantSlot kind, Func<EnchantSlot, int> used, bool weapon, Func<EnchantSlot, int>? distinct = null, bool another = true)
+    public static int Overflow(Func<EnchantSlot, int> used, GearCapacity capacity, Func<EnchantSlot, int>? distinct = null) =>
+        Overflow(Kinds.Select(used).ToArray(), capacity, Distinct(distinct));
+
+    public static int Room(EnchantSlot kind, Func<EnchantSlot, int> used, GearCapacity capacity, Func<EnchantSlot, int>? distinct = null, bool another = true)
     {
         var counts = Kinds.Select(used).ToArray();
         var different = Distinct(distinct);
         var kindIndex = IndexOf(kind);
-        var most = GearLimit(kind) + WeaponLimit(kind, weapon) - counts[kindIndex];
+        var most = GearLimit(kind, capacity) + WeaponLimit(kind, capacity) - counts[kindIndex];
         var room = 0;
         while (room < most)
         {
             counts[kindIndex]++;
             if (another && room == 0) different[kindIndex]++;
-            if (!Fits(counts, weapon, different)) break;
+            if (Overflow(counts, capacity, different) > 0) break;
             room++;
         }
         return room;
@@ -52,22 +55,22 @@ public static class GearFit
 
     private const int Source = 0, Armor = 6, Other = 7, Tree = 8, Sink = 9, Nodes = 10;
 
-    private static bool Fits(int[] counts, bool weapon, int[] distinct)
+    private static int Overflow(int[] counts, GearCapacity capacity, int[] distinct)
     {
-        var capacity = new int[Nodes, Nodes];
+        var edges = new int[Nodes, Nodes];
         var per = EnchantSlots.MostOfAKindPerPiece;
         for (var i = 0; i < Kinds.Count; i++)
         {
             var kind = Kinds[i];
-            capacity[Source, 1 + i] = counts[i];
-            capacity[1 + i, Armor] = per * EnchantSlots.ArmorPieces;
-            if (TakesOtherPieces(kind)) capacity[1 + i, Other] = per * EnchantSlots.OtherPieces;
-            capacity[1 + i, Tree] = Math.Min(WeaponLimit(kind, weapon), distinct[i]);
+            edges[Source, 1 + i] = counts[i];
+            edges[1 + i, Armor] = per * capacity.ArmorPieces;
+            if (TakesOtherPieces(kind)) edges[1 + i, Other] = per * capacity.OtherPieces;
+            edges[1 + i, Tree] = Math.Min(WeaponLimit(kind, capacity), distinct[i]);
         }
-        capacity[Armor, Sink] = EnchantSlots.SlotsPerPiece * EnchantSlots.ArmorPieces;
-        capacity[Other, Sink] = EnchantSlots.SlotsPerPiece * EnchantSlots.OtherPieces;
-        capacity[Tree, Sink] = Kinds.Sum(k => WeaponLimit(k, weapon));
-        return MaxFlow(capacity) == counts.Sum();
+        edges[Armor, Sink] = EnchantSlots.SlotsPerPiece * capacity.ArmorPieces;
+        edges[Other, Sink] = EnchantSlots.SlotsPerPiece * capacity.OtherPieces;
+        edges[Tree, Sink] = EnchantSlots.WeaponTotal(capacity);
+        return counts.Sum() - MaxFlow(edges);
     }
 
     private static int MaxFlow(int[,] capacity)

@@ -23,6 +23,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string ProcReaction = "proc_reaction";
     public const string TargetError = "target_error";
     public const string Deaths = "deaths";
+    public const string MaxLegendaries = "max_legendaries";
 
     public const string IncomingDamage = "incoming_damage";
 
@@ -58,7 +59,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
-         Composition, .. PatternSettingNames];
+         Composition, MaxLegendaries, .. PatternSettingNames];
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
@@ -195,7 +196,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(IncomingDamage, true, Bool),
             Read(EnemyDifficulty, FightOptions.DefaultEnemyDifficulty, Difficulty),
             ReadPattern(Read, ReadHits(hits)),
-            Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse));
+            Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse),
+            Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (checkHeroRole && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);
@@ -206,8 +208,18 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             if (others != listed)
                 throw Error(given.Line, given.Text, $"{Composition} is {PartyCompositionLine.Format(others)}, and the {Party} lines are {PartyCompositionLine.Format(listed)}");
         }
+        if (profile.Build.LegendariesWorn() is var worn && worn > settings.MaxLegendaries)
+        {
+            var at = Array.FindLastIndex(character, l => WearsLegendary(profile.Build, KeyOf(l.Trim())));
+            throw Error(at + 1, character[at].Trim(), $"{TooManyLegendariesProblem}: the build has {worn}, and {MaxLegendaries} is {settings.MaxLegendaries}");
+        }
         return new SimProfile(profile, settings, keys);
     }
+
+    public const string TooManyLegendariesProblem = "too many Legendaries";
+
+    private static bool WearsLegendary(CharacterBuild build, string key) =>
+        key == SimcProfile.LegendaryKey || build.Gear.Any(p => GearSlots.Key(p.Slot) == key && GearItem.Find(build.Hero, p.ItemId) is { Legendary: true });
 
     private static DamagePattern? ReadPattern(Func<string, double, Func<string, double>, double> read, IReadOnlyList<IncomingHitKind>? hits)
     {
@@ -309,6 +321,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         text.AppendLine($"{StartingSpirit}={Text(Settings.StartingSpirit)}");
         text.AppendLine($"{ReactionDelays}={Text(Settings.ReactionDelays)}");
         text.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
+        if (Settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) text.AppendLine($"{MaxLegendaries}={Text(Settings.MaxLegendaries)}");
         if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
@@ -361,7 +374,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             catch (SimcLineException exception)
             {
                 problems.Add(new SimProfileProblem(exception.Line - offset, exception.Problem));
-                if (exception.Problem == SimcProfile.NoHeroProblem) return problems;
+                if (exception.Problem == SimcProfile.NoHeroProblem || exception.Problem.StartsWith(TooManyLegendariesProblem, StringComparison.Ordinal)) return problems;
                 lines[exception.Line - offset - 1] = "";
             }
             catch (FormatException exception)
@@ -412,6 +425,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         HashSet<string> keys = [Iterations, Seed, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction];
         if (settings.DegreeOfParallelism != null) keys.Add(Threads);
         if (settings.TargetError > 0) keys.Add(TargetError);
+        if (settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) keys.Add(MaxLegendaries);
         if (!settings.Deaths) keys.Add(Deaths);
         if (!settings.IncomingDamage) keys.Add(IncomingDamage);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);

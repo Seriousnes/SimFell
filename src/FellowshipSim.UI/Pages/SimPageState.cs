@@ -36,12 +36,21 @@ public sealed class SimPageState
         set
         {
             _editor = value;
+            _editor.MaxLegendaries = MaxLegendaries;
             BuildPlaced = true;
             if (!value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) SwapActionList(value.Build.Hero);
         }
     }
 
     private BuildEditor _editor = new(BuildEditor.NewBuild("Rime"));
+
+    public int MaxLegendaries
+    {
+        get => _maxLegendaries;
+        set => _editor.MaxLegendaries = _maxLegendaries = Math.Max(1, value);
+    }
+
+    private int _maxLegendaries = SimSettings.DefaultMaxLegendaries;
 
     public bool BuildPlaced { get; private set; }
 
@@ -131,6 +140,7 @@ public sealed class SimPageState
             Threads = Math.Clamp(settings.DegreeOfParallelism!.Value, 1, SimThreads.Available);
             ThreadsRestored = true;
         }
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.MaxLegendaries)) MaxLegendaries = settings.MaxLegendaries;
         if (keys.Contains(SimProfile.Seed)) FirstSeed = settings.FirstSeed;
         if (keys.Contains(SimProfile.Dungeon))
         {
@@ -357,7 +367,7 @@ public sealed class SimPageState
 
     public void UseLines(string text, IReadOnlyCollection<string> keys)
     {
-        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{text}").Settings;
+        var settings = SimProfile.Parse($"{new SimcProfile(Build, "").Format()}\n{SimProfile.MaxLegendaries}={MaxLegendaries}\n{text}").Settings;
         if (keys.Contains(SimProfile.IncomingDamage)) IncomingDamage = settings.IncomingDamage;
         if (keys.Contains(SimProfile.Deaths)) Deaths = settings.Deaths;
         if (keys.Contains(SimProfile.EnemyDifficulty)) EnemyDifficulty = settings.EnemyDifficulty;
@@ -440,7 +450,8 @@ public sealed class SimPageState
         IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,
         Pattern: PatternFor(role ?? HeroRole),
-        Composition: Party == null ? Composition : null);
+        Composition: Party == null ? Composition : null,
+        MaxLegendaries: MaxLegendaries);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

@@ -91,6 +91,9 @@ public class CharacterBuild
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasGemSources => SocketedGemIds.Count > 0 || GearGemBonuses.Count > 0;
 
+    public int LegendariesWorn() =>
+        Gear.Select(p => p.ItemId).Where(id => GearItem.Find(Hero, id)?.Legendary == true).Union(LegendaryItemIds).Count();
+
     public void RecountGemPower() => GemPower = GemItem.PowerByColor(SocketedGemIds, GearGemBonuses, 1.0);
 
     public CharacterBuild Copy()

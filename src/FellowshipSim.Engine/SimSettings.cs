@@ -9,9 +9,11 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     bool ReactionDelays = true, double ProcReactionSeconds = SimSettings.DefaultProcReactionSeconds, double TargetError = 0, bool Deaths = true,
     IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = true,
     int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty,
-    DamagePattern? Pattern = null, PartyComposition? Composition = null)
+    DamagePattern? Pattern = null, PartyComposition? Composition = null, int MaxLegendaries = SimSettings.DefaultMaxLegendaries)
 {
     public const double DefaultProcReactionSeconds = 0.3;
+
+    public const int DefaultMaxLegendaries = 1;
 
     public PartyComposition OthersFor(Role heroRole) =>
         Party is { } lines ? PartyComposition.Of(lines.Select(l => l.MemberRole)) : Composition ?? StandardParty.OthersOf(heroRole);

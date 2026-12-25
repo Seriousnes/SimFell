@@ -72,6 +72,10 @@
                         Seed
                         <input type="number" min="@int.MinValue" max="@int.MaxValue" step="1" @bind="State.FirstSeed" />
                     </label>
+                    <label class="field" data-tooltip="The most Legendaries the build wears. One more takes off the first in slot order">
+                        Most Legendaries
+                        <input type="number" min="1" step="1" @bind="State.MaxLegendaries" />
+                    </label>
                     <AdvancedFightFields State="State" />
                 </div>
             </Card>
