@@ -47,14 +47,7 @@ public sealed record GearItem(int Id, string Name, GearKind Kind, bool Legendary
             .Raised(applied * StatPerTemper, applied * StaminaPerTemperAt(itemLevel));
     }
 
-    private static readonly Lazy<IReadOnlyDictionary<string, IReadOnlyList<GearItem>>> ItemsByHero = new(() => GameGearData.Items
-        .ToDictionary(h => h.Key, h => WithWornArmor(h.Key, h.Value), StringComparer.OrdinalIgnoreCase));
-
-    private static IReadOnlyList<GearItem> WithWornArmor(string hero, IReadOnlyList<GearItem> items) => BuildHeroes.Create(hero).WeaponHasArmor
-        ? items
-        : [.. items.Select(i => i.Kind == GearKind.Weapon ? i with { ArmorType = ArmorType.None } : i)];
-
-    public static IReadOnlyList<GearItem> Of(string hero) => ItemsByHero.Value.GetValueOrDefault(hero) ?? [];
+    public static IReadOnlyList<GearItem> Of(string hero) => GameGearData.Items.GetValueOrDefault(hero) ?? [];
 
     public static IReadOnlyList<string> DungeonsOf(string hero) => [.. Of(hero).SelectMany(i => i.Dungeons).Distinct().Order(StringComparer.Ordinal)];
 

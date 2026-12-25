@@ -54,6 +54,7 @@ items), `GameHeroData` and `GameIcons`.
   another hero's internal name is that hero's name (`Firemage` is `Ardeos`).
 - A value by rank is a `double[]` named `<Key>ByRank`, read with `ForRank(...)`.
 - A key with the value of a record's field is that field's constant alone (`AbilityCastTime`).
+- An ability record with no duration and no period has those of the one effect of its name that grants it (`Rend`).
 - A whole number is an `int`, any other a `double`.
 
 A hand-written member with a generated member's name is a `CODEX...` error: rename it, or read the generated value.

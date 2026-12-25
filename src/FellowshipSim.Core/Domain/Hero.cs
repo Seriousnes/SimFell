@@ -149,8 +149,6 @@ public abstract class Hero : Actor
 
     public abstract MainStat MainStat { get; }
 
-    public virtual bool WeaponHasArmor => false;
-
     public virtual IReadOnlyDictionary<int, string> WeaponNames { get; } = new Dictionary<int, string>();
 
     public HashSet<AuraDef> RuntimeAuras { get; } = new();

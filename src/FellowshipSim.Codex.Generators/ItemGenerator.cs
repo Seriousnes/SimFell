@@ -242,7 +242,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
                 new([.. weights]), armorType, new([.. dungeons]), icon));
         }
         var definitions = settings.StatCalculation.SlotDefinitions;
-        var gearLevels = new GearLevels(step, top, topLegendary, new([.. staminaPerTemper]),
+        var gearLevels = new GearLevels(step, top, FirstLegendaryLevel(settings), topLegendary, new([.. staminaPerTemper]),
             new([.. levels.Select(l => (int)CurveReading.At(settings.Items.StatEnchantPower, l))]),
             new([.. rarities.Values]),
             new([.. firstLevels.Select(f => new NamedLevel(f.Key, f.Value))]),
@@ -252,6 +252,9 @@ public sealed class ItemGenerator : IIncrementalGenerator
             new([.. armorRows.OrderBy(r => r.Key.ArmorType, StringComparer.Ordinal).Select(r => new GearArmorRow(r.Key.Slot, r.Key.ArmorType, new([.. r.Value])))]));
         return new Export(new([.. items]), gearLevels, new([.. slots]), new([.. problems]), buildDate);
     }
+
+    private static int FirstLegendaryLevel(SettingsFile settings) =>
+        (int)settings.RunRewards.SelectMany(r => r.ItemLevel?.Legendary?.Points ?? []).Min(p => p.Value);
 
     private static GearStatPool PoolOf(int stat) => stat switch
     {
@@ -388,6 +391,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
 
         Constant("ItemLevelStep", levels.Step);
         Constant("TopItemLevel", levels.Top);
+        Constant("FirstLegendaryItemLevel", levels.FirstLegendary);
         Constant("TopLegendaryItemLevel", levels.TopLegendary);
         Constant("WeaponTreeItemLevel", levels.WeaponTree);
         Constant("NecklaceTreeItemLevel", levels.NecklaceTree);

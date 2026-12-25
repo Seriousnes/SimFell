@@ -4,6 +4,7 @@ public partial class EpochBreak : AeonaAbility
 {
     public const int BuffEffectId = 2612;
     public const int MemberEffectId = 2613;
+    public const double PausedDeferredFateShare = 0.5;
 
     public static readonly AuraDef Buff = AuraDef.Effect(AbilityName, BuffEffectId, AbilityDuration);
     public static readonly AuraDef MemberBuff = AuraDef.Effect("Epoch Break: Paused", MemberEffectId, AbilityDuration);
@@ -19,7 +20,7 @@ public partial class EpochBreak : AeonaAbility
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         owner.DeferredFate.ShareOverride = (member, now) =>
-            member.Actor.Auras.HasAura(MemberBuff, now) ? Constants.NewDamageStaggerAdditionFactor : null;
+            member.Actor.Auras.HasAura(MemberBuff, now) ? PausedDeferredFateShare : null;
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)

@@ -4,10 +4,8 @@ namespace FellowshipSim.Core.Import;
 
 public static class GearLevels
 {
-    public const int FirstLegendaryItemLevel = 150;
-
     public static IReadOnlyList<int> Of(GearKind kind, bool legendary) => legendary
-        ? Steps(FirstLegendaryItemLevel, GameGearData.TopLegendaryItemLevel)
+        ? Steps(GameGearData.FirstLegendaryItemLevel, GameGearData.TopLegendaryItemLevel)
         : Steps(GameGearData.FirstItemLevels[kind], GameGearData.TopItemLevel);
 
     private static IReadOnlyList<int> Steps(int first, int top) =>
