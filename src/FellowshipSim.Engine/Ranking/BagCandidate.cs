@@ -7,7 +7,7 @@ public readonly record struct BagCandidate(ulong Choices, int Combinations)
 {
     public const int MostOptions = 1 << BitsPerSlot;
 
-    private const int BitsPerSlot = 4;
+    internal const int BitsPerSlot = 4;
 
     public static ulong Choice(GearSlot slot, int option) => (ulong)option << BitsPerSlot * (int)slot;
 

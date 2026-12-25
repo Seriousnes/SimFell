@@ -26,8 +26,7 @@ internal readonly struct WornChoices
     public int Changed(ulong choices)
     {
         var differences = choices ^ _choices;
-        differences |= differences >> 1;
-        differences |= differences >> 2;
+        for (var shift = 1; shift < BagCandidate.BitsPerSlot; shift += shift) differences |= differences >> shift;
         return BitOperations.PopCount(differences & _slots);
     }
 }

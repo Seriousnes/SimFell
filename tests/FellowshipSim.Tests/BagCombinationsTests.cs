@@ -10,6 +10,10 @@ namespace FellowshipSim.Tests;
 
 public class BagCombinationsTests
 {
+    private readonly record struct Enumerated(string Totals, int Changed);
+
+    private readonly record struct SameTotals(int Count, int Changed);
+
     private static readonly HashSet<int> NoneLeftOut = [];
     private static readonly HashSet<GearSlot> NoneLocked = [];
 
@@ -107,8 +111,8 @@ public class BagCombinationsTests
         var selection = BagSelection.For(build, NoneLeftOut, NoneLocked, 1);
         int Changed(IEnumerable<GearPiece> gear) => gear.Count(p => build.Gear.All(w => w.Slot != p.Slot || w.ItemId != p.ItemId));
 
-        var expected = Enumerate(selection).Select(gear => new { Totals = Totals(hero, gear, armorCounts), Changed = FewestChanged(gear) })
-            .GroupBy(c => c.Totals).ToDictionary(g => g.Key, g => new { Count = g.Count(), Changed = g.Min(c => c.Changed) });
+        var expected = Enumerate(selection).Select(gear => new Enumerated(Totals(hero, gear, armorCounts), FewestChanged(gear)))
+            .GroupBy(c => c.Totals).ToDictionary(g => g.Key, g => new SameTotals(g.Count(), g.Min(c => c.Changed)));
         int FewestChanged(IReadOnlyList<GearPiece> gear) => gear.GroupBy(p => GearSlots.Kind(p.Slot)).Sum(kind =>
             kind.Count() - kind.Count(p => build.Gear.Any(w => w.ItemId == p.ItemId)));
 
