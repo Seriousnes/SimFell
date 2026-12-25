@@ -73,6 +73,16 @@ public abstract class Hero : Actor
 
     public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
 
+    public Tunings Tunings
+    {
+        get => field ??= Tunings.Default;
+        internal set
+        {
+            field = Tunings.SetOnce(field, value);
+            Auras.Tunings = ReferenceEquals(value, Tunings.Default) ? null : value;
+        }
+    }
+
     private readonly List<AbilityOverride> _abilityOverrides = new();
 
     public IReadOnlyList<AbilityOverride> AbilityOverrides => _abilityOverrides;
@@ -409,10 +419,11 @@ public abstract class Hero : Actor
 
     public List<ResourceDef> ResourceDefs { get; } = new();
 
-    protected void AddResource(ResourceDef resource)
+    protected void AddResource(ResourceDef resource, double? max = null, double? initial = null)
     {
         ResourceDefs.Add(resource);
-        Resources.Register(resource, resource.Max, resource.Initial);
+        var most = max ?? resource.Max;
+        Resources.Register(resource, most, Math.Min(initial ?? resource.Initial, most));
     }
 
     public ResourceDef? FindResource(string aplName) =>
@@ -502,7 +513,8 @@ public abstract class Hero : Actor
 
     public void ActivateSpiritOfHeroism(SimulationContext ctx)
     {
-        var heroism = SpiritOfHeroismAura.WithDuration(SpiritOfHeroismAura.Duration.TotalSeconds + SpiritOfHeroismDurationBonus);
+        var spirit = Tunings.Aura(SpiritOfHeroismAura);
+        var heroism = spirit.WithDuration(spirit.Duration.TotalSeconds + SpiritOfHeroismDurationBonus);
         var applied = Auras.Apply(heroism, ctx.CurrentTime);
         foreach (var aura in SpiritOfHeroismAuras) Auras.Apply(aura, ctx.CurrentTime);
         SpiritOfHeroismStarted?.Invoke(ctx);
