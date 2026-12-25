@@ -9,6 +9,10 @@ Best in bag accepts every bag within the combination limit: a fit of DPS to stat
 A bag with 3 items a slot has about 1,300,000 distinct candidates, and stage 1 for all of them is about 12 hours at 2,900 fights
 a second. The candidate limit is about 17,000 for 10 minutes.
 
+Weapons and relic pairs never merge, so some bags keep most of their combinations: a Rime bag of 9,841,500 combinations with 40 weapon
+and relic choices has 7,184,010 distinct candidates. The sample and the fit work with that many choices, and the memory of the screen
+is within the browser app's. `new CombinationKeys(selection, armorCounts).Of(candidate)` gives a candidate's stats.
+
 ## Work
 
 1. `StatScreen` in `src/FellowshipSim.Engine/Ranking/`, between the enumeration and the ranking of `BestInBagRun`. It runs when the
