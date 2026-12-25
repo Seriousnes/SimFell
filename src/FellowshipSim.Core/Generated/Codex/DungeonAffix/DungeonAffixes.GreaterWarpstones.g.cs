@@ -10,7 +10,7 @@ partial class GreaterWarpstones
 
     public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_p_06_full.webp";
 
-    public const string AffixDescription = "Warp to a connecting Warpstone in Dungeon.\n\nThe presence of Warpstones reduces the cooldown of abilities by 10% and reduces Spirit gained towards the Spirit ability by 25%. Each warp overloads the traveler, resetting all ability CDs, mana and resources.\n\nUsing a Warpstone grants [Warp Sickness] which prevents a player from using a Warpstone for 90 seconds.";
+    public const string AffixDescription = "Warp to a connecting Warpstone in Dungeon.\n\nThe presence of Warpstones increases the cooldown of abilities by 10% and reduces Spirit gained towards the Spirit ability by 25%. Each warp overloads the traveler, resetting all ability CDs, mana and resources.\n\nUsing a Warpstone grants [Warp Sickness] which prevents a player from using a Warpstone for 90 seconds.";
 
     public const int WarpingBurdenEffectId = 3370;
 

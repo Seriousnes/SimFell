@@ -10,7 +10,7 @@ partial class StormSurge
 
     public const string AffixIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Nhance_RPG_Icons_MagicLightningShield_full.webp";
 
-    public const string AffixDescription = "Once every 60 seconds, trigger a lightning storm which causes lightning to strike within a 800 radius of each player for 4 seconds. Spawns every .25sec, and strikes after 2sec. \n\nPlayers gain 5 stacks of [Static Charge] over the duration of this effect. Each additional stack added resets the current cooldown. Being struck by lightning removes [Static Charge] and deals high damage.\n\n[Static Charge] causes players to randomly Chain Lightning enemies in combat within melee range each twice randomly within its duration window. The buff has a 6sec duration and drops 1 stack each time.";
+    public const string AffixDescription = "Once every 60 seconds, trigger a lightning storm which causes lightning to strike within a 800 radius of each player for 4 seconds. Spawns every 0.25sec, and strikes after 2sec. \n\nPlayers gain 5 stacks of [Static Charge] over the duration of this effect. Each additional stack added resets the current cooldown. Being struck by lightning removes [Static Charge] and deals high damage.\n\n[Static Charge] causes players to randomly Chain Lightning enemies in combat within melee range each twice randomly within its duration window. The buff has a 6sec duration and drops 1 stack each time.";
 
     public const int AffixAbilityId = 2389;
 
