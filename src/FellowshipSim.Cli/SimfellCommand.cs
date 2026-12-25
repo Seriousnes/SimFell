@@ -201,9 +201,9 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<int?> Candidates { get; } = new("--candidates")
     {
-        Description = $"Best in bag: the candidate limit. A fit of the measure to stats picks the candidates of a larger bag (default {string.Join(", ", Enum.GetValues<RankMeasure>().Select(m => $"{RankingOptions.Limits.For(m).ToString("N0", CultureInfo.InvariantCulture)} for {m.ToString().ToUpperInvariant()}"))}).",
+        Description = $"Best in bag: the candidate limit, at least {CandidateLimits.Smallest}. A fit of the measure to stats picks the candidates of a larger bag (default {string.Join(", ", Enum.GetValues<RankMeasure>().Select(m => $"{RankingOptions.Limits.For(m).ToString("N0", CultureInfo.InvariantCulture)} for {m.ToString().ToUpperInvariant()}"))}).",
         HelpName = CountHelpName,
-        CustomParser = Whole(min: 1),
+        CustomParser = Whole(min: CandidateLimits.Smallest),
         AllowMultipleArgumentsPerToken = true,
     };
 

@@ -11,6 +11,8 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public static CandidateLimits Browser { get; } = new(5_100, 230, 300);
 
+    public static int Smallest { get; } = Enum.GetValues<RankMeasure>().Min(Browser.For);
+
     public const double StageOneMinutesAtLimit = 10;
 
     public const int MeasuredThreads = 8;

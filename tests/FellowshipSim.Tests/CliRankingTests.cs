@@ -148,10 +148,10 @@ public sealed class CliRankingTests : IDisposable
         Assert.Equal(["drop_tempers=4", "max_legendaries=2"], Options("--rank droptimizer --max-legendaries 2 --drop-tempers 4").Lines);
         Assert.Equal(["drop_tempers=max"], Options("--rank droptimizer --drop-tempers max").Lines);
 
-        var bag = Options("--rank best-in-bag --leave-out 5798 --leave-out 5800 --lock Head --lock ring2 --candidates 40").Ranking!;
+        var bag = Options("--rank best-in-bag --leave-out 5798 --leave-out 5800 --lock Head --lock ring2 --candidates 400").Ranking!;
         Assert.Equal([5798, 5800], bag.LeftOut.Order());
         Assert.Equal([GearSlot.Head, GearSlot.Ring2], bag.Locked.Order());
-        Assert.Equal(40, bag.Candidates);
+        Assert.Equal(400, bag.Candidates);
 
         var customizations = Options("--rank customizations --kinds 'gem-power, sigils' --rounds 3").Ranking!.Customizations;
         Assert.Equal([CustomizationKind.GemPower, CustomizationKind.Sigils], customizations.Kinds.Order());
@@ -167,7 +167,7 @@ public sealed class CliRankingTests : IDisposable
     [InlineData("--drop-tempers max", "droptimizer")]
     [InlineData("--leave-out 5798", "best-in-bag")]
     [InlineData("--lock head", "best-in-bag")]
-    [InlineData("--candidates 40", "best-in-bag")]
+    [InlineData("--candidates 400", "best-in-bag")]
     [InlineData("--kinds gems", "customizations")]
     [InlineData("--rounds 3", "customizations")]
     public void An_Option_Without_Its_Ranking_Exits_With_2_And_Names_The_Ranking(string option, string ranking)
@@ -191,7 +191,7 @@ public sealed class CliRankingTests : IDisposable
     [InlineData("--rank droptimizer --drop-tempers -1", "max or a whole number")]
     [InlineData("--rank best-in-bag --lock ring", "ring1, ring2")]
     [InlineData("--rank best-in-bag --leave-out cape", "an item ID")]
-    [InlineData("--rank best-in-bag --candidates 0", "at least 1")]
+    [InlineData("--rank best-in-bag --candidates 229", "at least 230")]
     [InlineData("--rank customizations --kinds gems,hats", "stat-enchants")]
     [InlineData("--rank customizations --rounds 0", "at least 1")]
     [InlineData("--rank droptimizer --max-legendaries 0", "at least 1")]

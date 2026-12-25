@@ -455,7 +455,7 @@ option without its ranking is a usage error.
 | | `--drop-tempers <max\|n>` | the tempers of each drop (`max`) |
 | `best-in-bag` | `--leave-out <item id>` | an item no combination has, repeatable |
 | | `--lock <slot>` | a slot that keeps the item worn, repeatable, by its key in the profile (`ring1`) |
-| | `--candidates <n>` | the candidate limit (the desktop app's) |
+| | `--candidates <n>` | the candidate limit, at least 230 (the desktop app's) |
 | `customizations` | `--kinds <list>` | `gems`, `stat-enchants`, `gem-power`, `glyphs`, `sigils`, `aspects`, `protective-enchants`, separated by commas (every kind) |
 | | `--rounds <n>` | the most rounds (20) |
 

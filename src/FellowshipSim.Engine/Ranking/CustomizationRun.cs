@@ -8,7 +8,7 @@ public static class CustomizationRun
 {
     public const string NoKindsProblem = "Check a kind of customization to change.";
 
-    public const string OverCapacityProblem = "The build has more modifiers than its gear holds: take some off on the Hero tab.";
+    public const string OverCapacityProblem = "The build has more modifiers than its gear holds: take some off on the Hero tab, or remove them from the profile.";
 
     public const string NoCandidatesProblem = "The kinds checked have no change to try on this build.";
 

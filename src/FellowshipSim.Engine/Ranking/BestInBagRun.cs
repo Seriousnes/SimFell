@@ -6,7 +6,7 @@ namespace FellowshipSim.Engine.Ranking;
 
 public static class BestInBagRun
 {
-    public const string EmptyBagProblem = "The bag is empty: add the items you own on the Hero tab.";
+    public const string EmptyBagProblem = "The bag is empty: add the items you own on the Hero tab, or give the profile bag lines.";
 
     public const string NoCandidatesProblem = "The items picked have no combination besides the gear worn.";
 
