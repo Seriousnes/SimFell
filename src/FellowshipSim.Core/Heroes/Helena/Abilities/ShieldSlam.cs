@@ -32,7 +32,7 @@ public partial class ShieldSlam : HelenaAbility, IDefensiveEffect
     public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
     {
         var damage = base.BaseDamage(ctx, target, damageMultiplier);
-        if (ArmorDamageShare <= 0) return damage;
+        if (ArmorDamageShare <= 0 || BaseCoefficient <= 0) return damage;
         var strengthPart = BaseCoefficient * Owner.PrimaryAttribute(ctx.CurrentTime);
         return damage * (strengthPart + ArmorDamageShare * Helena.Armor(ctx.CurrentTime)) / strengthPart;
     }

@@ -21,7 +21,7 @@ public partial class Dawnflare : VigourAbility
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
         if (CastTimeReduction is not { } reduction) return base.GetAdjustedCastTime(now);
-        var seconds = Math.Max(0.0, AbilityCastTime - reduction(now));
+        var seconds = Math.Max(0.0, CastTime.TotalSeconds - reduction(now));
         return SimTime.FromSeconds(seconds / (1.0 + Owner.GetHaste(now)));
     }
 

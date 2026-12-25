@@ -23,7 +23,7 @@ public partial class ChainLightning : TariqAbility
         DamageLogId = LogIds.Effect(DamageEffectId);
     }
 
-    internal void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    internal void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {

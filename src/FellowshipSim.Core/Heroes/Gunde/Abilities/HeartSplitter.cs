@@ -25,7 +25,7 @@ public partial class HeartSplitter : GundeAbility
         Hit += (in hit) => _lastHitCrit = hit.IsCrit;
     }
 
-    public void SetCharges(int charges) => SetCooldown(AbilityCooldown, charges, scalesWithHaste: true);
+    public void SetCharges(int charges) => ChangeCooldown(addedCharges: charges - DefaultCharges, scalesWithHaste: true);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {

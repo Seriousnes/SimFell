@@ -16,7 +16,7 @@ public partial class Apocalypse : ArdeosAbility
         };
     }
 
-    public void AddCharges(int charges) => SetCooldown(AbilityCooldown, MaxCharges + charges);
+    public void AddCharges(int charges) => ChangeCooldown(addedCharges: charges);
 
     private SearingBlazeDot? _searingBlaze;
 

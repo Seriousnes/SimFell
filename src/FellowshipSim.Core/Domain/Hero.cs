@@ -4,6 +4,7 @@ using FellowshipSim.Core.Customization.Glyphs;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.RelicPassives;
 using FellowshipSim.Core.Customization.Weapons;
+using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Domain;
 
@@ -69,6 +70,19 @@ public abstract class Hero : Actor
     public abstract GameHeroRecord Record { get; }
 
     public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
+
+    public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
+
+    private readonly List<AbilityOverride> _abilityOverrides = new();
+
+    public IReadOnlyList<AbilityOverride> AbilityOverrides => _abilityOverrides;
+
+    internal AbilityOverride? OverrideOf(Ability ability)
+    {
+        var found = Overrides.ForAbility(ability);
+        if (found != null) _abilityOverrides.Add(found);
+        return found;
+    }
 
     public SimulationContext? SimContext { get; internal set; }
 
