@@ -40,6 +40,9 @@ one, is an inference from the names the generator passes.
      package's. Every generated value stays equal, and the replay tests pass.
    - The export has a weapon `armorType` for Helena alone, so the SDK gives her weapons 303, 256 and 245 armor at item levels 315, 255
      and 240, and the others none. The generated armor then replaces package 09's hero member for weapon armor, and its test stays.
+     The game's exe has the rule (build 27468066, routine at 5645830 from the image base): plate for a Weapon of Helena, cloth for
+     every Back, none for a Neck, Ring, Relic or any other Weapon, and the hero's own type for the rest. The commit message has it.
+   - The export's reward tables give the lowest item level of a Legendary, in place of package 09's constant 150.
 2. A generator writes `Generated/Codex/GameSettings/RunRewards.g.cs` from the export: rarity weights, item levels, extra rolls, base rolls and
    the start levels of the types. It has no hand-written copy of a value the export has.
 3. `RunReward.For(League, int difficulty)` in Core gives the item levels, rarity weights and rolls of a dungeon's
