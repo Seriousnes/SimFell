@@ -7,16 +7,19 @@
                 <img class="slot-icon empty" src="@EmptyIconUrl(Kind)" alt="" width="40" height="40" />
                 <h2 id="gear-picker-title" class="title">@(ForBag ? $"Add to bag: {Kind}" : Kind)</h2>
             </div>
-            <span class="tempers" data-tooltip="@TemperTooltip">
-                <span class="tempers-label">Temper</span>
-                <span class="stepper">
-                    <button type="button" class="icon-button" aria-label="One fewer temper" disabled="@(Tempers <= 0)" @onclick="() => SetTempers(Tempers - 1)">−</button>
-                    <input type="number" min="0" max="@BuildEditor.DefaultTempers" step="1" aria-label="@($"Tempers, of {BuildEditor.DefaultTempers}")"
-                           @bind:get="Tempers" @bind:set="SetTempers" />
-                    <span class="tempers-max">/ @BuildEditor.DefaultTempers</span>
-                    <button type="button" class="icon-button" aria-label="One more temper" disabled="@(Tempers >= BuildEditor.DefaultTempers)" @onclick="() => SetTempers(Tempers + 1)">+</button>
+            <div class="piece-fields">
+                <DropFields Kind="Kind" Rarities="Rarities" ItemLevel="Choice.ItemLevel" Rarity="Choice.Rarity" Changed="SetDrop" />
+                <span class="tempers" data-tooltip="@TemperTooltip">
+                    <span class="tempers-label">Temper</span>
+                    <span class="stepper">
+                        <button type="button" class="icon-button" aria-label="One fewer temper" disabled="@(Tempers <= 0)" @onclick="() => SetTempers(Tempers - 1)">−</button>
+                        <input type="number" min="0" max="@Choice.MaxTempers" step="1" aria-label="@($"Tempers, of {Choice.MaxTempers}")"
+                               @bind:get="Tempers" @bind:set="SetTempers" />
+                        <span class="tempers-max">/ @Choice.MaxTempers</span>
+                        <button type="button" class="icon-button" aria-label="One more temper" disabled="@(Tempers >= Choice.MaxTempers)" @onclick="() => SetTempers(Tempers + 1)">+</button>
+                    </span>
                 </span>
-            </span>
+            </div>
             <button type="button" class="icon-button close" aria-label="Close" @onclick="Close">
                 <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" /></svg>
             </button>
@@ -27,7 +30,7 @@
                 @foreach (var kind in Enum.GetValues<GearKind>())
                 {
                     <button @key="kind" type="button" class="kind @(kind == Kind ? "picked" : "")" aria-pressed="@(kind == Kind ? "true" : "false")" aria-label="@kind"
-                            @onclick="() => _bagKind = kind">
+                            @onclick="() => PickKind(kind)">
                         <img src="@EmptyIconUrl(kind)" alt="" width="20" height="20" />
                         <span class="kind-name">@kind</span>
                     </button>
@@ -61,7 +64,7 @@
                 <button @key="item.Id" type="button" role="option" class="picker-row item @(selected ? "selected" : "")" aria-selected="@(selected ? "true" : "false")"
                         @onclick="() => Pick(item.Id)">
                     <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
-                         @attributes="CodexTooltips.Item(Editor.Build.Hero, item, Tempers).Attributes" />
+                         @attributes="CodexTooltips.Item(Editor.Build.Hero, item, Choice.For(item)).Attributes" />
                     <span class="item-name">
                         <span class="@(item.Legendary ? "legendary-name" : "")">@item.Name</span>
                         @if (equipped)
@@ -70,7 +73,7 @@
                         }
                         @if (inBag != null)
                         {
-                            <span class="equipped">@(item.MaxTempers > 0 ? $"In bag, temper {inBag.Tempers}" : "In bag")</span>
+                            <span class="equipped">@InBagText(item, inBag)</span>
                         }
                     </span>
                     @foreach (var column in StatColumns)
@@ -80,7 +83,7 @@
                             @(value == 0 ? "–" : value.ToString(CultureInfo.CurrentCulture))
                         </span>
                     }
-                    <span class="source">@(string.Join(", ", item.Dungeons))@(item.Legendary ? $" · item level {item.ItemLevel}" : "")</span>
+                    <span class="source">@(string.Join(", ", item.Dungeons))@SourceDropText(item)</span>
                 </button>
             }
             @if (!ForBag)
@@ -123,18 +126,22 @@
 
     private GearKind _bagKind;
 
-    private int _bagTempers = BuildEditor.DefaultTempers;
+    private GearChoice _bagChoice = GearChoice.TopDrop;
 
     private ElementReference _dialog;
 
     private GearKind Kind => ForBag ? _bagKind : GearSlots.Kind(Slot);
 
-    private int Tempers => ForBag ? _bagTempers : Editor.Tempers(Slot);
+    private GearChoice Choice => ForBag ? _bagChoice : Editor.Choice(Slot);
+
+    private int Tempers => Choice.Tempers;
+
+    private IReadOnlyList<GearRarity> Rarities => [.. Editor.ItemsFor(Kind).SelectMany(i => i.Rarities).Distinct().Order()];
 
     protected override Task OnAfterRenderAsync(bool firstRender) => firstRender ? _dialog.FocusAsync().AsTask() : Task.CompletedTask;
 
     private string TemperTooltip => Sorted().FirstOrDefault(i => i.MaxTempers > 0) is { } item
-        ? $"Each temper adds {item.StaminaPerTemper} to an item's Stamina and {GearItem.StatPerTemper} to each of its other stats. Legendaries take none."
+        ? $"Each temper adds {item.StaminaPerTemperAt(Choice.For(item).ItemLevel)} to an item's Stamina and {GearItem.StatPerTemper} to each of its other stats. Legendaries take none."
         : "Legendaries take no tempers.";
 
     public static string EmptyIconUrl(GearSlot slot) => EmptyIconUrl(GearSlots.Kind(slot));
@@ -145,7 +152,7 @@
 
     private int Value(GearItem item, string column)
     {
-        var stats = item.StatsAt(Tempers);
+        var stats = item.StatsAt(Choice.For(item));
         return column switch
         {
             GearStatColumn.Main => stats.Primary,
@@ -169,18 +176,44 @@
     {
         if (ForBag)
         {
-            _bagTempers = Math.Clamp(tempers, 0, BuildEditor.DefaultTempers);
+            _bagChoice = _bagChoice.WithTempers(tempers);
             return;
         }
         Editor.SetTempers(Slot, tempers);
         await OnChanged.InvokeAsync();
     }
 
+    private async Task SetDrop(DropFieldsChange drop)
+    {
+        if (ForBag)
+        {
+            _bagChoice = _bagChoice.At(drop.ItemLevel, drop.Rarity);
+            return;
+        }
+        Editor.SetItemLevel(Slot, drop.ItemLevel, drop.Rarity);
+        await OnChanged.InvokeAsync();
+    }
+
+    private void PickKind(GearKind kind)
+    {
+        _bagKind = kind;
+        if (!Rarities.Contains(_bagChoice.Rarity)) _bagChoice = _bagChoice.At(GameGearData.TopItemLevel, GearRarity.Regal);
+        var levels = GearLevels.Of(kind, _bagChoice.Rarity == GearRarity.Legendary);
+        if (!levels.Contains(_bagChoice.ItemLevel)) _bagChoice = _bagChoice.At(levels[0], _bagChoice.Rarity);
+    }
+
+    private static string InBagText(GearItem item, BagItem held) => string.Join(", ",
+        new[] { "In bag", item.IsTopDrop(held.ItemLevel, held.Rarity) ? "" : $"{held.Rarity} {held.ItemLevel}", item.MaxTempers > 0 ? $"temper {held.Tempers}" : "" }
+            .Where(t => t.Length > 0));
+
+    private string SourceDropText(GearItem item) =>
+        Choice.For(item) is var held && (item.Legendary || !item.IsTopDrop(held.ItemLevel, held.Rarity)) ? $" · item level {held.ItemLevel}" : "";
+
     private async Task Pick(int? itemId)
     {
         if (ForBag)
         {
-            if (itemId is { } added) Editor.AddToBag(added, _bagTempers);
+            if (itemId is { } added) Editor.AddToBag(added, _bagChoice);
             await OnChanged.InvokeAsync();
             return;
         }

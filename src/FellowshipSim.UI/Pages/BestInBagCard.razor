@@ -51,7 +51,7 @@
                             <label @key="option.Item.Id" class="option @(picked && !locked ? "on" : "")">
                                 <input type="checkbox" disabled="@locked" @bind:get="picked" @bind:set="v => Pick(option.Item.Id, v)" />
                                 <img class="item-icon @(option.Item.Legendary ? "legendary" : "")" src="@option.Item.Icon" alt="" width="28" height="28" loading="lazy"
-                                     @attributes="CodexTooltips.Item(State.Build.Hero, option.Item, option.Tempers).Attributes" />
+                                     @attributes="CodexTooltips.Item(State.Build.Hero, option.Item, option.Held).Attributes" />
                                 <span class="option-name @(option.Item.Legendary ? "legendary-name" : "")">@option.Item.Name</span>
                                 @if (State.Editor.IsWorn(option.Item.Id))
                                 {
@@ -107,7 +107,7 @@
             .. GearSlots.All.GroupBy(GearSlots.Kind).Select(k => new KindRow(k.Key, [.. k],
                 [
                     .. k.SelectMany(s => every.Options.GetValueOrDefault(s) ?? []).DistinctBy(p => p.ItemId)
-                        .Select(p => new BagEntry(GearItem.Find(State.Build.Hero, p.ItemId)!, p.Tempers)),
+                        .Select(p => new BagEntry(GearItem.Find(State.Build.Hero, p.ItemId)!, p.ToBagItem())),
                 ])).Where(k => k.Options.Count > 0),
         ];
         _shown = _kinds.SelectMany(k => k.Options).Select(o => o.Item.Id).ToHashSet();

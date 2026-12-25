@@ -14,6 +14,8 @@ public sealed record BuildChange(
     public CharacterBuild ApplyTo(CharacterBuild build)
     {
         var changed = build.Copy();
+        var modifiers = new BuildModifiers(changed);
+        modifiers.LowerStatEnchantRatings(-modifiers.StatEnchantShortfall());
         if (Gear != null) changed.WearGear(Gear);
         if (SocketedGemIds != null)
         {
@@ -26,6 +28,7 @@ public sealed record BuildChange(
             changed.Augmentations.RemoveAll(e => Catalog.CreateAugmentation(e.Id, e.Rank) is ProtectiveEnchant);
             changed.Augmentations.AddRange(ProtectiveEnchantIds.Select(id => new BuildEntry(id, Name: AugmentationName(id))));
         }
+        modifiers.LowerStatEnchantRatings(modifiers.StatEnchantShortfall());
         return changed;
     }
 

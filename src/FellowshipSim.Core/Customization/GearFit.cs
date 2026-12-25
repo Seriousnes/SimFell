@@ -5,8 +5,11 @@ public static class GearFit
     public static IReadOnlyList<EnchantSlot> Kinds { get; } =
         [EnchantSlot.Aspects, EnchantSlot.Sigils, EnchantSlot.Glyphs, EnchantSlot.StatEnchants, EnchantSlot.Gems];
 
-    public static int GearLimit(EnchantSlot kind, GearCapacity capacity) =>
-        EnchantSlots.MostOfAKindPerPiece * (TakesOtherPieces(kind) ? capacity.Pieces : capacity.ArmorPieces);
+    private static readonly int StatEnchants = IndexOf(EnchantSlot.StatEnchants);
+
+    private readonly record struct HighRated(int Count, int Rating);
+
+    public static int GearLimit(EnchantSlot kind, GearCapacity capacity) => capacity.Groups.Sum(g => g.Limit(kind));
 
     public static int WeaponLimit(EnchantSlot kind, GearCapacity capacity) => !capacity.Weapon ? 0 : kind switch
     {
@@ -39,10 +42,33 @@ public static class GearFit
         return room;
     }
 
+    public static int StatEnchantRating(Func<EnchantSlot, int> used, GearCapacity capacity, Func<EnchantSlot, int> distinct)
+    {
+        var counts = Kinds.Select(used).ToArray();
+        var enchants = counts[StatEnchants];
+        IReadOnlyList<int> ratings = [.. capacity.Groups.Select(g => g.StatEnchantRating).Append(capacity.WeaponStatEnchantRating).Where(r => r > 0).Distinct().Order()];
+        if (ratings.Count == 0) return enchants * EnchantSlots.RatingPerStatEnchant;
+        var total = enchants * ratings[0];
+        if (enchants == 0 || ratings.Count == 1) return total;
+        var different = Distinct(distinct);
+        var overflow = Overflow(counts, capacity, different);
+        for (var i = 1; i < ratings.Count; i++)
+        {
+            var fewest = 0;
+            var most = enchants;
+            while (fewest < most)
+            {
+                var middle = (fewest + most + 1) / 2;
+                if (Overflow(counts, capacity, different, new HighRated(middle, ratings[i])) <= overflow) fewest = middle;
+                else most = middle - 1;
+            }
+            total += fewest * (ratings[i] - ratings[i - 1]);
+        }
+        return total;
+    }
+
     private static int[] Distinct(Func<EnchantSlot, int>? distinct) =>
         Kinds.Select(k => distinct?.Invoke(k) ?? int.MaxValue / 2).ToArray();
-
-    private static bool TakesOtherPieces(EnchantSlot kind) => kind is EnchantSlot.StatEnchants or EnchantSlot.Gems;
 
     private static int IndexOf(EnchantSlot kind)
     {
@@ -53,49 +79,73 @@ public static class GearFit
         throw new ArgumentOutOfRangeException(nameof(kind), kind, "Protective enchants are not on gear.");
     }
 
-    private const int Source = 0, Armor = 6, Other = 7, Tree = 8, Sink = 9, Nodes = 10;
+    private const int Source = 0, FirstKind = 1;
 
-    private static int Overflow(int[] counts, GearCapacity capacity, int[] distinct)
+    private static int Overflow(int[] counts, GearCapacity capacity, int[] distinct, HighRated highRated = default)
     {
-        var edges = new int[Nodes, Nodes];
-        var per = EnchantSlots.MostOfAKindPerPiece;
+        var groups = capacity.Groups;
+        var highNode = FirstKind + Kinds.Count;
+        var firstEntry = highNode + 1;
+        var treeEntry = firstEntry + groups.Count;
+        var firstGroup = treeEntry + 1;
+        var tree = firstGroup + groups.Count;
+        var sink = tree + 1;
+        var edges = new int[sink + 1, sink + 1];
         for (var i = 0; i < Kinds.Count; i++)
         {
             var kind = Kinds[i];
-            edges[Source, 1 + i] = counts[i];
-            edges[1 + i, Armor] = per * capacity.ArmorPieces;
-            if (TakesOtherPieces(kind)) edges[1 + i, Other] = per * capacity.OtherPieces;
-            edges[1 + i, Tree] = Math.Min(WeaponLimit(kind, capacity), distinct[i]);
+            var node = FirstKind + i;
+            edges[Source, node] = counts[i];
+            var treeLimit = Math.Min(WeaponLimit(kind, capacity), distinct[i]);
+            if (i != StatEnchants)
+            {
+                for (var group = 0; group < groups.Count; group++) edges[node, firstGroup + group] = groups[group].Limit(kind);
+                edges[node, tree] = treeLimit;
+                continue;
+            }
+            edges[Source, node] -= highRated.Count;
+            edges[Source, highNode] = highRated.Count;
+            for (var group = 0; group < groups.Count; group++)
+            {
+                var limit = groups[group].Limit(kind);
+                edges[node, firstEntry + group] = limit;
+                if (groups[group].StatEnchantRating >= highRated.Rating) edges[highNode, firstEntry + group] = limit;
+                edges[firstEntry + group, firstGroup + group] = limit;
+            }
+            edges[node, treeEntry] = treeLimit;
+            if (capacity.WeaponStatEnchantRating >= highRated.Rating) edges[highNode, treeEntry] = treeLimit;
+            edges[treeEntry, tree] = treeLimit;
         }
-        edges[Armor, Sink] = EnchantSlots.SlotsPerPiece * capacity.ArmorPieces;
-        edges[Other, Sink] = EnchantSlots.SlotsPerPiece * capacity.OtherPieces;
-        edges[Tree, Sink] = EnchantSlots.WeaponTotal(capacity);
+        for (var group = 0; group < groups.Count; group++) edges[firstGroup + group, sink] = groups[group].Slots;
+        edges[tree, sink] = EnchantSlots.WeaponTotal(capacity);
         return counts.Sum() - MaxFlow(edges);
     }
 
     private static int MaxFlow(int[,] capacity)
     {
+        var nodes = capacity.GetLength(0);
+        var sink = nodes - 1;
         var flow = 0;
-        var from = new int[Nodes];
+        var from = new int[nodes];
         while (true)
         {
             Array.Fill(from, -1);
             from[Source] = Source;
             var queue = new Queue<int>([Source]);
-            while (queue.Count > 0 && from[Sink] < 0)
+            while (queue.Count > 0 && from[sink] < 0)
             {
                 var node = queue.Dequeue();
-                for (var next = 0; next < Nodes; next++)
+                for (var next = 0; next < nodes; next++)
                 {
                     if (from[next] >= 0 || capacity[node, next] <= 0) continue;
                     from[next] = node;
                     queue.Enqueue(next);
                 }
             }
-            if (from[Sink] < 0) return flow;
+            if (from[sink] < 0) return flow;
             var push = int.MaxValue;
-            for (var node = Sink; node != Source; node = from[node]) push = Math.Min(push, capacity[from[node], node]);
-            for (var node = Sink; node != Source; node = from[node])
+            for (var node = sink; node != Source; node = from[node]) push = Math.Min(push, capacity[from[node], node]);
+            for (var node = sink; node != Source; node = from[node])
             {
                 capacity[from[node], node] -= push;
                 capacity[node, from[node]] += push;

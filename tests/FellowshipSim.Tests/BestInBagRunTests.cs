@@ -93,6 +93,22 @@ public class BestInBagRunTests
     }
 
     [Fact]
+    public async Task The_Bags_Better_Copy_Of_A_Worn_Item_Is_A_Row_And_The_Gear_Worn_Is_The_Base()
+    {
+        var profile = RankingFixture.Profile("Rime");
+        var top = profile.Build.Gear.Single(p => p.Slot == GearSlot.Back);
+        profile.Build.WearGear([.. profile.Build.Gear.Where(p => p != top), top with { ItemLevel = 240, Rarity = GearRarity.Epic, Tempers = 3 }]);
+        profile.Build.AddToBag(top.ToBagItem());
+
+        var candidate = Assert.Single((await Run(profile)).Candidates);
+        Assert.Equal(top, Assert.Single(candidate.Change.ChangedPieces(profile.Build)));
+
+        var other = GearItem.Of("Rime").First(i => i.Kind == GearKind.Back && i.Id != top.ItemId);
+        profile.Build.Bag = [new BagItem(other.Id, 2, 180, GearRarity.Rare)];
+        Assert.Equal(new BagCounts(2, 2, 1), (await Run(profile)).Counts);
+    }
+
+    [Fact]
     public async Task A_Locked_Slot_Keeps_Its_Item_And_An_Item_Left_Out_Is_In_No_Row()
     {
         var profile = WithBag("Rime", new BagItems(GearKind.Back, 1), new BagItems(GearKind.Hands, 2));

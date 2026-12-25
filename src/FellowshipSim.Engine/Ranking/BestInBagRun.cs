@@ -65,10 +65,8 @@ public static class BestInBagRun
         var role = GameHeroData.ByName(worn.Hero)?.Role ?? Role.Dps;
         var armorCounts = role != Role.Dps || settings.IncomingDamageFor(role);
         var keys = new CombinationKeys(selection, armorCounts);
-        var wornAlone = BagSelection.For(worn, BagPicks.Every.LeftOut, GearSlots.All.ToHashSet(), selection.MaxLegendaries);
-        var wornKey = new CombinationKeys(wornAlone, armorCounts).Of(new BagCandidate(0, 1));
         var distinct = BagCombinations.Distinct(selection, armorCounts, ct);
-        return new DistinctCandidates([.. distinct.Where(c => keys.Of(c) != wornKey)], distinct.Count);
+        return new DistinctCandidates([.. distinct.Where(c => keys.Of(c) != keys.Worn)], distinct.Count);
     }
 
     private static bool ChangesCapacity(CharacterBuild worn, BagSelection selection, IReadOnlyList<BagCandidate> candidates)

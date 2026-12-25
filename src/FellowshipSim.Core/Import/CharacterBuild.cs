@@ -42,6 +42,8 @@ public class CharacterBuild
 
     public List<BagItem> Bag { get; set; } = new();
 
+    public List<UnreadItem> UnreadItems { get; set; } = new();
+
     public void AddToBag(BagItem item)
     {
         var at = Bag.FindIndex(b => b.ItemId == item.ItemId);
@@ -50,14 +52,14 @@ public class CharacterBuild
     }
 
     public GearStats GearTotals() =>
-        Gear.Select(p => GearItem.Find(Hero, p.ItemId) is { } item ? item.StatsAt(p.Tempers) : new GearStats())
+        Gear.Select(p => GearItem.Find(Hero, p.ItemId)?.StatsAt(p) ?? new GearStats())
             .Aggregate(new GearStats(), (sum, stats) => sum + stats);
 
     public double SheetArmor() => Armor > 0 ? Armor : GearSheetArmor();
 
     public double GearSheetArmor()
     {
-        var armor = Gear.Sum(p => GearItem.Find(Hero, p.ItemId)?.Armor ?? 0);
+        var armor = Gear.Sum(p => GearItem.Find(Hero, p.ItemId)?.ArmorAt(p.ItemLevel) ?? 0);
         return armor == 0 ? 0 : TheOak.SheetArmor(this, armor + StoicsTeachingsArmor());
     }
 
@@ -141,6 +143,7 @@ public class CharacterBuild
         copy.LegendaryItemIds = [.. LegendaryItemIds];
         copy.Gear = [.. Gear];
         copy.Bag = [.. Bag];
+        copy.UnreadItems = [.. UnreadItems];
         return copy;
     }
 

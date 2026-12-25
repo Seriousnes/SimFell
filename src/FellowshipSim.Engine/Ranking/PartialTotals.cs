@@ -35,7 +35,7 @@ internal sealed record PartialTotals(CombinationKeys Keys, IReadOnlyList<GearSlo
         foreach (var candidate in Candidates)
         {
             ct.ThrowIfCancellationRequested();
-            var legendaries = Keys.Of(candidate, Slots).Legendaries.Count;
+            var legendaries = Keys.LegendariesOf(candidate, Slots);
             foreach (var pick in crossed)
             {
                 if (legendaries + pick.Legendaries <= maxLegendaries) candidates.Add(candidate with { Choices = candidate.Choices | pick.Choices });

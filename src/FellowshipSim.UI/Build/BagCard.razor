@@ -2,7 +2,7 @@
 <Card Title="@Title" Count="@Entries.Count.ToString()" CountTitle="Items in the bag" Collapsible="true" Collapsed="Collapsed" CollapsedChanged="CollapsedChanged">
     <div class="row bag-actions">
         <button @ref="_addButton" type="button" class="secondary-button small" aria-haspopup="dialog" @onclick="() => _pickerOpen = true">Add items</button>
-        <button type="button" class="secondary-button small" disabled="@(Editor.GearWorn == 0)" data-tooltip="Add each item worn, with its tempers" @onclick="AddWorn">Add worn gear</button>
+        <button type="button" class="secondary-button small" disabled="@(Editor.GearWorn == 0)" data-tooltip="Add each item worn, with its item level, rarity and tempers" @onclick="AddWorn">Add worn gear</button>
         <button type="button" class="secondary-button small" disabled="@(Entries.Count == 0)" data-tooltip="Remove every item from the bag" @onclick="Clear">Clear</button>
     </div>
     @if (Entries.Count == 0)
@@ -10,12 +10,14 @@
         <p class="hint bag-empty">The bag is empty. Add the items you own.</p>
     }
     <div class="bag-items">
-        @foreach (var (item, tempers) in Entries)
+        @foreach (var entry in Entries)
         {
+            var (item, held) = entry;
+            var tempers = held.Tempers;
             var worn = Editor.IsWorn(item.Id);
             <div @key="item.Id" class="bag-item @(worn ? "worn" : "")" role="group" aria-label="@item.Name">
                 <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="40" height="40" loading="lazy"
-                     @attributes="CodexTooltips.Item(Editor.Build.Hero, item, tempers).Attributes" />
+                     @attributes="CodexTooltips.Item(Editor.Build.Hero, item, held).Attributes" />
                 <span class="item-kind">
                     @item.Kind
                     @if (worn)
@@ -29,16 +31,20 @@
                     <span class="stepper" data-tooltip="Tempers">
                         <button type="button" class="icon-button" aria-label="@($"One fewer temper on {item.Name}")" disabled="@(tempers <= 0)"
                                 @onclick="() => SetTempers(item.Id, tempers - 1)">−</button>
-                        <input type="number" min="0" max="@item.MaxTempers" step="1" aria-label="@($"Tempers on {item.Name}, of {item.MaxTempers}")"
+                        <input type="number" min="0" max="@entry.MaxTempers" step="1" aria-label="@($"Tempers on {item.Name}, of {entry.MaxTempers}")"
                                @bind:get="tempers" @bind:set="v => SetTempers(item.Id, v)" />
-                        <span class="tempers-max">/ @item.MaxTempers</span>
-                        <button type="button" class="icon-button" aria-label="@($"One more temper on {item.Name}")" disabled="@(tempers >= item.MaxTempers)"
+                        <span class="tempers-max">/ @entry.MaxTempers</span>
+                        <button type="button" class="icon-button" aria-label="@($"One more temper on {item.Name}")" disabled="@(tempers >= entry.MaxTempers)"
                                 @onclick="() => SetTempers(item.Id, tempers + 1)">+</button>
                     </span>
                 }
                 <button @ref="_removeButtons[item.Id]" type="button" class="icon-button remove" aria-label="@($"Remove {item.Name} from the bag")" data-tooltip="Remove"
                         @onclick="() => Remove(item.Id)"><Icon Shape="IconShape.Bin" /></button>
-                <GearStatsRow Stats="item.StatsAt(tempers)" MainStat="@Editor.Catalog.MainStatShort" />
+                <div class="drop">
+                    <DropFields Kind="item.Kind" Rarities="item.Rarities" ItemLevel="held.ItemLevel" Rarity="held.Rarity" ItemName="@item.Name"
+                                Changed="d => SetDrop(item.Id, d)" />
+                </div>
+                <GearStatsRow Stats="item.StatsAt(held)" MainStat="@Editor.Catalog.MainStatShort" />
             </div>
         }
     </div>
@@ -99,6 +105,12 @@
     private Task SetTempers(int itemId, int tempers)
     {
         Editor.SetBagTempers(itemId, tempers);
+        return OnChanged.InvokeAsync();
+    }
+
+    private Task SetDrop(int itemId, DropFieldsChange drop)
+    {
+        Editor.SetBagItemLevel(itemId, drop.ItemLevel, drop.Rarity);
         return OnChanged.InvokeAsync();
     }
 

@@ -30,8 +30,11 @@ public readonly record struct BagCandidate(ulong Choices, int Combinations)
         var before = GearCapacity.Of(build);
         var after = GearCapacity.Of(changed);
         if (after == before) return change;
-        var room = Math.Max(0, EnchantSlots.TotalLimit(after) - EnchantSlots.TotalLimit(before));
-        var modifiers = DropCandidates.MostAdded(new BuildModifiers(changed).ToFit(after, values, fill: room > 0), room);
-        return modifiers.Count == 0 ? change : change with { Modifiers = modifiers };
+        var modifiers = DropCandidates.ModifiersFor(changed, before, after, values);
+        return change with
+        {
+            Modifiers = modifiers.Count == 0 ? null : modifiers,
+            ProtectiveEnchantIds = before.NecklaceTree && !after.NecklaceTree ? [] : null,
+        };
     }
 }

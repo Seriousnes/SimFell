@@ -6,7 +6,7 @@ internal sealed record KindOptions(IReadOnlyList<GearSlot> Slots, IReadOnlyList<
 {
     internal readonly record struct Pick(ulong Choices, CombinationKey Key);
 
-    private readonly record struct ItemPair(int Lower, int Higher);
+    private readonly record struct ItemPair(BagItem Lower, BagItem Higher);
 
     private readonly record struct RankedPick(Pick Pick, int Changed);
 
@@ -34,7 +34,7 @@ internal sealed record KindOptions(IReadOnlyList<GearSlot> Slots, IReadOnlyList<
             foreach (var (secondIndex, second) in selection.Options[secondSlot].Index())
             {
                 if (first.ItemId == second.ItemId) continue;
-                var pair = new ItemPair(Math.Min(first.ItemId, second.ItemId), Math.Max(first.ItemId, second.ItemId));
+                var pair = first.ItemId < second.ItemId ? new ItemPair(first.ToBagItem(), second.ToBagItem()) : new ItemPair(second.ToBagItem(), first.ToBagItem());
                 var changed = Changed(selection, first) + Changed(selection, second);
                 if (pairs.TryGetValue(pair, out var kept) && kept.Changed <= changed) continue;
                 var one = PickOf(keys, firstSlot, firstIndex);
@@ -46,5 +46,5 @@ internal sealed record KindOptions(IReadOnlyList<GearSlot> Slots, IReadOnlyList<
     }
 
     private static int Changed(BagSelection selection, GearPiece piece) =>
-        selection.Worn.Any(w => w.Slot == piece.Slot && w.ItemId == piece.ItemId) ? 0 : 1;
+        selection.Worn.Any(w => w.Slot == piece.Slot && WornChoices.IsSameCopy(w, piece)) ? 0 : 1;
 }

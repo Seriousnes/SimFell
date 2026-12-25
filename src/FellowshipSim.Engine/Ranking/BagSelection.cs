@@ -28,14 +28,16 @@ public sealed record BagSelection(IReadOnlyDictionary<GearSlot, IReadOnlyList<Ge
         List<GearPiece> options =
         [
             .. WornAlone(build, slot).Select(p => p.ItemId).Concat(inBag).Distinct().Where(id => !leftOut.Contains(id))
-                .Select(id => new GearPiece(slot, id, MostTempers(build, id))),
+                .SelectMany(id => Copies(build, id)).Select(c => c.In(slot)),
         ];
         return options.Count > 0 ? options : WornAlone(build, slot);
     }
 
-    private static int MostTempers(CharacterBuild build, int itemId) =>
-        build.Bag.Where(b => b.ItemId == itemId).Select(b => b.Tempers)
-            .Concat(build.Gear.Where(p => p.ItemId == itemId).Select(p => p.Tempers)).Max();
+    private static IReadOnlyList<BagItem> Copies(CharacterBuild build, int itemId)
+    {
+        var copies = build.Gear.Where(p => p.ItemId == itemId).Select(p => p.ToBagItem()).Concat(build.Bag.Where(b => b.ItemId == itemId)).Distinct().ToList();
+        return [.. copies.Where(c => !copies.Any(o => o != c && o.IsAtLeast(c)))];
+    }
 
     private static void KeepDifferentItems(CharacterBuild build, Dictionary<GearSlot, IReadOnlyList<GearPiece>> options, GearSlot first, GearSlot second)
     {

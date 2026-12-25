@@ -10,6 +10,11 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 - **Gear.** A gear line (`head=<item>,id=<item id>,tempers=<count>`) sets Stamina, the main stat and the four ratings to
   the sum of the gear read so far. Armor is the sum of the items' armor and Stoic's Teachings, times The Oak's multiplier.
   A stat line after the gear sets that stat alone, and a stat line before it gives way to the gear.
+- **Item level and rarity.** A gear line and a `bag` line take `ilvl=<level>` and `rarity=<name>`:
+  `head=<item>,id=<item id>,tempers=3,ilvl=240,rarity=epic`. The rarities are `uncommon`, `rare`, `epic`, `regal` and
+  `legendary`. An item level is a multiple of 15, up to 315, or 360 for a Legendary. A line with neither option has the
+  item's top drop. The item level sets the stats, the kinds of modifier the item takes and a stat enchant's rating. The
+  rarity sets its modifier slots.
 
 ## Settings
 

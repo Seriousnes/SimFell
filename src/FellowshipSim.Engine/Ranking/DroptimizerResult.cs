@@ -10,11 +10,12 @@ public sealed record DroptimizerResult(SimcProfile Base, SimSettings Settings, I
     private SavedRankingRow RowOf(DropCandidate candidate)
     {
         var pieces = candidate.Change.ChangedPieces(Base.Build);
-        var tempers = pieces.First(p => p.Slot == candidate.Slot).Tempers;
+        var piece = pieces.First(p => p.Slot == candidate.Slot);
+        var tempers = piece.Tempers;
         var others = pieces.Where(p => p.Slot != candidate.Slot)
             .Select(p => $", with {GearItem.Find(Base.Build.Hero, p.ItemId)?.Name} for {GearSlots.Label(p.Slot)}");
         return new SavedRankingRow(candidate.Id, candidate.Item.Name,
-            $"Item level {candidate.Item.ItemLevel}{(candidate.Item.MaxTempers > 0 ? $", {tempers} {(tempers == 1 ? "temper" : "tempers")}" : "")}{(candidate.Item.WeaponPower is { } power ? $", {power}" : "")}{string.Concat(others)}",
+            $"Item level {piece.ItemLevel}{(candidate.Item.MaxTempersAt(piece.ItemLevel, piece.Rarity) > 0 ? $", {tempers} {(tempers == 1 ? "temper" : "tempers")}" : "")}{(candidate.Item.WeaponPower is { } power ? $", {power}" : "")}{string.Concat(others)}",
             candidate.Change, [.. candidate.Item.Dungeons.Intersect(Dungeons)]);
     }
 

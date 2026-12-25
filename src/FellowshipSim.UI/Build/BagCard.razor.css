@@ -20,7 +20,7 @@
 .bag-item {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto auto;
-  grid-template-areas: "icon kind tempers remove" "icon name tempers remove" "stats stats stats stats";
+  grid-template-areas: "icon kind tempers remove" "icon name tempers remove" "drop drop drop drop" "stats stats stats stats";
   align-content: start;
   align-items: center;
   gap: 4px 12px;
@@ -97,6 +97,10 @@
   font-size: 13px;
 }
 
+.drop {
+  grid-area: drop;
+}
+
 .remove {
   grid-area: remove;
 }
@@ -114,7 +118,7 @@
 
   .bag-item {
     grid-template-columns: 40px minmax(0, 1fr) auto;
-    grid-template-areas: "icon kind remove" "icon name remove" "tempers tempers tempers" "stats stats stats";
+    grid-template-areas: "icon kind remove" "icon name remove" "drop drop drop" "tempers tempers tempers" "stats stats stats";
   }
 
   .bag-item .icon-button {

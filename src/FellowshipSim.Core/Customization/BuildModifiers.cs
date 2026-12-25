@@ -99,7 +99,33 @@ public sealed class BuildModifiers(CharacterBuild build)
         return rating > 0 && build.StatEnchantCounts.TryGetValue(id, out var count) ? count : StatEnchantsFor(rating);
     }
 
-    public static int StatEnchantsFor(double rating) => (int)Math.Ceiling(rating / EnchantSlots.RatingPerStatEnchant - Tolerance.CountRounding);
+    public static int StatEnchantsFor(double rating, int ratingPerEnchant = EnchantSlots.RatingPerStatEnchant) =>
+        (int)Math.Ceiling(rating / ratingPerEnchant - Tolerance.CountRounding);
+
+    public void LowerStatEnchantRatings(int change)
+    {
+        if (change == 0) return;
+        var counts = build.StatEnchants.Select(e => StatEnchantCount(build, e.Id)).ToList();
+        var enchants = counts.Sum();
+        var sum = 0;
+        var applied = 0;
+        for (var i = 0; i < counts.Count; i++)
+        {
+            sum += counts[i];
+            var due = change * sum / enchants;
+            var entry = build.StatEnchants[i];
+            build.StatEnchantCounts[entry.Id] = counts[i];
+            build.StatEnchants[i] = entry with { Rank = Math.Max(counts[i], entry.Rank - (due - applied)) };
+            applied = due;
+        }
+    }
+
+    public int StatEnchantShortfall()
+    {
+        var counts = All();
+        return Used(counts, EnchantSlot.StatEnchants) * EnchantSlots.RatingPerStatEnchant
+               - GearFit.StatEnchantRating(slot => Used(counts, slot), GearCapacity.Of(build), slot => Distinct(counts, slot));
+    }
 
     private int ProtectiveEnchants =>
         build.Augmentations.Where(a => a.Rank > 0 && Catalog.CreateAugmentation(a.Id, 1) is ProtectiveEnchant).Select(a => a.Id).Distinct().Count();

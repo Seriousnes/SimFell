@@ -26,7 +26,7 @@ public sealed record DropCandidates(IReadOnlyList<DropCandidate> Rows, IReadOnly
                 var replaced = worn.Gear.FirstOrDefault(p => p.Slot == slot);
                 var piece = new GearPiece(slot, item.Id, TempersOf(item));
                 if (worn.Gear.Any(p => p.Slot != slot && p.ItemId == item.Id)) continue;
-                if (replaced?.ItemId == item.Id && replaced.Tempers >= piece.Tempers) continue;
+                if (replaced?.ItemId == item.Id && replaced.ToBagItem().IsAtLeast(piece.ToBagItem())) continue;
                 var gear = Wear(worn.Gear, piece);
                 var legendaries = gear.Where(p => p.Slot != slot && Find(p)?.Legendary == true).ToList();
                 if (!item.Legendary || legendaries.Count < maxLegendaries)
@@ -56,7 +56,8 @@ public sealed record DropCandidates(IReadOnlyList<DropCandidate> Rows, IReadOnly
         {
             var modifiers = ModifiersFor(gear);
             rows.Add(new DropCandidate(rows.Count + 1, item, slot, replaced == null ? null : Find(replaced),
-                new BuildChange(Gear: gear, Modifiers: modifiers.Count > 0 ? modifiers : null)));
+                new BuildChange(Gear: gear, Modifiers: modifiers.Count > 0 ? modifiers : null,
+                    ProtectiveEnchantIds: capacity.NecklaceTree && !GearCapacity.Of(new BuildChange(Gear: gear).ApplyTo(worn)).NecklaceTree ? [] : null)));
         }
 
         IReadOnlyList<ModifierChange> ModifiersFor(IReadOnlyList<GearPiece> gear)
@@ -65,15 +66,22 @@ public sealed record DropCandidates(IReadOnlyList<DropCandidate> Rows, IReadOnly
             var capacityNow = GearCapacity.Of(changed);
             if (capacityNow == capacity) return [];
             changesCapacity = true;
-            var room = Math.Max(0, EnchantSlots.TotalLimit(capacityNow) - EnchantSlots.TotalLimit(capacity));
-            return MostAdded(new BuildModifiers(changed).ToFit(capacityNow, values, fill: room > 0), room);
+            return DropCandidates.ModifiersFor(changed, capacity, capacityNow, values);
         }
+    }
+
+    internal static IReadOnlyList<ModifierChange> ModifiersFor(CharacterBuild changed, GearCapacity before, GearCapacity after, IReadOnlyDictionary<Modifier, double> values)
+    {
+        var modifiers = new BuildModifiers(changed);
+        var removed = modifiers.ToFit(after, values, fill: false);
+        var room = EnchantSlots.TotalLimit(after) - EnchantSlots.TotalLimit(before) - removed.Sum(m => m.Count);
+        return room > 0 ? MostAdded(modifiers.ToFit(after, values, fill: true), room) : removed;
     }
 
     private static IReadOnlyList<GearPiece> Wear(IReadOnlyList<GearPiece> gear, GearPiece piece) =>
         [.. gear.Where(p => p.Slot != piece.Slot).Append(piece).OrderBy(p => p.Slot)];
 
-    internal static IReadOnlyList<ModifierChange> MostAdded(IReadOnlyList<ModifierChange> changes, int most)
+    private static IReadOnlyList<ModifierChange> MostAdded(IReadOnlyList<ModifierChange> changes, int most)
     {
         var kept = new List<ModifierChange>();
         foreach (var change in changes)

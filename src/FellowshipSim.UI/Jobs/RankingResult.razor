@@ -142,10 +142,10 @@ else
                                                 {
                                                     <span @key="piece.Slot" class="piece">
                                                         <img class="item-icon @(changed.Legendary ? "legendary" : "")" src="@changed.Icon" alt="" width="28" height="28" loading="lazy"
-                                                             @attributes="CodexTooltips.Item(Hero, changed, piece.Tempers).Attributes" />
+                                                             @attributes="CodexTooltips.Item(Hero, changed, piece.ToBagItem()).Attributes" />
                                                         <span class="item-text">
                                                             <span class="@(changed.Legendary ? "legendary-name" : "")">@changed.Name</span>
-                                                            <span class="meta">@GearSlots.Label(piece.Slot), for @ReplacedText(piece)</span>
+                                                            <span class="meta">@GearSlots.Label(piece.Slot)@(changed.IsTopDrop(piece.ItemLevel, piece.Rarity) ? "" : $", {piece.Rarity} {piece.ItemLevel}"), for @ReplacedText(piece)</span>
                                                         </span>
                                                     </span>
                                                 }
@@ -163,7 +163,7 @@ else
                                         @if (line.Pieces.Count > 0 && ItemOf(line.Pieces[0]) is { } item)
                                         {
                                             <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
-                                                 @attributes="CodexTooltips.Item(Hero, item, line.Pieces[0].Tempers).Attributes" />
+                                                 @attributes="CodexTooltips.Item(Hero, item, line.Pieces[0].ToBagItem()).Attributes" />
                                         }
                                         <span class="item-text">
                                             <strong class="@(line.Pieces.Count > 0 && ItemOf(line.Pieces[0])?.Legendary == true ? "legendary-name" : "")">@line.Row.Label</strong>
@@ -329,7 +329,8 @@ else
     {
         if (_profile.Build.Gear.FirstOrDefault(p => p.Slot == piece.Slot) is not { } worn || ItemOf(worn) is not { } item) return "Empty slot";
         var name = item.WeaponPower is { } power ? $"{item.Name}, {power}" : item.Name;
-        return worn.Tempers < item.MaxTempers ? $"{name} ({TempersText(worn.Tempers)})" : name;
+        if (!item.IsTopDrop(worn.ItemLevel, worn.Rarity)) name = $"{name}, {worn.Rarity} {worn.ItemLevel}";
+        return worn.Tempers < item.MaxTempersAt(worn.ItemLevel, worn.Rarity) ? $"{name} ({TempersText(worn.Tempers)})" : name;
     }
 
     private string DropTempersText => Ranking.Settings.DropTempers is { } tempers ? $"The drops have {TempersText(tempers)}, or their most." : "The drops have their most tempers.";
@@ -344,6 +345,10 @@ else
         if (row.Removed.Count > 0)
         {
             <span class="meta">Removes @ModifiersText(row.Removed)</span>
+        }
+        if (row.Change.ProtectiveEnchantIds is { Count: 0 })
+        {
+            <span class="meta">Removes the protective enchants: a necklace has them from item level @GameGearData.NecklaceTreeItemLevel</span>
         }
         if (row.Added.Count > 0)
         {

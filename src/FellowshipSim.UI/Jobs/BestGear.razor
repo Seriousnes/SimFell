@@ -81,12 +81,16 @@
         {
             <span class="piece">
                 <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="28" height="28" loading="lazy"
-                     @attributes="CodexTooltips.Item(Worn.Hero, item, piece.Tempers).Attributes" />
+                     @attributes="CodexTooltips.Item(Worn.Hero, item, piece.ToBagItem()).Attributes" />
                 <span class="piece-name">
                     <span class="@(item.Legendary ? "legendary-name" : "")">@item.Name</span>
-                    @if (piece.Tempers < item.MaxTempers)
+                    @if (!item.IsTopDrop(piece.ItemLevel, piece.Rarity))
                     {
-                        <span class="meta">@piece.Tempers of @item.MaxTempers tempers</span>
+                        <span class="meta">@piece.Rarity, item level @piece.ItemLevel</span>
+                    }
+                    @if (piece.Tempers < item.MaxTempersAt(piece.ItemLevel, piece.Rarity))
+                    {
+                        <span class="meta">@piece.Tempers of @item.MaxTempersAt(piece.ItemLevel, piece.Rarity) tempers</span>
                     }
                 </span>
             </span>

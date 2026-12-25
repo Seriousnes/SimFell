@@ -15,13 +15,16 @@ internal readonly struct WornChoices
             if (!selection.Options.TryGetValue(worn.Slot, out var options)) continue;
             foreach (var (index, option) in options.Index())
             {
-                if (option.ItemId != worn.ItemId) continue;
+                if (!IsSameCopy(option, worn)) continue;
                 _choices |= BagCandidate.Choice(worn.Slot, index);
                 _slots |= BagCandidate.Choice(worn.Slot, 1);
                 break;
             }
         }
     }
+
+    public static bool IsSameCopy(GearPiece piece, GearPiece other) =>
+        piece.ItemId == other.ItemId && piece.ItemLevel == other.ItemLevel && piece.Rarity == other.Rarity;
 
     public int Changed(ulong choices)
     {

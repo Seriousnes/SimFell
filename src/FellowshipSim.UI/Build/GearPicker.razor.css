@@ -28,6 +28,14 @@
   justify-self: end;
 }
 
+.piece-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 16px;
+}
+
 .tempers {
   display: inline-flex;
   align-items: center;
@@ -261,8 +269,9 @@
     grid-area: title;
   }
 
-  .tempers {
+  .piece-fields {
     grid-area: tempers;
+    justify-content: flex-start;
   }
 
   .close {
@@ -295,11 +304,11 @@
   }
 
   .kinds + .picker-table {
-    max-height: calc(100dvh - 250px);
+    max-height: calc(100dvh - 320px);
   }
 
   .picker-table {
-    max-height: calc(100dvh - 150px);
+    max-height: calc(100dvh - 220px);
     padding: 0 8px 12px;
   }
 

@@ -10,7 +10,7 @@ public static class BagCombinations
     {
         var ways = new UInt128[Math.Clamp(selection.MaxLegendaries, 0, GearSlots.All.Count) + 1];
         ways[0] = 1;
-        foreach (var kind in KindOptions.Of(selection, new CombinationKeys(selection, armorCounts: false)))
+        foreach (var kind in KindOptions.Of(selection, new CombinationKeys(selection, armorCounts: false, capacityCounts: false)))
         {
             var next = new UInt128[ways.Length];
             foreach (var picks in kind.Picks.GroupBy(p => p.Key.Legendaries.Count))
