@@ -33,7 +33,7 @@ public sealed partial class Gunde : Hero
 
     public Rend Rend { get; private set; } = null!;
 
-    public double SerratedEdgeShare { get; set; } = BloodArc.SerratedEdgeShare;
+    public double SerratedEdgeShare { get; set; }
 
     public List<Func<SimTime, double>> RendShareBonuses { get; } = new();
 
@@ -60,10 +60,11 @@ public sealed partial class Gunde : Hero
     {
         Rend = new Rend(this);
         Register(Rend.Debuff);
-        ClassDamageTuning = HeroBalancingDamageAura;
-        Stats.BaseHealth = HeroBaseHealth;
-        Stats.StaminaToMaxHealth = HeroStaminaToMaxHealthMultiplier;
-        SituationalAuras.Add(OwedInBlood.Buff);
+        SerratedEdgeShare = Tunings.Of<BloodArc.Tuning>().SerratedEdgeShare;
+        ClassDamageTuning = Tuned.HeroBalancingDamageAura;
+        Stats.BaseHealth = Tuned.HeroBaseHealth;
+        Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        SituationalAuras.Add(Tunings.Aura(OwedInBlood.Buff));
 
         Abilities.Add(new Attack(this));
         Abilities.Add(new DoubleStrike(this));
@@ -96,7 +97,7 @@ public sealed partial class Gunde : Hero
         };
         OnEnemyDefeated += (ctx, _) =>
         {
-            if (!PulsesFollowLog && _featherPerDeath.Roll(ctx, FeatherProcKey, FeatherChanceOnDeath)) SpawnFeathers(ctx, 1);
+            if (!PulsesFollowLog && _featherPerDeath.Roll(ctx, FeatherProcKey, Tuned.FeatherChanceOnDeath)) SpawnFeathers(ctx, 1);
         };
         OnDied += ctx =>
         {
@@ -112,7 +113,7 @@ public sealed partial class Gunde : Hero
     {
         if (!TriggerSpiritRefund(null, 0.0, ctx) || PulsesFollowLog) return;
         var feathers = 0;
-        for (var i = 0; i < FeathersPerSpiritRefund; i++)
+        for (var i = 0; i < Tuned.FeathersPerSpiritRefund; i++)
         {
             if (ctx.Outcomes.RollProc(FeatherProcKey, 1.0, ctx)) feathers++;
         }
@@ -121,18 +122,18 @@ public sealed partial class Gunde : Hero
 
     public void CollectFeathers(SimulationContext ctx, int count)
     {
-        if (_feathersAlive < MaxFeathersAlive) SpawnFeathers(ctx, count);
+        if (_feathersAlive < Tuned.MaxFeathersAlive) SpawnFeathers(ctx, count);
     }
 
     private void SpawnFeathers(SimulationContext ctx, int count)
     {
         if (PulsesFollowLog) return;
         _feathersAlive += count;
-        ctx.Schedule(SimTime.FromSeconds(FeatherPickupSeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds), c =>
         {
             for (var i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
         }, "Blood Feather");
-        ctx.Schedule(SimTime.FromSeconds(FeatherPickupSeconds + FeatherSecondsAfterPickup), _ => _feathersAlive -= count, "Blood Feather");
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds + Tuned.FeatherSecondsAfterPickup), _ => _feathersAlive -= count, "Blood Feather");
     }
 
     internal Action<SimulationContext, EnemyTarget, double>? SunderedFleshCheck { get; set; }
