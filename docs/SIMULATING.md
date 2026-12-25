@@ -10,11 +10,14 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 - **Gear.** A gear line (`head=<item>,id=<item id>,tempers=<count>`) sets Stamina, the main stat and the four ratings to
   the sum of the gear read so far. Armor is the sum of the items' armor and Stoic's Teachings, times The Oak's multiplier.
   A stat line after the gear sets that stat alone, and a stat line before it gives way to the gear.
-- **Item level and rarity.** A gear line and a `bag` line take `ilvl=<level>` and `rarity=<name>`:
-  `head=<item>,id=<item id>,tempers=3,ilvl=240,rarity=epic`. The rarities are `uncommon`, `rare`, `epic`, `regal` and
-  `legendary`. An item level is a multiple of 15, up to 315, or 360 for a Legendary. A line with neither option has the
-  item's top drop. The item level sets the stats, the kinds of modifier the item takes and a stat enchant's rating. The
-  rarity sets its modifier slots.
+- **Item level and rarity.** A gear line and a `bag` line take `ilvl=<level>` and `rarity=<name>`: `head=<item>,id=<item
+  id>,tempers=3,ilvl=240,rarity=epic`. The rarities are `uncommon`, `rare`, `epic`, `regal` and `legendary`. An item
+  level is a multiple of 15, up to 315. It starts at 45 for a Neck, Wrist or Ring, 105 for a Relic and 150 for a Weapon.
+  A Legendary has 150 to 360. A line with neither option has the item's top drop. The item level sets the stats, the
+  kinds of modifier the item takes and a stat enchant's rating: 4, 5 from item level 150 and 6 from 300. The rarity sets
+  its [modifier slots](#modifiers-after-a-change-of-gear).
+- **Bag.** A `bag=<item>,id=<item id>,tempers=<count>` line is an item the player owns. The last line of an item wins.
+  The bag changes no stat and no sim. [Best in bag](#best-in-bag) ranks its combinations.
 
 ## Settings
 
@@ -28,8 +31,8 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 | `health_follows_time`, `starting_spirit` | whether a dummy's health falls with the fight's time (`true`), and the hero's Spirit Points at the start (0) |
 | `reaction_delays` | a player's reaction time before the cast after a channel (`true`) |
 | `proc_reaction` | seconds until the action list sees a proc's gain (0.3) |
-| `max_legendaries` | the most Legendaries the build wears (1). A profile with more is a problem |
-| `drop_tempers` | the tempers Droptimizer's drops have, or `max` (`max`). A count above an item's most is that item's most |
+| `max_legendaries` | the most Legendaries the build wears (1), also in a [gear ranking](#gear-rankings). A profile with more is a problem |
+| `drop_tempers` | the tempers [Droptimizer](#droptimizer)'s drops have, or `max` (`max`). A count above an item's most is that item's most |
 | `incoming_damage` | a tank's or a healer's incoming damage (`true`); a DPS hero has none |
 | `deaths` | `false` stops health at 1 (`true`) |
 | `enemy_difficulty` | the Eternal level of a training fight's hits (38) |
@@ -250,6 +253,168 @@ damage, where no party member heals the tank:
 - **Missed defensives.** A lethal tank buster is a death when a defensive of the tank's was ready, off, and enough to
   survive the hit. The tank returns at full health and the fight goes on. `deaths=false` heals this hit as any other.
 
+## Gear rankings
+
+Three modes of the **Modes** tab rank changes to the hero's gear, on the fight and the action list of the Sim page. One
+mode is on at a time, and [the command line](#rank-gear-from-the-command-line) has the same three.
+
+| Question | Ranking |
+| --- | --- |
+| Which dungeon has the best drops for the hero, and which of its items are a gain? | [Droptimizer](#droptimizer) |
+| Which of the items the player owns are the best to wear? | [Best in bag](#best-in-bag) |
+| Which gems, modifiers and protective enchants are the best on the gear worn? | [Customization optimizer](#customization-optimizer) |
+
+A DPS hero ranks by DPS and a healer by HPS. A tank ranks by [EHRPS](#external-healing-required), lower first, and by
+DPS with `incoming_damage=false`.
+
+- **The current build** has the stats of its gear. A ranking ignores a stat line, so its number can differ from the
+  profile's sim.
+- **The action list** stays the same for every candidate. A ranking shows the best gear for that list, and a large
+  change of stats or another Legendary can need another list. Sim the best builds with a list written for them before a
+  costly change.
+- **The expected time** on a card is for the hero, the fight's length and the threads, against one enemy. More enemies
+  take longer.
+
+### Droptimizer
+
+Droptimizer sims the current build with one drop at a time, in each slot the item fits.
+
+- **Run.** The league and the difficulty set the item levels and the rarities of the drops, and the card shows them. The
+  default is Eternal 7. From Eternal 7 on, the drops are the same at every difficulty.
+- **Dungeons.** An Eternal run drops the items of its dungeon. The card picks the dungeons the game offers at the
+  difficulty and marks the others `not at <difficulty>`. **Offered** picks them again. A Pinnacle or a Casual run drops
+  the items of every dungeon.
+- **Casual.** The drops are for the slots at the build's lowest item level. The game data has no rarity for them, so the
+  player picks it (Epic).
+- **Tempers.** Each drop has its most tempers. A row's gain then includes the tempers the item worn lacks.
+  `drop_tempers=0` ranks the items as they drop.
+- **Legendaries.** The build wears one Legendary by default (`max_legendaries`). A Legendary for another slot also puts
+  the best Regal drop in the slot of the one worn. With no such drop the Legendary is left out, and the result names it.
+
+An item already worn is a candidate in its own slot alone, when the drop has a higher item level, rarity or tempers.
+
+The result groups the rows by dungeon or by slot. Each dungeon has two numbers:
+
+- **Expected gain**: the mean gain of one drop. An item whose gain is within its margin of error counts as 0.
+- **Chance of a gain**: the chance that one run drops an item whose gain is above its margin. It grows with the run's
+  number of rolls, shown beside it.
+
+Both numbers assume that items of one rarity have equal weights, that rolls are independent, that a run can drop an item
+again, and that a Low roll has the low item level and a High roll the high one. The game's server picks the items, so
+the game data does not have these rules. The rows of the items need none of these assumptions.
+
+### Best in bag
+
+Best in bag sims the combinations of the items in the bag and the gear worn. The **Bag** card of the Hero tab has the
+items, or the profile's `bag` lines:
+
+```
+bag=orb_of_gathering_storms,id=5924,tempers=8
+bag=sandstride_bindings,id=5854,tempers=3,ilvl=300,rarity=epic
+bag=trolltooth_scrimshaw_ring,id=5936,tempers=8
+```
+
+A new build from a log has the log's items in its bag, and a refresh from a log adds them to the bag. A share link has
+the worn gear alone.
+
+Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with every item unchecked also keeps it.
+
+- **Combination limit.** A bag has at most 10,000,000 combinations and 16 items a slot. Its two rings are different
+  items, and so are its two relics. Above a limit, the run is off and the card names the slots with the most items.
+- **Equal combinations.** Combinations with equal stats, modifier slots, weapon, relics and Legendary are one candidate.
+  Armor counts too in a tank's or a healer's sim. The result has the combination with the fewest changed pieces.
+- **Candidate limit.** A bag with more candidates than the following limits is screened first:
+
+  | App | DPS | EHRPS | HPS |
+  | --- | --- | --- | --- |
+  | Desktop app, local app, command line | 18,000 | 1,180 | 1,660 |
+  | Web app | 18,000 | 1,120 | 1,440 |
+  | Browser app | 5,100 | 230 | 300 |
+
+A screened run sims a sample of the bag, fits the measure to the stats, and ranks the candidates with the best fit. The
+result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
+the result says that the limit cut the list, lock slots or uncheck items and run again.
+
+The result shows the best gear beside the gear worn, then the best combination and its ties, the fewest changed pieces
+first. When no combination is a gain, it says that the gear worn is the best of the bag.
+
+### Customization optimizer
+
+The customization optimizer keeps the gear and changes the kinds checked: gems, stat enchants, gem power bonuses,
+glyphs, sigils, aspects and protective enchants. Each round sims single changes to the build and applies the best one.
+The run ends when no change has a gain above its margin of error, or at the most rounds (20).
+
+- **The result depends on the start.** The run ends at a build that no single change improves. A run from another build
+  can end at a better one. Two runs of Rime on the same gear, from different customizations, ended 0.63% apart.
+- **Gems.** A gem changes its color and keeps its tier. A socket's tier on the card is the tier of its gem in both
+  builds.
+- **Rounds.** A run that ends at its most rounds says so. Load the best build and run again to find more.
+
+The result has the changes in order, each with its gain and cost, and the build before and after. The whole gain is from
+a separate sim of the first and the last build with other seeds.
+
+- **Cost.** A modifier is 1,000 gold and 1 Eternal currency: Souldust for a stat enchant or a glyph, Godstone for a
+  sigil or an aspect, Aether for a gem power bonus. A gem's color is 100 gold and 1 Eternal Aether.
+- **Random reroll.** A change that needs the weapon or the necklace attunement tree has no cost in the result, because
+  the game rerolls the whole category at random.
+
+### Modifiers after a change of gear
+
+Gems, modifiers and tree choices belong to the character, so a change of gear keeps them. The gear sets how many
+modifiers fit:
+
+| Rarity | Modifier slots | Most tempers from item level 315 |
+| --- | --- | --- |
+| Uncommon | 0 | 4 |
+| Rare | 1 | 5 |
+| Epic | 2 | 6 |
+| Regal | 3 | 8 |
+| Legendary | 0 | 0 |
+
+- An item has at most 2 modifiers of one kind.
+- Head, Shoulders, Back, Chest, Hands, Legs and Feet take every kind. Neck, Wrist, Ring, Relic and Weapon take stat
+  enchants and gem power bonuses.
+- An item takes a gem power bonus from item level 75, a glyph from 120, a sigil from 210 and an aspect from 240.
+- A weapon's attunement tree adds 2 sigils, 2 stat enchants and 1 aspect from item level 270. A necklace's tree has the
+  3 protective enchants from item level 180.
+
+When a candidate's gear has fewer slots, the ranking removes the modifiers with the lowest measured value until the rest
+fit. When it has more, the ranking adds the ones with the highest value. The row names each modifier removed or added.
+Slots empty on the current build stay empty.
+
+### Read a ranking
+
+Each row is one build against the current build:
+
+- **Gain** is in percent of the current build. A tank's gain is a fall of EHRPS.
+- **Margin** is the gain's margin of error at 95% confidence.
+- **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
+  About 1 in 20 rows equal to the current build is outside its margin by chance.
+- **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
+
+A ranking has three stages. Every candidate has the first, and the ones that can still be the best go on to more fights
+and smaller margins. Droptimizer's first stage keeps each item that can still be a gain. A row far down the list
+therefore has a wider margin than the first rows. A stage sims a build until its margin of error is at most:
+
+| Stage | DPS | EHRPS | HPS |
+| --- | --- | --- | --- |
+| 1 | 1% | 1.5% | 4% |
+| 2 | 0.2% | 0.7% | 2% |
+| 3 | 0.05% | 0.4% | 1% |
+
+Two rows of stage 3 are therefore told apart from a difference of about 0.07% DPS, 0.57% EHRPS or 1.4% HPS. A stage also
+has a limit of fights, so a hero whose fights differ more, such as Xavian, can have wider margins.
+
+**Load** puts a row's build in the Sim page. **View report** opens the full result of the current build or one of the 10
+best rows. A saved ranking has its best 500 rows.
+
+### Rank gear for a tank or a healer
+
+Deaths count by default, in a ranking as in a sim. A dead healer heals nobody for the rest of a training fight, so the
+HPS of a healer who dies early mostly measures the time they lived. To compare healing gear, turn off **Deaths** or set
+`deaths=false`: a member's health then stops at 1 and nobody dies. A healer who takes more damage then has more to heal,
+so gear with less Armor can show more HPS.
+
 ## Sim from the command line
 
 ```
@@ -262,12 +427,7 @@ profile. A profile with no sim settings has 100 iterations here. `simfell --help
 - Settings: `--iterations`, `--target-error`, `--duration`, `--targets`, `--dungeon <name|file>`, `--seed`, `--threads`,
   `--reactions <on|off>`, `--proc-reaction <ms>`
 - Logged fight: `--import-fight <file>` with `--player <id|name>`
-- Gear rankings: `--rank <droptimizer|best-in-bag|customizations>`, the three rankings of the Modes tab for one profile, with
-  `--max-legendaries <n>`
-  - Droptimizer: `--from <dungeon>` (repeatable), `--league <name>`, `--difficulty <n|name>`, `--drop-rarity <name>` for a
-    Casual run, `--drop-tempers <max|n>`
-  - Best in bag: `--leave-out <item id>` and `--lock <slot>` (repeatable), `--candidates <n>`
-  - Customizations: `--kinds <list>`, `--rounds <n>`
+- Gear rankings: `--rank` and [its options](#rank-gear-from-the-command-line)
 - Output: `--format <text|json|html>`, `--output <file>`, and `--print-profile`, which writes the profile and runs no sim
 
 The exit code is 0 for a finished run, 1 for a profile, fight or file the engine refuses, 2 for a usage error and 130 for
@@ -278,6 +438,63 @@ To edit the pattern of a logged fight, save the imported profile first:
 ```
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Xavian/PROFILE.simc --import-fight data/fights/REPORT_fightN.raw.json --player NAME --print-profile > imported.simc
 dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc --iterations 100
+```
+
+### Rank gear from the command line
+
+`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile. An
+option without its ranking is a usage error.
+
+| Ranking | Option | Value |
+| --- | --- | --- |
+| each | `--max-legendaries <n>` | the most Legendaries a build wears (1) |
+| `droptimizer` | `--league <name>` | `Eternal`, `Pinnacle` or `Casual` (`Eternal`) |
+| | `--difficulty <n\|name>` | Eternal 1 to 50 (7); Pinnacle 14, 19 or 27 (14); Casual `Beginner`, `Experienced` or `Hardcore` (`Beginner`) |
+| | `--from <dungeon>` | a dungeon of an Eternal run, repeatable (the dungeons the game offers at the difficulty) |
+| | `--drop-rarity <name>` | the rarity of a Casual run's drops (`Epic`) |
+| | `--drop-tempers <max\|n>` | the tempers of each drop (`max`) |
+| `best-in-bag` | `--leave-out <item id>` | an item no combination has, repeatable |
+| | `--lock <slot>` | a slot that keeps the item worn, repeatable, by its key in the profile (`ring1`) |
+| | `--candidates <n>` | the candidate limit (the desktop app's) |
+| `customizations` | `--kinds <list>` | `gems`, `stat-enchants`, `gem-power`, `glyphs`, `sigils`, `aspects`, `protective-enchants`, separated by commas (every kind) |
+| | `--rounds <n>` | the most rounds (20) |
+
+The stages set the fights of a ranking, and `--iterations` the fights of the 10 best rows' full results. Droptimizer
+above the candidate limit writes its expected time to stderr and runs. In a customizations run each socket keeps its
+gem's tier. `--format json` is the `SavedRanking` record, and
+`--format html` a page of the table with the full results.
+
+Rank the drops of one dungeon for a Winter Reset profile, in 60-second fights:
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile profiles/winter-reset/winter-reset_rime.simc --rank droptimizer --from Stormwatch --duration 60 --threads 4
+```
+
+The output starts with the current build and the dungeons, and then has the rows:
+
+```
+Droptimizer: winter-reset_rime (Rime)
+Current build: 23,404 DPS ± 14
+Drops of Eternal 7. The drops have their most tempers.
+
+Dungeon     Expected gain  Chance of a gain  Rolls
+Stormwatch         +0.48%             21.5%      2
+
+ #  Item                          Slot            Gain  Margin  Verdict            Drop                                                   Replaces
+ 1  Void-touched Conduit          Weapon        +6.83%   0.08%  Better             Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
+ 2  Orb of Gathering Storms       Relic         +1.64%   0.21%  Better             Item level 315, 8 tempers                              Orb of Awakened Gaze
+ 3  Sandstride Bindings           Feet          +0.12%   0.21%  Too close to call  Item level 315, 8 tempers                              Elemental Footwraps
+...
+Better: 2 of 18
+Ties with the best: 0
+...
+```
+
+Rank the bag of a profile with the bag lines of [Best in bag](#best-in-bag), without one of its items and with a slot
+locked:
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- --profile data/profiles/Rime/PROFILE.simc --rank best-in-bag --leave-out 5854 --lock ring1 --duration 60 --threads 4
 ```
 
 ### Two or more profiles
