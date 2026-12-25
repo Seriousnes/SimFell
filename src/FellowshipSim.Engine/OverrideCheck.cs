@@ -43,8 +43,7 @@ public sealed class OverrideCheck
                 : $"'{entry.Value}' is no value of {entry.Record} ({string.Join(", ", values)})");
         }
         if (value.InRange(entry.Amount)) return null;
-        var range = !value.IsWhole ? AbilityFields.NumberRange : double.IsInteger(entry.Amount) ? AbilityFields.LeastWholeNumberRange : AbilityFields.WholeNumber;
-        return new OverrideProblem(OverridePart.Number, $"'{AbilityFields.Text(entry.Amount)}' is not {range}");
+        return new OverrideProblem(OverridePart.Number, $"'{AbilityFields.Text(entry.Amount)}' is not {value.Range(entry.Amount)}");
     }
 
     private static AbilityField? FieldOf(EngineOverride entry) => entry.Kind == OverrideKind.Ability ? AbilityFields.Find(entry.Value) : null;

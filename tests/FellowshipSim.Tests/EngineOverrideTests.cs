@@ -241,7 +241,7 @@ public class EngineOverrideTests
         Assert.Equal(["coefficient", "cast_time", "cooldown", "charges", "damage_multiplier"], AbilityFields.All.Select(AbilityFields.Slug));
         Assert.Equal(Enum.GetValues<AbilityField>(), AbilityFields.All);
         Assert.All(AbilityFields.All, field => Assert.Equal(field, AbilityFields.Find(AbilityFields.Slug(field))));
-        Assert.Equal("a whole number of at least 1", AbilityFields.Range(AbilityField.Charges));
+        Assert.Equal("a whole number from 1 to 10000", AbilityFields.Range(AbilityField.Charges));
         Assert.Equal("a number of at least 0", AbilityFields.Range(AbilityField.Cooldown));
         Assert.True(AbilityFields.InRange(AbilityField.Cooldown, 0));
         Assert.Equal("2.2", AbilityFields.Text(2.2));
