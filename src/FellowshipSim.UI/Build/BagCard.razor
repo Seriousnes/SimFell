@@ -1,5 +1,5 @@
 @using FellowshipSim.Core.Import
-<Card Title="Bag" Count="@Entries.Count.ToString()" CountTitle="Items in the bag" Collapsible="true" Collapsed="Collapsed" CollapsedChanged="CollapsedChanged">
+<Card Title="@Title" Count="@Entries.Count.ToString()" CountTitle="Items in the bag" Collapsible="true" Collapsed="Collapsed" CollapsedChanged="CollapsedChanged">
     <div class="row bag-actions">
         <button @ref="_addButton" type="button" class="secondary-button small" aria-haspopup="dialog" @onclick="() => _pickerOpen = true">Add items</button>
         <button type="button" class="secondary-button small" disabled="@(Editor.GearWorn == 0)" data-tooltip="Add each item worn, with its tempers" @onclick="AddWorn">Add worn gear</button>
@@ -57,6 +57,12 @@
 
     [Parameter] public EventCallback OnChanged { get; set; }
 
+    [Parameter] public bool Focus { get; set; }
+
+    [Parameter] public EventCallback<bool> FocusChanged { get; set; }
+
+    public const string Title = "Bag";
+
     private bool _pickerOpen;
     private string _sort = GearPicker.ItemColumn;
     private ElementReference _addButton;
@@ -67,6 +73,11 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (Focus)
+        {
+            await FocusChanged.InvokeAsync(false);
+            _focusNext = _addButton;
+        }
         if (_focusNext is not { } next) return;
         _focusNext = null;
         await next.FocusAsync();

@@ -315,7 +315,7 @@
             <GearPicker Editor="Editor" Slot="pickerSlot" @bind-Sort="_gearSort" OnChanged="Changed" OnClose="() => _pickerSlot = null" />
         }
 
-        <BagCard Editor="Editor" Collapsed='@Folded("Bag")' CollapsedChanged='v => Fold("Bag", v)' OnChanged="Changed" />
+        <BagCard Editor="Editor" Collapsed="Folded(BagCard.Title)" CollapsedChanged="v => Fold(BagCard.Title, v)" OnChanged="Changed" @bind-Focus="State.BagFocus" />
 
         <div class="loadout-columns">
             <div class="loadout-column">

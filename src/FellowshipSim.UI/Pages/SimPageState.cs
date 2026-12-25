@@ -16,7 +16,7 @@ public enum SimTab { Hero, Modes, Advanced }
 
 public enum SimMode { Dungeon, TrainingDummies }
 
-public enum SimExtra { None, Compare, Finder, Droptimizer }
+public enum SimExtra { None, Compare, Finder, Droptimizer, BestInBag }
 
 public sealed class CompareRow
 {
@@ -40,7 +40,10 @@ public sealed class SimPageState
             _editor = value;
             _editor.MaxLegendaries = MaxLegendaries;
             BuildPlaced = true;
-            if (!value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) SwapActionList(value.Build.Hero);
+            if (value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) return;
+            SwapActionList(value.Build.Hero);
+            LeftOutItems.Clear();
+            LockedSlots.Clear();
         }
     }
 
@@ -64,6 +67,27 @@ public sealed class SimPageState
 
     public int DropCandidateCount => Build.Gear.Count == 0 ? 0
         : DropCandidates.For(Build, PickedDungeons, DropTempers, MaxLegendaries, new Dictionary<Modifier, double>()).Rows.Count;
+
+    public HashSet<int> LeftOutItems { get; } = [];
+
+    public HashSet<GearSlot> LockedSlots { get; } = [];
+
+    public BagPicks BagPicks => new(LeftOutItems.ToHashSet(), LockedSlots.ToHashSet());
+
+    private BagSelection BagSelection => BagPicks.SelectionOf(Build, MaxLegendaries);
+
+    public long BagCombinationCount => BagCombinations.Count(BagSelection);
+
+    public string? BagProblem => BestInBagRun.ProblemOf(Build, BagSelection);
+
+    public bool BagFocus { get; set; }
+
+    public void OpenBag()
+    {
+        CollapsedCards.Remove(BagCard.Title);
+        BagFocus = true;
+        Tab = SimTab.Hero;
+    }
 
     public RankMeasure RankMeasure => RankOptions.For(HeroRole, IncomingDamageOn).Measure;
 

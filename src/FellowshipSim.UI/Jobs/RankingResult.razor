@@ -24,7 +24,7 @@ else
         <div class="tile">
             <span>Best</span>
             <strong class="@(_best == null ? "same" : Class(_best.Result))">@(_best == null ? "+0.00%" : Signed(Percent(Gain(_best.Result))))</strong>
-            <em>@(_best?.Row.Label ?? "nothing beat the current build")</em>
+            <em>@(_best?.Row.Label ?? (IsBag ? "the gear worn" : "nothing beat the current build"))</em>
         </div>
         <div class="tile">
             <span>Better</span>
@@ -32,11 +32,21 @@ else
             <em>a real gain, not chance</em>
         </div>
         <div class="tile">
-            <span>Ties with the best</span>
-            <strong>@(_best == null ? 0 : _lines.Count(l => l.TiesTheBest))</strong>
+            <span>@(IsBag && _best == null ? "Ties of the gear worn" : "Ties with the best")</span>
+            <strong>@Ties</strong>
             <em>could be chance</em>
         </div>
     </div>
+
+    @if (IsBag)
+    {
+        <BestGear Worn="_profile.Build" Best="_bestBuild" Ties="Ties">
+            @if (_best != null)
+            {
+                @ModifierLines(_best.Row)
+            }
+        </BestGear>
+    }
 
     <section class="card">
         <div class="card-head">
@@ -56,6 +66,10 @@ else
                 </span>
             </div>
         }
+        @if (Ranking.Bag is { } bag)
+        {
+            <span class="meta">@BagText(bag)</span>
+        }
         @foreach (var note in Ranking.Notes)
         {
             <p @key="note" class="field-warning">@note</p>
@@ -64,9 +78,16 @@ else
             <thead>
                 <tr>
                     <th>#</th>
-                    <th class="l">Item</th>
-                    <th class="l">Slot</th>
-                    <th class="l">Replaces</th>
+                    @if (IsBag)
+                    {
+                        <th class="l" colspan="3">Changed pieces</th>
+                    }
+                    else
+                    {
+                        <th class="l">Item</th>
+                        <th class="l">Slot</th>
+                        <th class="l">Replaces</th>
+                    }
                     <th data-tooltip="@UnitTip">@Unit</th>
                     <th data-tooltip="@($"Against the current build, with its margin of error at 95% confidence{(LowerIsBetter ? $". Lower {Unit} is a gain" : "")}")">Gain</th>
                     <th class="change-head"></th>
@@ -111,32 +132,53 @@ else
                         {
                             <tr @key="line">
                                 <td class="place">@line.Place</td>
-                                <td class="l item">
-                                    @if (line.Pieces.Count > 0 && ItemOf(line.Pieces[0]) is { } item)
-                                    {
-                                        <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
-                                             @attributes="CodexTooltips.Item(Hero, item, line.Pieces[0].Tempers).Attributes" />
-                                    }
-                                    <span class="item-text">
-                                        <strong class="@(line.Pieces.Count > 0 && ItemOf(line.Pieces[0])?.Legendary == true ? "legendary-name" : "")">@line.Row.Label</strong>
-                                        <span class="meta">@line.Row.Detail</span>
-                                        @if (line.Row.Removed.Count > 0)
+                                @if (IsBag)
+                                {
+                                    <td class="l item pieces-cell" colspan="3">
+                                        <span class="pieces">
+                                            @foreach (var piece in line.Pieces)
+                                            {
+                                                @if (ItemOf(piece) is { } changed)
+                                                {
+                                                    <span @key="piece.Slot" class="piece">
+                                                        <img class="item-icon @(changed.Legendary ? "legendary" : "")" src="@changed.Icon" alt="" width="28" height="28" loading="lazy"
+                                                             @attributes="CodexTooltips.Item(Hero, changed, piece.Tempers).Attributes" />
+                                                        <span class="item-text">
+                                                            <span class="@(changed.Legendary ? "legendary-name" : "")">@changed.Name</span>
+                                                            <span class="meta">@GearSlots.Label(piece.Slot), for @ReplacedText(piece)</span>
+                                                        </span>
+                                                    </span>
+                                                }
+                                            }
+                                        </span>
+                                        <span class="item-text">
+                                            <span class="meta">@line.Row.Detail</span>
+                                            @ModifierLines(line.Row)
+                                        </span>
+                                    </td>
+                                }
+                                else
+                                {
+                                    <td class="l item">
+                                        @if (line.Pieces.Count > 0 && ItemOf(line.Pieces[0]) is { } item)
                                         {
-                                            <span class="meta">Removes @ModifiersText(line.Row.Removed)</span>
+                                            <img class="item-icon @(item.Legendary ? "legendary" : "")" src="@item.Icon" alt="" width="36" height="36" loading="lazy"
+                                                 @attributes="CodexTooltips.Item(Hero, item, line.Pieces[0].Tempers).Attributes" />
                                         }
-                                        @if (line.Row.Added.Count > 0)
+                                        <span class="item-text">
+                                            <strong class="@(line.Pieces.Count > 0 && ItemOf(line.Pieces[0])?.Legendary == true ? "legendary-name" : "")">@line.Row.Label</strong>
+                                            <span class="meta">@line.Row.Detail</span>
+                                            @ModifierLines(line.Row)
+                                        </span>
+                                    </td>
+                                    <td class="l slot">@string.Join(", ", line.Pieces.Select(p => GearSlots.Label(p.Slot)))</td>
+                                    <td class="l replaces">
+                                        @foreach (var piece in line.Pieces)
                                         {
-                                            <span class="meta">Adds @ModifiersText(line.Row.Added)</span>
+                                            <span @key="piece.Slot">@ReplacedText(piece)</span>
                                         }
-                                    </span>
-                                </td>
-                                <td class="l slot">@string.Join(", ", line.Pieces.Select(p => GearSlots.Label(p.Slot)))</td>
-                                <td class="l replaces">
-                                    @foreach (var piece in line.Pieces)
-                                    {
-                                        <span @key="piece.Slot">@ReplacedText(piece)</span>
-                                    }
-                                </td>
+                                    </td>
+                                }
                                 <td class="mean">@FormatNumber(line.Result.Mean)</td>
                                 <td class="gain-cell @Class(line.Result)">
                                     <strong>@Signed(Percent(Gain(line.Result)))</strong>
@@ -201,9 +243,14 @@ else
     private IReadOnlyList<RankingLine> _lines = [];
     private IReadOnlyList<RankingGroup> _groups = [];
     private RankingLine? _best;
+    private CharacterBuild? _bestBuild;
     private RankingGrouping _grouping = RankingGrouping.Dungeon;
     private double _low;
     private double _high;
+
+    private bool IsBag => Ranking.Kind == RankingKind.BestInBag;
+
+    private int Ties => _best != null ? _lines.Count(l => l.TiesTheBest) : IsBag ? _lines.Count(l => RankComparison.Tie(l.Result, Base)) : 0;
 
     private RankRow Base => Ranking.Result.Base;
 
@@ -226,6 +273,8 @@ else
         _lines = RankingGroups.Lines(Ranking, _profile.Build);
         _best = _lines.FirstOrDefault(l => Gain(l.Result) > 0);
         if (_best is { Place: > 1 }) _best = null;
+        if (IsBag && _best != null && Verdict(_best.Result) <= 0) _best = null;
+        _bestBuild = _best?.Row.Change.ApplyTo(_profile.Build);
         MakeGroups();
         SetRange();
     }
@@ -238,7 +287,12 @@ else
     }
 
     private void MakeGroups() =>
-        _groups = Ranking.Kind == RankingKind.Droptimizer ? RankingGroups.By(_grouping, _lines) : [new RankingGroup(null, _lines)];
+        _groups = Ranking.Kind switch
+        {
+            RankingKind.Droptimizer => RankingGroups.By(_grouping, _lines),
+            RankingKind.BestInBag => RankingGroups.OfBag(Ranking, _lines),
+            _ => [new RankingGroup(null, _lines)],
+        };
 
     private void Fold(string title)
     {
@@ -285,8 +339,24 @@ else
     private string ModifiersText(IReadOnlyList<ModifierChange> changes) =>
         string.Join(", ", changes.Select(c => Math.Abs(c.Count) == 1 ? ModifierNames.Of(Hero, c.Modifier) : $"{Math.Abs(c.Count)} × {ModifierNames.Of(Hero, c.Modifier)}"));
 
+    private RenderFragment ModifierLines(SavedRankingRow row) => __builder =>
+    {
+        if (row.Removed.Count > 0)
+        {
+            <span class="meta">Removes @ModifiersText(row.Removed)</span>
+        }
+        if (row.Added.Count > 0)
+        {
+            <span class="meta">Adds @ModifiersText(row.Added)</span>
+        }
+    };
+
+    private static string BagText(BagCounts bag) =>
+        $"{BestInBagCard.Combinations(bag.Combinations)}, {FormatNumber(bag.Distinct)} with different stats, {FormatNumber(bag.Simmed)} simmed against the gear worn.";
+
     private string GroupText(RankingGroup group)
     {
+        if (IsBag) return BestInBagCard.Combinations(group.Lines.Count);
         var better = group.Lines.Count(l => Verdict(l.Result) > 0);
         return $"{Signed(Percent(Gain(group.Lines[0].Result)))} best · {better} of {group.Lines.Count} better";
     }

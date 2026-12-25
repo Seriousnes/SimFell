@@ -14,6 +14,7 @@
 @inject SimResultLibrary Results
 @inject SavedReports SavedReports
 @inject ProfileStore Profiles
+@inject CandidateLimits Limits
 @inject IJSRuntime JS
 @implements IDisposable
 
@@ -36,7 +37,7 @@
     </nav>
     <div class="run">
         <span class="summary">@Summary()</span>
-        <button type="button" class="run-button" disabled="@((State.Extra == SimExtra.Compare && State.CompareRows.Count == 0) || (State.Extra == SimExtra.Droptimizer && State.DropCandidateCount == 0) || BuildHeroes.IsBuildOnly(State.Build.Hero))"
+        <button type="button" class="run-button" disabled="@NothingToRun"
                 data-tooltip="@(BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : null)" @onclick="StartAsync">Run sim</button>
     </div>
 </div>
@@ -255,8 +256,17 @@
             Capital(TargetsText()), FinderCard.Title(State.Finder), CompareCard.Runs(FinderRuns()), FightsText()),
         SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
             Capital(TargetsText()), DungeonsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
+        SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {BestInBagCard.Combinations(State.BagCombinationCount)}",
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
             State.Build.Name, State.Build.Hero, TargetsText(), State.FightSeconds, FightsText(), ActionListName()),
+    };
+
+    private bool NothingToRun => BuildHeroes.IsBuildOnly(State.Build.Hero) || State.Extra switch
+    {
+        SimExtra.Compare => State.CompareRows.Count == 0,
+        SimExtra.Droptimizer => State.DropCandidateCount == 0,
+        SimExtra.BestInBag => State.BagProblem != null,
+        _ => false,
     };
 
     private string DungeonsText() => State.PickedDungeons is [var only] ? only : $"{State.PickedDungeons.Count} dungeons";
@@ -394,6 +404,9 @@
                 case SimExtra.Droptimizer:
                     StartDroptimizer();
                     break;
+                case SimExtra.BestInBag:
+                    StartBestInBag();
+                    break;
                 default:
                     Start();
                     break;
@@ -470,6 +483,18 @@
             async (sim, progress, ct) =>
             {
                 var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, dungeons, progress: progress, ct: ct);
+                return new RankedBuild(result.Base, result.ToSaved());
+            });
+    }
+
+    private void StartBestInBag()
+    {
+        var (engine, picks, limit) = (Engine, State.BagPicks, Limits.For(State.RankMeasure));
+        var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {BestInBagCard.Combinations(State.BagCombinationCount)}, {TargetsText()}", plan.ProfileText,
+            async (sim, progress, ct) =>
+            {
+                var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, progress: progress, ct: ct);
                 return new RankedBuild(result.Base, result.ToSaved());
             });
     }

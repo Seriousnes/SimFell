@@ -352,6 +352,19 @@ td.item > * {
   font-size: 11px;
 }
 
+.pieces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-bottom: 4px;
+}
+
+.piece {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
 .legendary-name {
   color: var(--legendary);
 }

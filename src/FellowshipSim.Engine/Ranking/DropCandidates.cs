@@ -73,7 +73,7 @@ public sealed record DropCandidates(IReadOnlyList<DropCandidate> Rows, IReadOnly
     private static IReadOnlyList<GearPiece> Wear(IReadOnlyList<GearPiece> gear, GearPiece piece) =>
         [.. gear.Where(p => p.Slot != piece.Slot).Append(piece).OrderBy(p => p.Slot)];
 
-    private static IReadOnlyList<ModifierChange> MostAdded(IReadOnlyList<ModifierChange> changes, int most)
+    internal static IReadOnlyList<ModifierChange> MostAdded(IReadOnlyList<ModifierChange> changes, int most)
     {
         var kept = new List<ModifierChange>();
         foreach (var change in changes)

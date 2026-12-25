@@ -30,19 +30,14 @@ public static class DroptimizerRun
         if (candidates.ChangesCapacity)
         {
             candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, settings, ranked.Measure,
-                progress == null ? null : new StepProgress(RankingStep.ModifierValues, 0, stages, progress), ct));
+                progress == null ? null : new RankingStepProgress(RankingStep.ModifierValues, 0, stages, progress), ct));
         }
         var result = await engine.RankAsync(
             new RankRequest(worn, settings, [.. candidates.Rows.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
-            progress == null ? null : new StepProgress(RankingStep.Candidates, stagesBefore, stages, progress), ct);
+            progress == null ? null : new RankingStepProgress(RankingStep.Candidates, stagesBefore, stages, progress), ct);
         return new DroptimizerResult(worn, settings, dungeons, ranked.Measure, candidates, result);
 
         DropCandidates CandidatesWith(IReadOnlyDictionary<Modifier, double> values) =>
             DropCandidates.For(worn.Build, dungeons, settings.DropTempers, settings.MaxLegendaries, values);
-    }
-
-    private sealed class StepProgress(RankingStep step, int stagesBefore, int stages, IProgress<RankingProgress> progress) : IProgress<RankProgress>
-    {
-        public void Report(RankProgress value) => progress.Report(new RankingProgress(step, stagesBefore, stages, value));
     }
 }
