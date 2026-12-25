@@ -46,3 +46,16 @@ Rime's one survivor and the base ran in stages 2 and 3. Every other row kept its
 - The rows of Rime's Droptimizer that reach the base after stage 1 have a margin near 0.2%.
 - The report has the times of Droptimizer for every dungeon: Rime, Helena and Sylvie in the web app, Rime and Helena in the browser app.
 - `CandidateLimits` equals new measures when a change of stage 1 moves them.
+
+## Second part: the expected time by hero
+
+Branch `gear-13b-expected-time`. Runs after package 09, by the worker of the first part.
+
+1. `ExpectedFights` takes a hero's own standard deviation in place of one for each measure. Measured for DPS: Rime and Ardeos 4.7 to
+   5.0%, Gunde 5.8%, Tariq 7.0%, Elarion 7.4%, Mara 7.7%. Measured for EHRPS: Helena 22%, Xavian 61%. The fights grow with its square,
+   so Mara needs up to 2.4 times Rime's. Take it from the base's first 100 fights where the card can run them, and from a
+   measured value for each hero otherwise.
+2. The DPS limit of the browser app equals its new speed: the card says 12 minutes for a Rime ranking of 6.
+3. The test of the expected fights has the measures of the app's settings: 332,901 for Rime.
+4. `benchmarks/README.md` has 808 and 3,054 fights a second for Helena on the efficiency and the performance cores.
+5. The report has a measured time for Sylvie's Droptimizer in the web app.
