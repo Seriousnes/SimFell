@@ -15,7 +15,11 @@ public sealed class TunedReadAnalyzer : DiagnosticAnalyzer
 
     private const string AuraDefType = "FellowshipSim.Core.Domain.AuraDef";
 
+    private const string ResourceDefType = "FellowshipSim.Core.Domain.ResourceDef";
+
     private const string CopyMethodStart = "With";
+
+    private static readonly ImmutableHashSet<string> AuraNumbers = ImmutableHashSet.Create("Duration", "MaxStacks", "Modifiers");
 
     public static readonly DiagnosticDescriptor UntunedRead = new(
         UntunedReadId, "A read of a tuned value does not go through the hero's tunings",
@@ -30,6 +34,7 @@ public sealed class TunedReadAnalyzer : DiagnosticAnalyzer
         context.RegisterOperationAction(AnalyzeField, OperationKind.FieldReference);
         context.RegisterOperationAction(AnalyzeWith, OperationKind.With);
         context.RegisterOperationAction(AnalyzeCall, OperationKind.Invocation);
+        context.RegisterOperationAction(AnalyzeProperty, OperationKind.PropertyReference);
     }
 
     private static void AnalyzeField(OperationAnalysisContext context)
@@ -45,26 +50,32 @@ public sealed class TunedReadAnalyzer : DiagnosticAnalyzer
             context.Operation.Syntax, "is the compiled value of " + record.Name, TuningNames.Tuned));
     }
 
-    private static void AnalyzeWith(OperationAnalysisContext context) => AnalyzeCopy(context, ((IWithOperation)context.Operation).Operand);
+    private static void AnalyzeWith(OperationAnalysisContext context) => AnalyzeAura(context, ((IWithOperation)context.Operation).Operand, "copied");
 
     private static void AnalyzeCall(OperationAnalysisContext context)
     {
         var call = (IInvocationOperation)context.Operation;
-        if (call.TargetMethod.Name.StartsWith(CopyMethodStart, StringComparison.Ordinal)) AnalyzeCopy(context, call.Instance);
+        if (call.TargetMethod.Name.StartsWith(CopyMethodStart, StringComparison.Ordinal)) AnalyzeAura(context, call.Instance, "copied");
     }
 
-    private static void AnalyzeCopy(OperationAnalysisContext context, IOperation? copied)
+    private static void AnalyzeProperty(OperationAnalysisContext context)
     {
-        ISymbol? aura = copied switch
+        var read = (IPropertyReferenceOperation)context.Operation;
+        if (AuraNumbers.Contains(read.Property.Name)) AnalyzeAura(context, read.Instance, "read");
+    }
+
+    private static void AnalyzeAura(OperationAnalysisContext context, IOperation? operand, string use)
+    {
+        ISymbol? aura = operand switch
         {
             IFieldReferenceOperation { Field: { IsStatic: true } field } => field,
             IPropertyReferenceOperation { Property: { IsStatic: true } property } => property,
             _ => null,
         };
-        if (aura == null || copied!.Type?.ToDisplayString() != AuraDefType || !IsInScope(context.ContainingSymbol)) return;
+        if (aura == null || operand!.Type?.ToDisplayString() != AuraDefType || !IsInScope(context.ContainingSymbol)) return;
         if (!aura.DeclaringSyntaxReferences.Any(reference => IsTunedAura(reference.GetSyntax(context.CancellationToken)))) return;
         context.ReportDiagnostic(Diagnostic.Create(UntunedRead, context.Operation.Syntax.GetLocation(),
-            aura.Name, "is copied with its compiled values", "Tunings.Aura"));
+            aura.Name, "is " + use + " with its compiled values", "Tunings.Aura"));
     }
 
     private static bool IsTunedAura(SyntaxNode declaration)
@@ -91,10 +102,20 @@ public sealed class TunedReadAnalyzer : DiagnosticAnalyzer
     private static bool NeedsConstant(IOperation operation)
     {
         if (operation.Parent is INameOfOperation or IConstantPatternOperation) return true;
+        if (IsInResourceDef(operation)) return true;
         foreach (var node in operation.Syntax.Ancestors())
         {
             if (node is AttributeSyntax or ParameterSyntax or PatternSyntax or SwitchLabelSyntax) return true;
             if (node is StatementSyntax or MemberDeclarationSyntax or AnonymousFunctionExpressionSyntax) return false;
+        }
+        return false;
+    }
+
+    private static bool IsInResourceDef(IOperation operation)
+    {
+        for (var outer = operation.Parent; outer != null; outer = outer.Parent)
+        {
+            if (outer is IObjectCreationOperation { Type: { } type } && type.ToDisplayString() == ResourceDefType) return true;
         }
         return false;
     }
