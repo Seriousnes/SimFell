@@ -120,7 +120,7 @@
     @if (_shareOpen)
     {
         <div class="export">
-            <p class="hint">Anyone who opens this link gets this build in SimFell, ready to sim. Pasting it into Import works too.</p>
+            <p class="hint">Anyone who opens this link gets this build in SimFell, ready to sim. Pasting it into Import works too. The link has the worn gear alone. The bag stays with your build.</p>
             <input class="build-link-field"aria-label="Share link" readonly spellcheck="false" value="@ShareLink" />
             <div class="row">
                 <button type="button" class="secondary-button" @onclick="CopyShareAsync">Copy</button>
@@ -304,13 +304,7 @@
                         </button>
                         @if (item != null && piece != null)
                         {
-                            var stats = item.StatsAt(piece.Tempers);
-                            <span class="slot-stats">
-                                @foreach (var (name, value) in SlotStats(stats))
-                                {
-                                    <span @key="name" class="slot-stat @(name == Catalog.MainStatShort ? "primary" : "")">@name <strong>@value</strong></span>
-                                }
-                            </span>
+                            <GearStatsRow Stats="item.StatsAt(piece.Tempers)" MainStat="@Catalog.MainStatShort" />
                         }
                     </div>
                 }
@@ -320,6 +314,8 @@
         {
             <GearPicker Editor="Editor" Slot="pickerSlot" @bind-Sort="_gearSort" OnChanged="Changed" OnClose="() => _pickerSlot = null" />
         }
+
+        <BagCard Editor="Editor" Collapsed='@Folded("Bag")' CollapsedChanged='v => Fold("Bag", v)' OnChanged="Changed" />
 
         <div class="loadout-columns">
             <div class="loadout-column">
@@ -598,12 +594,6 @@
         if (folded) State.CollapsedCards.Add(card);
         else State.CollapsedCards.Remove(card);
     }
-
-    private readonly record struct SlotStat(string Name, int Value);
-
-    private IEnumerable<SlotStat> SlotStats(GearStats stats) =>
-        new SlotStat[] { new(Catalog.MainStatShort, stats.Primary), new(GearStatColumn.Crit, stats.Crit), new(GearStatColumn.Expertise, stats.Expertise), new(GearStatColumn.Haste, stats.Haste), new(GearStatColumn.Spirit, stats.Spirit), new(GearStatColumn.Stamina, stats.Stamina) }
-            .Where(s => s.Value > 0);
 
     private IReadOnlyList<string> _heroes = [];
     private IReadOnlyList<ProfileEntry> _saved = [];
@@ -1157,6 +1147,7 @@
                 {
                     continue;
                 }
+                BuildEditor.FillBagFromLog(build, Build.Bag);
                 var removed = BuildEditor.RemoveUnknown(build);
                 build.Name = Build.Name;
                 build.LogSource = character?.Url ?? new ReportLink(picked.ReportCode, picked.Fight.Id, picked.Player.Id).Url;

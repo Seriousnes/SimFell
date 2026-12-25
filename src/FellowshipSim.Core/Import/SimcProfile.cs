@@ -20,7 +20,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
     public const string SourceKey = "source", StatsFromOldProfileKey = "stats_from_old_profile", TalentsKey = "talents",
         AspectsKey = "aspects", SigilsKey = "sigils", ProtectiveEnchantKey = "protective_enchant", GlyphsKey = "glyphs", GemsKey = "gems",
         GemSocketsKey = "gem_sockets", GearGemBonusesKey = "gear_gem_bonuses", StatEnchantsKey = "stat_enchants",
-        StatEnchantCountsKey = "stat_enchant_counts", LegendaryKey = "legendary";
+        StatEnchantCountsKey = "stat_enchant_counts", LegendaryKey = "legendary", BagKey = "bag";
 
     public const string TrueText = "true", FalseText = "false";
 
@@ -36,6 +36,8 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
 
     private readonly record struct NamedValue(string Name, double Value);
 
+    private readonly record struct ItemLine(GearItem Item, int Tempers);
+
     private readonly record struct GearStat(string Key, double Value, int Gear);
 
     private readonly record struct AugmentationEntry(BuildEntry Entry, Augmentation Augmentation);
@@ -48,7 +50,7 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         SourceKey, PrimaryStatKey, StaminaKey, ArmorKey, CritRatingKey, HasteRatingKey, ExpertiseRatingKey, SpiritRatingKey,
         StatsFromOldProfileKey, TalentsKey, AspectsKey, SigilsKey, ProtectiveEnchantKey, GlyphsKey, GemsKey, GemSocketsKey,
         GearGemBonusesKey, StatEnchantsKey, StatEnchantCountsKey, LegendaryKey,
-    }.Concat(GearSlots.All.Select(GearSlots.Key)).ToList();
+    }.Concat(GearSlots.All.Select(GearSlots.Key)).Append(BagKey).ToList();
 
     public static SimcProfile Load(string path) => Parse(File.ReadAllText(path));
 
@@ -222,6 +224,12 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
                 build.LegendaryItemIds.Add(itemId);
                 break;
             }
+            case BagKey:
+            {
+                var (item, tempers) = ReadItem(build.Hero, key, value);
+                build.AddToBag(new BagItem(item.Id, tempers));
+                break;
+            }
             default:
                 ReadGear(build, key, value);
                 break;
@@ -345,6 +353,11 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
             var item = GearItem.Find(build.Hero, piece.ItemId) ?? throw new InvalidOperationException($"{build.Hero} has no item {piece.ItemId}");
             writer.AppendLine($"{GearSlots.Key(piece.Slot)}={AplNames.Slug(item.Name)},{IdOption}={piece.ItemId},{TempersOption}={piece.Tempers}");
         }
+        var bag = build.Bag.Select(b => new ItemLine(GearItem.Find(build.Hero, b.ItemId) ?? throw new InvalidOperationException($"{build.Hero} has no item {b.ItemId}"), b.Tempers));
+        foreach (var (item, tempers) in bag.OrderBy(l => l.Item.Kind).ThenBy(l => l.Item.Name, StringComparer.Ordinal).ThenBy(l => l.Item.Id))
+        {
+            writer.AppendLine($"{BagKey}={AplNames.Slug(item.Name)},{IdOption}={item.Id},{TempersOption}={tempers}");
+        }
         foreach (var (key, value, _) in gearStats.Where(g => fromGear && g.Value != g.Gear)) writer.AppendLine($"{key}={Text(value)}");
         if (fromGear && build.Armor > 0 && build.Armor != build.GearSheetArmor()) writer.AppendLine($"{ArmorKey}={Text(build.Armor)}");
         if (ActionList.Length > 0)
@@ -398,14 +411,20 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
 
     private static GearPiece Worn(string hero, GearSlot slot, string value)
     {
+        var (item, tempers) = ReadItem(hero, GearSlots.Key(slot), value, GearSlots.Kind(slot));
+        return new GearPiece(slot, item.Id, tempers);
+    }
+
+    private static ItemLine ReadItem(string hero, string key, string value, GearKind? kind = null)
+    {
         var options = Options(value);
-        var itemId = (int)Number(options.GetValueOrDefault(IdOption) ?? throw new FormatException($"a {GearSlots.Key(slot)} line is <item>,id=<item id>,tempers=<count>"));
+        var itemId = (int)Number(options.GetValueOrDefault(IdOption) ?? throw new FormatException($"a {key} line is <item>,id=<item id>,tempers=<count>"));
         var item = GearItem.Find(hero, itemId) ?? throw new FormatException($"{hero} has no item {itemId}");
-        if (item.Kind != GearSlots.Kind(slot)) throw new FormatException($"item {itemId} is a {item.Kind.ToString().ToLowerInvariant()}, not a {GearSlots.Label(slot).ToLowerInvariant()}");
+        if (kind is { } expected && item.Kind != expected) throw new FormatException($"item {itemId} is a {item.Kind.ToString().ToLowerInvariant()}, not a {expected.ToString().ToLowerInvariant()}");
         if (AplNames.Slug(item.Name) != options[PositionalOption]) throw new FormatException($"item {itemId} is {AplNames.Slug(item.Name)}");
         var tempers = (int)Number(options.GetValueOrDefault(TempersOption) ?? "0");
         if (tempers < 0 || tempers > item.MaxTempers) throw new FormatException($"{AplNames.Slug(item.Name)} takes 0 to {item.MaxTempers} tempers");
-        return new GearPiece(slot, itemId, tempers);
+        return new ItemLine(item, tempers);
     }
 
     private static void AddWornWithTempers(CharacterBuild build, GearSlot slot, string value)

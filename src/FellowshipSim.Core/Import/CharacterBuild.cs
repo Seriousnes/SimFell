@@ -40,6 +40,15 @@ public class CharacterBuild
 
     public List<GearPiece> Gear { get; set; } = new();
 
+    public List<BagItem> Bag { get; set; } = new();
+
+    public void AddToBag(BagItem item)
+    {
+        var at = Bag.FindIndex(b => b.ItemId == item.ItemId);
+        if (at >= 0) Bag[at] = item;
+        else Bag.Add(item);
+    }
+
     public GearStats GearTotals() =>
         Gear.Select(p => GearItem.Find(Hero, p.ItemId) is { } item ? item.StatsAt(p.Tempers) : new GearStats())
             .Aggregate(new GearStats(), (sum, stats) => sum + stats);
@@ -109,6 +118,7 @@ public class CharacterBuild
         copy.StatEnchantCounts = new(StatEnchantCounts);
         copy.LegendaryItemIds = [.. LegendaryItemIds];
         copy.Gear = [.. Gear];
+        copy.Bag = [.. Bag];
         return copy;
     }
 

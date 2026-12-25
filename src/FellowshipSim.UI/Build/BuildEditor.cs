@@ -154,7 +154,7 @@ public sealed class BuildEditor(CharacterBuild build)
 
     private readonly Dictionary<GearSlot, int> _slotTempers = new();
 
-    public IEnumerable<GearItem> ItemsFor(GearSlot slot) => GearItem.Of(Build.Hero).Where(i => i.Kind == GearSlots.Kind(slot));
+    public IEnumerable<GearItem> ItemsFor(GearKind kind) => GearItem.Of(Build.Hero).Where(i => i.Kind == kind);
 
     public GearPiece? Piece(GearSlot slot) => Build.Gear.Count > 0 ? Build.Gear.FirstOrDefault(p => p.Slot == slot) : Implied().FirstOrDefault(p => p.Slot == slot);
 
@@ -195,6 +195,39 @@ public sealed class BuildEditor(CharacterBuild build)
             gear.Add(piece with { Tempers = Math.Min(_slotTempers[slot], item.MaxTempers) });
             SetGear(gear);
         }
+    }
+
+    public IEnumerable<BagEntry> BagEntries => Build.Bag
+        .Select(b => GearItem.Find(Build.Hero, b.ItemId) is { } item ? new BagEntry(item, b.Tempers) : null).OfType<BagEntry>()
+        .OrderBy(e => e.Item.Kind).ThenBy(e => e.Item.Name, StringComparer.CurrentCulture).ThenBy(e => e.Item.Id);
+
+    public BagItem? InBag(int itemId) => Build.Bag.FirstOrDefault(b => b.ItemId == itemId);
+
+    public bool IsWorn(int itemId) => GearSlots.All.Any(s => Piece(s)?.ItemId == itemId);
+
+    public void AddToBag(int itemId, int tempers)
+    {
+        if (GearItem.Find(Build.Hero, itemId) is { } item) Build.AddToBag(new BagItem(itemId, Math.Clamp(tempers, 0, item.MaxTempers)));
+    }
+
+    public void SetBagTempers(int itemId, int tempers)
+    {
+        if (InBag(itemId) != null) AddToBag(itemId, tempers);
+    }
+
+    public void RemoveFromBag(int itemId) => Build.Bag.RemoveAll(b => b.ItemId == itemId);
+
+    public void AddWornToBag()
+    {
+        foreach (var piece in GearSlots.All.Select(Piece).OfType<GearPiece>()) AddToBag(piece.ItemId, piece.Tempers);
+    }
+
+    public void ClearBag() => Build.Bag.Clear();
+
+    public static void FillBagFromLog(CharacterBuild logged, IEnumerable<BagItem> bag)
+    {
+        logged.Bag = [.. bag];
+        new BuildEditor(logged).AddWornToBag();
     }
 
     private void SetGear(List<GearPiece> gear) => Build.WearGear(gear);
@@ -438,6 +471,11 @@ public sealed class BuildEditor(CharacterBuild build)
         {
             build.Gear.Remove(piece);
             removed.Add($"{GearSlots.Label(piece.Slot).ToLowerInvariant()} item {piece.ItemId}");
+        }
+        foreach (var item in build.Bag.Where(b => GearItem.Find(build.Hero, b.ItemId) == null).ToList())
+        {
+            build.Bag.Remove(item);
+            removed.Add($"bag item {item.ItemId}");
         }
         foreach (var id in build.LegendaryItemIds.Where(id => BuildHeroes.LegendaryName(build.Hero, id) == null).ToList())
         {

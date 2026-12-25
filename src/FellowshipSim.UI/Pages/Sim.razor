@@ -304,6 +304,7 @@
             StateHasChanged();
             var build = await Characters.ReadAsync(picked.ReportCode, picked.Fight.Id, picked.Player, progress);
             build.LogSource = new FellowshipSim.Logs.ReportLink(picked.ReportCode, picked.Fight.Id, picked.Player.Id).Url;
+            BuildEditor.FillBagFromLog(build, []);
             State.ImportedBuildToSave = true;
             UseBuild(build);
             if (!picked.CurrentPatch)
