@@ -38,6 +38,8 @@ one, is an inference from the names the generator passes.
      period are on effect 3231 and absent from ability 2286. About 20 abilities each have duration, period, radius, range, cast time
      or coefficients elsewhere. Change the generators to read each from its new entity, in a commit of its own before this
      package's. Every generated value stays equal, and the replay tests pass.
+   - The export has a weapon `armorType` for Helena alone, so the SDK gives her weapons 303, 256 and 245 armor at item levels 315, 255
+     and 240, and the others none. The generated armor then replaces package 09's hero member for weapon armor, and its test stays.
 2. A generator writes `Generated/Codex/GameSettings/RunRewards.g.cs` from the export: rarity weights, item levels, extra rolls, base rolls and
    the start levels of the types. It has no hand-written copy of a value the export has.
 3. `RunReward.For(League, int difficulty)` in Core gives the item levels, rarity weights and rolls of a dungeon's
