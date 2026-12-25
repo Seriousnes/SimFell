@@ -1,4 +1,5 @@
 using System.Globalization;
+using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Engine;
@@ -20,6 +21,14 @@ public static class EngineOverrideLine
     public static IReadOnlyList<string> KindNames { get; } = [.. Kinds.Select(IncomingHitLine.WordOf)];
 
     public static bool IsKey(string key) => key.StartsWith(Prefix, StringComparison.Ordinal);
+
+    public static bool NamesSameValue(string firstKey, string secondKey)
+    {
+        var first = firstKey.Split(Separator);
+        var second = secondKey.Split(Separator);
+        return first.Length == KeyParts && second.Length == KeyParts && first[KindPart] == second[KindPart] && first[ValuePart] == second[ValuePart]
+            && AplNames.SameName(first[RecordPart], second[RecordPart]);
+    }
 
     public static string Key(EngineOverride entry) =>
         string.Join(Separator, SimProfile.Override, IncomingHitLine.WordOf(entry.Kind), entry.Record, entry.Value);

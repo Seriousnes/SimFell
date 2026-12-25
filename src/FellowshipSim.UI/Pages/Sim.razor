@@ -2,6 +2,7 @@
 @using System.Globalization
 @using FellowshipSim.Core.APL
 @using FellowshipSim.Core.Import
+@using FellowshipSim.Core.Overrides
 @using FellowshipSim.Engine.Ranking
 @using Microsoft.JSInterop
 @inject ISimEngine Engine
@@ -426,9 +427,10 @@
 
     private sealed record PlannedRun(string Label, string Detail, string Hero, string ListName, string ListValue, string ProfileText);
 
-    private PlannedRun Plan(string label, string detail, CharacterBuild build, string listName, string listValue, string listText)
+    private PlannedRun Plan(string label, string detail, CharacterBuild build, string listName, string listValue, string listText,
+        IReadOnlyList<EngineOverride>? overrides = null)
     {
-        var text = State.SimProfileText(build, listText);
+        var text = State.SimProfileText(build, listText, overrides);
         if (SimProfile.Parse(text).Profile.ActionList.Trim().Length == 0)
         {
             throw new InvalidOperationException($"{label}: its action list is empty.");
@@ -454,14 +456,15 @@
             }
             else
             {
-                build = BuildFinders.Copy(State.Build);
+                build = BuildFinders.Copy(row.Copy?.Build ?? State.Build);
             }
             var list = _lists.FirstOrDefault(l => ListValue(l) == row.ListValue);
-            var listName = list?.Name ?? DefaultActionLists.DefaultName;
-            var listText = list == null
+            var ownList = State.OwnListText(row);
+            var listName = ownList != null ? State.OwnListName(row) : list?.Name ?? DefaultActionLists.DefaultName;
+            var listText = ownList ?? (list == null
                 ? DefaultActionLists.Read(build.Hero, DefaultActionLists.DefaultName) ?? ""
-                : (await _savedLists.ReadAsync(list)).Text;
-            runs.Add(Plan(row.Saved?.Name ?? $"{build.Name} (current)", listName, build, listName, row.ListValue, listText));
+                : (await _savedLists.ReadAsync(list)).Text);
+            runs.Add(Plan(row.Saved?.Name ?? row.Copy?.Build.Name ?? $"{build.Name} (current)", listName, build, listName, row.ListValue, listText, row.Overrides));
         }
         Enqueue($"Compare: {CompareCard.Runs(runs.Count)}, {TargetsText()}, {FormatNumber(State.FightSeconds)} s", runs);
     }

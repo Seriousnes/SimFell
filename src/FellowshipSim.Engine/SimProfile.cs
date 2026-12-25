@@ -49,6 +49,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public const string Override = "override";
 
+    public const string Copy = "copy";
+
+    public const string CopyInOneProfileProblem = "this text is one profile, and a copy= line starts another";
+
+    public const string SecondHeroLineProblem = "a file has one hero line; copy=<name> starts another profile";
+
     public const int DefaultIterations = 1000;
 
     public const int DefaultTargetErrorIterations = 1_000_000;
@@ -104,6 +110,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var overrideLines = new List<SettingLine>();
         var comments = new List<int>();
         string[]? last = null;
+        bool? hasHero = null;
         for (var i = 0; i < lines.Length; i++)
         {
             var line = lines[i].Trim();
@@ -123,6 +130,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
             var assignAt = line.IndexOf('=');
             var key = assignAt > 0 ? line[..assignAt].Trim().TrimEnd('+') : "";
+            if (key == Copy) throw Error(i + 1, line, CopyInOneProfileProblem);
             string[] part;
             if (key == Party)
             {
@@ -168,6 +176,12 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             }
             else
             {
+                if (IsCharacterLine(line))
+                {
+                    var namesHero = SimcProfile.HeroOf(key) != null;
+                    if (hasHero == true && namesHero) throw Error(i + 1, line, SecondHeroLineProblem);
+                    hasHero ??= namesHero;
+                }
                 part = character;
             }
             foreach (var comment in comments) part[comment] = lines[comment];
@@ -440,7 +454,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         var trimmed = line.Trim();
         var key = KeyOf(trimmed);
         return trimmed.Length > 0 && !trimmed.StartsWith('#') && !SimcProfile.IsActionLine(trimmed) && !IsSettingKey(key) && !IsDungeonKey(key) && key != Party
-            && key != IncomingHit && !EngineOverrideLine.IsKey(key);
+            && key != IncomingHit && key != Copy && !EngineOverrideLine.IsKey(key);
     }
 
     public static string FormatParty(IReadOnlyList<PartyMemberLine> members) => string.Join("\n", members.Select(m => m.Format()));
@@ -462,6 +476,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public static bool IsIncomingHitLine(string line) => KeyOf(line.Trim()) == IncomingHit;
 
     public static bool IsOverrideLine(string line) => EngineOverrideLine.IsKey(KeyOf(line.Trim()));
+
+    public static bool IsCopyLine(string line) => KeyOf(line.Trim()) == Copy;
 
     public static bool IsDungeonLine(string line) => IsDungeonKey(KeyOf(line.Trim()));
 
@@ -489,7 +505,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         return keys;
     }
 
-    private static SimcLineException Error(int lineNumber, string line, string problem) =>
+    internal static SimcLineException Error(int lineNumber, string line, string problem) =>
         new("Profile", lineNumber, line, problem);
 
     private static int Integer(string value, int min) =>

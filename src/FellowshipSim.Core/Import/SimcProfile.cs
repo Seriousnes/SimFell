@@ -54,6 +54,12 @@ public sealed record SimcProfile(CharacterBuild Build, string ActionList)
         GearGemBonusesKey, StatEnchantsKey, StatEnchantCountsKey, LegendaryKey,
     }.Concat(GearSlots.All.Select(GearSlots.Key)).Append(BagKey).ToList();
 
+    public static IReadOnlyList<string> SingleValueKeys { get; } =
+    [
+        .. Keys.Except([TalentsKey, AspectsKey, SigilsKey, ProtectiveEnchantKey, GlyphsKey, GemsKey, GemSocketsKey, GearGemBonusesKey, StatEnchantsKey, StatEnchantCountsKey, LegendaryKey]),
+        CritPercentKey, HastePercentKey, ExpertisePercentKey, SpiritPercentKey,
+    ];
+
     public static SimcProfile Load(string path) => Parse(File.ReadAllText(path));
 
     public static bool IsActionLine(string line) => line.StartsWith(AplActionLine.ListPrefix, StringComparison.Ordinal);

@@ -21,11 +21,11 @@ public sealed class SimfellCommand : RootCommand
     public const string Summary = """
         Runs a Monte Carlo sim of a simc profile. The action list is the profile's actions lines, and its sim settings (iterations=, duration=, a dungeon's lines and the rest the Sim page writes) are the defaults of the options below: each sim setting option is a line added at the end of the profile, and the last line of a setting is the setting.
 
-        Two or more --profile options sim the profiles in turn, each as its own sim with the same options. Their result is one row for each profile with its hero, role, DPS, HPS and DTPS.
+        Two or more --profile options sim the profiles in turn, each as its own sim with the same options. Their result is one row for each profile with its hero, role, DPS, HPS and DTPS. A file with copy= lines is one profile for its hero line and one for each copy.
 
-        --import-fight, --player, --print-profile and --rank are options of one profile.
+        --import-fight, --player and --print-profile are options of one --profile file, and apply to each profile of it.
 
-        --rank ranks changes to the profile's gear in place of its sim, as the modes of the Sim page do. Each ranking has options of its own, and an option without its ranking is an error.
+        --rank is an option of one profile. It ranks changes to the profile's gear in place of its sim, as the modes of the Sim page do. Each ranking has options of its own, and an option without its ranking is an error.
 
         Progress is on stderr. Ctrl+C cancels the sim (exit code 130).
         """;
@@ -36,7 +36,7 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<string[]> Profile { get; } = new("--profile")
     {
-        Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each profile.",
+        Description = "Profile to simulate. A relative path is relative to the current directory. Repeatable, once for each file.",
         HelpName = FileHelpName,
         Required = true,
         Arity = ArgumentArity.OneOrMore,

@@ -14,7 +14,7 @@ public sealed class SimcLanguage
         var actionList = file.Hero is { } hero ? _vocabularies.For(hero).CheckList(file.ActionList) : null;
         var tokens = SimcProfileTokens.Of(file, text, comments: actionList == null);
         if (actionList != null) tokens.AddRange(actionList.Tokens);
-        return new SimcCheck(tokens, actionList, SimProfile.Problems(file.Profile));
+        return new SimcCheck(tokens, actionList, SimProfileFile.Problems(file.Profile));
     });
 
     public CompletionList? Complete(string? path, string text, int offset, bool always) => Safely(() =>

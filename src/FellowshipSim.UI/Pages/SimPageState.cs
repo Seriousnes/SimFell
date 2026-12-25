@@ -4,6 +4,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
@@ -23,7 +24,13 @@ public sealed class CompareRow
 {
     public ProfileEntry? Saved { get; set; }
 
+    public SimcProfile? Copy { get; set; }
+
+    public IReadOnlyList<EngineOverride> Overrides { get; set; } = [];
+
     public string ListValue { get; set; } = "";
+
+    public bool HasOwnList => Copy is { ActionList.Length: > 0 };
 }
 
 public sealed class SimPageState
@@ -172,6 +179,8 @@ public sealed class SimPageState
 
     public MessageState ImportStatus { get; set; } = MessageState.None;
 
+    public const string ProfileListName = "Profile's list";
+
     public void ImportProfile()
     {
         try
@@ -182,15 +191,17 @@ public sealed class SimPageState
                 ImportStatus = MessageState.None;
                 return;
             }
-            var sim = SimProfile.Parse(ProfileText);
+            var profiles = SimProfileFile.Parse(ProfileText).Profiles.Select(p => SimProfile.Parse(p.Text)).ToList();
+            var sim = profiles[0];
             UseBuild(sim.Profile.Build);
             if (sim.Profile.ActionList.Trim().Length > 0)
             {
                 ActionListText = sim.Profile.ActionList;
-                ActionListName = "Profile's list";
+                ActionListName = ProfileListName;
                 ActionListValue = "";
             }
             UseSettings(sim);
+            if (profiles.Count > 1) UseCopies(profiles);
             ImportStatus = MessageState.None;
         }
         catch (FormatException exception)
@@ -198,6 +209,28 @@ public sealed class SimPageState
             ImportStatus = MessageState.Error(exception.Message);
         }
     }
+
+    private void UseCopies(IReadOnlyList<SimProfile> profiles)
+    {
+        var ofProfile = profiles[0].Settings.Overrides ?? [];
+        CompareRows.Clear();
+        CompareRows.Add(new CompareRow { ListValue = ActionListValue });
+        foreach (var copy in profiles.Skip(1))
+        {
+            var list = copy.Profile.ActionList.Length > 0 ? copy.Profile.ActionList : ActionListValue.Length == 0 ? ActionListText ?? "" : "";
+            CompareRows.Add(new CompareRow
+            {
+                Copy = copy.Profile with { ActionList = list },
+                Overrides = [.. (copy.Settings.Overrides ?? []).Except(ofProfile)],
+                ListValue = list.Length > 0 ? "" : ActionListValue,
+            });
+        }
+        Extra = SimExtra.Compare;
+    }
+
+    public string OwnListName(CompareRow row) => row.HasOwnList ? ProfileListName : ActionListName;
+
+    public string? OwnListText(CompareRow row) => row.ListValue.Length > 0 ? null : row.HasOwnList ? row.Copy!.ActionList : ActionListText;
 
     public bool LoadSim(string profile)
     {
@@ -282,8 +315,11 @@ public sealed class SimPageState
         if (keys.Contains(SimProfile.DamageScale)) Pattern = Pattern with { Scale = pattern.Scale };
     }
 
-    public string SimProfileText(CharacterBuild build, string actionList) =>
-        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero))).Format();
+    public string SimProfileText(CharacterBuild build, string actionList, IReadOnlyList<EngineOverride>? overrides = null)
+    {
+        var settings = FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero));
+        return new SimProfile(new SimcProfile(build, actionList), settings with { Overrides = overrides is { Count: > 0 } ? overrides : null }).Format();
+    }
 
     public static Role RoleOf(string hero) => GameHeroData.ByName(hero)?.Role ?? Role.Dps;
 
