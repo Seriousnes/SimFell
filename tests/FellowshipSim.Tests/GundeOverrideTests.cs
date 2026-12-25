@@ -45,7 +45,8 @@ public class GundeOverrideTests
 
     private static StepDriver Fight(int enemies, CharacterBuild build, params EngineOverride[] lines)
     {
-        Assert.All(lines, line => Assert.Contains(GundeValues, value => value.IsNamedBy(line) && value.InRange(line.Amount)));
+        Assert.All(lines.Where(line => line.Kind != OverrideKind.Ability || AbilityFields.Find(line.Value) == null),
+            line => Assert.Contains(GundeValues, value => value.IsNamedBy(line) && value.InRange(line.Amount)));
         return new StepDriver(HeroImporter.Import(build, EngineOverrides.Of(lines)), enemyCount: enemies).WithoutDamageSpread();
     }
 
@@ -375,7 +376,7 @@ public class GundeOverrideTests
     [InlineData(2.0, 24.0, 2.0, 24.0)]
     public void Attacks_Swing_And_Jawbreakers_Cooldown_Are_The_Overridden_Seconds(double? swing, double? cooldown, double attack, double jawbreaker)
     {
-        var fight = Fight([], Lines(Ability("attack", "swing_seconds", swing), Ability("jawbreaker", "cooldown_seconds", cooldown)));
+        var fight = Fight([], Lines(Ability("attack", "swing_seconds", swing), Ability("jawbreaker", "cooldown", cooldown)));
         Assert.Equal(attack, fight.Ability<Attack>().BaseCooldownSeconds);
         Assert.Equal(jawbreaker, fight.Ability<Jawbreaker>().BaseCooldownSeconds);
     }

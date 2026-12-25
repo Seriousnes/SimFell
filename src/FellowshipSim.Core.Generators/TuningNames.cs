@@ -27,7 +27,7 @@ internal static class TuningNames
 
     private static readonly string[] IdNameEnds = ["Id", "Ids"];
 
-    private static readonly string[] AbilityFieldConstants = ["Coefficient", "CastTime", "Cooldown", "Charges"];
+    private static readonly string[] AbilityFieldConstants = ["Coefficient", "CastTime", "CastTimeSeconds", "Cooldown", "CooldownSeconds", "Charges"];
 
     public static bool IsIn(string namespaceName, string outer) =>
         namespaceName == outer || namespaceName.StartsWith(outer + ".", StringComparison.Ordinal);
