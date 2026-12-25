@@ -36,7 +36,7 @@ else
     <label class="edit-field">
         Kind
         <select disabled="@(_names == null)" @bind:get="_kind" @bind:set="PickKind">
-            @foreach (var kind in Enum.GetValues<OverrideKind>())
+            @foreach (var kind in EngineOverrideLine.Kinds)
             {
                 <option @key="kind" value="@kind">@kind</option>
             }

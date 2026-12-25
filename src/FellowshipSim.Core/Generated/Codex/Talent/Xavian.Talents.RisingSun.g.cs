@@ -15,5 +15,12 @@ partial class RisingSun
         public const double AoeMeleeTalentResetCdAtTargetInstantAoeProcChance = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AoeMeleeTalentResetCdAtTargetInstantAoeProcChance { get; internal set; } = Constants.AoeMeleeTalentResetCdAtTargetInstantAoeProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

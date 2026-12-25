@@ -150,6 +150,61 @@ partial class Sylvie
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 14, Name: "Sylvie", Role: global::FellowshipSim.Core.Domain.Role.Healer, MainStat: global::FellowshipSim.Core.Domain.MainStat.Intellect, BaseHealth: 1643, StaminaToMaxHealthMultiplier: 52.879, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Sylvie.HeroOverallDifficulty;
+        public int HeroAgility { get; internal set; } = Sylvie.HeroAgility;
+        public int HeroArmor { get; internal set; } = Sylvie.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Sylvie.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Sylvie.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Sylvie.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Sylvie.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Sylvie.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Sylvie.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Sylvie.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Sylvie.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Sylvie.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Sylvie.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Sylvie.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Sylvie.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Sylvie.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Sylvie.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Sylvie.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Sylvie.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Sylvie.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Sylvie.HeroMana;
+        public double HeroManaRegenRate { get; internal set; } = Sylvie.HeroManaRegenRate;
+        public double HeroManaRegenTickTime { get; internal set; } = Sylvie.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Sylvie.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Sylvie.HeroMaxResources;
+        public int HeroMaxResourcesTertiary { get; internal set; } = Sylvie.HeroMaxResourcesTertiary;
+        public int HeroMaxSpiritPoints { get; internal set; } = Sylvie.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Sylvie.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Sylvie.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Sylvie.HeroOutOfCombatHealthRegenTickTime;
+        public double HeroOutOfCombatManaRegenRate { get; internal set; } = Sylvie.HeroOutOfCombatManaRegenRate;
+        public double HeroOutOfCombatManaRegenTickTime { get; internal set; } = Sylvie.HeroOutOfCombatManaRegenTickTime;
+        public int HeroParryChance { get; internal set; } = Sylvie.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Sylvie.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Sylvie.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Sylvie.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Sylvie.HeroResist;
+        public int HeroResources { get; internal set; } = Sylvie.HeroResources;
+        public int HeroResourcesTertiary { get; internal set; } = Sylvie.HeroResourcesTertiary;
+        public int HeroSpirit { get; internal set; } = Sylvie.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Sylvie.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Sylvie.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Sylvie.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Sylvie.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Sylvie.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Sylvie.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Sylvie.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Sylvie.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Sylvie.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

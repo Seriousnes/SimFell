@@ -24,4 +24,13 @@ partial class Kick
 
         public const int LockoutDuration = 4;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = Kick.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public int LockoutDuration { get; internal set; } = Constants.LockoutDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

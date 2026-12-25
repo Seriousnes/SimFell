@@ -17,5 +17,13 @@ partial class TrailingRestoration
         public const int PinkButterflyDoubleTalentIncreasedHotDurationAdditionalSeconds = 9;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int PinkButterflyDoubleHotDuration { get; internal set; } = Constants.PinkButterflyDoubleHotDuration;
+        public int PinkButterflyDoubleTalentIncreasedHotDurationAdditionalSeconds { get; internal set; } = Constants.PinkButterflyDoubleTalentIncreasedHotDurationAdditionalSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

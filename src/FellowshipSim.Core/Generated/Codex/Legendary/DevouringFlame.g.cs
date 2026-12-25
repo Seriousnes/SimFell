@@ -15,6 +15,13 @@ partial class DevouringFlame
         public const double BoostsIncomingDamageDamageMultiplier = 1.07;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double BoostsIncomingDamageDamageMultiplier { get; internal set; } = Constants.BoostsIncomingDamageDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Devouring Flame";
     public override string HeroName => "Ardeos";

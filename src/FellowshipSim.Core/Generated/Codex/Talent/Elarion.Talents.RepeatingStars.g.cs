@@ -17,5 +17,13 @@ partial class RepeatingStars
         public const int CooldownReductionEmpoweredCooldownReductionInSeconds = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
+        public int CooldownReductionEmpoweredCooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionEmpoweredCooldownReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

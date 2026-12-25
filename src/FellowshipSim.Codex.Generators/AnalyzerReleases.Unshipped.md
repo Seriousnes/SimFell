@@ -58,3 +58,4 @@ CODEX058 | Codex | Error | GameSettingsGenerator: a settings table member's name
 CODEX059 | Codex | Warning | AugmentationGenerator: a protective enchant's hero description names no ability of the hero
 CODEX060 | Codex | Error | ItemGenerator: an item's armor differs from the SDK's by more than the rounding
 CODEX061 | Codex | Error | ItemGenerator: a rarity's modifier slots differ by rule set, or an item's rarity has no rule
+CODEX062 | Codex | Error | LegendaryGenerator: a legendary's tuning member is a member of the class or a base class

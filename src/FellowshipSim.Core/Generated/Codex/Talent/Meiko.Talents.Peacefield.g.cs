@@ -19,5 +19,14 @@ partial class Peacefield
         public const double TickInterval = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = Peacefield.TalentDuration;
+        public double PercentageOfTotalHeal { get; internal set; } = Constants.PercentageOfTotalHeal;
+        public double TickInterval { get; internal set; } = Constants.TickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

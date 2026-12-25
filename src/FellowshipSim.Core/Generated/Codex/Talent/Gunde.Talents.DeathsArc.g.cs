@@ -19,5 +19,14 @@ partial class DeathsArc
         public const int InstantAoeWithBuffTalentEmpoweredAddedCriticalStrikeChance = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double Chance { get; internal set; } = Constants.Chance;
+        public int EmpoweredDuration { get; internal set; } = Constants.EmpoweredDuration;
+        public int InstantAoeWithBuffTalentEmpoweredAddedCriticalStrikeChance { get; internal set; } = Constants.InstantAoeWithBuffTalentEmpoweredAddedCriticalStrikeChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

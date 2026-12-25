@@ -23,5 +23,16 @@ partial class OblivionsEmbrace
         public const double OverhealToAbsorbMultiplier = 0.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = OblivionsEmbrace.TalentDuration;
+        public double AbsorbConsumptionScaler { get; internal set; } = Constants.AbsorbConsumptionScaler;
+        public double CritPowerBonusAdditiveMultiplier { get; internal set; } = Constants.CritPowerBonusAdditiveMultiplier;
+        public double MaxHealthBasedAbsorbLimit { get; internal set; } = Constants.MaxHealthBasedAbsorbLimit;
+        public double OverhealToAbsorbMultiplier { get; internal set; } = Constants.OverhealToAbsorbMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

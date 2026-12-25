@@ -15,5 +15,12 @@ partial class StoneGuard
         public const double HealMultiplier = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double HealMultiplier { get; internal set; } = Constants.HealMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

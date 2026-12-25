@@ -21,5 +21,15 @@ partial class PyrophibianFrenzy
         public const double ProcChanceOnCrit = 0.05;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DirectDamageIncreaseDamageScale { get; internal set; } = Constants.DirectDamageIncreaseDamageScale;
+        public int NumFrogs { get; internal set; } = Constants.NumFrogs;
+        public double ProcChanceNotCrit { get; internal set; } = Constants.ProcChanceNotCrit;
+        public double ProcChanceOnCrit { get; internal set; } = Constants.ProcChanceOnCrit;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -21,5 +21,15 @@ partial class TheSinister
         public static readonly double[] CritPowerMultiplierByRank = [1.05, 1.1, 1.15, 1.2];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int GlyphMaxRank { get; internal set; } = TheSinister.GlyphMaxRank;
+        public int GlyphAbilityRank { get; internal set; } = TheSinister.GlyphAbilityRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> AdditionalCritChanceByRank { get; internal set; } = Constants.AdditionalCritChanceByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> CritPowerMultiplierByRank { get; internal set; } = Constants.CritPowerMultiplierByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => GlyphIcon;
 }

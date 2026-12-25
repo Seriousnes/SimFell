@@ -52,4 +52,25 @@ partial class Shockwave
 
         public const int TargetCountThreshold = 5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = Shockwave.AbilityGlobalCooldown;
+        public double AbilityDuration { get; internal set; } = Shockwave.AbilityDuration;
+        public int AbilityRadius { get; internal set; } = Shockwave.AbilityRadius;
+        public int AbilityMaxTargets { get; internal set; } = Shockwave.AbilityMaxTargets;
+        public int ComboPointCost { get; internal set; } = Constants.ComboPointCost;
+        public int DebuffIconDuration { get; internal set; } = Constants.DebuffIconDuration;
+        public double IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness { get; internal set; } = Constants.IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness;
+        public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;
+        public int NumStartStacks { get; internal set; } = Constants.NumStartStacks;
+        public int ReducedIncomingDamageFromTargetDuration { get; internal set; } = Constants.ReducedIncomingDamageFromTargetDuration;
+        public double SingleStackMoveSpeedScale { get; internal set; } = Constants.SingleStackMoveSpeedScale;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double TalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.TalentIncreasedDamageDamageMultiplier;
+        public double TalentReducedCooldown { get; internal set; } = Constants.TalentReducedCooldown;
+        public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -21,5 +21,15 @@ partial class GreaterGlacialBlast
         public const int CastedProjectileDamageOrbSpenderTalentCostIncrease = 0;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageIncreaseAndCastTimeIncreaseAdditionalDamage { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseAdditionalDamage;
+        public double DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration;
+        public int CastedProjectileDamageOrbSpenderOrbCost { get; internal set; } = Constants.CastedProjectileDamageOrbSpenderOrbCost;
+        public int CastedProjectileDamageOrbSpenderTalentCostIncrease { get; internal set; } = Constants.CastedProjectileDamageOrbSpenderTalentCostIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

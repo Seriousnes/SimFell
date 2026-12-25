@@ -32,4 +32,17 @@ partial class MatriarchMacabre
 
         public const int SpawnDistance = 100;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = MatriarchMacabre.AbilityCost;
+        public int AbilityDuration { get; internal set; } = MatriarchMacabre.AbilityDuration;
+        public double ActivationDelay { get; internal set; } = Constants.ActivationDelay;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public double DamageIncreaseBuffDamageScaler { get; internal set; } = Constants.DamageIncreaseBuffDamageScaler;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public int SpawnDistance { get; internal set; } = Constants.SpawnDistance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

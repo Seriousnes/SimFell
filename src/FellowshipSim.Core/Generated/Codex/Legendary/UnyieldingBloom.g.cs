@@ -23,6 +23,16 @@ partial class UnyieldingBloom
         public const double OverhealScaler = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbsorbBuffDuration { get; internal set; } = Constants.AbsorbBuffDuration;
+        public double DamageScaler { get; internal set; } = Constants.DamageScaler;
+        public int MaxAbsorbMainStatFraction { get; internal set; } = Constants.MaxAbsorbMainStatFraction;
+        public double OverhealScaler { get; internal set; } = Constants.OverhealScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Unyielding Bloom";
     public override string HeroName => "Sylvie";

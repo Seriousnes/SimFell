@@ -15,5 +15,12 @@ partial class SurgingChrona
         public const int FullResourcesResourceIncrease = 30;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int FullResourcesResourceIncrease { get; internal set; } = Constants.FullResourcesResourceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

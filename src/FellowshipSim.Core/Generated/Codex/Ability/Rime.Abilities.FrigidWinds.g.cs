@@ -28,4 +28,15 @@ partial class FrigidWinds
 
         public const double MovementSpeedReductionScale = 0.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ConeRange { get; internal set; } = Constants.ConeRange;
+        public int DebuffDuration { get; internal set; } = Constants.DebuffDuration;
+        public int KnockbackDistance { get; internal set; } = Constants.KnockbackDistance;
+        public double KnockbackDuration { get; internal set; } = Constants.KnockbackDuration;
+        public double MovementSpeedReductionScale { get; internal set; } = Constants.MovementSpeedReductionScale;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

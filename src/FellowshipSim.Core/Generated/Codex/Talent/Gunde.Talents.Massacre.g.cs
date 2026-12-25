@@ -19,5 +19,14 @@ partial class Massacre
         public const int StacksToHasteMaxStacks = 100;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double StacksToHasteAdditionalHastePerStack { get; internal set; } = Constants.StacksToHasteAdditionalHastePerStack;
+        public int StacksToHasteDuration { get; internal set; } = Constants.StacksToHasteDuration;
+        public int StacksToHasteMaxStacks { get; internal set; } = Constants.StacksToHasteMaxStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

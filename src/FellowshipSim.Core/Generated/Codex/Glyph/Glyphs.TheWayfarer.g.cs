@@ -23,5 +23,16 @@ partial class TheWayfarer
         public const int Cooldown = 60;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int GlyphMaxRank { get; internal set; } = TheWayfarer.GlyphMaxRank;
+        public int GlyphAbilityRank { get; internal set; } = TheWayfarer.GlyphAbilityRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalHasteByRank { get; internal set; } = Constants.BuffAdditionalHasteByRank;
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int Cooldown { get; internal set; } = Constants.Cooldown;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => GlyphIcon;
 }

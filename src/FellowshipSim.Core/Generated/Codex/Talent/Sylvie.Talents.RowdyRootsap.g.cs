@@ -19,5 +19,14 @@ partial class RowdyRootsap
         public const int MovementSpeedDivider = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRadius { get; internal set; } = RowdyRootsap.TalentRadius;
+        public int AttackSpeedDivider { get; internal set; } = Constants.AttackSpeedDivider;
+        public int MovementSpeedDivider { get; internal set; } = Constants.MovementSpeedDivider;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

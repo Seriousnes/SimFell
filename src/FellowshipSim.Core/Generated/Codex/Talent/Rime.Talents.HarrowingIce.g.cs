@@ -21,5 +21,15 @@ partial class HarrowingIce
         public const int CastedDebuffAoeDamageTalentStackingDamageBonusMaxStacks = 31;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CastedDebuffAoeDamageTalentStackingDamageBonusCooldownReductionToFlightOfNavirSeconds { get; internal set; } = Constants.CastedDebuffAoeDamageTalentStackingDamageBonusCooldownReductionToFlightOfNavirSeconds;
+        public double CastedDebuffAoeDamageTalentStackingDamageBonusDamageScalerPerStack { get; internal set; } = Constants.CastedDebuffAoeDamageTalentStackingDamageBonusDamageScalerPerStack;
+        public int CastedDebuffAoeDamageTalentStackingDamageBonusDuration { get; internal set; } = Constants.CastedDebuffAoeDamageTalentStackingDamageBonusDuration;
+        public int CastedDebuffAoeDamageTalentStackingDamageBonusMaxStacks { get; internal set; } = Constants.CastedDebuffAoeDamageTalentStackingDamageBonusMaxStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

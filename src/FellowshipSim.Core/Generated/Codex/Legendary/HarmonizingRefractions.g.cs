@@ -17,6 +17,14 @@ partial class HarmonizingRefractions
         public const double TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Harmonizing Refractions";
     public override string HeroName => "Vigour";

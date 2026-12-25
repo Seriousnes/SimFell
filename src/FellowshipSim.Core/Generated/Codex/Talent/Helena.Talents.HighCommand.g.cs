@@ -15,5 +15,12 @@ partial class HighCommand
         public const int CooldownReductionInSeconds = 6;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

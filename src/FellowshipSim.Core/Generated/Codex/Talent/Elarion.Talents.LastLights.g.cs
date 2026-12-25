@@ -15,5 +15,12 @@ partial class LastLights
         public const double IncreasedCritChanceAtLowHealthAdditionalCritChance = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedCritChanceAtLowHealthAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAtLowHealthAdditionalCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

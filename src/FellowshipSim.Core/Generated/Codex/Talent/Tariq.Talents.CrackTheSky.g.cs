@@ -15,5 +15,12 @@ partial class CrackTheSky
         public const double TalentPassiveLightningCritChanceIncrease = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentPassiveLightningCritChanceIncrease { get; internal set; } = Constants.TalentPassiveLightningCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

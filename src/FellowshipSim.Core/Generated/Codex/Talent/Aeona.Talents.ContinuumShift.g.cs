@@ -31,5 +31,20 @@ partial class ContinuumShift
         public const double StunAndDamageIncreaseDamageScaler = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier;
+        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier;
+        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale;
+        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier;
+        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets;
+        public double CastedSingleTargetProjectileCastTime { get; internal set; } = Constants.CastedSingleTargetProjectileCastTime;
+        public int CastedSingleTargetProjectileResourceGain { get; internal set; } = Constants.CastedSingleTargetProjectileResourceGain;
+        public int CastedSingleTargetProjectileResourceGainCrit { get; internal set; } = Constants.CastedSingleTargetProjectileResourceGainCrit;
+        public double StunAndDamageIncreaseDamageScaler { get; internal set; } = Constants.StunAndDamageIncreaseDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -37,5 +37,23 @@ partial class Hemotoxin
         public const double BleedAttackSpenderTalentExplosivePoisonPoisonVisualDelay = 0.35;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRadius { get; internal set; } = Hemotoxin.TalentRadius;
+        public double AreaDamageMultiplier { get; internal set; } = Constants.AreaDamageMultiplier;
+        public double BleedToPoisonDamageMultiplier { get; internal set; } = Constants.BleedToPoisonDamageMultiplier;
+        public double ExplosivePoisonChance { get; internal set; } = Constants.ExplosivePoisonChance;
+        public double ExplosivePoisonPoisonAgilityCoefficient { get; internal set; } = Constants.ExplosivePoisonPoisonAgilityCoefficient;
+        public int ExplosivePoisonPoisonDuration { get; internal set; } = Constants.ExplosivePoisonPoisonDuration;
+        public int ExplosivePoisonPoisonNumberOfStacksApplied { get; internal set; } = Constants.ExplosivePoisonPoisonNumberOfStacksApplied;
+        public double ExplosivePoisonPoisonTickInterval { get; internal set; } = Constants.ExplosivePoisonPoisonTickInterval;
+        public int TargetScalingThreshold { get; internal set; } = Constants.TargetScalingThreshold;
+        public double BleedAttackSpenderTalentExplosivePoisonPoisonAoeAttackSpenderDurationInSecondsTranslatedToPoisonDamage { get; internal set; } = Constants.BleedAttackSpenderTalentExplosivePoisonPoisonAoeAttackSpenderDurationInSecondsTranslatedToPoisonDamage;
+        public double BleedAttackSpenderTalentExplosivePoisonPoisonHeavyAttackSpenderDurationInSecondsTranslatedToPoisonDamage { get; internal set; } = Constants.BleedAttackSpenderTalentExplosivePoisonPoisonHeavyAttackSpenderDurationInSecondsTranslatedToPoisonDamage;
+        public double BleedAttackSpenderTalentExplosivePoisonPoisonVisualDelay { get; internal set; } = Constants.BleedAttackSpenderTalentExplosivePoisonPoisonVisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

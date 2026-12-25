@@ -40,4 +40,16 @@ partial class NaturesFury
 
         public const int InitialHitPowerScaler = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = NaturesFury.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = NaturesFury.AbilityRange;
+        public double AbilityAddedCritChance { get; internal set; } = Constants.AbilityAddedCritChance;
+        public double DamagePrimaryAttributeCoefficient { get; internal set; } = Constants.DamagePrimaryAttributeCoefficient;
+        public double HealPrimaryAttributeCoefficient { get; internal set; } = Constants.HealPrimaryAttributeCoefficient;
+        public int InitialHitPowerScaler { get; internal set; } = Constants.InitialHitPowerScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

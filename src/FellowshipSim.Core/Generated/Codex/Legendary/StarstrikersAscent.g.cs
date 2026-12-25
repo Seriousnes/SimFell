@@ -19,6 +19,15 @@ partial class StarstrikersAscent
         public const double SpiritProcResetAndBuff = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChanneledMultiProjectileDebuffTalentResetCooldownAndBuffAdditionalDamagePerProjectile { get; internal set; } = Constants.ChanneledMultiProjectileDebuffTalentResetCooldownAndBuffAdditionalDamagePerProjectile;
+        public int ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
+        public double SpiritProcResetAndBuff { get; internal set; } = Constants.SpiritProcResetAndBuff;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Starstriker's Ascent";
     public override string HeroName => "Elarion";

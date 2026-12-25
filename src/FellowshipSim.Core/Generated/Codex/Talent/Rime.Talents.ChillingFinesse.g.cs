@@ -17,5 +17,13 @@ partial class ChillingFinesse
         public const double InstantSingleDamageTalentReduceCooldownOnChanneledBeamReductionInSeconds = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CastedDebuffAoeDamageCooldownReductionCooldownReductionPerTick { get; internal set; } = Constants.CastedDebuffAoeDamageCooldownReductionCooldownReductionPerTick;
+        public double InstantSingleDamageTalentReduceCooldownOnChanneledBeamReductionInSeconds { get; internal set; } = Constants.InstantSingleDamageTalentReduceCooldownOnChanneledBeamReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

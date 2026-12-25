@@ -21,6 +21,16 @@ partial class EarthenSkin
         public const double BuffAfterDestroyedWindDamageIncrease = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double BuffAfterDestroyedAbilityDamageIncrease { get; internal set; } = Constants.BuffAfterDestroyedAbilityDamageIncrease;
+        public double BuffAfterDestroyedArmorMultiplier { get; internal set; } = Constants.BuffAfterDestroyedArmorMultiplier;
+        public int BuffAfterDestroyedDuration { get; internal set; } = Constants.BuffAfterDestroyedDuration;
+        public double BuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.BuffAfterDestroyedWindDamageIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Earthen Skin";
     public override string HeroName => "Meiko";

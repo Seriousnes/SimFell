@@ -17,5 +17,13 @@ partial class MaidensDoom
         public const double ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplierAtLowHealth = 1.4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplier;
+        public double ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplierAtLowHealth { get; internal set; } = Constants.ChargedResourceRefillSelfBuffTalentIncreasedDamageDamageMultiplierAtLowHealth;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

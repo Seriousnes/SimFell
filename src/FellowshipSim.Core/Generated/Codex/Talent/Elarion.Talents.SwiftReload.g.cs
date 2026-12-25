@@ -15,5 +15,12 @@ partial class SwiftReload
         public const double HitReducesCooldownCooldownReductionInSeconds = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double HitReducesCooldownCooldownReductionInSeconds { get; internal set; } = Constants.HitReducesCooldownCooldownReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

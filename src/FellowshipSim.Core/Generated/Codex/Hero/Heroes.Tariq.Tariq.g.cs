@@ -148,6 +148,60 @@ partial class Tariq
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 10, Name: "Tariq", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 1811, StaminaToMaxHealthMultiplier: 54.459, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Tariq.HeroOverallDifficulty;
+        public int HeroAgility { get; internal set; } = Tariq.HeroAgility;
+        public int HeroArmor { get; internal set; } = Tariq.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Tariq.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Tariq.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Tariq.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Tariq.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Tariq.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Tariq.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Tariq.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Tariq.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Tariq.HeroDodgeChance;
+        public int HeroHaste { get; internal set; } = Tariq.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Tariq.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Tariq.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Tariq.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Tariq.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Tariq.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Tariq.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Tariq.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Tariq.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Tariq.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Tariq.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Tariq.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Tariq.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Tariq.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Tariq.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Tariq.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Tariq.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Tariq.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Tariq.HeroOutOfCombatManaRegenTickTime;
+        public double HeroParryChance { get; internal set; } = Tariq.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Tariq.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Tariq.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Tariq.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Tariq.HeroResist;
+        public int HeroResources { get; internal set; } = Tariq.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Tariq.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Tariq.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Tariq.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Tariq.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Tariq.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Tariq.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Tariq.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Tariq.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Tariq.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Tariq.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Tariq.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

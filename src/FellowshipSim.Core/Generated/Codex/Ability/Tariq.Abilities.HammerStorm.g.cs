@@ -66,4 +66,33 @@ partial class HammerStorm
 
         public const int VisualHitDelay = 0;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = HammerStorm.AbilityGlobalCooldown;
+        public int AbilityChannelTime { get; internal set; } = HammerStorm.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = HammerStorm.AbilityChannelTick;
+        public int AbilityCost { get; internal set; } = HammerStorm.AbilityCost;
+        public int AbilityRadius { get; internal set; } = HammerStorm.AbilityRadius;
+        public double ChanceIncreasedSpenderDamageAoeAttackDamageMultiplier { get; internal set; } = Constants.ChanceIncreasedSpenderDamageAoeAttackDamageMultiplier;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double CostReductionBuffCostReduction { get; internal set; } = Constants.CostReductionBuffCostReduction;
+        public double CostReductionBuffDamageIncrease { get; internal set; } = Constants.CostReductionBuffDamageIncrease;
+        public double LightningSpread { get; internal set; } = Constants.LightningSpread;
+        public double LightningStrengthCoefficient { get; internal set; } = Constants.LightningStrengthCoefficient;
+        public int LightningTargetThresholdForDamageScale { get; internal set; } = Constants.LightningTargetThresholdForDamageScale;
+        public double LightningVisualDelay { get; internal set; } = Constants.LightningVisualDelay;
+        public int MaxAttacks { get; internal set; } = Constants.MaxAttacks;
+        public double MaxRageToSpend { get; internal set; } = Constants.MaxRageToSpend;
+        public double ReducedDurationIncreasedDamageCostDamageExponential { get; internal set; } = Constants.ReducedDurationIncreasedDamageCostDamageExponential;
+        public double ReducedDurationIncreasedDamageCostMaxNumberOfTicks { get; internal set; } = Constants.ReducedDurationIncreasedDamageCostMaxNumberOfTicks;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public int TargetThresholdForDamageScale { get; internal set; } = Constants.TargetThresholdForDamageScale;
+        public double TalentPassiveLightningCritChanceIncrease { get; internal set; } = Constants.TalentPassiveLightningCritChanceIncrease;
+        public double VisualEndDelay { get; internal set; } = Constants.VisualEndDelay;
+        public int VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

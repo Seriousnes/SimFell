@@ -30,4 +30,16 @@ partial class Pyromania
 
         public const int SpreadRadius = 1000;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = Pyromania.AbilityRange;
+        public int GMMCFiremageCastedSingleHeavyDotDurationC { get; internal set; } = Constants.GMMCFiremageCastedSingleHeavyDotDurationC;
+        public double IncreasedDamageDamageScaler { get; internal set; } = Constants.IncreasedDamageDamageScaler;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+        public int MaxNumSpreads { get; internal set; } = Constants.MaxNumSpreads;
+        public int SpreadRadius { get; internal set; } = Constants.SpreadRadius;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

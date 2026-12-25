@@ -22,4 +22,12 @@ partial class Stagger
     {
         public const int GECCooldownStaticC = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = Stagger.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

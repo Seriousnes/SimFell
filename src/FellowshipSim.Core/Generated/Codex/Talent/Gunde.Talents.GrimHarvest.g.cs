@@ -19,5 +19,14 @@ partial class GrimHarvest
         public const double ProcChance = 0.06;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = GrimHarvest.TalentDuration;
+        public int AddedCritChance { get; internal set; } = Constants.AddedCritChance;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

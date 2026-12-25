@@ -21,5 +21,15 @@ partial class AceOfSpades
         public const double VFXDuration = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ActivationToLightningDelay { get; internal set; } = Constants.ActivationToLightningDelay;
+        public int ChargedMaxCharges { get; internal set; } = Constants.ChargedMaxCharges;
+        public int PPMChance { get; internal set; } = Constants.PPMChance;
+        public double VFXDuration { get; internal set; } = Constants.VFXDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

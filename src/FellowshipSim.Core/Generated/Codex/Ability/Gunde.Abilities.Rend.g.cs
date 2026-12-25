@@ -20,4 +20,14 @@ partial class Rend
 
         public const double ReducedTickSpeedPeriodFrequencyIncrease = 1.1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = Rend.AbilityDuration;
+        public int AbilityPeriod { get; internal set; } = Rend.AbilityPeriod;
+        public double IncreasedDotDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDotDamageDamageMultiplier;
+        public double ReducedTickSpeedPeriodFrequencyIncrease { get; internal set; } = Constants.ReducedTickSpeedPeriodFrequencyIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

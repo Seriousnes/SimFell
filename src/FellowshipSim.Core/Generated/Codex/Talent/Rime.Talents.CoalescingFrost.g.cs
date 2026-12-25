@@ -19,5 +19,14 @@ partial class CoalescingFrost
         public const int ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold = 5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageDamageScaler { get; internal set; } = Constants.IncreasedDamageDamageScaler;
+        public double ChanneledBeamSingleDamageTalentDelayedAoeDamageDividerToInt { get; internal set; } = Constants.ChanneledBeamSingleDamageTalentDelayedAoeDamageDividerToInt;
+        public int ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold { get; internal set; } = Constants.ChanneledBeamSingleDamageTalentDelayedAoeTargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

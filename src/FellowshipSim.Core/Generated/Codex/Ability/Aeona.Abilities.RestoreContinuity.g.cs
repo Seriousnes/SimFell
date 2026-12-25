@@ -38,4 +38,19 @@ partial class RestoreContinuity
 
         public const double StaggerToHealMultiplier = 2.75;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = RestoreContinuity.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = RestoreContinuity.AbilityCost;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public double ResourceCostInPercentage { get; internal set; } = Constants.ResourceCostInPercentage;
+        public double StaggerRemovalIntCoefficient { get; internal set; } = Constants.StaggerRemovalIntCoefficient;
+        public double StaggerRemovalPercentageToManaGainedManaFactor { get; internal set; } = Constants.StaggerRemovalPercentageToManaGainedManaFactor;
+        public double StaggerRemovalSpreadMax { get; internal set; } = Constants.StaggerRemovalSpreadMax;
+        public double StaggerRemovalSpreadMin { get; internal set; } = Constants.StaggerRemovalSpreadMin;
+        public double StaggerToHealMultiplier { get; internal set; } = Constants.StaggerToHealMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

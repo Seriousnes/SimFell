@@ -54,4 +54,28 @@ partial class SpiritedVortex
 
         public const int TargetCountDamageScalingThreshold = 8;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = SpiritedVortex.AbilityDuration;
+        public int AbilityPeriod { get; internal set; } = SpiritedVortex.AbilityPeriod;
+        public int AbilityRadius { get; internal set; } = SpiritedVortex.AbilityRadius;
+        public int AbilityMaxTargets { get; internal set; } = SpiritedVortex.AbilityMaxTargets;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
+        public int ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
+        public double DodgeChanceIncrease { get; internal set; } = Constants.DodgeChanceIncrease;
+        public int EnfeebleDuration { get; internal set; } = Constants.EnfeebleDuration;
+        public double EnfeebleTargetDamageScaleMultiplier { get; internal set; } = Constants.EnfeebleTargetDamageScaleMultiplier;
+        public int MaxTargets { get; internal set; } = Constants.MaxTargets;
+        public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
+        public double FinishersTalentIncreasedDamageScaler { get; internal set; } = Constants.FinishersTalentIncreasedDamageScaler;
+        public double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedWindDamageIncrease;
+        public double MovementSpeedMultiplier { get; internal set; } = Constants.MovementSpeedMultiplier;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double TalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.TalentIncreasedDamageDamageMultiplier;
+        public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

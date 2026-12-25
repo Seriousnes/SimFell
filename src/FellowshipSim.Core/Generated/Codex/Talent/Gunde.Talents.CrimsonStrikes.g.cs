@@ -15,5 +15,12 @@ partial class CrimsonStrikes
         public const double DashAttackTalentDamageMultiplier = 1.15;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DashAttackTalentDamageMultiplier { get; internal set; } = Constants.DashAttackTalentDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

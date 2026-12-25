@@ -17,5 +17,13 @@ partial class ImpendingHeartseeker
         public const int ResetCooldownAndBuffBuffDuration = 15;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ResetCooldownAndBuffAdditionalDamagePerProjectile { get; internal set; } = Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile;
+        public int ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

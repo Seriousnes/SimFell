@@ -17,6 +17,14 @@ partial class LonesomeSong
         public const double SelfBuffDuration = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SelfBuffCooldownRecoveryMultiplier { get; internal set; } = Constants.SelfBuffCooldownRecoveryMultiplier;
+        public double SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Lonesome Song";
     public override string HeroName => "Aeona";

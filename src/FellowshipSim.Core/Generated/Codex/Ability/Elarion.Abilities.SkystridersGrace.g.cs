@@ -26,4 +26,14 @@ partial class SkystridersGrace
 
         public const double PassiveReducedCooldownCooldownScaler = 0.8;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = SkystridersGrace.AbilityDuration;
+        public double HasteIncrease { get; internal set; } = Constants.HasteIncrease;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public double PassiveReducedCooldownCooldownScaler { get; internal set; } = Constants.PassiveReducedCooldownCooldownScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

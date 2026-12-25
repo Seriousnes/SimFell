@@ -152,6 +152,62 @@ partial class Gunde
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 9, Name: "Gunde", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 1767, StaminaToMaxHealthMultiplier: 53.812, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Gunde.HeroOverallDifficulty;
+        public int HeroAgility { get; internal set; } = Gunde.HeroAgility;
+        public int HeroArmor { get; internal set; } = Gunde.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Gunde.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Gunde.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Gunde.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Gunde.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Gunde.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Gunde.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Gunde.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Gunde.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Gunde.HeroDodgeChance;
+        public int HeroHaste { get; internal set; } = Gunde.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Gunde.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Gunde.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Gunde.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Gunde.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Gunde.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Gunde.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Gunde.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Gunde.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Gunde.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Gunde.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Gunde.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Gunde.HeroMaxResourcesSecond;
+        public int HeroMaxResourcesTertiary { get; internal set; } = Gunde.HeroMaxResourcesTertiary;
+        public int HeroMaxSpiritPoints { get; internal set; } = Gunde.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Gunde.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Gunde.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Gunde.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Gunde.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Gunde.HeroOutOfCombatManaRegenTickTime;
+        public double HeroParryChance { get; internal set; } = Gunde.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Gunde.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Gunde.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Gunde.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Gunde.HeroResist;
+        public int HeroResources { get; internal set; } = Gunde.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Gunde.HeroResourcesSecond;
+        public int HeroResourcesTertiary { get; internal set; } = Gunde.HeroResourcesTertiary;
+        public int HeroSpirit { get; internal set; } = Gunde.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Gunde.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Gunde.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Gunde.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Gunde.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Gunde.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Gunde.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Gunde.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Gunde.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Gunde.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

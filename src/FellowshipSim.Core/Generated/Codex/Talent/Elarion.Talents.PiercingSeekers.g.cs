@@ -17,5 +17,13 @@ partial class PiercingSeekers
         public const double RiccochetDamageScale = 0.7;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int RiccochetAdditionalTargets { get; internal set; } = Constants.RiccochetAdditionalTargets;
+        public double RiccochetDamageScale { get; internal set; } = Constants.RiccochetDamageScale;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

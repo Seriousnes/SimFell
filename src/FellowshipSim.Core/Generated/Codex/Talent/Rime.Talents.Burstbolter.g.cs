@@ -17,5 +17,13 @@ partial class Burstbolter
         public const double IncreasedCastedDebuffAoeDamageDamageDamageScaler = 1.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int Chance { get; internal set; } = Constants.Chance;
+        public double IncreasedCastedDebuffAoeDamageDamageDamageScaler { get; internal set; } = Constants.IncreasedCastedDebuffAoeDamageDamageDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

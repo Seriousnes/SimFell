@@ -21,5 +21,15 @@ partial class FocusedExpanse
         public const double ProcChance = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageBonus { get; internal set; } = Constants.DamageBonus;
+        public int MinNumOfProjectiles { get; internal set; } = Constants.MinNumOfProjectiles;
+        public int NumOfStacks { get; internal set; } = Constants.NumOfStacks;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

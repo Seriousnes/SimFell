@@ -21,5 +21,15 @@ partial class Synchronicity
         public const double Threshold = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AdditionalDamageReduction { get; internal set; } = Constants.AdditionalDamageReduction;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double ResourceMultiplier { get; internal set; } = Constants.ResourceMultiplier;
+        public double Threshold { get; internal set; } = Constants.Threshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -17,6 +17,14 @@ partial class BloodyMess
         public const double TargetedAoeProjectileAoePeriod = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AdditionalTicksAmount { get; internal set; } = Constants.AdditionalTicksAmount;
+        public double TargetedAoeProjectileAoePeriod { get; internal set; } = Constants.TargetedAoeProjectileAoePeriod;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Bloody Mess";
     public override string HeroName => "Gunde";

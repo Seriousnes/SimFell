@@ -21,5 +21,15 @@ partial class RubyStorm
         public static readonly double[] HealthPercentageAsDamageByRank = [0.024, 0.04, 0.054, 0.07];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = RubyStorm.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = RubyStorm.AspectRandomChance;
+        public double AspectProcsPerMinute { get; internal set; } = RubyStorm.AspectProcsPerMinute;
+        public global::System.Collections.Generic.IReadOnlyList<double> HealthPercentageAsDamageByRank { get; internal set; } = Constants.HealthPercentageAsDamageByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

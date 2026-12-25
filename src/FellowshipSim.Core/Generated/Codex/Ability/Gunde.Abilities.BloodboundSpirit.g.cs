@@ -46,4 +46,22 @@ partial class BloodboundSpirit
 
         public const double StrengthCoefficient = 4.653;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = BloodboundSpirit.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = BloodboundSpirit.AbilityCost;
+        public double AbilityDuration { get; internal set; } = BloodboundSpirit.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = BloodboundSpirit.AbilityPeriod;
+        public int AbilityRange { get; internal set; } = BloodboundSpirit.AbilityRange;
+        public int AbilityRadius { get; internal set; } = BloodboundSpirit.AbilityRadius;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public int DotScaler { get; internal set; } = Constants.DotScaler;
+        public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        public double SelfBuffDamageMultiplier { get; internal set; } = Constants.SelfBuffDamageMultiplier;
+        public int SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -32,4 +32,17 @@ partial class FocusedWrath
 
         public const double VisualDelay = 0.3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = FocusedWrath.AbilityDuration;
+        public double CostReduction { get; internal set; } = Constants.CostReduction;
+        public double DamageIncrease { get; internal set; } = Constants.DamageIncrease;
+        public int MaxStacksLimit { get; internal set; } = Constants.MaxStacksLimit;
+        public int NumOfStacks { get; internal set; } = Constants.NumOfStacks;
+        public int TalentCooldownReductionInSeconds { get; internal set; } = Constants.TalentCooldownReductionInSeconds;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

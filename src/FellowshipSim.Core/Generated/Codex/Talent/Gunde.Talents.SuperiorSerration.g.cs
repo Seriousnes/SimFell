@@ -15,5 +15,12 @@ partial class SuperiorSerration
         public const double AddedTransferDotTransferBonus = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AddedTransferDotTransferBonus { get; internal set; } = Constants.AddedTransferDotTransferBonus;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

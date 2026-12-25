@@ -31,5 +31,20 @@ partial class WillOfStone
         public const int TargetCountDamageScalingThreshold = 8;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = WillOfStone.TalentDuration;
+        public int TalentRadius { get; internal set; } = WillOfStone.TalentRadius;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double DodgeChanceIncrease { get; internal set; } = Constants.DodgeChanceIncrease;
+        public int EnfeebleDuration { get; internal set; } = Constants.EnfeebleDuration;
+        public double EnfeebleTargetDamageScaleMultiplier { get; internal set; } = Constants.EnfeebleTargetDamageScaleMultiplier;
+        public int MaxTargets { get; internal set; } = Constants.MaxTargets;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

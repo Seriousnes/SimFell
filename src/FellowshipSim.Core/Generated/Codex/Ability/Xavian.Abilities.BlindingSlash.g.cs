@@ -38,4 +38,19 @@ partial class BlindingSlash
 
         public const double TalentDamageIncreaseDamageScaler = 1.15;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = BlindingSlash.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = BlindingSlash.AbilityRange;
+        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public double HitVisualDelay { get; internal set; } = Constants.HitVisualDelay;
+        public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;
+        public double ResourceProcChance { get; internal set; } = Constants.ResourceProcChance;
+        public double TalentDamageIncreaseDamageScaler { get; internal set; } = Constants.TalentDamageIncreaseDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

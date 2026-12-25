@@ -19,5 +19,14 @@ partial class BloominBoomshrooms
         public const double CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AllyTargetHealHealIntellectCoefficient { get; internal set; } = Constants.AllyTargetHealHealIntellectCoefficient;
+        public int AllyTargetHealMaxNumOfMinionsToAlly { get; internal set; } = Constants.AllyTargetHealMaxNumOfMinionsToAlly;
+        public double CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier { get; internal set; } = Constants.CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

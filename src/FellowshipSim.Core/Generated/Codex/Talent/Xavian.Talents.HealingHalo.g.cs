@@ -15,5 +15,12 @@ partial class HealingHalo
         public const double HealsAllyDamageToHealingScaler = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double HealsAllyDamageToHealingScaler { get; internal set; } = Constants.HealsAllyDamageToHealingScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

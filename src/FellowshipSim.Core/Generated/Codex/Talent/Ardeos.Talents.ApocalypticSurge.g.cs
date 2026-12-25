@@ -21,5 +21,15 @@ partial class ApocalypticSurge
         public const double ReducedCastTimeCastTimeReductionInSeconds = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public int StacksGranted { get; internal set; } = Constants.StacksGranted;
+        public double ReducedCastTimeCastTimeReductionInSeconds { get; internal set; } = Constants.ReducedCastTimeCastTimeReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

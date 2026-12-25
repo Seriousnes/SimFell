@@ -32,4 +32,15 @@ partial class RemoveMagic
 
         public const int ManaCost = 82;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = RemoveMagic.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = RemoveMagic.AbilityCost;
+        public int AbilityRange { get; internal set; } = RemoveMagic.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

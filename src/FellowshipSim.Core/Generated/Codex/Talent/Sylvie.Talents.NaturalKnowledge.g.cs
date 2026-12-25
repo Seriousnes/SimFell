@@ -15,5 +15,12 @@ partial class NaturalKnowledge
         public const double ManaGainOfMaxMana = 0.01;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ManaGainOfMaxMana { get; internal set; } = Constants.ManaGainOfMaxMana;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

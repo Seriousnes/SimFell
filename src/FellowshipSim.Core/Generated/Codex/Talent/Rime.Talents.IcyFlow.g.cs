@@ -21,5 +21,15 @@ partial class IcyFlow
         public const double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance;
+        public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedHasteWhileCastingOrbSpender { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedHasteWhileCastingOrbSpender;
+        public int InstantSingleDamageTalentReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderBuffDuration;
+        public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

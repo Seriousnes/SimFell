@@ -23,5 +23,16 @@ partial class SeethingBurst
         public const double HasteToPoisonAndBleedDamageBonusScaler = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AoeDamageAgilityCoefficient { get; internal set; } = Constants.AoeDamageAgilityCoefficient;
+        public int AoeDamageNumTargetsDamageFalloffThreshold { get; internal set; } = Constants.AoeDamageNumTargetsDamageFalloffThreshold;
+        public double AoeDamageProcChance { get; internal set; } = Constants.AoeDamageProcChance;
+        public int AoeDamageRadius { get; internal set; } = Constants.AoeDamageRadius;
+        public double HasteToPoisonAndBleedDamageBonusScaler { get; internal set; } = Constants.HasteToPoisonAndBleedDamageBonusScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

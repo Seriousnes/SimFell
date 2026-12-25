@@ -40,4 +40,20 @@ partial class HeartSplitter
 
         public const double VisualDelay = 0.35;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = HeartSplitter.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = HeartSplitter.AbilityRange;
+        public double ChargesDoubleStrikeChance { get; internal set; } = Constants.ChargesDoubleStrikeChance;
+        public double ChargesDoubleStrikeDelayBetweenStrikes { get; internal set; } = Constants.ChargesDoubleStrikeDelayBetweenStrikes;
+        public int ChargesNumOfCharges { get; internal set; } = Constants.ChargesNumOfCharges;
+        public double DamageDotCoefficient { get; internal set; } = Constants.DamageDotCoefficient;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public double IncreasedDirectDamageDamageScale { get; internal set; } = Constants.IncreasedDirectDamageDamageScale;
+        public double ReducedTickSpeedPeriodFrequencyIncrease { get; internal set; } = Constants.ReducedTickSpeedPeriodFrequencyIncrease;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

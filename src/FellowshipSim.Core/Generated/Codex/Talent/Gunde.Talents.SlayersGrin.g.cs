@@ -15,5 +15,12 @@ partial class SlayersGrin
         public const double ReductionInSeconds = 0.4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ReductionInSeconds { get; internal set; } = Constants.ReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -23,5 +23,16 @@ partial class RollingFlames
         public const double IncreasedDotCritChanceCritChanceIncrease = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CastedDotBoostProjectileTalentIncreasedCritChance { get; internal set; } = Constants.CastedDotBoostProjectileTalentIncreasedCritChance;
+        public int IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
+        public int ReductionInSeconds { get; internal set; } = Constants.ReductionInSeconds;
+        public double InstantSingleDotReducesCooldownReductionInSeconds { get; internal set; } = Constants.InstantSingleDotReducesCooldownReductionInSeconds;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

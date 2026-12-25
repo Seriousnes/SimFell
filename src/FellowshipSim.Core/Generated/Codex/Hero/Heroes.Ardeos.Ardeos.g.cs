@@ -156,6 +156,64 @@ partial class Ardeos
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 7, Name: "Ardeos", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Intellect, BaseHealth: 1704, StaminaToMaxHealthMultiplier: 52.932, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Ardeos.HeroOverallDifficulty;
+        public int HeroOffense { get; internal set; } = Ardeos.HeroOffense;
+        public int HeroDefense { get; internal set; } = Ardeos.HeroDefense;
+        public int HeroControl { get; internal set; } = Ardeos.HeroControl;
+        public int HeroAgility { get; internal set; } = Ardeos.HeroAgility;
+        public int HeroArmor { get; internal set; } = Ardeos.HeroArmor;
+        public double HeroBalancingDamageAura { get; internal set; } = Ardeos.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Ardeos.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Ardeos.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Ardeos.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Ardeos.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Ardeos.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Ardeos.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Ardeos.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Ardeos.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Ardeos.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Ardeos.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Ardeos.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Ardeos.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Ardeos.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Ardeos.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Ardeos.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Ardeos.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Ardeos.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Ardeos.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Ardeos.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Ardeos.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Ardeos.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Ardeos.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Ardeos.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Ardeos.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Ardeos.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Ardeos.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Ardeos.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Ardeos.HeroOutOfCombatManaRegenTickTime;
+        public int HeroParryChance { get; internal set; } = Ardeos.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Ardeos.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Ardeos.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Ardeos.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Ardeos.HeroResist;
+        public int HeroResources { get; internal set; } = Ardeos.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Ardeos.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Ardeos.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Ardeos.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Ardeos.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Ardeos.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Ardeos.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Ardeos.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Ardeos.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Ardeos.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Ardeos.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Ardeos.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

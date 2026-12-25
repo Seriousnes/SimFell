@@ -30,4 +30,15 @@ partial class StalkerStep
 
         public const int MaxCharges = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = StalkerStep.AbilityRange;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int IncreasedDamageOrMovementSpeedMovementSpeedIncreaseDuration { get; internal set; } = Constants.IncreasedDamageOrMovementSpeedMovementSpeedIncreaseDuration;
+        public double IncreasedDamageOrMovementSpeedMovementSpeedIncreaseSpeedMultiplier { get; internal set; } = Constants.IncreasedDamageOrMovementSpeedMovementSpeedIncreaseSpeedMultiplier;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

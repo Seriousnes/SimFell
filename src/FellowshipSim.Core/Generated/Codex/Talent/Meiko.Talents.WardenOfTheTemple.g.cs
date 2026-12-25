@@ -29,5 +29,19 @@ partial class WardenOfTheTemple
         public const int NumOfStacks = 25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ConsumedBuffsToDefensiveBuffMaxStacksForActivation { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffMaxStacksForActivation;
+        public int ArdeosSelfDefenceBuffDuration { get; internal set; } = Constants.ArdeosSelfDefenceBuffDuration;
+        public double DurationalAoeDamageBuffDodgeChanceIncrease { get; internal set; } = Constants.DurationalAoeDamageBuffDodgeChanceIncrease;
+        public int InstantSelfDefensiveHealMaxStacks { get; internal set; } = Constants.InstantSelfDefensiveHealMaxStacks;
+        public double TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
+        public int TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
+        public int TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier;
+        public int NumOfStacks { get; internal set; } = Constants.NumOfStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

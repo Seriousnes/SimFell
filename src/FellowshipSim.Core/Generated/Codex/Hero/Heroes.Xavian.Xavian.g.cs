@@ -154,6 +154,63 @@ partial class Xavian
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 25, Name: "Xavian", Role: global::FellowshipSim.Core.Domain.Role.Tank, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 2556, StaminaToMaxHealthMultiplier: 73.173, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 9, HealThreatMultiplier: 0.75, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Xavian.HeroOverallDifficulty;
+        public double HeroOffense { get; internal set; } = Xavian.HeroOffense;
+        public int HeroDefense { get; internal set; } = Xavian.HeroDefense;
+        public double HeroControl { get; internal set; } = Xavian.HeroControl;
+        public int HeroAgility { get; internal set; } = Xavian.HeroAgility;
+        public int HeroArmor { get; internal set; } = Xavian.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Xavian.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Xavian.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Xavian.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Xavian.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Xavian.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Xavian.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Xavian.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Xavian.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Xavian.HeroDodgeChance;
+        public int HeroHaste { get; internal set; } = Xavian.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Xavian.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Xavian.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Xavian.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Xavian.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Xavian.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Xavian.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Xavian.HeroMana;
+        public double HeroManaRegenRate { get; internal set; } = Xavian.HeroManaRegenRate;
+        public double HeroManaRegenTickTime { get; internal set; } = Xavian.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Xavian.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Xavian.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Xavian.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Xavian.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Xavian.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Xavian.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Xavian.HeroOutOfCombatHealthRegenTickTime;
+        public double HeroOutOfCombatManaRegenRate { get; internal set; } = Xavian.HeroOutOfCombatManaRegenRate;
+        public double HeroOutOfCombatManaRegenTickTime { get; internal set; } = Xavian.HeroOutOfCombatManaRegenTickTime;
+        public double HeroParryChance { get; internal set; } = Xavian.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Xavian.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Xavian.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Xavian.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Xavian.HeroResist;
+        public int HeroResources { get; internal set; } = Xavian.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Xavian.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Xavian.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Xavian.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Xavian.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Xavian.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Xavian.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Xavian.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Xavian.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Xavian.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Xavian.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Xavian.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

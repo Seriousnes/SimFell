@@ -27,5 +27,18 @@ partial class GlacialAssault
         public const double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRadius { get; internal set; } = GlacialAssault.TalentRadius;
+        public double DamageScaler { get; internal set; } = Constants.DamageScaler;
+        public double InstantAndBonusDamageDamageMultiplier { get; internal set; } = Constants.InstantAndBonusDamageDamageMultiplier;
+        public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;
+        public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
+        public int InstantAndBonusDamageMaxStacks { get; internal set; } = Constants.InstantAndBonusDamageMaxStacks;
+        public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

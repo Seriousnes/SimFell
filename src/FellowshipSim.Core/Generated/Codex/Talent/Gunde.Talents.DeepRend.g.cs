@@ -19,5 +19,14 @@ partial class DeepRend
         public const double ReducedTickSpeedPeriodFrequencyIncrease = 1.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDropAmountDropChance { get; internal set; } = Constants.IncreasedDropAmountDropChance;
+        public int IncreasedDropAmountNewAmount { get; internal set; } = Constants.IncreasedDropAmountNewAmount;
+        public double ReducedTickSpeedPeriodFrequencyIncrease { get; internal set; } = Constants.ReducedTickSpeedPeriodFrequencyIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

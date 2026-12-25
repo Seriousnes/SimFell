@@ -24,4 +24,13 @@ partial class ShadowWard
 
         public const double IncomingDamageReduction = 0.6;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = ShadowWard.AbilityDuration;
+        public int GMMCMaraSelfDefenceBuffDurationC { get; internal set; } = Constants.GMMCMaraSelfDefenceBuffDurationC;
+        public double IncomingDamageReduction { get; internal set; } = Constants.IncomingDamageReduction;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

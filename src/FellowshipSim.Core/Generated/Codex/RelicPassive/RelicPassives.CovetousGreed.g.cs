@@ -18,4 +18,10 @@ partial class CovetousGreed
     [
         new(5921, "Orb of Hidden Riches", "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_elementl_earth__b_01_full.webp"),
     ];
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

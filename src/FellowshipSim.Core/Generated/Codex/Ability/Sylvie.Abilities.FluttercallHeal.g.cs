@@ -48,4 +48,23 @@ partial class FluttercallHeal
 
         public const double TalentHealingBonusToPinkSimple = 1.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FluttercallHeal.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = FluttercallHeal.AbilityCost;
+        public int AbilityRange { get; internal set; } = FluttercallHeal.AbilityRange;
+        public int ButterflyHealLowHealthBuffHotScaler { get; internal set; } = Constants.ButterflyHealLowHealthBuffHotScaler;
+        public int CastedMultiManaMultiplier { get; internal set; } = Constants.CastedMultiManaMultiplier;
+        public int CastedMultiRadius { get; internal set; } = Constants.CastedMultiRadius;
+        public double HotIntellectCoefficientPerTick { get; internal set; } = Constants.HotIntellectCoefficientPerTick;
+        public int HotTickPeriod { get; internal set; } = Constants.HotTickPeriod;
+        public double IncreasedHealOnLowHealthTargetHealMultiplier { get; internal set; } = Constants.IncreasedHealOnLowHealthTargetHealMultiplier;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double MoveToLowestHealthIncreasedCriticalChance { get; internal set; } = Constants.MoveToLowestHealthIncreasedCriticalChance;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double TalentHealingBonusToPinkSimple { get; internal set; } = Constants.TalentHealingBonusToPinkSimple;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

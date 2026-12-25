@@ -25,5 +25,17 @@ partial class Bloodcraze
         public const int TargetThresholdScaling = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentDuration { get; internal set; } = Bloodcraze.TalentDuration;
+        public int TalentRadius { get; internal set; } = Bloodcraze.TalentRadius;
+        public double BaseStrengthCoefficient { get; internal set; } = Constants.BaseStrengthCoefficient;
+        public double DamageIncreasePerStack { get; internal set; } = Constants.DamageIncreasePerStack;
+        public int Period { get; internal set; } = Constants.Period;
+        public int TargetThresholdScaling { get; internal set; } = Constants.TargetThresholdScaling;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -21,5 +21,15 @@ partial class RupturedSoul
         public const double DamageToAoeResourceGainMultiplier = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DamageToAoeRadius { get; internal set; } = Constants.DamageToAoeRadius;
+        public int DamageToAoeRadiusForTargetsOutOfCombat { get; internal set; } = Constants.DamageToAoeRadiusForTargetsOutOfCombat;
+        public double DamageToAoeRemainingDamageMultiplier { get; internal set; } = Constants.DamageToAoeRemainingDamageMultiplier;
+        public double DamageToAoeResourceGainMultiplier { get; internal set; } = Constants.DamageToAoeResourceGainMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

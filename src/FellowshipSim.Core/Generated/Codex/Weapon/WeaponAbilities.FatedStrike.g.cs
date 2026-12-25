@@ -56,4 +56,24 @@ partial class FatedStrike
 
         public const double PrimaryAttributeCoefficient = 7.39;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FatedStrike.AbilityGlobalCooldown;
+        public int BuffAddedExpertise { get; internal set; } = Constants.BuffAddedExpertise;
+        public int BuffCooldownRecoveryMultiplier { get; internal set; } = Constants.BuffCooldownRecoveryMultiplier;
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int ChargeArrivalRange { get; internal set; } = Constants.ChargeArrivalRange;
+        public int ChargeMaxRange { get; internal set; } = Constants.ChargeMaxRange;
+        public int ChargeSpeed { get; internal set; } = Constants.ChargeSpeed;
+        public int CleaveAngleCutoff { get; internal set; } = Constants.CleaveAngleCutoff;
+        public int CleaveDamageFalloffTargetCountThreshold { get; internal set; } = Constants.CleaveDamageFalloffTargetCountThreshold;
+        public double CleavePrimaryAttributeCoefficient { get; internal set; } = Constants.CleavePrimaryAttributeCoefficient;
+        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double PostChargeDelay { get; internal set; } = Constants.PostChargeDelay;
+        public double PrimaryAttributeCoefficient { get; internal set; } = Constants.PrimaryAttributeCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

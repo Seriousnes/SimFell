@@ -21,5 +21,15 @@ partial class RavensPrecision
         public const int DotTransferTalentExplosionOnPickupTargetThresholdScaling = 5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRange { get; internal set; } = RavensPrecision.TalentRange;
+        public int TalentRadius { get; internal set; } = RavensPrecision.TalentRadius;
+        public double DotTransferTalentExplosionOnPickupStrengthCoefficient { get; internal set; } = Constants.DotTransferTalentExplosionOnPickupStrengthCoefficient;
+        public int DotTransferTalentExplosionOnPickupTargetThresholdScaling { get; internal set; } = Constants.DotTransferTalentExplosionOnPickupTargetThresholdScaling;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

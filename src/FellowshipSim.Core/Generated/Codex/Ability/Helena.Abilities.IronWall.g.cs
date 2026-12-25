@@ -17,4 +17,11 @@ partial class IronWall
     public const bool AbilityCastTimeScalesWithHaste = true;
 
     public const int AbilityDuration = 12;
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = IronWall.AbilityDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

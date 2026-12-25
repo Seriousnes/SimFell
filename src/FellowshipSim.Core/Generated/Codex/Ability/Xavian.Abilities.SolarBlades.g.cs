@@ -52,4 +52,26 @@ partial class SolarBlades
 
         public const int ResourceProcChance = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = SolarBlades.AbilityCost;
+        public int AbilityRange { get; internal set; } = SolarBlades.AbilityRange;
+        public int AbilityRadius { get; internal set; } = SolarBlades.AbilityRadius;
+        public int AddsDotDotDamageScaler { get; internal set; } = Constants.AddsDotDotDamageScaler;
+        public int AddsDotDotDuration { get; internal set; } = Constants.AddsDotDotDuration;
+        public double AddsDotDotPeriod { get; internal set; } = Constants.AddsDotDotPeriod;
+        public double AoeHitDelay { get; internal set; } = Constants.AoeHitDelay;
+        public double AoeVfxDelay { get; internal set; } = Constants.AoeVfxDelay;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public int GrievousCritChanceCritChanceIncrease { get; internal set; } = Constants.GrievousCritChanceCritChanceIncrease;
+        public double GrievousCritChanceProcChance { get; internal set; } = Constants.GrievousCritChanceProcChance;
+        public int MainTargetDamageScaler { get; internal set; } = Constants.MainTargetDamageScaler;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;
+        public int ResourceProcChance { get; internal set; } = Constants.ResourceProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

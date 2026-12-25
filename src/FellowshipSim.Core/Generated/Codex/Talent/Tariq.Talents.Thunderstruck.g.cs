@@ -15,5 +15,12 @@ partial class Thunderstruck
         public const int BouncyProjectileTalentIncreasedMaxNumOfTargetsTotalTargets = 9;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int BouncyProjectileTalentIncreasedMaxNumOfTargetsTotalTargets { get; internal set; } = Constants.BouncyProjectileTalentIncreasedMaxNumOfTargetsTotalTargets;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

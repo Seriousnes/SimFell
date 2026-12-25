@@ -17,5 +17,13 @@ partial class Carnage
         public const int TargetedAoeProjectileTalentDamageCooldownReductionCooldownReductionInSecondsPerHit = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageCooldownReductionDamageMultiplier { get; internal set; } = Constants.DamageCooldownReductionDamageMultiplier;
+        public int TargetedAoeProjectileTalentDamageCooldownReductionCooldownReductionInSecondsPerHit { get; internal set; } = Constants.TargetedAoeProjectileTalentDamageCooldownReductionCooldownReductionInSecondsPerHit;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

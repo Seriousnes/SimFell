@@ -15,5 +15,12 @@ partial class Uchronia
         public const int ResourceToFreeSpenderResourceThreshold = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ResourceToFreeSpenderResourceThreshold { get; internal set; } = Constants.ResourceToFreeSpenderResourceThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -21,5 +21,15 @@ partial class CrashAndBurn
         public const double IncreasedDotCritChanceCritChanceIncrease = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double InstantDoubleDotSelfBuffTalentAdditionalHitDamageIncreased { get; internal set; } = Constants.InstantDoubleDotSelfBuffTalentAdditionalHitDamageIncreased;
+        public double OnCritReductionInSeconds { get; internal set; } = Constants.OnCritReductionInSeconds;
+        public double ReductionInSeconds { get; internal set; } = Constants.ReductionInSeconds;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

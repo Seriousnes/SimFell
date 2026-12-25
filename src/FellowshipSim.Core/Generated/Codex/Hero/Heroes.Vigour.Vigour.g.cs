@@ -150,6 +150,61 @@ partial class Vigour
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 20, Name: "Vigour", Role: global::FellowshipSim.Core.Domain.Role.Healer, MainStat: global::FellowshipSim.Core.Domain.MainStat.Intellect, BaseHealth: 1692, StaminaToMaxHealthMultiplier: 52.158, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Vigour.HeroOverallDifficulty;
+        public double HeroOffense { get; internal set; } = Vigour.HeroOffense;
+        public double HeroDefense { get; internal set; } = Vigour.HeroDefense;
+        public double HeroControl { get; internal set; } = Vigour.HeroControl;
+        public int HeroAgility { get; internal set; } = Vigour.HeroAgility;
+        public int HeroArmor { get; internal set; } = Vigour.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Vigour.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Vigour.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Vigour.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Vigour.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Vigour.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Vigour.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Vigour.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Vigour.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Vigour.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Vigour.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Vigour.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Vigour.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Vigour.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Vigour.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Vigour.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Vigour.HeroIntellect;
+        public int HeroMana { get; internal set; } = Vigour.HeroMana;
+        public double HeroManaRegenRate { get; internal set; } = Vigour.HeroManaRegenRate;
+        public double HeroManaRegenTickTime { get; internal set; } = Vigour.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Vigour.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Vigour.HeroMaxResources;
+        public int HeroMaxSpiritPoints { get; internal set; } = Vigour.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Vigour.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Vigour.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Vigour.HeroOutOfCombatHealthRegenTickTime;
+        public double HeroOutOfCombatManaRegenRate { get; internal set; } = Vigour.HeroOutOfCombatManaRegenRate;
+        public double HeroOutOfCombatManaRegenTickTime { get; internal set; } = Vigour.HeroOutOfCombatManaRegenTickTime;
+        public int HeroParryChance { get; internal set; } = Vigour.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Vigour.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Vigour.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Vigour.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Vigour.HeroResist;
+        public int HeroResources { get; internal set; } = Vigour.HeroResources;
+        public int HeroSpirit { get; internal set; } = Vigour.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Vigour.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Vigour.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Vigour.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Vigour.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Vigour.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Vigour.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Vigour.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Vigour.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Vigour.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

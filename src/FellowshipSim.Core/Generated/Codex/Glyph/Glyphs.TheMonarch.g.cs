@@ -23,5 +23,16 @@ partial class TheMonarch
         public const double HasteThreshold = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int GlyphMaxRank { get; internal set; } = TheMonarch.GlyphMaxRank;
+        public int GlyphAbilityRank { get; internal set; } = TheMonarch.GlyphAbilityRank;
+        public double BonusIncreasePerHasteInPercentage { get; internal set; } = Constants.BonusIncreasePerHasteInPercentage;
+        public global::System.Collections.Generic.IReadOnlyList<double> CooldownAccelerationByRank { get; internal set; } = Constants.CooldownAccelerationByRank;
+        public double HasteThreshold { get; internal set; } = Constants.HasteThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => GlyphIcon;
 }

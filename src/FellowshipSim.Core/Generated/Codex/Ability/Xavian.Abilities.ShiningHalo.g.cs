@@ -50,4 +50,25 @@ partial class ShiningHalo
 
         public const double TalentDamageIncreaseMultiplier = 1.25;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = ShiningHalo.AbilityCost;
+        public int AbilityRadius { get; internal set; } = ShiningHalo.AbilityRadius;
+        public int AdditionalMaxDurationAddedSeconds { get; internal set; } = Constants.AdditionalMaxDurationAddedSeconds;
+        public int AoeDuration { get; internal set; } = Constants.AoeDuration;
+        public double AoeEffectVisualDelay { get; internal set; } = Constants.AoeEffectVisualDelay;
+        public int AoeHalfHeight { get; internal set; } = Constants.AoeHalfHeight;
+        public double AoePeriod { get; internal set; } = Constants.AoePeriod;
+        public int CooldownReductionPerResourceConsumed { get; internal set; } = Constants.CooldownReductionPerResourceConsumed;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double SelfIncomingDamageMultiplier { get; internal set; } = Constants.SelfIncomingDamageMultiplier;
+        public int StackingBoostBuffDamageScaler { get; internal set; } = Constants.StackingBoostBuffDamageScaler;
+        public int StackingBoostBuffProcStackCost { get; internal set; } = Constants.StackingBoostBuffProcStackCost;
+        public double TalentDamageIncreaseMultiplier { get; internal set; } = Constants.TalentDamageIncreaseMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -21,5 +21,15 @@ partial class Bloodline
         public const int PassiveResourceGenerationPeriod = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedMovementSpeedSpeedMultiplier { get; internal set; } = Constants.IncreasedMovementSpeedSpeedMultiplier;
+        public int ReducedCooldownIfNoHitMovementSpeedBuffDuration { get; internal set; } = Constants.ReducedCooldownIfNoHitMovementSpeedBuffDuration;
+        public double PassiveResourceGenerationFuryPerTick { get; internal set; } = Constants.PassiveResourceGenerationFuryPerTick;
+        public int PassiveResourceGenerationPeriod { get; internal set; } = Constants.PassiveResourceGenerationPeriod;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

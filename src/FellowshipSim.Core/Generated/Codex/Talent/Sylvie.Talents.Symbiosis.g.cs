@@ -15,5 +15,12 @@ partial class Symbiosis
         public const double DamageIncreasePerPinkButterflyDamageIncrease = 0.12;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageIncreasePerPinkButterflyDamageIncrease { get; internal set; } = Constants.DamageIncreasePerPinkButterflyDamageIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

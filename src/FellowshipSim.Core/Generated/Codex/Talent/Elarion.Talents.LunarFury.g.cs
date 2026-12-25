@@ -19,5 +19,14 @@ partial class LunarFury
         public const int CooldownReductionInSeconds = 0;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageDamageScale { get; internal set; } = Constants.IncreasedDamageDamageScale;
+        public int InstantMarkTargetTalentIncreasedInstantMarkTriggerChanceChanceMultiplier { get; internal set; } = Constants.InstantMarkTargetTalentIncreasedInstantMarkTriggerChanceChanceMultiplier;
+        public int CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

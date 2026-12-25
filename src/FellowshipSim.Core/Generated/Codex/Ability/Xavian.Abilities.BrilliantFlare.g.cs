@@ -34,4 +34,16 @@ partial class BrilliantFlare
 
         public const int ManaCost = 132;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = BrilliantFlare.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = BrilliantFlare.AbilityCost;
+        public int AbilityRange { get; internal set; } = BrilliantFlare.AbilityRange;
+        public double DroppedPulseAoeImprovesHealScaler { get; internal set; } = Constants.DroppedPulseAoeImprovesHealScaler;
+        public double HealStrengthCoefficient { get; internal set; } = Constants.HealStrengthCoefficient;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -19,5 +19,14 @@ partial class FinalCrescendo
         public const int StacksMoreDamageAndBouncesMaxStacks = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesDamageMultiplier { get; internal set; } = Constants.CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesDamageMultiplier;
+        public int CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesMaxBounces { get; internal set; } = Constants.CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesMaxBounces;
+        public int StacksMoreDamageAndBouncesMaxStacks { get; internal set; } = Constants.StacksMoreDamageAndBouncesMaxStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

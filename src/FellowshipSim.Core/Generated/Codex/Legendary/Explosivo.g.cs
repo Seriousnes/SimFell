@@ -27,6 +27,18 @@ partial class Explosivo
         public const double IncreasedDotCritChanceCritChanceIncrease = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DirectDamageScale { get; internal set; } = Constants.DirectDamageScale;
+        public int Duration { get; internal set; } = Constants.Duration;
+        public int CastedPlacedAoeTalentAddedChargesMaxCharges { get; internal set; } = Constants.CastedPlacedAoeTalentAddedChargesMaxCharges;
+        public int Period { get; internal set; } = Constants.Period;
+        public int PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds { get; internal set; } = Constants.PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Explosivo";
     public override string HeroName => "Ardeos";

@@ -23,6 +23,17 @@ partial class ResplendentDawn
         public const double CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDamageDamageMultiplier;
+        public int ReducedCastTimeBuffDuration { get; internal set; } = Constants.ReducedCastTimeBuffDuration;
+        public double ReducedCastTimeBuffReducedCastTimeInSeconds { get; internal set; } = Constants.ReducedCastTimeBuffReducedCastTimeInSeconds;
+        public double CastedSingleTargetDamageIntellectDamageCoefficient { get; internal set; } = Constants.CastedSingleTargetDamageIntellectDamageCoefficient;
+        public double CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction { get; internal set; } = Constants.CastedSingleTargetDamageTalentSingleTargetChargedHotHealAllyDamageToHealFraction;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Resplendent Dawn";
     public override string HeroName => "Vigour";

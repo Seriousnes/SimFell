@@ -15,5 +15,12 @@ partial class EfficientKiller
         public const int EnergyGainPerComboPoint = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int EnergyGainPerComboPoint { get; internal set; } = Constants.EnergyGainPerComboPoint;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

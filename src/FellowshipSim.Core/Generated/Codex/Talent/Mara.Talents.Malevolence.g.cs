@@ -19,5 +19,14 @@ partial class Malevolence
         public const int TalentDamageSpendersBuffOtherSpenderMaxNumberOfStacks = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDamageSpendersBuffOtherSpenderDamageScaler { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDamageScaler;
+        public int TalentDamageSpendersBuffOtherSpenderDuration { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDuration;
+        public int TalentDamageSpendersBuffOtherSpenderMaxNumberOfStacks { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderMaxNumberOfStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

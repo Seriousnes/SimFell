@@ -18,4 +18,10 @@ partial class AccursedTrophy
     [
         new(5926, "Orb of Inner Seas", "https://cdn.codex.fellowshipanalyzer.com/ui/Tex_element_water__b_01_full.webp"),
     ];
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

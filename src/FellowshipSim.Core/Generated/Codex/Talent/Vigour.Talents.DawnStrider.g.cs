@@ -17,5 +17,13 @@ partial class DawnStrider
         public const double HealMultiplier = 0.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRange { get; internal set; } = DawnStrider.TalentRange;
+        public double HealMultiplier { get; internal set; } = Constants.HealMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

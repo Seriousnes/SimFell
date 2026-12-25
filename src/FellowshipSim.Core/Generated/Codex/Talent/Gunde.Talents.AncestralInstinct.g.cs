@@ -19,5 +19,14 @@ partial class AncestralInstinct
         public const double StrengthMultiplier = 1.06;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = AncestralInstinct.TalentDuration;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public double StrengthMultiplier { get; internal set; } = Constants.StrengthMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

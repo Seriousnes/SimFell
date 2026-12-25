@@ -19,5 +19,14 @@ partial class GreatBallsOfFire
         public const double PlacedProjectileAoeDamageBonusDirectDamageScale = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double PlacedProjectileAoeDamageDoneToDotDamageScaler { get; internal set; } = Constants.PlacedProjectileAoeDamageDoneToDotDamageScaler;
+        public double PlacedProjectileAoeDamageBonusDamageToDotTransferIncrease { get; internal set; } = Constants.PlacedProjectileAoeDamageBonusDamageToDotTransferIncrease;
+        public double PlacedProjectileAoeDamageBonusDirectDamageScale { get; internal set; } = Constants.PlacedProjectileAoeDamageBonusDirectDamageScale;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

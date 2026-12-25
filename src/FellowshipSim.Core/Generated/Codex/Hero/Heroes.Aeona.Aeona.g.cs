@@ -160,6 +160,66 @@ partial class Aeona
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 24, Name: "Aeona", Role: global::FellowshipSim.Core.Domain.Role.Healer, MainStat: global::FellowshipSim.Core.Domain.MainStat.Intellect, BaseHealth: 1783, StaminaToMaxHealthMultiplier: 53.824, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Aeona.HeroOverallDifficulty;
+        public double HeroOffense { get; internal set; } = Aeona.HeroOffense;
+        public int HeroDefense { get; internal set; } = Aeona.HeroDefense;
+        public double HeroControl { get; internal set; } = Aeona.HeroControl;
+        public int HeroAgility { get; internal set; } = Aeona.HeroAgility;
+        public int HeroArmor { get; internal set; } = Aeona.HeroArmor;
+        public double HeroBalancingDamageAura { get; internal set; } = Aeona.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Aeona.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Aeona.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Aeona.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Aeona.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Aeona.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Aeona.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Aeona.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Aeona.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Aeona.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Aeona.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Aeona.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Aeona.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Aeona.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Aeona.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Aeona.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Aeona.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Aeona.HeroMana;
+        public double HeroManaRegenRate { get; internal set; } = Aeona.HeroManaRegenRate;
+        public double HeroManaRegenTickTime { get; internal set; } = Aeona.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Aeona.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Aeona.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Aeona.HeroMaxResourcesSecond;
+        public int HeroMaxResourcesTertiary { get; internal set; } = Aeona.HeroMaxResourcesTertiary;
+        public int HeroMaxSpiritPoints { get; internal set; } = Aeona.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Aeona.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Aeona.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Aeona.HeroOutOfCombatHealthRegenTickTime;
+        public double HeroOutOfCombatManaRegenRate { get; internal set; } = Aeona.HeroOutOfCombatManaRegenRate;
+        public double HeroOutOfCombatManaRegenTickTime { get; internal set; } = Aeona.HeroOutOfCombatManaRegenTickTime;
+        public int HeroParryChance { get; internal set; } = Aeona.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Aeona.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Aeona.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Aeona.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Aeona.HeroResist;
+        public int HeroResources { get; internal set; } = Aeona.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Aeona.HeroResourcesSecond;
+        public int HeroResourcesTertiary { get; internal set; } = Aeona.HeroResourcesTertiary;
+        public int HeroSpirit { get; internal set; } = Aeona.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Aeona.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Aeona.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Aeona.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Aeona.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Aeona.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Aeona.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Aeona.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Aeona.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Aeona.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

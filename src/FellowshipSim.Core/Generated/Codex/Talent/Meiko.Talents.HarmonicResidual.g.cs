@@ -17,5 +17,13 @@ partial class HarmonicResidual
         public const double TauntTotemTalentDamageReductionWhileOnCooldownStoneShieldReductionScaler = 0.85;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DamageReductionLessHealDuration { get; internal set; } = Constants.DamageReductionLessHealDuration;
+        public double TauntTotemTalentDamageReductionWhileOnCooldownStoneShieldReductionScaler { get; internal set; } = Constants.TauntTotemTalentDamageReductionWhileOnCooldownStoneShieldReductionScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

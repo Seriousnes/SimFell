@@ -32,4 +32,15 @@ partial class RevertMagic
 
         public const int ManaCost = 82;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = RevertMagic.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = RevertMagic.AbilityCost;
+        public int AbilityRange { get; internal set; } = RevertMagic.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

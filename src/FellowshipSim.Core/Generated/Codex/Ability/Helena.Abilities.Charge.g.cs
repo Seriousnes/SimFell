@@ -38,4 +38,20 @@ partial class Charge
 
         public const double StrengthCoefficient = 3.617;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = Charge.AbilityDuration;
+        public int AbilityRange { get; internal set; } = Charge.AbilityRange;
+        public int ArrivalRange { get; internal set; } = Constants.ArrivalRange;
+        public double ChargesIncreasedSpeedMoveSpeedIncrease { get; internal set; } = Constants.ChargesIncreasedSpeedMoveSpeedIncrease;
+        public int ChargesIncreasedSpeedMoveSpeedIncreaseDuration { get; internal set; } = Constants.ChargesIncreasedSpeedMoveSpeedIncreaseDuration;
+        public int ComboPointReward { get; internal set; } = Constants.ComboPointReward;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

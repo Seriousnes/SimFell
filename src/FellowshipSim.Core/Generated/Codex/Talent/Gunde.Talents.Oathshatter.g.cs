@@ -23,5 +23,16 @@ partial class Oathshatter
         public const double IncreasedCritChanceAdditionalCritChance = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRadius { get; internal set; } = Oathshatter.TalentRadius;
+        public int AdditionalTargets { get; internal set; } = Constants.AdditionalTargets;
+        public double AoeDamageScaler { get; internal set; } = Constants.AoeDamageScaler;
+        public int TargetThresholdScaling { get; internal set; } = Constants.TargetThresholdScaling;
+        public double IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

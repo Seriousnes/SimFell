@@ -27,5 +27,18 @@ partial class HarvestersToll
         public const int IncreasedDamageOnSelfDuration = 10;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DotTransferTalentIncreasedDamageOnSelfDuration { get; internal set; } = Constants.DotTransferTalentIncreasedDamageOnSelfDuration;
+        public double IncreasedDamageOnSelfDamageScale { get; internal set; } = Constants.IncreasedDamageOnSelfDamageScale;
+        public int HeavyMeleeDotBoostTalentIncreasedDamageOnSelfDuration { get; internal set; } = Constants.HeavyMeleeDotBoostTalentIncreasedDamageOnSelfDuration;
+        public int IncreasedDamageOnSelfMaxStacks { get; internal set; } = Constants.IncreasedDamageOnSelfMaxStacks;
+        public double HeavyMeleeDotBoostTalentIncreasedDotDamageDamageMultiplier { get; internal set; } = Constants.HeavyMeleeDotBoostTalentIncreasedDotDamageDamageMultiplier;
+        public int IncreasedDotDamageDuration { get; internal set; } = Constants.IncreasedDotDamageDuration;
+        public int IncreasedDamageOnSelfDuration { get; internal set; } = Constants.IncreasedDamageOnSelfDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -15,5 +15,12 @@ partial class FrontLineDefender
         public const double IncreasedDamageReductionDamageReductionIncreasePerLevel = 0.05;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageReductionDamageReductionIncreasePerLevel { get; internal set; } = Constants.IncreasedDamageReductionDamageReductionIncreasePerLevel;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

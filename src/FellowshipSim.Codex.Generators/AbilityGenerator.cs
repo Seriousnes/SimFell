@@ -55,13 +55,13 @@ public sealed class AbilityGenerator : IIncrementalGenerator
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
     private sealed record Declared(string Namespace, string Name, string Hero, EquatableArray<string> Members, EquatableArray<string> Own,
-        EquatableArray<string> Fields, EquatableArray<string> Bases, int? RecordId, Location? Location)
+        EquatableArray<string> Fields, EquatableArray<string> Bases, DeclaredTuning Tuning, int? RecordId, Location? Location)
     {
         public string FullName => Namespace + "." + Name;
 
         public bool Equals(Declared? other) => other != null && Namespace == other.Namespace && Name == other.Name && Hero == other.Hero
             && Members.Equals(other.Members) && Own.Equals(other.Own) && Fields.Equals(other.Fields) && Bases.Equals(other.Bases)
-            && RecordId == other.RecordId;
+            && Tuning.Equals(other.Tuning) && RecordId == other.RecordId;
 
         public override int GetHashCode() => HashCode.Combine(Namespace, Name);
     }
@@ -119,7 +119,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var own = type.GetMembers().Where(m => !m.IsImplicitlyDeclared).Select(m => m.Name).Distinct().OrderBy(m => m, StringComparer.Ordinal);
         if (type.BaseType?.SpecialType == SpecialType.System_Object) bases.Clear();
         return new Declared(namespaceName, type.Name, hero, new([.. members.OrderBy(m => m, StringComparer.Ordinal)]), new([.. own]),
-            new([.. TuningNames.FieldsOf(type)]), new([.. bases]), recordId, node.Identifier.GetLocation());
+            new([.. TuningNames.FieldsOf(type)]), new([.. bases]), DeclaredTuning.Of(type), recordId, node.Identifier.GetLocation());
     }
 
     private static Export Read(ImmutableArray<AdditionalText> files, CancellationToken ct)
@@ -274,7 +274,7 @@ public sealed class AbilityGenerator : IIncrementalGenerator
         var byId = export.Records.ToLookup(r => r.Id);
         var written = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var classOf = new Dictionary<RecordHero, AbilityClass>();
-        var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).ToList();
+        var classes = declared.GroupBy(d => new ClassKey(d.Namespace, d.Name)).Select(g => g.First()).Where(d => !d.Tuning.IsHandWritten).ToList();
 
         foreach (var declaredClass in classes.Where(d => d.RecordId == null)
                      .OrderBy(d => d.Bases.Count()).ThenBy(d => d.Namespace, StringComparer.Ordinal).ThenBy(d => d.Name, StringComparer.Ordinal))
@@ -389,6 +389,11 @@ public sealed class AbilityGenerator : IIncrementalGenerator
                 names.Add(TuningNames.ConstantsName);
             }
         }
+        var hides = declaredClass.Tuning.IsInherited || inherited.Contains(TuningNames.TuningName);
+        TuningNames.WriteTuned(context, source, DeclaredName, declaredClass.Location, declaredClass.Name, record.Id, declaredClass.Tuning, hides,
+            constants.Where(c => names.Contains(c.Name) && !TuningNames.OverrideFieldNames.Contains(c.Name)).Select(c => new TuningField(c.Name, c.Type)),
+            names.Contains(TuningNames.ConstantsName) ? tunings : []);
+        names.UnionWith(TuningNames.TunedNames);
         source.Append("}\n");
         names.UnionWith(inherited);
         written[declaredClass.FullName] = names;

@@ -15,5 +15,12 @@ partial class HasteningDoom
         public const double InstigatorBuffAdditionalHaste = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double InstigatorBuffAdditionalHaste { get; internal set; } = Constants.InstigatorBuffAdditionalHaste;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

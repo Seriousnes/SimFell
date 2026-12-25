@@ -23,5 +23,16 @@ partial class SupremeTorrent
         public const int ChanneledBeamSingleDamageChannelingDuration = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DamageBonusAoeMaxTargets { get; internal set; } = Constants.DamageBonusAoeMaxTargets;
+        public int DamageBonusAoeRadius { get; internal set; } = Constants.DamageBonusAoeRadius;
+        public double DamageBonusDamageScale { get; internal set; } = Constants.DamageBonusDamageScale;
+        public double IncreasedChannelDurationAddedSeconds { get; internal set; } = Constants.IncreasedChannelDurationAddedSeconds;
+        public int ChanneledBeamSingleDamageChannelingDuration { get; internal set; } = Constants.ChanneledBeamSingleDamageChannelingDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

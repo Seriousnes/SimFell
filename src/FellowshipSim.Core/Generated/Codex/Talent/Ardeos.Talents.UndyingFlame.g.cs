@@ -15,5 +15,12 @@ partial class UndyingFlame
         public const int ExtendedDurationDurationIncrease = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ExtendedDurationDurationIncrease { get; internal set; } = Constants.ExtendedDurationDurationIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

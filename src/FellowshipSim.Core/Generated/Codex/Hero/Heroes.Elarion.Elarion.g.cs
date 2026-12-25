@@ -150,6 +150,61 @@ partial class Elarion
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 2, Name: "Elarion", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 1687, StaminaToMaxHealthMultiplier: 51.857, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Elarion.HeroOverallDifficulty;
+        public int HeroAgility { get; internal set; } = Elarion.HeroAgility;
+        public int HeroArmor { get; internal set; } = Elarion.HeroArmor;
+        public double HeroBalancingDamageAura { get; internal set; } = Elarion.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Elarion.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Elarion.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Elarion.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Elarion.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Elarion.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Elarion.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Elarion.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Elarion.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Elarion.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Elarion.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Elarion.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Elarion.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Elarion.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Elarion.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Elarion.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Elarion.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Elarion.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Elarion.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Elarion.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Elarion.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Elarion.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Elarion.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Elarion.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Elarion.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Elarion.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Elarion.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Elarion.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Elarion.HeroOutOfCombatManaRegenTickTime;
+        public int HeroParryChance { get; internal set; } = Elarion.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Elarion.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Elarion.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Elarion.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Elarion.HeroResist;
+        public int HeroResources { get; internal set; } = Elarion.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Elarion.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Elarion.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Elarion.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Elarion.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Elarion.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Elarion.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Elarion.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Elarion.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Elarion.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Elarion.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Elarion.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

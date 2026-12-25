@@ -34,4 +34,18 @@ partial class Serenity
 
         public const double InstantSelfDefensiveChargeDamageSoakBuffInvinsibilityDurationPerStack = 0.1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageReductionLessHealDamageMultiplierPerStack { get; internal set; } = Constants.DamageReductionLessHealDamageMultiplierPerStack;
+        public int DamageReductionLessHealDuration { get; internal set; } = Constants.DamageReductionLessHealDuration;
+        public double HealAgilityCoefficient { get; internal set; } = Constants.HealAgilityCoefficient;
+        public double HealHealMultiplierPerFinishingMove { get; internal set; } = Constants.HealHealMultiplierPerFinishingMove;
+        public int HealMaxStacks { get; internal set; } = Constants.HealMaxStacks;
+        public double HealSpread { get; internal set; } = Constants.HealSpread;
+        public double IncreasedCritChanceCriticalStrikeIncrease { get; internal set; } = Constants.IncreasedCritChanceCriticalStrikeIncrease;
+        public double InstantSelfDefensiveChargeDamageSoakBuffInvinsibilityDurationPerStack { get; internal set; } = Constants.InstantSelfDefensiveChargeDamageSoakBuffInvinsibilityDurationPerStack;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

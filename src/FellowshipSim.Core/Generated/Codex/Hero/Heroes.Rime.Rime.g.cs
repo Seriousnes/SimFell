@@ -160,6 +160,66 @@ partial class Rime
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 17, Name: "Rime", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Intellect, BaseHealth: 1711, StaminaToMaxHealthMultiplier: 53.101, DodgeChance: 0.05, ParryChance: 0, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Rime.HeroOverallDifficulty;
+        public int HeroOffense { get; internal set; } = Rime.HeroOffense;
+        public double HeroDefense { get; internal set; } = Rime.HeroDefense;
+        public double HeroControl { get; internal set; } = Rime.HeroControl;
+        public int HeroAgility { get; internal set; } = Rime.HeroAgility;
+        public int HeroArmor { get; internal set; } = Rime.HeroArmor;
+        public double HeroBalancingDamageAura { get; internal set; } = Rime.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Rime.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Rime.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Rime.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Rime.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Rime.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Rime.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Rime.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Rime.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Rime.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Rime.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Rime.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Rime.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Rime.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Rime.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Rime.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Rime.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Rime.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Rime.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Rime.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Rime.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Rime.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Rime.HeroMaxResourcesSecond;
+        public int HeroMaxResourcesTertiary { get; internal set; } = Rime.HeroMaxResourcesTertiary;
+        public int HeroMaxSpiritPoints { get; internal set; } = Rime.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Rime.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Rime.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Rime.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Rime.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Rime.HeroOutOfCombatManaRegenTickTime;
+        public int HeroParryChance { get; internal set; } = Rime.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Rime.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Rime.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Rime.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Rime.HeroResist;
+        public int HeroResources { get; internal set; } = Rime.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Rime.HeroResourcesSecond;
+        public int HeroResourcesTertiary { get; internal set; } = Rime.HeroResourcesTertiary;
+        public int HeroSpirit { get; internal set; } = Rime.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Rime.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Rime.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Rime.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Rime.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Rime.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Rime.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Rime.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Rime.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Rime.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

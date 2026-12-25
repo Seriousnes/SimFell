@@ -23,5 +23,16 @@ partial class EnlightenedSoul
         public const int SingleTargetChargedHotTickInterval = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DotHotExtensionDoTHotCoefficientScaler { get; internal set; } = Constants.DotHotExtensionDoTHotCoefficientScaler;
+        public int DotHotExtensionPeriodicEffectDurationExtension { get; internal set; } = Constants.DotHotExtensionPeriodicEffectDurationExtension;
+        public int DotHotExtensionPeriodicEffectMaxDurationFactor { get; internal set; } = Constants.DotHotExtensionPeriodicEffectMaxDurationFactor;
+        public double CastedSingleTargetDamageTalentSingleTargetChargedHotBuffIncreasesMaxHealthMaxHealthScaler { get; internal set; } = Constants.CastedSingleTargetDamageTalentSingleTargetChargedHotBuffIncreasesMaxHealthMaxHealthScaler;
+        public int SingleTargetChargedHotTickInterval { get; internal set; } = Constants.SingleTargetChargedHotTickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

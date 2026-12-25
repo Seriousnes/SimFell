@@ -78,7 +78,7 @@ public abstract class Hero : Actor
         get => field ??= Tunings.Default;
         internal set
         {
-            field = Tunings.SetOnce(field, value);
+            field = Tunings.SetOnce(field, value, this);
             Auras.Tunings = ReferenceEquals(value, Tunings.Default) ? null : value;
         }
     }

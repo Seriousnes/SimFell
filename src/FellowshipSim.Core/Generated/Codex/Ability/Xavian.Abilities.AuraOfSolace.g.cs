@@ -32,4 +32,16 @@ partial class AuraOfSolace
 
         public const double SelfBuffVisualDelay = 0.41;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = AuraOfSolace.AbilityCost;
+        public double DotDamageStrengthCoefficient { get; internal set; } = Constants.DotDamageStrengthCoefficient;
+        public int ManaCostPerPeriod { get; internal set; } = Constants.ManaCostPerPeriod;
+        public double ManaCostTickPeriod { get; internal set; } = Constants.ManaCostTickPeriod;
+        public double ParryChanceIncrease { get; internal set; } = Constants.ParryChanceIncrease;
+        public double SelfBuffVisualDelay { get; internal set; } = Constants.SelfBuffVisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

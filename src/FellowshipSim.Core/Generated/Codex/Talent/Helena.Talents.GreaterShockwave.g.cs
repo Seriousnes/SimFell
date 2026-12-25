@@ -17,5 +17,13 @@ partial class GreaterShockwave
         public const double IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedToughnessAndDamageAdditionalToughnessBasedOnMax { get; internal set; } = Constants.IncreasedToughnessAndDamageAdditionalToughnessBasedOnMax;
+        public double IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness { get; internal set; } = Constants.IncreasedToughnessAndDamageDamageMultiplierDamageMultiplierAtFullToughness;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -17,5 +17,13 @@ partial class Aftershock
         public const double MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageIncomingDamageScaler = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageDuration { get; internal set; } = Constants.MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageDuration;
+        public double MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageIncomingDamageScaler { get; internal set; } = Constants.MoveToTargetStunTalentArrivalMeleeAoeSlowTargetExtraWarmasterDamageIncomingDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

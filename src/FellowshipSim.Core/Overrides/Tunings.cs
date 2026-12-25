@@ -11,6 +11,8 @@ public sealed class Tunings
 
     private readonly Dictionary<RetunedAura, AuraDef> _auras = [];
 
+    private readonly HashSet<Type> _records = [];
+
     private Tunings() { }
 
     internal Tunings(Dictionary<Type, RecordTuning> copies) => _copies = copies;
@@ -29,7 +31,33 @@ public sealed class Tunings
         return tuned;
     }
 
-    internal static Tunings SetOnce(Tunings? current, Tunings value) => current == null
-        ? value
-        : throw new InvalidOperationException("The tunings of a hero, talent or gear record are set once, before the record reads a value.");
+    public static Tunings Of(EngineOverrides overrides) => overrides.Entries.Count == 0 ? Default : Of(overrides, TunedValues.All);
+
+    internal static Tunings Of(EngineOverrides overrides, IReadOnlyList<TunedValue> values)
+    {
+        var copies = new TuningCopies();
+        foreach (var entry in overrides.Entries)
+        {
+            foreach (var value in values)
+            {
+                if (value.IsNamedBy(entry) && value.InRange(entry.Amount)) value.Replace(copies, entry.Amount);
+            }
+        }
+        return copies.ToTunings();
+    }
+
+    public bool HasRecord(Type type) => _records.Contains(type);
+
+    internal void NoteRecord(object record)
+    {
+        if (_copies == null) return;
+        for (var type = record.GetType(); type != null; type = type.BaseType) _records.Add(type);
+    }
+
+    internal static Tunings SetOnce(Tunings? current, Tunings value, object record)
+    {
+        if (current != null) throw new InvalidOperationException("The tunings of a hero, talent or gear record are set once, before the record reads a value.");
+        value.NoteRecord(record);
+        return value;
+    }
 }

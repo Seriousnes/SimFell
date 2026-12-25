@@ -25,5 +25,17 @@ partial class ThePhilosopher
         public const double SpiritThreshold = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int GlyphMaxRank { get; internal set; } = ThePhilosopher.GlyphMaxRank;
+        public int GlyphAbilityRank { get; internal set; } = ThePhilosopher.GlyphAbilityRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> CurrentSpiritPerIncreaseByRank { get; internal set; } = Constants.CurrentSpiritPerIncreaseByRank;
+        public int Duration { get; internal set; } = Constants.Duration;
+        public double IncreasePerSpirit { get; internal set; } = Constants.IncreasePerSpirit;
+        public double SpiritThreshold { get; internal set; } = Constants.SpiritThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => GlyphIcon;
 }

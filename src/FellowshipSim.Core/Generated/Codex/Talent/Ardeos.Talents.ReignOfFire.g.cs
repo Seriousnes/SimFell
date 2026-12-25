@@ -21,5 +21,15 @@ partial class ReignOfFire
         public const int PlacedProjectileAoeHasChargesNumCharges = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration;
+        public int PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM;
+        public int PlacedProjectileAoeHasChargesNumCharges { get; internal set; } = Constants.PlacedProjectileAoeHasChargesNumCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

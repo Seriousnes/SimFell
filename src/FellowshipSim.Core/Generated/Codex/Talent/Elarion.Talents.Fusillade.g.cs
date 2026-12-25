@@ -15,5 +15,12 @@ partial class Fusillade
         public const double ChanneledMultiProjectileDebuffTalentIncreasedChannelDurationAmount = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChanneledMultiProjectileDebuffTalentIncreasedChannelDurationAmount { get; internal set; } = Constants.ChanneledMultiProjectileDebuffTalentIncreasedChannelDurationAmount;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

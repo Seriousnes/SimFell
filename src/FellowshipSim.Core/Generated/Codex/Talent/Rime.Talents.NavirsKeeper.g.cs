@@ -10,5 +10,11 @@ partial class NavirsKeeper
 
     public const string TalentIcon = "https://cdn.codex.fellowshipanalyzer.com/ui/T_Icon_Elements_74_full.webp";
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

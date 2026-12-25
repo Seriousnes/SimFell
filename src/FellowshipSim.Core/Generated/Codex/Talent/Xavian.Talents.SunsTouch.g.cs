@@ -19,5 +19,14 @@ partial class SunsTouch
         public const double DotHotPeriod = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DotHotDirectValueToPeriodicValueScaler { get; internal set; } = Constants.DotHotDirectValueToPeriodicValueScaler;
+        public int DotHotDuration { get; internal set; } = Constants.DotHotDuration;
+        public double DotHotPeriod { get; internal set; } = Constants.DotHotPeriod;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

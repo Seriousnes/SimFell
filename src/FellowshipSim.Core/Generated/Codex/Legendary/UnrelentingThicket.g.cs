@@ -17,6 +17,14 @@ partial class UnrelentingThicket
         public const int NumberTurretsSpawned = 4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+        public int NumberTurretsSpawned { get; internal set; } = Constants.NumberTurretsSpawned;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Unrelenting Thicket";
     public override string HeroName => "Sylvie";

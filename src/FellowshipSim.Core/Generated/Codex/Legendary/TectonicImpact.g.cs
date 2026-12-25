@@ -15,6 +15,13 @@ partial class TectonicImpact
         public const double FinalHitSpendChargeDamageMultiplier = 1.35;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double FinalHitSpendChargeDamageMultiplier { get; internal set; } = Constants.FinalHitSpendChargeDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Tectonic Impact";
     public override string HeroName => "Meiko";

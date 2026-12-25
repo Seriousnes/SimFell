@@ -15,5 +15,12 @@ partial class WisdomOfTheNorth
         public const double CooldownReductionPerOrbSpent = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CooldownReductionPerOrbSpent { get; internal set; } = Constants.CooldownReductionPerOrbSpent;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -19,6 +19,15 @@ partial class BleedingHearts
         public const int ChargesNumOfCharges = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChargesDoubleStrikeChance { get; internal set; } = Constants.ChargesDoubleStrikeChance;
+        public double ChargesDoubleStrikeDelayBetweenStrikes { get; internal set; } = Constants.ChargesDoubleStrikeDelayBetweenStrikes;
+        public int ChargesNumOfCharges { get; internal set; } = Constants.ChargesNumOfCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Bleeding Hearts";
     public override string HeroName => "Gunde";

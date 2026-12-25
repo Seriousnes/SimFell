@@ -23,5 +23,16 @@ partial class Kindling
         public static readonly double[] HotFlatHealValueByRank = [0.69, 1.26, 1.83, 2.4];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SigilMaxRank { get; internal set; } = Kindling.SigilMaxRank;
+        public int SigilRandomChance { get; internal set; } = Kindling.SigilRandomChance;
+        public double SigilProcsPerMinute { get; internal set; } = Kindling.SigilProcsPerMinute;
+        public global::System.Collections.Generic.IReadOnlyList<double> DotFlatDamageValueByRank { get; internal set; } = Constants.DotFlatDamageValueByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> HotFlatHealValueByRank { get; internal set; } = Constants.HotFlatHealValueByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => SigilIcon;
 }

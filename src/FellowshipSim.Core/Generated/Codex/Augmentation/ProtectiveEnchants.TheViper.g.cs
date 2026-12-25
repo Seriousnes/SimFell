@@ -16,6 +16,15 @@ partial class TheViper
 
     public const int ProtectiveEnchantDuration = 8;
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ProtectiveEnchantMaxRank { get; internal set; } = TheViper.ProtectiveEnchantMaxRank;
+        public int ProtectiveEnchantRandomChance { get; internal set; } = TheViper.ProtectiveEnchantRandomChance;
+        public int ProtectiveEnchantDuration { get; internal set; } = TheViper.ProtectiveEnchantDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => ProtectiveEnchantIcon;
 
     public static int? TriggerAbilityIdOf(int heroId) => heroId switch

@@ -25,5 +25,17 @@ partial class ShatteringObelisk
         public const int TauntTotemWindModeDuration = 20;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncomingDamageToDamageHealthThresholdDifference { get; internal set; } = Constants.IncomingDamageToDamageHealthThresholdDifference;
+        public double IncomingDamageToDamagePercentageOfDamageTaken { get; internal set; } = Constants.IncomingDamageToDamagePercentageOfDamageTaken;
+        public int IncomingDamageToDamageTargetCountDamageScalingThreshold { get; internal set; } = Constants.IncomingDamageToDamageTargetCountDamageScalingThreshold;
+        public double TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier { get; internal set; } = Constants.TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier;
+        public double TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier { get; internal set; } = Constants.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier;
+        public int TauntTotemWindModeDuration { get; internal set; } = Constants.TauntTotemWindModeDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

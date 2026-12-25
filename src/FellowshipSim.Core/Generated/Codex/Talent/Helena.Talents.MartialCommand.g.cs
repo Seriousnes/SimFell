@@ -17,5 +17,13 @@ partial class MartialCommand
         public const double TalentAddedSpiritPassive = 0.05;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SpiritPointGainNumPoints { get; internal set; } = Constants.SpiritPointGainNumPoints;
+        public double TalentAddedSpiritPassive { get; internal set; } = Constants.TalentAddedSpiritPassive;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

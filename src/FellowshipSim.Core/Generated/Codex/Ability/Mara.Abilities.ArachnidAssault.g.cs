@@ -48,4 +48,24 @@ partial class ArachnidAssault
 
         public const int NumTargetsDamageFalloffThreshold = 8;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityGlobalCooldown { get; internal set; } = ArachnidAssault.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = ArachnidAssault.AbilityCost;
+        public int AbilityRange { get; internal set; } = ArachnidAssault.AbilityRange;
+        public int AbilityRadius { get; internal set; } = ArachnidAssault.AbilityRadius;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public double DamageMultiplierPerComboPoint { get; internal set; } = Constants.DamageMultiplierPerComboPoint;
+        public int DamageSpendersBuffOtherSpenderDuration { get; internal set; } = Constants.DamageSpendersBuffOtherSpenderDuration;
+        public int DamageSpendersBuffOtherSpenderMaxNumberOfStacks { get; internal set; } = Constants.DamageSpendersBuffOtherSpenderMaxNumberOfStacks;
+        public double CopyCharacterDamageDamageMultiplier { get; internal set; } = Constants.CopyCharacterDamageDamageMultiplier;
+        public double StealthTalentSpenderIncreasedDamageDamageMultiplier { get; internal set; } = Constants.StealthTalentSpenderIncreasedDamageDamageMultiplier;
+        public int TalentDamageSpendersBuffOtherSpenderDamageScaler { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDamageScaler;
+        public int TalentResourceAttackSpenderCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentResourceAttackSpenderCritChanceAdditionalCritChance;
+        public int NumTargetsDamageFalloffThreshold { get; internal set; } = Constants.NumTargetsDamageFalloffThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

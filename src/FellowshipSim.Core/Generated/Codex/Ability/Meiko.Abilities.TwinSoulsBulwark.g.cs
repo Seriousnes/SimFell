@@ -38,4 +38,21 @@ partial class TwinSoulsBulwark
 
         public const int WindModeDuration = 20;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityChannelTime { get; internal set; } = TwinSoulsBulwark.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = TwinSoulsBulwark.AbilityChannelTick;
+        public int AuraRadius { get; internal set; } = Constants.AuraRadius;
+        public int Distance { get; internal set; } = Constants.Distance;
+        public int GMMCMeikoTauntTotemDurationC { get; internal set; } = Constants.GMMCMeikoTauntTotemDurationC;
+        public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
+        public int DurationalMultipleTeleportDamageRadius { get; internal set; } = Constants.DurationalMultipleTeleportDamageRadius;
+        public double MoveDuration { get; internal set; } = Constants.MoveDuration;
+        public double TalentIncreasedHealthAndDurationMaxHealthMultiplier { get; internal set; } = Constants.TalentIncreasedHealthAndDurationMaxHealthMultiplier;
+        public int TotemHealthTotalSecondaryStatModifier { get; internal set; } = Constants.TotemHealthTotalSecondaryStatModifier;
+        public int WindModeDuration { get; internal set; } = Constants.WindModeDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

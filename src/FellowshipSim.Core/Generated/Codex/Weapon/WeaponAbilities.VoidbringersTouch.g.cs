@@ -32,4 +32,14 @@ partial class VoidbringersTouch
 
         public const double MaxDamageCoefficient = 42.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = VoidbringersTouch.AbilityDuration;
+        public int AbilityRange { get; internal set; } = VoidbringersTouch.AbilityRange;
+        public double AccumulativeDamageFactor { get; internal set; } = Constants.AccumulativeDamageFactor;
+        public double MaxDamageCoefficient { get; internal set; } = Constants.MaxDamageCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

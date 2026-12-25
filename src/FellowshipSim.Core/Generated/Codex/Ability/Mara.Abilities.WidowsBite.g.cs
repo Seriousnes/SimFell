@@ -44,4 +44,21 @@ partial class WidowsBite
 
         public const int TalentIncreasedCritChanceAdditionalCritChance = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityGlobalCooldown { get; internal set; } = WidowsBite.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = WidowsBite.AbilityRange;
+        public int ComboPointGain { get; internal set; } = Constants.ComboPointGain;
+        public int ComboPointGainAtCrit { get; internal set; } = Constants.ComboPointGainAtCrit;
+        public int EnergyGain { get; internal set; } = Constants.EnergyGain;
+        public double FirstAttackAgilityCoefficient { get; internal set; } = Constants.FirstAttackAgilityCoefficient;
+        public double FirstAttackSpread { get; internal set; } = Constants.FirstAttackSpread;
+        public int NumOfCharges { get; internal set; } = Constants.NumOfCharges;
+        public double SecondAttackAgilityCoefficient { get; internal set; } = Constants.SecondAttackAgilityCoefficient;
+        public double SecondAttackSpread { get; internal set; } = Constants.SecondAttackSpread;
+        public int TalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentIncreasedCritChanceAdditionalCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

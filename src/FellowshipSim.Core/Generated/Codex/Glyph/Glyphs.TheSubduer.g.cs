@@ -21,5 +21,15 @@ partial class TheSubduer
         public static readonly double[] DamageBonusAgainstLowHealthEnemiesByRank = [1.05, 1.1, 1.15, 1.2];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int GlyphMaxRank { get; internal set; } = TheSubduer.GlyphMaxRank;
+        public int GlyphAbilityRank { get; internal set; } = TheSubduer.GlyphAbilityRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> CooldownValueReductionByRank { get; internal set; } = Constants.CooldownValueReductionByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> DamageBonusAgainstLowHealthEnemiesByRank { get; internal set; } = Constants.DamageBonusAgainstLowHealthEnemiesByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => GlyphIcon;
 }

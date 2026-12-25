@@ -21,5 +21,15 @@ partial class KillEmAll
         public const double AutoAttackBuffTalentAlwaysHitWindowBuffBuffAutoAttackBuffDamageScaler = 2.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AlwaysHitWindowBuffBuffDuration { get; internal set; } = Constants.AlwaysHitWindowBuffBuffDuration;
+        public int AlwaysHitWindowBuffBuffMaxStacks { get; internal set; } = Constants.AlwaysHitWindowBuffBuffMaxStacks;
+        public double AlwaysHitWindowBuffProcChance { get; internal set; } = Constants.AlwaysHitWindowBuffProcChance;
+        public double AutoAttackBuffTalentAlwaysHitWindowBuffBuffAutoAttackBuffDamageScaler { get; internal set; } = Constants.AutoAttackBuffTalentAlwaysHitWindowBuffBuffAutoAttackBuffDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -78,4 +78,38 @@ partial class ShieldsUp
 
         public const double TemporaryTougnessLossProtectionDurationInSeconds = 1.1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = ShieldsUp.AbilityCost;
+        public int AbilityDuration { get; internal set; } = ShieldsUp.AbilityDuration;
+        public double AbsorbMaxHealthFactor { get; internal set; } = Constants.AbsorbMaxHealthFactor;
+        public double BlockChanceScale { get; internal set; } = Constants.BlockChanceScale;
+        public double BouncyProjectileToughnessFromDamageDealtScaler { get; internal set; } = Constants.BouncyProjectileToughnessFromDamageDealtScaler;
+        public double MeleeAoeSlowTalentIncreasedToughnessAndDamageAdditionalToughnessBasedOnMax { get; internal set; } = Constants.MeleeAoeSlowTalentIncreasedToughnessAndDamageAdditionalToughnessBasedOnMax;
+        public int ToughnessBlockFlatBonus { get; internal set; } = Constants.ToughnessBlockFlatBonus;
+        public double ToughnessBlockStrengthScaler { get; internal set; } = Constants.ToughnessBlockStrengthScaler;
+        public int ToughnessDefenceBuffFlatBonus { get; internal set; } = Constants.ToughnessDefenceBuffFlatBonus;
+        public double ToughnessDefenceBuffStrengthScaler { get; internal set; } = Constants.ToughnessDefenceBuffStrengthScaler;
+        public double ToughnessDepleteReductionFromArmorScaler { get; internal set; } = Constants.ToughnessDepleteReductionFromArmorScaler;
+        public double ToughnessLowerThresholdLevel1 { get; internal set; } = Constants.ToughnessLowerThresholdLevel1;
+        public double ToughnessLowerThresholdLevel2 { get; internal set; } = Constants.ToughnessLowerThresholdLevel2;
+        public double ToughnessLowerThresholdLevel3 { get; internal set; } = Constants.ToughnessLowerThresholdLevel3;
+        public double ToughnessLowerThresholdLevel4 { get; internal set; } = Constants.ToughnessLowerThresholdLevel4;
+        public double ToughnessMaxToughnessStrengthScaler { get; internal set; } = Constants.ToughnessMaxToughnessStrengthScaler;
+        public int ToughnessMaxToughnessTotalSecondaryStatModifier { get; internal set; } = Constants.ToughnessMaxToughnessTotalSecondaryStatModifier;
+        public int ToughnessMeleeAoeSlowFlatBonusPerHit { get; internal set; } = Constants.ToughnessMeleeAoeSlowFlatBonusPerHit;
+        public double ToughnessMeleeAoeSlowStrengthScalerPerHit { get; internal set; } = Constants.ToughnessMeleeAoeSlowStrengthScalerPerHit;
+        public int ToughnessMeleeCleaveFlatBonusPerHit { get; internal set; } = Constants.ToughnessMeleeCleaveFlatBonusPerHit;
+        public double ToughnessMeleeCleaveStrengthScalerPerHit { get; internal set; } = Constants.ToughnessMeleeCleaveStrengthScalerPerHit;
+        public double ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor { get; internal set; } = Constants.ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor;
+        public double ToughnessToughnessDecayFactor { get; internal set; } = Constants.ToughnessToughnessDecayFactor;
+        public int ToughnessToughnessDecayPeriod { get; internal set; } = Constants.ToughnessToughnessDecayPeriod;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
+        public int NumCharges { get; internal set; } = Constants.NumCharges;
+        public double TemporaryTougnessLossProtectionDurationInSeconds { get; internal set; } = Constants.TemporaryTougnessLossProtectionDurationInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

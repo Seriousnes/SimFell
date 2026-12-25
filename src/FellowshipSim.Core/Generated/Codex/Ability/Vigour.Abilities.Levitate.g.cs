@@ -36,4 +36,17 @@ partial class Levitate
 
         public const double SpeedIncrease = 1.7;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = Levitate.AbilityCost;
+        public int AbilityDuration { get; internal set; } = Levitate.AbilityDuration;
+        public double AvoidanceIncrease { get; internal set; } = Constants.AvoidanceIncrease;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+        public double SpeedIncrease { get; internal set; } = Constants.SpeedIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -17,5 +17,13 @@ partial class AgonizingBlaze
         public const int StackingBoostStackGainPeriod = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double StackingBoostPerStackDamageIncrease { get; internal set; } = Constants.StackingBoostPerStackDamageIncrease;
+        public int StackingBoostStackGainPeriod { get; internal set; } = Constants.StackingBoostStackGainPeriod;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

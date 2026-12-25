@@ -17,6 +17,14 @@ partial class VanguardsAdvance
         public const double MeleeAoeSlowTalentReducedIncomingDamageFromTargetIncomingDamageDivider = 0.95;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration { get; internal set; } = Constants.MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration;
+        public double MeleeAoeSlowTalentReducedIncomingDamageFromTargetIncomingDamageDivider { get; internal set; } = Constants.MeleeAoeSlowTalentReducedIncomingDamageFromTargetIncomingDamageDivider;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Vanguard's Advance";
     public override string HeroName => "Helena";

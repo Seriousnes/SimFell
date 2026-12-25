@@ -36,4 +36,17 @@ partial class FlightOfTheNavir
 
         public const int TalentExtendedDurationInSeconds = 0;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FlightOfTheNavir.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = FlightOfTheNavir.AbilityRange;
+        public double AoeDamageIntellectCoefficient { get; internal set; } = Constants.AoeDamageIntellectCoefficient;
+        public int AoeDuration { get; internal set; } = Constants.AoeDuration;
+        public int OrbCost { get; internal set; } = Constants.OrbCost;
+        public double AutoDamageProjectileTalentCritChanceAndCritDamageCritChanceIncrease { get; internal set; } = Constants.AutoDamageProjectileTalentCritChanceAndCritDamageCritChanceIncrease;
+        public int TalentExtendedDurationInSeconds { get; internal set; } = Constants.TalentExtendedDurationInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

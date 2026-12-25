@@ -17,5 +17,13 @@ partial class ShiftingSpectrum
         public const double IncomingDamageMultiplier = 0.8;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double HealthThreshold { get; internal set; } = Constants.HealthThreshold;
+        public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

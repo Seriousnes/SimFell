@@ -7,4 +7,10 @@ partial class StealthSkitteringBlades : global::FellowshipSim.Core.Heroes.Mara.A
     public new const int AbilityId = 2309;
 
     public new const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
+
+    public new sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+    }
+
+    public new Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

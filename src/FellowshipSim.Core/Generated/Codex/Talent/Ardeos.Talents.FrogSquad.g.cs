@@ -17,5 +17,13 @@ partial class FrogSquad
         public const int FireFrogAbilityTalentExtraFrogsNumExtraFrogs = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DirectDamageIncreaseDamageScale { get; internal set; } = Constants.DirectDamageIncreaseDamageScale;
+        public int FireFrogAbilityTalentExtraFrogsNumExtraFrogs { get; internal set; } = Constants.FireFrogAbilityTalentExtraFrogsNumExtraFrogs;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

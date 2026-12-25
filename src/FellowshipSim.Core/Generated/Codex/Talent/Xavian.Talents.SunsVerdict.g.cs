@@ -33,5 +33,21 @@ partial class SunsVerdict
         public const double SingleTargetFillerMeleeTalentAoeProcBuffAoeVisualDelay = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int BuffStackGain { get; internal set; } = Constants.BuffStackGain;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public int StackCap { get; internal set; } = Constants.StackCap;
+        public int SingleTargetFillerMeleeTalentAoeProcBuffAoeDamageScalingTargetCountThreshold { get; internal set; } = Constants.SingleTargetFillerMeleeTalentAoeProcBuffAoeDamageScalingTargetCountThreshold;
+        public double SingleTargetFillerMeleeTalentAoeProcBuffAoeDamageStrengthCoefficient { get; internal set; } = Constants.SingleTargetFillerMeleeTalentAoeProcBuffAoeDamageStrengthCoefficient;
+        public int SingleTargetFillerMeleeTalentAoeProcBuffAoeMaxNumTargets { get; internal set; } = Constants.SingleTargetFillerMeleeTalentAoeProcBuffAoeMaxNumTargets;
+        public int SingleTargetFillerMeleeTalentAoeProcBuffAoeMaxRange { get; internal set; } = Constants.SingleTargetFillerMeleeTalentAoeProcBuffAoeMaxRange;
+        public int SingleTargetFillerMeleeTalentAoeProcBuffAoeStackCost { get; internal set; } = Constants.SingleTargetFillerMeleeTalentAoeProcBuffAoeStackCost;
+        public double SingleTargetFillerMeleeTalentAoeProcBuffAoeVisualDelay { get; internal set; } = Constants.SingleTargetFillerMeleeTalentAoeProcBuffAoeVisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

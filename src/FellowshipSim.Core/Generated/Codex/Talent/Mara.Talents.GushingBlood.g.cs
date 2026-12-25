@@ -25,5 +25,17 @@ partial class GushingBlood
         public const double ChargedDoubleAttackBuilderPoisonBleedMultiplier = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentRadius { get; internal set; } = GushingBlood.TalentRadius;
+        public int AdditionalMaxTargets { get; internal set; } = Constants.AdditionalMaxTargets;
+        public int ForwardAngleCutOff { get; internal set; } = Constants.ForwardAngleCutOff;
+        public double IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
+        public double IncreasedTickRateWhileSingleTickRateIncrease { get; internal set; } = Constants.IncreasedTickRateWhileSingleTickRateIncrease;
+        public double ChargedDoubleAttackBuilderPoisonBleedMultiplier { get; internal set; } = Constants.ChargedDoubleAttackBuilderPoisonBleedMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

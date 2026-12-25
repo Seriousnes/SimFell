@@ -50,4 +50,25 @@ partial class ShieldThrow
 
         public const double ToughnessFromDamageDealtScaler = 0.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = ShieldThrow.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = ShieldThrow.AbilityRange;
+        public int BounceSearchAngle { get; internal set; } = Constants.BounceSearchAngle;
+        public int BounceSearchMaxDistance { get; internal set; } = Constants.BounceSearchMaxDistance;
+        public int BounceSearchMinDistance { get; internal set; } = Constants.BounceSearchMinDistance;
+        public double BouncyProjectileIncreasedDamagePerStackOfMeleeCleaveBuff { get; internal set; } = Constants.BouncyProjectileIncreasedDamagePerStackOfMeleeCleaveBuff;
+        public int ComboPointRewardPerHit { get; internal set; } = Constants.ComboPointRewardPerHit;
+        public int MaxNumBounces { get; internal set; } = Constants.MaxNumBounces;
+        public int NumberOfBounceSelectionTargets { get; internal set; } = Constants.NumberOfBounceSelectionTargets;
+        public int SpiritPointGainNumPoints { get; internal set; } = Constants.SpiritPointGainNumPoints;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double TalentDamageCooldownResetDamageMultiplier { get; internal set; } = Constants.TalentDamageCooldownResetDamageMultiplier;
+        public double TalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentIncreasedCritChanceAdditionalCritChance;
+        public double ToughnessFromDamageDealtScaler { get; internal set; } = Constants.ToughnessFromDamageDealtScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }
