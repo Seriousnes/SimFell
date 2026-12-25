@@ -34,7 +34,8 @@ SimFell runs in the following ways:
   with incoming damage gives the external healing the tank requires a second, lower being better: a hit that would kill
   the tank leaves it at a random 30% to 70% of its health, and that heal is the external healing. A boss mechanic's hit
   of at least the tank's max health after its mitigation and absorbs is a death of the count, and the tank then goes on
-  at full health.
+  at full health. In a healer's sim a hit that would kill the hero or a member is a death, and a heal leaves the member
+  at a random 30% to 70% of its health. Those heals a second are the healing deficit, apart from the hero's HPS.
 - **Gear rankings**: sims changes to a hero's gear and ranks them by their gain. **Droptimizer** ranks the items a
   dungeon run can drop, **Best in bag** the combinations of the items a player owns, and **Customization optimizer**
   changes of gems, modifiers and protective enchants. See [Gear rankings](docs/SIMULATING.md#gear-rankings).

@@ -197,6 +197,8 @@ tr.profile-row td{padding:6px 0 12px;border:none}
                 break;
             case HpsChart:
                 Spread(result.HpsDistribution, view.Row.Hps);
+                Line("Healing deficit", result.HealingDeficit?.PerSecond);
+                Line("Party deaths a fight", result.PartyDeathsAFight);
                 break;
             default:
                 Line("Mean", view.Row.Dtps);

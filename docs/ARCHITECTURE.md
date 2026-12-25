@@ -98,7 +98,7 @@ equal.
 
 - `CandidateLimits` has each host's most candidates by measure: the candidates of 10 minutes in stage 1 at 8 threads or
   workers, for Rime (DPS), Helena (EHRPS) and Sylvie (HPS). The [benchmarks](../benchmarks/README.md#rankings) measure
-  them.
+  them. The HPS limits are from Sylvie's fights of 900 a candidate and 1,870 a second.
 - `ExpectedFights` and `CandidateLimits.Minutes` give the cards' expected time. `MeasuredFights` has each hero's
   standard deviation by fight length and its fights a second, against one enemy.
 

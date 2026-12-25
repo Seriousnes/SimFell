@@ -13,7 +13,7 @@ public class ExpectedFightsTests
     [InlineData("Mara", RankMeasure.Dps, 300, 5600, 88_800)]
     [InlineData("Helena", RankMeasure.Ehrps, 900, 3900, 11_800)]
     [InlineData("Xavian", RankMeasure.Ehrps, 2000, 6000, 20_000)]
-    [InlineData("Sylvie", RankMeasure.Hps, 900, 3600, 14_200)]
+    [InlineData("Sylvie", RankMeasure.Hps, 100, 200, 600)]
     public void A_Candidates_Fights_Come_From_The_Stages_Error_And_The_Heros_Deviation(string hero, RankMeasure measure, long first, long second, long third) =>
         Assert.Equal([first, second, third], RankOptions.StagesFor(measure).Select(s => ExpectedFights.OfCandidate(s, MeasuredFights.Of(hero, measure))));
 
@@ -34,7 +34,7 @@ public class ExpectedFightsTests
     [InlineData("Rime", 332_901)]
     [InlineData("Mara", 1_087_701)]
     [InlineData("Helena", 753_001)]
-    [InlineData("Sylvie", 866_201)]
+    [InlineData("Sylvie", 51_001)]
     public void Droptimizer_For_Every_Dungeon_Expects_The_Fights_Measured_Within_A_Fifth(string hero, long measured)
     {
         var build = RankingFixture.Profile(hero).Build;
@@ -53,7 +53,7 @@ public class ExpectedFightsTests
     [InlineData("Rime", RankMeasure.Dps, 90, 8.2)]
     [InlineData("Rime", RankMeasure.Dps, 300, 4.8)]
     [InlineData("Helena", RankMeasure.Ehrps, 10, 54.7)]
-    [InlineData("Sylvie", RankMeasure.Hps, 1620, 61.9)]
+    [InlineData("Sylvie", RankMeasure.Hps, 1620, 8.8)]
     public void A_Heros_Deviation_Is_The_Measured_One_Of_The_Fights_Length(string hero, RankMeasure measure, double seconds, double percent) =>
         Assert.Equal(percent, MeasuredFights.Of(hero, measure).DeviationPercentAt(seconds), 9);
 
@@ -93,14 +93,20 @@ public class ExpectedFightsTests
         Assert.Equal(values + 6 * 100 + 6 * 2200 + 6 * 33_200 + 6_000, ExpectedFights.MostOfBag(build, settings, Selection(), 5));
     }
 
+    [Theory]
+    [InlineData("Sylvie", 40_012, 52.1)]
+    [InlineData("Vigour", 39_712, 70.5)]
+    public void A_Healers_Droptimizer_Run_Expects_The_Time_Measured_At_4_Threads_Within_A_Fifth(string hero, long fights, double seconds) =>
+        Assert.InRange(CandidateLimits.Desktop.Minutes(hero, RankMeasure.Hps, fights, threads: 4, seconds: 300) * 60 / seconds, 0.8, 1.2);
+
     [Fact]
     public void The_Expected_Time_Is_10_Minutes_For_The_Limits_First_Stage_At_8_Threads_And_300_Seconds()
     {
         var limits = CandidateLimits.Desktop;
-        var fights = limits.Hps * ExpectedFights.OfCandidate(RankOptions.HpsStages[0], MeasuredFights.ReferenceOf(RankMeasure.Hps));
-        Assert.Equal(10, limits.Minutes("Sylvie", RankMeasure.Hps, fights, threads: 8, seconds: 300), 9);
-        Assert.Equal(5, limits.Minutes("Sylvie", RankMeasure.Hps, fights, threads: 16, seconds: 300), 9);
-        Assert.Equal(20, limits.Minutes("Sylvie", RankMeasure.Hps, fights, threads: 8, seconds: 600), 9);
+        var fights = limits.Ehrps * ExpectedFights.OfCandidate(RankOptions.EhrpsStages[0], MeasuredFights.ReferenceOf(RankMeasure.Ehrps));
+        Assert.Equal(10, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 8, seconds: 300), 9);
+        Assert.Equal(5, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 16, seconds: 300), 9);
+        Assert.Equal(20, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 8, seconds: 600), 9);
         Assert.Equal(limits.Minutes("Rime", RankMeasure.Dps, 1000, 8, 300) * 2800 / 800, limits.Minutes("Ardeos", RankMeasure.Dps, 1000, 8, 300), 9);
     }
 }

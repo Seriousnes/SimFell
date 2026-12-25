@@ -249,6 +249,7 @@ public class MonteCarloSimulator
             ExternalHealingRequiredStandardDeviation = external ? health.External.StandardDeviation : null,
             ExternalHealingRequiredShareStandardDeviation = external ? health.ExternalShare.StandardDeviation : null,
             ExternalHealingTimeline = health.ExternalHealingTimeline(),
+            HealingDeficit = health.HealingDeficit(seconds),
             HeroSeries = health.Series(),
             HpsDistribution = health.Healing.Count > 0 ? DpsDistribution.Of(health.FightHps) : null,
         };
@@ -280,7 +281,8 @@ public class MonteCarloSimulator
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party, options.PartyRecords);
         ctx.UseComposition(options.Composition, options.CompositionDifficulty);
-        if (options.IncomingDamage && hero.Record.Role == Domain.Role.Tank) _ = new ExternalHealing(ctx);
+        if (options.IncomingDamage && hero.Record.Role == Role.Tank) _ = new ExternalHealing(ctx);
+        if (options.IncomingDamage && hero.Record.Role == Role.Healer) _ = new HealingDeficit(ctx);
         ctx.FightEnd = duration;
 
         double targetSeconds;

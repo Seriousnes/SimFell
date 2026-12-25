@@ -34,7 +34,7 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 | `max_legendaries` | the most Legendaries the build wears (1), also in a [gear ranking](#gear-rankings). A profile with more is a problem |
 | `drop_tempers` | the tempers [Droptimizer](#droptimizer)'s drops have, or `max` (`max`). A count above an item's most is that item's most |
 | `incoming_damage` | a tank's or a healer's incoming damage (`true`); a DPS hero has none |
-| `deaths` | `false` stops health at 1 (`true`) |
+| `deaths` | `false` counts no death: a hit that would kill is healed all the same (`true`) |
 | `enemy_difficulty` | the Eternal level of a training fight's hits (38) |
 | `party_composition`, `party_member` | [The party](#the-party) |
 | `incoming_hit`, `damage_scale`, `damage_spread`, `damage_interval_spread` | [The damage pattern](#the-damage-pattern) |
@@ -77,8 +77,10 @@ In a healer's sim every member takes the hits naming it:
 - **A tank member** takes each hit's raw amount times its `damage_taken` share and its `sustain`.
 - **Every other member** takes the damage-taken formula with its own Armor and its hero's record. A DPS member's hit is
   also times its hero's mitigation and its `sustain` (`DpsMemberDamageTaken`).
-- **Deaths.** A member at 0 health dies. A pull after downtime starts with every member alive at full health. After a
-  wipe, every member is alive again 8 seconds later.
+- **Deaths.** A hit that would kill the hero or a member is a death of that member. A heal then leaves the member at a
+  random 30% to 70% of its health, with its buffs, and the fight continues. That heal is part of the
+  [healing deficit](#healing-deficit). A death prevented by an effect, such as The Mountain, is neither.
+- **Downtime.** A pull after downtime starts with every member at full health.
 
 ## The damage pattern
 
@@ -237,6 +239,17 @@ HTML** saves a result as one file. **Advanced** has the sim's profile, and **Loa
 - **Self-sustain share**: the hero's heals and absorbs on itself over its damage taken and absorbed.
 - **Active %**: the share of the fight inside gaps of 10 seconds or less between hits on the hero.
 - **Party DPS** and the hero's share of it, in a dungeon: against the health the enemies lost.
+
+### Healing deficit
+
+The healing deficit is the healing a second that the healer's party lacked to stay alive. Lower is better. Each death
+adds one heal: from the health the lethal hit would have left, below 0, to the 30% to 70% the member lands at. A healer's
+result has:
+
+- the deaths a fight of the hero and of each member, by killing ability, and the time of the hero's first death
+- the healing deficit of the party, of the hero and of each member, and its mean at each second of the fight
+
+HPS excludes these heals. With `deaths=false` the deficit still counts and the deaths are 0.
 
 ### External healing required
 
@@ -410,10 +423,9 @@ best rows. A saved ranking has its best 500 rows.
 
 ### Rank gear for a tank or a healer
 
-Deaths count by default, in a ranking as in a sim. A dead healer heals nobody for the rest of a training fight, so the
-HPS of a healer who dies early mostly measures the time they lived. To compare healing gear, turn off **Deaths** or set
-`deaths=false`: a member's health then stops at 1 and nobody dies. A healer who takes more damage then has more to heal,
-so gear with less Armor can show more HPS.
+A healer ranks by HPS over the whole fight, because each lethal hit is healed and the fight continues. A healer who takes
+more damage has more to heal, so gear with less Armor can show more HPS. **View report** opens a build's
+[deaths and healing deficit](#healing-deficit): compare them before you choose between two builds with nearly equal HPS.
 
 ## Sim from the command line
 

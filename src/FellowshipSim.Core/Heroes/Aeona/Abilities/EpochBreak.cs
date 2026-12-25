@@ -86,7 +86,7 @@ public partial class EpochBreak : AeonaAbility
         _gathering = false;
         foreach (var (member, held) in _held)
         {
-            if (!member.Health.IsDead) member.Health.Lose(held, ctx);
+            if (!member.Health.IsDead) member.Health.Lose(held, ctx, new DeathCause(TallyName, Id));
         }
         _held.Clear();
         var amount = _gathered * Constants.GatheredHealingToOutgoingHealingMultiplier;

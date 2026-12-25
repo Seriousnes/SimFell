@@ -115,7 +115,9 @@ spirit.
 
 `SimulationContext.Party` has the hero's `PartyMember` first, then the others. Health changes through `Health.Lose` and
 `Health.Restore` alone. A member at 0 dies and loses its auras but those with `KeepsOnDeath`.
-`PartyMember.BeforeDeath` can keep it alive.
+`PartyMember.BeforeDeath` can keep it alive. In a tank's or a healer's sim with incoming damage, `DeathPrevention` heals
+the member and it keeps its auras. `PartyMember.Died` is then for a tank's missed defensives alone. Damage an ability of the hero's deals to a
+member passes its `DeathCause` to `Health.Lose`, for the report.
 
 ## 2. Abilities
 

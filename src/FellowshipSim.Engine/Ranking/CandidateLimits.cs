@@ -17,11 +17,24 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public const int MeasuredThreads = 8;
 
+    private const long HpsLimitFightsOfCandidate = 900;
+
+    private const double HpsLimitFightsPerSecond = 1_870;
+
+    private readonly record struct LimitFights(long OfCandidate, double PerSecond);
+
+    private static LimitFights LimitFightsOf(RankMeasure measure)
+    {
+        if (measure == RankMeasure.Hps) return new LimitFights(HpsLimitFightsOfCandidate, HpsLimitFightsPerSecond);
+        var reference = MeasuredFights.ReferenceOf(measure);
+        return new LimitFights(ExpectedFights.OfCandidate(RankOptions.StagesFor(measure)[0], reference), reference.FightsPerSecond);
+    }
+
     public double Minutes(string hero, RankMeasure measure, long fights, int threads, double seconds)
     {
-        var reference = MeasuredFights.ReferenceOf(measure);
-        return StageOneMinutesAtLimit * fights / (For(measure) * (double)ExpectedFights.OfCandidate(RankOptions.StagesFor(measure)[0], reference))
-            * reference.FightsPerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
+        var limit = LimitFightsOf(measure);
+        return StageOneMinutesAtLimit * fights / (For(measure) * (double)limit.OfCandidate)
+            * limit.PerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
             * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
     }
 

@@ -23,7 +23,7 @@ public sealed record MeasuredFights(string Hero, RankMeasure Measure, IReadOnlyL
 
     private static readonly MeasuredFights HelenaEhrps = new(Helena.HeroName, RankMeasure.Ehrps, [54.7, 41.0, 32.5, 27.5, 22.1, 16.5], 1_900);
 
-    private static readonly MeasuredFights SylvieHps = new(Sylvie.HeroName, RankMeasure.Hps, [30.9, 35.9, 49.4, 56.5, 60.7, 61.9], 1_870);
+    private static readonly MeasuredFights SylvieHps = new(Sylvie.HeroName, RankMeasure.Hps, [27.5, 20.1, 15.7, 13.8, 11.6, 8.8], 1_250);
 
     public static IReadOnlyList<MeasuredFights> All { get; } =
     [
@@ -40,8 +40,8 @@ public sealed record MeasuredFights(string Hero, RankMeasure Measure, IReadOnlyL
         new(Meiko.HeroName, RankMeasure.Dps, [6.8, 5.1, 4.3, 8.8, 5.1, 2.6], 3_600),
         new(Xavian.HeroName, RankMeasure.Dps, [9.7, 8.1, 6.4, 5.5, 4.5, 3.4], 3_200),
         SylvieHps,
-        new(Aeona.HeroName, RankMeasure.Hps, [32.0, 39.9, 53.5, 60.8, 66.1, 68.2], 2_100),
-        new(Vigour.HeroName, RankMeasure.Hps, [27.9, 26.1, 36.8, 43.0, 47.2, 48.0], 1_500),
+        new(Aeona.HeroName, RankMeasure.Hps, [22.2, 15.6, 11.6, 9.9, 8.3, 6.4], 1_960),
+        new(Vigour.HeroName, RankMeasure.Hps, [28.0, 21.1, 15.9, 13.5, 11.2, 8.8], 875),
     ];
 
     public double DeviationPercentAt(double seconds)
