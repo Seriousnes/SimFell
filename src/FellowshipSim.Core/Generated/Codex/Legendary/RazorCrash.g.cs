@@ -19,6 +19,14 @@ partial class RazorCrash
         public const int FirstHitAoeDamageDebuffDuration = 5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageDivision { get; internal set; } = Constants.DamageDivision;
+        public int FirstHitAoeDamageDebuffDuration { get; internal set; } = Constants.FirstHitAoeDamageDebuffDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Razor Crash";
     public override string HeroName => "Helena";

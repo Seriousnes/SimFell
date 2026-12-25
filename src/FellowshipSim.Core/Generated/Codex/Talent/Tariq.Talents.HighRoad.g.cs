@@ -21,5 +21,15 @@ partial class HighRoad
         public const double ReducedCooldownIfNoHitMovementSpeedBuffMovementSpeedScaler = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double MoveToLocationAoeDamageTalentIncreasedCriticalChanceAddedCrit { get; internal set; } = Constants.MoveToLocationAoeDamageTalentIncreasedCriticalChanceAddedCrit;
+        public int ReducedCooldownIfNoHitCooldownReductionInSeconds { get; internal set; } = Constants.ReducedCooldownIfNoHitCooldownReductionInSeconds;
+        public int ReducedCooldownIfNoHitMovementSpeedBuffDuration { get; internal set; } = Constants.ReducedCooldownIfNoHitMovementSpeedBuffDuration;
+        public double ReducedCooldownIfNoHitMovementSpeedBuffMovementSpeedScaler { get; internal set; } = Constants.ReducedCooldownIfNoHitMovementSpeedBuffMovementSpeedScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

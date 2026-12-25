@@ -30,4 +30,15 @@ partial class EnfeeblingRootsap
 
         public const int TurretChannelDuration = 10;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = EnfeeblingRootsap.AbilityCost;
+        public int AbilityRange { get; internal set; } = EnfeeblingRootsap.AbilityRange;
+        public double DebuffOutgoingDamageScale { get; internal set; } = Constants.DebuffOutgoingDamageScale;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public int TurretChannelDuration { get; internal set; } = Constants.TurretChannelDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -34,7 +34,7 @@ public static class HeroImporter
 
     private static Hero Import(CharacterBuild build, Hero hero, EngineOverrides? overrides, Tunings? tunings = null)
     {
-        hero.Tunings = tunings ?? Tunings.Default;
+        hero.Tunings = tunings ?? Tunings.Of(overrides ?? EngineOverrides.None);
         hero.Overrides = overrides ?? EngineOverrides.None;
         hero.Name = build.Name;
 

@@ -21,5 +21,15 @@ partial class BraveMachinations
         public static readonly double[] CooldownReductionPerWeaponCritByRank = [0.15, 0.2, 0.25, 0.3];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = BraveMachinations.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = BraveMachinations.AspectRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffAddedWeaponCritChanceByRank { get; internal set; } = Constants.BuffAddedWeaponCritChanceByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> CooldownReductionPerWeaponCritByRank { get; internal set; } = Constants.CooldownReductionPerWeaponCritByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

@@ -23,5 +23,16 @@ partial class GoldenHour
         public const double InstantSingleTargetHealOrDamageTalentPowerScaler = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int BuffCritChanceIncreaseDuration { get; internal set; } = Constants.BuffCritChanceIncreaseDuration;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public int AoeMeleeTalentCooldownProcBuffCritChanceIncrease { get; internal set; } = Constants.AoeMeleeTalentCooldownProcBuffCritChanceIncrease;
+        public int BuffedTargetedCastedHealOrDamageBuffDuration { get; internal set; } = Constants.BuffedTargetedCastedHealOrDamageBuffDuration;
+        public double InstantSingleTargetHealOrDamageTalentPowerScaler { get; internal set; } = Constants.InstantSingleTargetHealOrDamageTalentPowerScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

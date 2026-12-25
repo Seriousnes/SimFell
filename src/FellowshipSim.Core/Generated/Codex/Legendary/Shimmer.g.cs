@@ -19,6 +19,15 @@ partial class Shimmer
         public const int IncreasedIncomingDamageDebuffMaxStacks = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int IncreasedIncomingDamageDebuffDuration { get; internal set; } = Constants.IncreasedIncomingDamageDebuffDuration;
+        public double IncreasedIncomingDamageDebuffIncomingDamageMultiplier { get; internal set; } = Constants.IncreasedIncomingDamageDebuffIncomingDamageMultiplier;
+        public int IncreasedIncomingDamageDebuffMaxStacks { get; internal set; } = Constants.IncreasedIncomingDamageDebuffMaxStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Shimmer";
     public override string HeroName => "Elarion";

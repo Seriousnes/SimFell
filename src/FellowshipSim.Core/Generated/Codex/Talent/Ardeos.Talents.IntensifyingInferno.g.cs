@@ -17,5 +17,13 @@ partial class IntensifyingInferno
         public const double DamageIncreaseFromDotsDamageIncreasePerDot = 0.15;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageIncreaseFromDotsDamageIncreaseMax { get; internal set; } = Constants.DamageIncreaseFromDotsDamageIncreaseMax;
+        public double DamageIncreaseFromDotsDamageIncreasePerDot { get; internal set; } = Constants.DamageIncreaseFromDotsDamageIncreasePerDot;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

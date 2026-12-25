@@ -19,5 +19,14 @@ partial class TemperedDescent
         public const int MoveSpeedAndArmorBuffProcDuration = 18;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double MoveSpeedAndArmorBuffArmorScaler { get; internal set; } = Constants.MoveSpeedAndArmorBuffArmorScaler;
+        public double MoveSpeedAndArmorBuffMoveSpeedScaler { get; internal set; } = Constants.MoveSpeedAndArmorBuffMoveSpeedScaler;
+        public int MoveSpeedAndArmorBuffProcDuration { get; internal set; } = Constants.MoveSpeedAndArmorBuffProcDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -14,5 +14,13 @@ partial class TheMountain
 
     public const int ProtectiveEnchantRandomChance = 0;
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ProtectiveEnchantMaxRank { get; internal set; } = TheMountain.ProtectiveEnchantMaxRank;
+        public int ProtectiveEnchantRandomChance { get; internal set; } = TheMountain.ProtectiveEnchantRandomChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => ProtectiveEnchantIcon;
 }

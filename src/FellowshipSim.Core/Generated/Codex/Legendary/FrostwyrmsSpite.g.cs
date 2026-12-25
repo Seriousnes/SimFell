@@ -23,6 +23,17 @@ partial class FrostwyrmsSpite
         public const int StackBuffForInstantSingleDamageTargetCountThreshold = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int StackBuffForInstantSingleDamageAoeDamageMaxRange { get; internal set; } = Constants.StackBuffForInstantSingleDamageAoeDamageMaxRange;
+        public int StackBuffForInstantSingleDamageBuffDuration { get; internal set; } = Constants.StackBuffForInstantSingleDamageBuffDuration;
+        public double StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack { get; internal set; } = Constants.StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack;
+        public int StackBuffForInstantSingleDamageMaxNumStacks { get; internal set; } = Constants.StackBuffForInstantSingleDamageMaxNumStacks;
+        public int StackBuffForInstantSingleDamageTargetCountThreshold { get; internal set; } = Constants.StackBuffForInstantSingleDamageTargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Frostwyrm's Spite";
     public override string HeroName => "Rime";

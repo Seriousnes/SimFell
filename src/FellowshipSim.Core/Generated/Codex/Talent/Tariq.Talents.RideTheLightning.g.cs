@@ -21,5 +21,15 @@ partial class RideTheLightning
         public const double RageIncreaseTickInterval = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChargedBuffTalentAddedHaste { get; internal set; } = Constants.ChargedBuffTalentAddedHaste;
+        public int RageIncreaseDuration { get; internal set; } = Constants.RageIncreaseDuration;
+        public double RageIncreaseRagePerTick { get; internal set; } = Constants.RageIncreaseRagePerTick;
+        public double RageIncreaseTickInterval { get; internal set; } = Constants.RageIncreaseTickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

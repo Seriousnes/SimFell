@@ -19,4 +19,12 @@ partial class FluttercallEmbrace
     public const bool AbilityCastTimeScalesWithHaste = true;
 
     public const double AbilityDuration = 0.3;
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FluttercallEmbrace.AbilityGlobalCooldown;
+        public double AbilityDuration { get; internal set; } = FluttercallEmbrace.AbilityDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

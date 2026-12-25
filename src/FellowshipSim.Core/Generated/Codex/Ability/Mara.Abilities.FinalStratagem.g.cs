@@ -20,4 +20,11 @@ partial class FinalStratagem
     {
         public const double HeroAbilitySpamProtectionCooldownDefaultDuration = 0.4;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -50,4 +50,24 @@ partial class StarfallVolley
 
         public const int TargetCountThreshold = 12;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = StarfallVolley.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = StarfallVolley.AbilityCost;
+        public int AbilityDuration { get; internal set; } = StarfallVolley.AbilityDuration;
+        public int AbilityPeriod { get; internal set; } = StarfallVolley.AbilityPeriod;
+        public int AbilityRange { get; internal set; } = StarfallVolley.AbilityRange;
+        public int AbilityRadius { get; internal set; } = StarfallVolley.AbilityRadius;
+        public int AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public int PlacedAOEMaxRangeDown { get; internal set; } = Constants.PlacedAOEMaxRangeDown;
+        public int PlacedAOEMaxRangeUp { get; internal set; } = Constants.PlacedAOEMaxRangeUp;
+        public int RangedRange { get; internal set; } = Constants.RangedRange;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public int TalentIncreasedDamage { get; internal set; } = Constants.TalentIncreasedDamage;
+        public int TalentIncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler { get; internal set; } = Constants.TalentIncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
+        public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

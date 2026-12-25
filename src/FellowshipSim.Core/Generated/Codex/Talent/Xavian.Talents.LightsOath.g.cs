@@ -21,5 +21,15 @@ partial class LightsOath
         public const int ProcStackCap = 8;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentCost { get; internal set; } = LightsOath.TalentCost;
+        public int DamageScaler { get; internal set; } = Constants.DamageScaler;
+        public int ProcDuration { get; internal set; } = Constants.ProcDuration;
+        public int ProcStackCap { get; internal set; } = Constants.ProcStackCap;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

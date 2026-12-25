@@ -15,5 +15,12 @@ partial class BitingCold
         public const double MultistrikePassiveCritStrikePowerIncrease = 1.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double MultistrikePassiveCritStrikePowerIncrease { get; internal set; } = Constants.MultistrikePassiveCritStrikePowerIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

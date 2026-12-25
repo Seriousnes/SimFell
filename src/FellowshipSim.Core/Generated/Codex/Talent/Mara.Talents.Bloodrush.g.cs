@@ -21,5 +21,15 @@ partial class Bloodrush
         public const int BleedAttackSpenderDurationIncreasePerComboPoint = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageOnSoloTargetDamageMultiplier { get; internal set; } = Constants.IncreasedDamageOnSoloTargetDamageMultiplier;
+        public double IncreasedTickRateWhileSingleTickRateIncrease { get; internal set; } = Constants.IncreasedTickRateWhileSingleTickRateIncrease;
+        public int BleedAttackSpenderBaseDuration { get; internal set; } = Constants.BleedAttackSpenderBaseDuration;
+        public int BleedAttackSpenderDurationIncreasePerComboPoint { get; internal set; } = Constants.BleedAttackSpenderDurationIncreasePerComboPoint;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

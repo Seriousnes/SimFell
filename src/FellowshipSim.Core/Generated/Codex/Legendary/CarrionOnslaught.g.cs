@@ -35,6 +35,23 @@ partial class CarrionOnslaught
         public const double VisualDelay = 0.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DotTransferTalentInstantAoeWithBuffDamageAndOrbsAdditionalDamagePerStack { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsAdditionalDamagePerStack;
+        public double DotTransferTalentInstantAoeWithBuffDamageAndOrbsDamageMultiplier { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsDamageMultiplier;
+        public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsDuration { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsDuration;
+        public int InstantAoeWithBuffDamageAndOrbsNewMaxStackLimit { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsNewMaxStackLimit;
+        public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod;
+        public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod;
+        public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsStacksPerOrb { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsStacksPerOrb;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public double PercentageOfStacksToRemoveOnDeath { get; internal set; } = Constants.PercentageOfStacksToRemoveOnDeath;
+        public int SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Carrion Onslaught";
     public override string HeroName => "Gunde";

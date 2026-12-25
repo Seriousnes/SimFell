@@ -21,5 +21,15 @@ partial class TheTrickster
         public const int Duration = 4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int GlyphMaxRank { get; internal set; } = TheTrickster.GlyphMaxRank;
+        public int GlyphAbilityRank { get; internal set; } = TheTrickster.GlyphAbilityRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> AdditionalCritChanceByRank { get; internal set; } = Constants.AdditionalCritChanceByRank;
+        public int Duration { get; internal set; } = Constants.Duration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => GlyphIcon;
 }

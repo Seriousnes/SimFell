@@ -74,4 +74,36 @@ partial class RadiantBlast
 
         public const double PartyHealAndSelfBuffDamageMultiplier = 1.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = RadiantBlast.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = RadiantBlast.AbilityCost;
+        public int AbilityRadius { get; internal set; } = RadiantBlast.AbilityRadius;
+        public double ChargeUpMultipleDamageMultiplier { get; internal set; } = Constants.ChargeUpMultipleDamageMultiplier;
+        public int ConeAngleWidth { get; internal set; } = Constants.ConeAngleWidth;
+        public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
+        public double DotHotExtensionDoTHotCoefficientScaler { get; internal set; } = Constants.DotHotExtensionDoTHotCoefficientScaler;
+        public double DotProcProcChance { get; internal set; } = Constants.DotProcProcChance;
+        public int GMMCVigorSingleTargetAbsorbDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetAbsorbDurationC;
+        public int GMMCVigorSingleTargetChargedHotDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetChargedHotDurationC;
+        public int GMMCVigorSingleTargetDotDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetDotDurationC;
+        public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
+        public int HealerVampSanguineMarkCooldown { get; internal set; } = Constants.HealerVampSanguineMarkCooldown;
+        public int HealerVampSanguineMarkDuration { get; internal set; } = Constants.HealerVampSanguineMarkDuration;
+        public int HealerVampSanguineMarkIntellectCoefficient { get; internal set; } = Constants.HealerVampSanguineMarkIntellectCoefficient;
+        public double HealerVampSanguineMarkLifeSteal { get; internal set; } = Constants.HealerVampSanguineMarkLifeSteal;
+        public double HealerVampSanguineMarkReflectHealing { get; internal set; } = Constants.HealerVampSanguineMarkReflectHealing;
+        public double HealerVampSanguineMarkSpread { get; internal set; } = Constants.HealerVampSanguineMarkSpread;
+        public int HotExtensionDurationIncrease { get; internal set; } = Constants.HotExtensionDurationIncrease;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double RuneResourceGeneration { get; internal set; } = Constants.RuneResourceGeneration;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
+        public double TalentDotProcCritChanceOverride { get; internal set; } = Constants.TalentDotProcCritChanceOverride;
+        public double TalentIncreasedHealandDamageMultiplier { get; internal set; } = Constants.TalentIncreasedHealandDamageMultiplier;
+        public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
+        public double PartyHealAndSelfBuffDamageMultiplier { get; internal set; } = Constants.PartyHealAndSelfBuffDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

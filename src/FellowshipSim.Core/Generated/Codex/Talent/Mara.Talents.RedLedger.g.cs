@@ -19,5 +19,14 @@ partial class RedLedger
         public const double MaxThreshold = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AdditionalHaste { get; internal set; } = Constants.AdditionalHaste;
+        public double AdditionalHastePerAdditionalTarget { get; internal set; } = Constants.AdditionalHastePerAdditionalTarget;
+        public double MaxThreshold { get; internal set; } = Constants.MaxThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

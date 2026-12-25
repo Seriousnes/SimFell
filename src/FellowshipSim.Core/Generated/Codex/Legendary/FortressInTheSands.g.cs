@@ -15,6 +15,13 @@ partial class FortressInTheSands
         public const int DeathPreventionCooldown = 30;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DeathPreventionCooldown { get; internal set; } = Constants.DeathPreventionCooldown;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Fortress in the Sands";
     public override string HeroName => "Xavian";

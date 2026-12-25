@@ -34,4 +34,16 @@ partial class FluttercallJubilee
 
         public const double SyncInterval = 1.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FluttercallJubilee.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = FluttercallJubilee.AbilityCost;
+        public int AbilityDuration { get; internal set; } = FluttercallJubilee.AbilityDuration;
+        public int NumOfTurrets { get; internal set; } = Constants.NumOfTurrets;
+        public int SpiritCost { get; internal set; } = Constants.SpiritCost;
+        public double SyncInterval { get; internal set; } = Constants.SyncInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

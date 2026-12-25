@@ -36,4 +36,19 @@ partial class SearingBlaze
 
         public const double TickResourceRewardFractionOfBomb = 0.01;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = SearingBlaze.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = SearingBlaze.AbilityRange;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+        public int DotDuration { get; internal set; } = Constants.DotDuration;
+        public int DotPeriod { get; internal set; } = Constants.DotPeriod;
+        public int GMMCFiremageInstantSingleTargetDotDurationC { get; internal set; } = Constants.GMMCFiremageInstantSingleTargetDotDurationC;
+        public double IntellectCoefficientPerTick { get; internal set; } = Constants.IntellectCoefficientPerTick;
+        public int TickChanceToAddResource { get; internal set; } = Constants.TickChanceToAddResource;
+        public double TickResourceRewardFractionOfBomb { get; internal set; } = Constants.TickResourceRewardFractionOfBomb;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

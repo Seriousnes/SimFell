@@ -15,5 +15,12 @@ partial class KillingInTheName
         public const double LowHealthSingleTargetResourceDamageTalentAddedCritChance = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double LowHealthSingleTargetResourceDamageTalentAddedCritChance { get; internal set; } = Constants.LowHealthSingleTargetResourceDamageTalentAddedCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -19,5 +19,14 @@ partial class SeizedOpportunity
         public static readonly double[] BuffAdditionalCritRatingByRank = [21, 39, 57, 75];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SigilMaxRank { get; internal set; } = SeizedOpportunity.SigilMaxRank;
+        public int SigilRandomChance { get; internal set; } = SeizedOpportunity.SigilRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalCritRatingByRank { get; internal set; } = Constants.BuffAdditionalCritRatingByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => SigilIcon;
 }

@@ -21,5 +21,15 @@ partial class SapphireAurastone
         public static readonly double[] HealAccumulationPercentageByRank = [0.046, 0.084, 0.12, 0.16];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = SapphireAurastone.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = SapphireAurastone.AspectRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> DamageAccumulationPercentageByRank { get; internal set; } = Constants.DamageAccumulationPercentageByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> HealAccumulationPercentageByRank { get; internal set; } = Constants.HealAccumulationPercentageByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

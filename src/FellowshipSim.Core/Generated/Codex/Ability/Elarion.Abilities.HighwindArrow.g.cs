@@ -66,4 +66,30 @@ partial class HighwindArrow
 
         public const int TalentStacksMoreDamageAndBouncesDamageMultiplier = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = HighwindArrow.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = HighwindArrow.AbilityCost;
+        public int AbilityRange { get; internal set; } = HighwindArrow.AbilityRange;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double BounceDamageMultiplierAfterFirstHit { get; internal set; } = Constants.BounceDamageMultiplierAfterFirstHit;
+        public double ChargedMoveWithDirectionAdditionalCastDelayAtEnd { get; internal set; } = Constants.ChargedMoveWithDirectionAdditionalCastDelayAtEnd;
+        public int DamageBounceSelfBuffBounceHitsForProc { get; internal set; } = Constants.DamageBounceSelfBuffBounceHitsForProc;
+        public int DamageBounceSelfBuffBounceMaxRadiusBetweenTargets { get; internal set; } = Constants.DamageBounceSelfBuffBounceMaxRadiusBetweenTargets;
+        public int DamageBounceSelfBuffBounceMaxTargets { get; internal set; } = Constants.DamageBounceSelfBuffBounceMaxTargets;
+        public int ChanceToHaveIncreasedCritChanceAddedCritChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceAddedCritChance;
+        public double ChanceToHaveIncreasedCritChanceProcChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceProcChance;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public double IncreasedIncomingDamageDebuffIncomingDamageMultiplier { get; internal set; } = Constants.IncreasedIncomingDamageDebuffIncomingDamageMultiplier;
+        public double InstantNoCooldownProcDamageScaleWhenHittingInsantMarkTarget { get; internal set; } = Constants.InstantNoCooldownProcDamageScaleWhenHittingInsantMarkTarget;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+        public int NoBounceBuffBuffDuration { get; internal set; } = Constants.NoBounceBuffBuffDuration;
+        public double NoBounceBuffExpertiseAdded { get; internal set; } = Constants.NoBounceBuffExpertiseAdded;
+        public int NoBounceBuffMaxStacks { get; internal set; } = Constants.NoBounceBuffMaxStacks;
+        public int StacksMoreDamageAndBouncesMaxBounces { get; internal set; } = Constants.StacksMoreDamageAndBouncesMaxBounces;
+        public int TalentStacksMoreDamageAndBouncesDamageMultiplier { get; internal set; } = Constants.TalentStacksMoreDamageAndBouncesDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -44,4 +44,22 @@ partial class LunarlightMark
 
         public const double TalentIncreasedDamageDamageScale = 1.3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = LunarlightMark.AbilityDuration;
+        public int AbilityRange { get; internal set; } = LunarlightMark.AbilityRange;
+        public double AdditionalHitAgilityCoefficient { get; internal set; } = Constants.AdditionalHitAgilityCoefficient;
+        public int AdditionalTargetsRadius { get; internal set; } = Constants.AdditionalTargetsRadius;
+        public int DamageBounceSelfBuffCost { get; internal set; } = Constants.DamageBounceSelfBuffCost;
+        public int DamageBounceSelfBuffDamageMultiplier { get; internal set; } = Constants.DamageBounceSelfBuffDamageMultiplier;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int InstantNoCooldownProcDuration { get; internal set; } = Constants.InstantNoCooldownProcDuration;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public int MaxTargets { get; internal set; } = Constants.MaxTargets;
+        public int StacksApplied { get; internal set; } = Constants.StacksApplied;
+        public double TalentIncreasedDamageDamageScale { get; internal set; } = Constants.TalentIncreasedDamageDamageScale;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

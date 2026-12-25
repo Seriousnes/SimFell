@@ -15,5 +15,12 @@ partial class ArachnidOnslaught
         public const double IncreasedDamageWhenBleedDamageMultiplier = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageWhenBleedDamageMultiplier { get; internal set; } = Constants.IncreasedDamageWhenBleedDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -19,5 +19,14 @@ partial class FrenziedReign
         public const double InstantAoeWithBuffTalentAddedTransferDotTransferBonus = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ExtraDotDamageBuffBonusDotDamage { get; internal set; } = Constants.ExtraDotDamageBuffBonusDotDamage;
+        public double ExtraDotDamageBuffTalentAddedBonusAddedTransfer { get; internal set; } = Constants.ExtraDotDamageBuffTalentAddedBonusAddedTransfer;
+        public double InstantAoeWithBuffTalentAddedTransferDotTransferBonus { get; internal set; } = Constants.InstantAoeWithBuffTalentAddedTransferDotTransferBonus;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -21,6 +21,16 @@ partial class SolarGlare
         public const double GrievousCritChanceProcChance = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DamageReductionDuration { get; internal set; } = Constants.DamageReductionDuration;
+        public double DamageReductionIncomingDamageMultiplier { get; internal set; } = Constants.DamageReductionIncomingDamageMultiplier;
+        public int GrievousCritChanceCritChanceIncrease { get; internal set; } = Constants.GrievousCritChanceCritChanceIncrease;
+        public double GrievousCritChanceProcChance { get; internal set; } = Constants.GrievousCritChanceProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Solar Glare";
     public override string HeroName => "Xavian";

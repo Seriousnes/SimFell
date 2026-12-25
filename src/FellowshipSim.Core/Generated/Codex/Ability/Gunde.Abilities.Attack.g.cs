@@ -20,4 +20,13 @@ partial class Attack
 
         public const double StrengthCoefficient = 0.3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = Attack.AbilityRange;
+        public double HitVisualDelay { get; internal set; } = Constants.HitVisualDelay;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -19,5 +19,14 @@ partial class FeedTheQueen
         public const double AoeAttackBuilderTalentHeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack = 0.12;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeavyAttackSpenderDamageIncreaseDuration { get; internal set; } = Constants.HeavyAttackSpenderDamageIncreaseDuration;
+        public int HeavyAttackSpenderDamageIncreaseMaxStacks { get; internal set; } = Constants.HeavyAttackSpenderDamageIncreaseMaxStacks;
+        public double AoeAttackBuilderTalentHeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack { get; internal set; } = Constants.AoeAttackBuilderTalentHeavyAttackSpenderDamageIncreaseDamageMultiplierPerStack;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

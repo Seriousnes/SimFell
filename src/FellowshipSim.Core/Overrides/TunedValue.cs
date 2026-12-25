@@ -1,0 +1,60 @@
+using FellowshipSim.Core.APL;
+
+namespace FellowshipSim.Core.Overrides;
+
+public sealed class TunedValue
+{
+    private readonly Func<Tunings, IReadOnlyList<double>> _read;
+    private readonly Action<TuningCopies, double> _replace;
+
+    private TunedValue(OverrideKind kind, Type record, string? recordName, string slug, Func<Tunings, IReadOnlyList<double>> read,
+        Action<TuningCopies, double> replace, bool isWhole = false, bool isByRank = false)
+    {
+        Kind = kind;
+        Record = record;
+        RecordName = recordName;
+        Slug = slug;
+        IsWhole = isWhole;
+        IsByRank = isByRank;
+        _read = read;
+        _replace = replace;
+    }
+
+    public OverrideKind Kind { get; }
+
+    public Type Record { get; }
+
+    public string? RecordName { get; }
+
+    public string Slug { get; }
+
+    public bool IsWhole { get; }
+
+    public bool IsByRank { get; }
+
+    public IReadOnlyList<double> Defaults => _read(Tunings.Default);
+
+    public bool IsNamedBy(EngineOverride entry) => entry.Kind == Kind && entry.Value == Slug
+        && (AplNames.SameName(entry.Record, Record.Name) || RecordName is { } name && AplNames.SameName(entry.Record, name));
+
+    public bool InRange(double amount) => double.IsFinite(amount) && (!IsWhole || double.IsInteger(amount) && Math.Abs(amount) <= int.MaxValue)
+        && (amount >= 0 || Defaults.Any(value => value < 0));
+
+    internal void Replace(TuningCopies copies, double amount) => _replace(copies, amount);
+
+    internal static TunedValue Number<T>(OverrideKind kind, Type record, string? recordName, string slug, Func<T, double> read, Action<T, double> set)
+        where T : RecordTuning, new() =>
+        new(kind, record, recordName, slug, tunings => [read(tunings.Of<T>())], (copies, amount) => set(copies.Of<T>(), amount));
+
+    internal static TunedValue Whole<T>(OverrideKind kind, Type record, string? recordName, string slug, Func<T, int> read, Action<T, int> set)
+        where T : RecordTuning, new() =>
+        new(kind, record, recordName, slug, tunings => [read(tunings.Of<T>())], (copies, amount) => set(copies.Of<T>(), (int)amount), isWhole: true);
+
+    internal static TunedValue ByRank<T>(OverrideKind kind, Type record, string? recordName, string slug, Func<T, IReadOnlyList<double>> read,
+        Action<T, IReadOnlyList<double>> set) where T : RecordTuning, new() =>
+        new(kind, record, recordName, slug, tunings => read(tunings.Of<T>()), (copies, amount) =>
+        {
+            var tuning = copies.Of<T>();
+            set(tuning, [.. read(tuning).Select(_ => amount)]);
+        }, isByRank: true);
+}

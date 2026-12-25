@@ -50,4 +50,23 @@ partial class EngulfingFlames
 
         public const double TickResourceRewardFractionOfBomb = 0.05;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = EngulfingFlames.AbilityGlobalCooldown;
+        public int AbilityDuration { get; internal set; } = EngulfingFlames.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = EngulfingFlames.AbilityPeriod;
+        public int AbilityRange { get; internal set; } = EngulfingFlames.AbilityRange;
+        public double IncreasedDamageDamageScaler { get; internal set; } = Constants.IncreasedDamageDamageScaler;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+        public int ChargesNumCharges { get; internal set; } = Constants.ChargesNumCharges;
+        public int CooldownReductionInSecondsOnTargetDeath { get; internal set; } = Constants.CooldownReductionInSecondsOnTargetDeath;
+        public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
+        public int GMMCFiremageCastedSingleHeavyDotDurationC { get; internal set; } = Constants.GMMCFiremageCastedSingleHeavyDotDurationC;
+        public double InstantCastedSingleDotMainTargetBonusBombReward { get; internal set; } = Constants.InstantCastedSingleDotMainTargetBonusBombReward;
+        public int TickChanceToAddResource { get; internal set; } = Constants.TickChanceToAddResource;
+        public double TickResourceRewardFractionOfBomb { get; internal set; } = Constants.TickResourceRewardFractionOfBomb;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

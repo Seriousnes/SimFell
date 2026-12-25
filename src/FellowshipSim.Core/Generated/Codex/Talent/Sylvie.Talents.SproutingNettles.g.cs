@@ -21,5 +21,15 @@ partial class SproutingNettles
         public const int PPM = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AdditionalCrit { get; internal set; } = Constants.AdditionalCrit;
+        public int AdditionalProjectiles { get; internal set; } = Constants.AdditionalProjectiles;
+        public double DelayBetweenProjectiles { get; internal set; } = Constants.DelayBetweenProjectiles;
+        public int PPM { get; internal set; } = Constants.PPM;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

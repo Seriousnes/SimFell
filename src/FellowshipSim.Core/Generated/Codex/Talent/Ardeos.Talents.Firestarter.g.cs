@@ -15,5 +15,12 @@ partial class Firestarter
         public const double IncreasedDotCritChanceCritChanceIncrease = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

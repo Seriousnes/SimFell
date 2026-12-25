@@ -21,6 +21,15 @@ partial class VexirasVenom
         public const int TickInterval = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageToDotDamageMultiplier { get; internal set; } = Constants.DamageToDotDamageMultiplier;
+        public int Duration { get; internal set; } = Constants.Duration;
+        public int TickInterval { get; internal set; } = Constants.TickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Vexira's Venom";
     public override string HeroName => "Mara";

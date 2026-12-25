@@ -15,5 +15,12 @@ partial class ShieldMastery
         public const double ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor { get; internal set; } = Constants.ToughnessTalentBouncyProjectileDefensiveBuffCooldownReductionFactor;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -21,5 +21,15 @@ partial class HiddenPower
         public static readonly double[] BuffAdditionalMainStatByRank = [1.072, 1.128, 1.184, 1.24];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SigilMaxRank { get; internal set; } = HiddenPower.SigilMaxRank;
+        public int SigilRandomChance { get; internal set; } = HiddenPower.SigilRandomChance;
+        public double SigilProcsPerMinute { get; internal set; } = HiddenPower.SigilProcsPerMinute;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalMainStatByRank { get; internal set; } = Constants.BuffAdditionalMainStatByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => SigilIcon;
 }

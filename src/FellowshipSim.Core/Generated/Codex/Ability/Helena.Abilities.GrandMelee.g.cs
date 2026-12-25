@@ -26,4 +26,15 @@ partial class GrandMelee
 
         public const double VisualDelay = 0.22;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRadius { get; internal set; } = GrandMelee.AbilityRadius;
+        public int AoeDuration { get; internal set; } = Constants.AoeDuration;
+        public double FriendlyAuraIncomingMagicDamageScaler { get; internal set; } = Constants.FriendlyAuraIncomingMagicDamageScaler;
+        public double TalentReducedCooldown { get; internal set; } = Constants.TalentReducedCooldown;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

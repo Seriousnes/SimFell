@@ -17,6 +17,14 @@ partial class SlayersMosh
         public const double MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration { get; internal set; } = Constants.MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration;
+        public double MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler { get; internal set; } = Constants.MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Slayer's Mosh";
     public override string HeroName => "Tariq";

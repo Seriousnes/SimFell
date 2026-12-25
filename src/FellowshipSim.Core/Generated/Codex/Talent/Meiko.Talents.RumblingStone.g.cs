@@ -15,5 +15,12 @@ partial class RumblingStone
         public const double EarthTalentIncreasedDamageDamageMultiplier = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double EarthTalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.EarthTalentIncreasedDamageDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

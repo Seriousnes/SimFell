@@ -19,5 +19,14 @@ partial class MartialInitiative
         public static readonly double[] BuffWeaponCooldownToDurationByRank = [0.1, 0.18, 0.25, 0.32];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = MartialInitiative.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = MartialInitiative.AspectRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffWeaponCooldownToDurationByRank { get; internal set; } = Constants.BuffWeaponCooldownToDurationByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

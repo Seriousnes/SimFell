@@ -28,4 +28,14 @@ partial class Taunt
 
         public const int TauntCharges = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = Taunt.AbilityDuration;
+        public int AbilityRange { get; internal set; } = Taunt.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public int TauntCharges { get; internal set; } = Constants.TauntCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -48,4 +48,24 @@ partial class IceComet
 
         public const int TargetCountThreshold = 12;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = IceComet.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = IceComet.AbilityCost;
+        public int AbilityRange { get; internal set; } = IceComet.AbilityRange;
+        public int AbilityRadius { get; internal set; } = IceComet.AbilityRadius;
+        public double AoePeriod { get; internal set; } = Constants.AoePeriod;
+        public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
+        public double DamageSpread { get; internal set; } = Constants.DamageSpread;
+        public double MultiStrikeChanceToStrikeTrice { get; internal set; } = Constants.MultiStrikeChanceToStrikeTrice;
+        public double MultiStrikeChanceToStrikeTwice { get; internal set; } = Constants.MultiStrikeChanceToStrikeTwice;
+        public int NumPulses { get; internal set; } = Constants.NumPulses;
+        public int OrbCost { get; internal set; } = Constants.OrbCost;
+        public double ReducesCastTimeOnOrbSpenderAddedCritChance { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderAddedCritChance;
+        public double ReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds;
+        public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

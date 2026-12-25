@@ -19,5 +19,14 @@ partial class KindRewind
         public const int InstantSingleTargetDamageAndDotDotTickInterval = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CastedSingleTargetProjectileTalentCooldownReductionReductionInSeconds { get; internal set; } = Constants.CastedSingleTargetProjectileTalentCooldownReductionReductionInSeconds;
+        public double InstantSingleTargetDamageAndDotDotIntellectCoefficient { get; internal set; } = Constants.InstantSingleTargetDamageAndDotDotIntellectCoefficient;
+        public int InstantSingleTargetDamageAndDotDotTickInterval { get; internal set; } = Constants.InstantSingleTargetDamageAndDotDotTickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Customization.Glyphs;
 
 public abstract class Glyph
 {
-    public Tunings Tunings { get => field ??= Tunings.Default; internal set => field = Tunings.SetOnce(field, value); }
+    public Tunings Tunings { get => field ??= Tunings.Default; internal set => field = Tunings.SetOnce(field, value, this); }
 
     public abstract int Id { get; }
     public abstract string Name { get; }

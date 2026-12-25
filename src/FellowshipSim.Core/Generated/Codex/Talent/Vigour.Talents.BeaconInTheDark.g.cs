@@ -17,5 +17,13 @@ partial class BeaconInTheDark
         public const double ProcChance = 0.15;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CritChanceOverride { get; internal set; } = Constants.CritChanceOverride;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

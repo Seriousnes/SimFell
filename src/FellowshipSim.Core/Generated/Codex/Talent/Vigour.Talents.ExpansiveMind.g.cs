@@ -25,5 +25,17 @@ partial class ExpansiveMind
         public const int ManaRegenBuffTickInterval = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ManaRegenBuffDuration { get; internal set; } = Constants.ManaRegenBuffDuration;
+        public double ManaRegenBuffManaRegenMultiplier { get; internal set; } = Constants.ManaRegenBuffManaRegenMultiplier;
+        public double ManaRegenBuffManaRegenPerTickInPercentage { get; internal set; } = Constants.ManaRegenBuffManaRegenPerTickInPercentage;
+        public double ManaRegenBuffPPM { get; internal set; } = Constants.ManaRegenBuffPPM;
+        public double ManaRegenBuffStatBonusIncrease { get; internal set; } = Constants.ManaRegenBuffStatBonusIncrease;
+        public int ManaRegenBuffTickInterval { get; internal set; } = Constants.ManaRegenBuffTickInterval;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

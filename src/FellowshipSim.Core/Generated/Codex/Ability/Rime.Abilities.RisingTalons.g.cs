@@ -30,4 +30,15 @@ partial class RisingTalons
 
         public const double PulsePeriod = 0.15;
     }
+
+    public new sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = RisingTalons.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = RisingTalons.AbilityCost;
+        public int AbilityRange { get; internal set; } = RisingTalons.AbilityRange;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double PulsePeriod { get; internal set; } = Constants.PulsePeriod;
+    }
+
+    public new Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

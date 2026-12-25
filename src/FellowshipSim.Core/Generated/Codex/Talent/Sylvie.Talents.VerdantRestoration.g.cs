@@ -15,5 +15,12 @@ partial class VerdantRestoration
         public const double PinkButterflyDoubleTalentIncreasedCriticalStrikeChance = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double PinkButterflyDoubleTalentIncreasedCriticalStrikeChance { get; internal set; } = Constants.PinkButterflyDoubleTalentIncreasedCriticalStrikeChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

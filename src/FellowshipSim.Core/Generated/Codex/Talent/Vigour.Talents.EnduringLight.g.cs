@@ -19,5 +19,14 @@ partial class EnduringLight
         public const double HotPeriod = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double HealToHotScaler { get; internal set; } = Constants.HealToHotScaler;
+        public int HotDuration { get; internal set; } = Constants.HotDuration;
+        public double HotPeriod { get; internal set; } = Constants.HotPeriod;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

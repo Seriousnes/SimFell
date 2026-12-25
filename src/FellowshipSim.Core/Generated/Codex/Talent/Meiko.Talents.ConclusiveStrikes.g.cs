@@ -15,5 +15,12 @@ partial class ConclusiveStrikes
         public const double FinishersTalentIncreasedDamageScaler = 1.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double FinishersTalentIncreasedDamageScaler { get; internal set; } = Constants.FinishersTalentIncreasedDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

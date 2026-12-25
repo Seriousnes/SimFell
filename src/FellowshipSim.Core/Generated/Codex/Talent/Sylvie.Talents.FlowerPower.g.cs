@@ -17,5 +17,13 @@ partial class FlowerPower
         public const int ChargesMaxCharges = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChargesAccumulatedHealScaler { get; internal set; } = Constants.ChargesAccumulatedHealScaler;
+        public int ChargesMaxCharges { get; internal set; } = Constants.ChargesMaxCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

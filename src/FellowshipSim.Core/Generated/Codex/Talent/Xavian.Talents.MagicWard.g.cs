@@ -17,5 +17,13 @@ partial class MagicWard
         public const double MagicDamageReductionBuffIncomingMagicDamageMultiplier = 0.7;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int MagicDamageReductionBuffDuration { get; internal set; } = Constants.MagicDamageReductionBuffDuration;
+        public double MagicDamageReductionBuffIncomingMagicDamageMultiplier { get; internal set; } = Constants.MagicDamageReductionBuffIncomingMagicDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

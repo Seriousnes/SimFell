@@ -19,6 +19,15 @@ partial class MassEntropy
         public const int SingleTargetDotDuration = 6;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ChargedAdditionalDuration { get; internal set; } = Constants.ChargedAdditionalDuration;
+        public int ChargedMaxCharges { get; internal set; } = Constants.ChargedMaxCharges;
+        public int SingleTargetDotDuration { get; internal set; } = Constants.SingleTargetDotDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Mass Entropy";
     public override string HeroName => "Aeona";

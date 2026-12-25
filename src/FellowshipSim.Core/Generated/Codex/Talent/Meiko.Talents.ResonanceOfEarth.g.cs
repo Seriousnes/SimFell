@@ -17,5 +17,13 @@ partial class ResonanceOfEarth
         public const int IncomingDamageMultiplierDuration = 8;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncomingDamageMultiplierDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplierDamageMultiplier;
+        public int IncomingDamageMultiplierDuration { get; internal set; } = Constants.IncomingDamageMultiplierDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

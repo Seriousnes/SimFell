@@ -23,5 +23,16 @@ partial class ResonantFate
         public const double MaxIntellectCoefficient = 36.6;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentCooldown { get; internal set; } = ResonantFate.TalentCooldown;
+        public double HealthThresholdPercentage { get; internal set; } = Constants.HealthThresholdPercentage;
+        public int OverhealToDamageReductionDuration { get; internal set; } = Constants.OverhealToDamageReductionDuration;
+        public double OverhealToDamageReductionIncomingDamageMultiplier { get; internal set; } = Constants.OverhealToDamageReductionIncomingDamageMultiplier;
+        public double MaxIntellectCoefficient { get; internal set; } = Constants.MaxIntellectCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

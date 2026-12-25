@@ -19,5 +19,14 @@ partial class VisionsOfGrandeur
         public static readonly double[] SpiritPointsGainWeaponCooldownFractionByRank = [0.25, 0.5, 0.75, 1];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = VisionsOfGrandeur.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = VisionsOfGrandeur.AspectRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> SpiritPointsGainWeaponCooldownFractionByRank { get; internal set; } = Constants.SpiritPointsGainWeaponCooldownFractionByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

@@ -34,4 +34,17 @@ partial class FaceBreaker
 
         public const double VisualHitDelay = 0.23;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FaceBreaker.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = FaceBreaker.AbilityRange;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public double IncreasedCritChanceIncrease { get; internal set; } = Constants.IncreasedCritChanceIncrease;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

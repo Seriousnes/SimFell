@@ -15,5 +15,12 @@ partial class SkywardMunitions
         public const int ReductionInSeconds = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ReductionInSeconds { get; internal set; } = Constants.ReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

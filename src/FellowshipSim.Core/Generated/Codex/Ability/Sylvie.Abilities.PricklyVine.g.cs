@@ -40,4 +40,18 @@ partial class PricklyVine
 
         public const double ProjectileTurretDamageIntellectCoefficient = 0.759;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = PricklyVine.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = PricklyVine.AbilityCost;
+        public int AbilityRange { get; internal set; } = PricklyVine.AbilityRange;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+        public int ProjectileTurretFiringPeriod { get; internal set; } = Constants.ProjectileTurretFiringPeriod;
+        public int NumTurrets { get; internal set; } = Constants.NumTurrets;
+        public double ProjectileTurretDamageIntellectCoefficient { get; internal set; } = Constants.ProjectileTurretDamageIntellectCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

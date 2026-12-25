@@ -15,5 +15,12 @@ partial class LeftHandPath
         public const double IncreasedCritChanceIncrease = 0.4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedCritChanceIncrease { get; internal set; } = Constants.IncreasedCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

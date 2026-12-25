@@ -23,6 +23,17 @@ partial class ThunderingVortex
         public const double BouncyProjectileTalentBouncyProjectileIncreasedFuryGenerationFuryScaler = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double GainToIncreasedDamageConsumeStacksCooldownReduction { get; internal set; } = Constants.GainToIncreasedDamageConsumeStacksCooldownReduction;
+        public double GainToIncreasedDamageDamageIncreasePerStack { get; internal set; } = Constants.GainToIncreasedDamageDamageIncreasePerStack;
+        public int GainToIncreasedDamageMaxStacks { get; internal set; } = Constants.GainToIncreasedDamageMaxStacks;
+        public double GainToIncreasedDamagePassiveCritStrikePowerScaler { get; internal set; } = Constants.GainToIncreasedDamagePassiveCritStrikePowerScaler;
+        public double BouncyProjectileTalentBouncyProjectileIncreasedFuryGenerationFuryScaler { get; internal set; } = Constants.BouncyProjectileTalentBouncyProjectileIncreasedFuryGenerationFuryScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Thundering Vortex";
     public override string HeroName => "Tariq";

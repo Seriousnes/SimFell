@@ -15,5 +15,12 @@ partial class GrandHalo
         public const double DamageIncreaseMultiplier = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageIncreaseMultiplier { get; internal set; } = Constants.DamageIncreaseMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

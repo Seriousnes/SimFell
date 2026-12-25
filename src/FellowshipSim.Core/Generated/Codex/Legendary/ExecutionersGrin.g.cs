@@ -21,6 +21,16 @@ partial class ExecutionersGrin
         public const double ResourceAmountToDamage = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AddedCritChance { get; internal set; } = Constants.AddedCritChance;
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double Chance { get; internal set; } = Constants.Chance;
+        public double ResourceAmountToDamage { get; internal set; } = Constants.ResourceAmountToDamage;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Executioner's Grin";
     public override string HeroName => "Tariq";

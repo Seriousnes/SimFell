@@ -17,5 +17,13 @@ partial class DivineLight
         public const int StacksAtProc = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int PowerMultiplier { get; internal set; } = Constants.PowerMultiplier;
+        public int StacksAtProc { get; internal set; } = Constants.StacksAtProc;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

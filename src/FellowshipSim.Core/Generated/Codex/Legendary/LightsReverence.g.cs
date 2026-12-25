@@ -19,6 +19,15 @@ partial class LightsReverence
         public const double PingPongPassiveDamageAndHealScaler = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double PingPongAtPivotWaitTime { get; internal set; } = Constants.PingPongAtPivotWaitTime;
+        public int PingPongMaxDistance { get; internal set; } = Constants.PingPongMaxDistance;
+        public double PingPongPassiveDamageAndHealScaler { get; internal set; } = Constants.PingPongPassiveDamageAndHealScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Light's Reverence";
     public override string HeroName => "Vigour";

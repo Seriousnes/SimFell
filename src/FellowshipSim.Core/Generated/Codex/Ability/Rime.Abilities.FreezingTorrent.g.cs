@@ -58,4 +58,29 @@ partial class FreezingTorrent
 
         public const int StackBuffForInstantSingleDamageMaxNumStacks = 30;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FreezingTorrent.AbilityGlobalCooldown;
+        public int AbilityChannelTime { get; internal set; } = FreezingTorrent.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = FreezingTorrent.AbilityChannelTick;
+        public int AbilityRange { get; internal set; } = FreezingTorrent.AbilityRange;
+        public int BoostByCritProcBuffDuration { get; internal set; } = Constants.BoostByCritProcBuffDuration;
+        public double BoostByCritProcChannelTickRateIncrease { get; internal set; } = Constants.BoostByCritProcChannelTickRateIncrease;
+        public int BoostByCritProcCritChance { get; internal set; } = Constants.BoostByCritProcCritChance;
+        public int CastedDebuffAOECooldownRecoveryBonus { get; internal set; } = Constants.CastedDebuffAOECooldownRecoveryBonus;
+        public double CastedDebuffAoeDamageCooldownReductionCooldownReductionPerTick { get; internal set; } = Constants.CastedDebuffAoeDamageCooldownReductionCooldownReductionPerTick;
+        public int ChannelingDuration { get; internal set; } = Constants.ChannelingDuration;
+        public double DamageBonusDamageScale { get; internal set; } = Constants.DamageBonusDamageScale;
+        public double IncreasedChannelDurationAddedSeconds { get; internal set; } = Constants.IncreasedChannelDurationAddedSeconds;
+        public double IntellectCoefficientPerTick { get; internal set; } = Constants.IntellectCoefficientPerTick;
+        public double OnTargetPulsatingAoeFreeCastProcChance { get; internal set; } = Constants.OnTargetPulsatingAoeFreeCastProcChance;
+        public int ResourceGainPerTick { get; internal set; } = Constants.ResourceGainPerTick;
+        public double ChanneledBeamSingleDamageAndCastedDebuffAoeDamageTalentIncreasedDamageDamageScaler { get; internal set; } = Constants.ChanneledBeamSingleDamageAndCastedDebuffAoeDamageTalentIncreasedDamageDamageScaler;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public int StackBuffForInstantSingleDamageBuffDuration { get; internal set; } = Constants.StackBuffForInstantSingleDamageBuffDuration;
+        public int StackBuffForInstantSingleDamageMaxNumStacks { get; internal set; } = Constants.StackBuffForInstantSingleDamageMaxNumStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -19,5 +19,14 @@ partial class SharpenedBlade
         public const int InstantMeleeCleaveDebuffDuration = 12;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double MeikoDurationalAoeDamageBuffTalentReducedAttackSpeedAttackSpeedMultiplier { get; internal set; } = Constants.MeikoDurationalAoeDamageBuffTalentReducedAttackSpeedAttackSpeedMultiplier;
+        public int HeavyMeleeTalentSweepingStrikeAppliedIncreasedDamageDamageMultiplier { get; internal set; } = Constants.HeavyMeleeTalentSweepingStrikeAppliedIncreasedDamageDamageMultiplier;
+        public int InstantMeleeCleaveDebuffDuration { get; internal set; } = Constants.InstantMeleeCleaveDebuffDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

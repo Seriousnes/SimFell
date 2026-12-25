@@ -156,6 +156,64 @@ partial class Mara
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 11, Name: "Mara", Role: global::FellowshipSim.Core.Domain.Role.Dps, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 1724, StaminaToMaxHealthMultiplier: 53.499, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 1, HealThreatMultiplier: 0.5, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Mara.HeroOverallDifficulty;
+        public int HeroOffense { get; internal set; } = Mara.HeroOffense;
+        public double HeroDefense { get; internal set; } = Mara.HeroDefense;
+        public double HeroControl { get; internal set; } = Mara.HeroControl;
+        public int HeroAgility { get; internal set; } = Mara.HeroAgility;
+        public int HeroArmor { get; internal set; } = Mara.HeroArmor;
+        public double HeroBalancingDamageAura { get; internal set; } = Mara.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Mara.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Mara.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Mara.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Mara.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Mara.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Mara.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Mara.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Mara.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Mara.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Mara.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Mara.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Mara.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Mara.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Mara.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Mara.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Mara.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Mara.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Mara.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Mara.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Mara.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Mara.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Mara.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Mara.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Mara.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Mara.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Mara.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Mara.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Mara.HeroOutOfCombatManaRegenTickTime;
+        public double HeroParryChance { get; internal set; } = Mara.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Mara.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Mara.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Mara.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Mara.HeroResist;
+        public int HeroResources { get; internal set; } = Mara.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Mara.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Mara.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Mara.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Mara.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Mara.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Mara.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Mara.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Mara.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Mara.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Mara.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Mara.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

@@ -15,6 +15,13 @@ partial class IronSentinel
         public const int ChargesNumCharges = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ChargesNumCharges { get; internal set; } = Constants.ChargesNumCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Iron Sentinel";
     public override string HeroName => "Helena";

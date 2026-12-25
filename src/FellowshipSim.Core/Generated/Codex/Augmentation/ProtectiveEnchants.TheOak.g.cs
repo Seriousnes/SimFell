@@ -19,5 +19,14 @@ partial class TheOak
         public const double ArmorMultiplier = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ProtectiveEnchantMaxRank { get; internal set; } = TheOak.ProtectiveEnchantMaxRank;
+        public int ProtectiveEnchantRandomChance { get; internal set; } = TheOak.ProtectiveEnchantRandomChance;
+        public double ArmorMultiplier { get; internal set; } = Constants.ArmorMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => ProtectiveEnchantIcon;
 }

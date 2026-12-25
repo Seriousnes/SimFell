@@ -19,6 +19,14 @@ partial class FromTheShadows
         public const double TickPeriodMultiplier = 0.87;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ActivationChancePerTarget { get; internal set; } = Constants.ActivationChancePerTarget;
+        public double TickPeriodMultiplier { get; internal set; } = Constants.TickPeriodMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "From the Shadows";
     public override string HeroName => "Mara";

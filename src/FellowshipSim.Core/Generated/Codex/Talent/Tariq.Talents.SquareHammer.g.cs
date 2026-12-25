@@ -21,5 +21,15 @@ partial class SquareHammer
         public const int StackingBuffConsumedByNextSpenderStackerMaxStacks = 5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = SquareHammer.TalentDuration;
+        public double AddedExpertisePerStack { get; internal set; } = Constants.AddedExpertisePerStack;
+        public int StackingBuffConsumedByNextSpenderStackerDuration { get; internal set; } = Constants.StackingBuffConsumedByNextSpenderStackerDuration;
+        public int StackingBuffConsumedByNextSpenderStackerMaxStacks { get; internal set; } = Constants.StackingBuffConsumedByNextSpenderStackerMaxStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

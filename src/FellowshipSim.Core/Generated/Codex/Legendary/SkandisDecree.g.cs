@@ -15,6 +15,13 @@ partial class SkandisDecree
         public const int IncreasedDurationDurationInSeconds = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int IncreasedDurationDurationInSeconds { get; internal set; } = Constants.IncreasedDurationDurationInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Skandi's Decree";
     public override string HeroName => "Rime";

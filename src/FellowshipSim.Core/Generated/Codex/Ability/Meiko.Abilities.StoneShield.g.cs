@@ -60,4 +60,30 @@ partial class StoneShield
 
         public const int TotalSecondaryStatModifier = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRadius { get; internal set; } = StoneShield.AbilityRadius;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double ArmorIncrease { get; internal set; } = Constants.ArmorIncrease;
+        public double DamageAgilityCoefficient { get; internal set; } = Constants.DamageAgilityCoefficient;
+        public double DamageDuration { get; internal set; } = Constants.DamageDuration;
+        public int DamageRadius { get; internal set; } = Constants.DamageRadius;
+        public int DamageRotationSpeed { get; internal set; } = Constants.DamageRotationSpeed;
+        public double DamageShieldSizeRadius { get; internal set; } = Constants.DamageShieldSizeRadius;
+        public double DamageSpread { get; internal set; } = Constants.DamageSpread;
+        public double DamageTickInterval { get; internal set; } = Constants.DamageTickInterval;
+        public double IncomnigDamageMultiplier { get; internal set; } = Constants.IncomnigDamageMultiplier;
+        public int MaxHealthIncrease { get; internal set; } = Constants.MaxHealthIncrease;
+        public int MaxNumStones { get; internal set; } = Constants.MaxNumStones;
+        public double TalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.TalentIncreasedDamageDamageMultiplier;
+        public double TauntTotemTalentBuffAfterDestroyedAbilityDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedAbilityDamageIncrease;
+        public int NumOfCharges { get; internal set; } = Constants.NumOfCharges;
+        public double RotationSpeed { get; internal set; } = Constants.RotationSpeed;
+        public double ShieldSizeRadius { get; internal set; } = Constants.ShieldSizeRadius;
+        public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
+        public int TotalSecondaryStatModifier { get; internal set; } = Constants.TotalSecondaryStatModifier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

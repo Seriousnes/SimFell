@@ -15,5 +15,12 @@ partial class SinnersPride
         public const double CooldownReductionInSeconds = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

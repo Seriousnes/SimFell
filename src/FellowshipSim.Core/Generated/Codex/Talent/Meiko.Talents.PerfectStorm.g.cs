@@ -31,5 +31,20 @@ partial class PerfectStorm
         public const double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double Chance { get; internal set; } = Constants.Chance;
+        public int DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double DelayBetweenStrikes { get; internal set; } = Constants.DelayBetweenStrikes;
+        public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
+        public double FinishersTalentIncreasedDamageScaler { get; internal set; } = Constants.FinishersTalentIncreasedDamageScaler;
+        public double HighDamageCleaveAgilityCoefficient { get; internal set; } = Constants.HighDamageCleaveAgilityCoefficient;
+        public double HighDamageCleaveTalentIncreasedCriticalChanceChanceMultiplier { get; internal set; } = Constants.HighDamageCleaveTalentIncreasedCriticalChanceChanceMultiplier;
+        public double MeleeDamageSelfBuffSpread { get; internal set; } = Constants.MeleeDamageSelfBuffSpread;
+        public double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedWindDamageIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

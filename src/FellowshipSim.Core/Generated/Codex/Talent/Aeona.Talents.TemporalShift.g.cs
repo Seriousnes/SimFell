@@ -17,5 +17,13 @@ partial class TemporalShift
         public const double CooldownReductionReductionInSeconds = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double CooldownReductionDurationIncreaseSeconds { get; internal set; } = Constants.CooldownReductionDurationIncreaseSeconds;
+        public double CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

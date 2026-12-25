@@ -46,4 +46,23 @@ partial class GrimCarve
 
         public const int Speed = 5000;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = GrimCarve.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = GrimCarve.AbilityRange;
+        public int AbilityRadius { get; internal set; } = GrimCarve.AbilityRadius;
+        public int AdditionalTicksAmount { get; internal set; } = Constants.AdditionalTicksAmount;
+        public double AoeDuration { get; internal set; } = Constants.AoeDuration;
+        public double AoePeriod { get; internal set; } = Constants.AoePeriod;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public double DamageStrengthCoefficientPerHit { get; internal set; } = Constants.DamageStrengthCoefficientPerHit;
+        public int EmpoweredAddedCritChance { get; internal set; } = Constants.EmpoweredAddedCritChance;
+        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        public double ProjectileSpawnDelay { get; internal set; } = Constants.ProjectileSpawnDelay;
+        public int Speed { get; internal set; } = Constants.Speed;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

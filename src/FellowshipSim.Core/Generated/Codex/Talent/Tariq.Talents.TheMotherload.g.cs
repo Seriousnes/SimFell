@@ -17,5 +17,13 @@ partial class TheMotherload
         public const int IncreasedDamageDamageMultiplier = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamagePerUniqueTargetScaler { get; internal set; } = Constants.DamagePerUniqueTargetScaler;
+        public int IncreasedDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDamageDamageMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

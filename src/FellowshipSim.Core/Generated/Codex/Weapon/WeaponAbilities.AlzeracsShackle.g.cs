@@ -38,4 +38,17 @@ partial class AlzeracsShackle
 
         public const int StunDuration = 3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = AlzeracsShackle.AbilityRange;
+        public double AoePrimaryAttributeCoefficient { get; internal set; } = Constants.AoePrimaryAttributeCoefficient;
+        public double DebuffDotPrimaryAttributeCoefficient { get; internal set; } = Constants.DebuffDotPrimaryAttributeCoefficient;
+        public int DebuffDotTickInterval { get; internal set; } = Constants.DebuffDotTickInterval;
+        public double StunDotPrimaryAttributeCoefficient { get; internal set; } = Constants.StunDotPrimaryAttributeCoefficient;
+        public double StunDotTickInterval { get; internal set; } = Constants.StunDotTickInterval;
+        public int StunDuration { get; internal set; } = Constants.StunDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

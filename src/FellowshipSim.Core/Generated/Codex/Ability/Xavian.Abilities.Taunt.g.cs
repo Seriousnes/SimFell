@@ -30,4 +30,15 @@ partial class Taunt
 
         public const double VisualDelay = 0.25;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = Taunt.AbilityDuration;
+        public int AbilityRange { get; internal set; } = Taunt.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public int TauntCharges { get; internal set; } = Constants.TauntCharges;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

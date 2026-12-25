@@ -34,4 +34,18 @@ partial class Warbound
 
         public const double StrengthCoefficient = 0.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DamageRadius { get; internal set; } = Constants.DamageRadius;
+        public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public int InAirExitSpeed { get; internal set; } = Constants.InAirExitSpeed;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+        public int MaxDistance { get; internal set; } = Constants.MaxDistance;
+        public int Speed { get; internal set; } = Constants.Speed;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

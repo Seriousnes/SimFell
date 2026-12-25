@@ -17,5 +17,13 @@ partial class GleamingStrikes
         public const double AoeMeleeDamageBoostAndManaRefundDebuffAoeMeleeBonusDamagePerStack = 0.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ExtraDebuffFromCritExtraDebuffStack { get; internal set; } = Constants.ExtraDebuffFromCritExtraDebuffStack;
+        public double AoeMeleeDamageBoostAndManaRefundDebuffAoeMeleeBonusDamagePerStack { get; internal set; } = Constants.AoeMeleeDamageBoostAndManaRefundDebuffAoeMeleeBonusDamagePerStack;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -17,5 +17,13 @@ partial class ThemBones
         public const double ProcAddedCritChanceChance = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ProcAddedCritChanceAddedCritChance { get; internal set; } = Constants.ProcAddedCritChanceAddedCritChance;
+        public double ProcAddedCritChanceChance { get; internal set; } = Constants.ProcAddedCritChanceChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

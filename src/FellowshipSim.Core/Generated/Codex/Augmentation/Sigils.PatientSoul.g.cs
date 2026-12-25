@@ -19,5 +19,14 @@ partial class PatientSoul
         public static readonly double[] BuffAdditionalExpertiseRatingByRank = [12, 22, 32, 42];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SigilMaxRank { get; internal set; } = PatientSoul.SigilMaxRank;
+        public int SigilRandomChance { get; internal set; } = PatientSoul.SigilRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalExpertiseRatingByRank { get; internal set; } = Constants.BuffAdditionalExpertiseRatingByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => SigilIcon;
 }

@@ -32,4 +32,17 @@ partial class OwedInBlood
 
         public const double VisualDelay = 0.25;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = OwedInBlood.AbilityRange;
+        public double InstantAoeWithBuffDamageAndOrbsAdditionalDamagePerStack { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsAdditionalDamagePerStack;
+        public double InstantAoeWithBuffDamageAndOrbsDamageMultiplier { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsDamageMultiplier;
+        public int InstantAoeWithBuffDamageAndOrbsDuration { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsDuration;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public double PercentageOfStacksToRemoveOnDeath { get; internal set; } = Constants.PercentageOfStacksToRemoveOnDeath;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

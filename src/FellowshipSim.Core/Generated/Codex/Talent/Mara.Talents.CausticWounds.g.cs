@@ -15,5 +15,12 @@ partial class CausticWounds
         public const double ProcChance = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

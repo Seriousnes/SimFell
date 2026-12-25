@@ -60,4 +60,29 @@ partial class BurstingIce
 
         public const double TalentIncreasedCastedDebuffAoeDamageDamageDamageScaler = 1.3;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = BurstingIce.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = BurstingIce.AbilityRange;
+        public int AbilityRadius { get; internal set; } = BurstingIce.AbilityRadius;
+        public int AdditionalAnimaForSingleTargetAnimaIncreasePerTick { get; internal set; } = Constants.AdditionalAnimaForSingleTargetAnimaIncreasePerTick;
+        public double AoeDamageIntellectCoefficient { get; internal set; } = Constants.AoeDamageIntellectCoefficient;
+        public double AoeDamageSpread { get; internal set; } = Constants.AoeDamageSpread;
+        public int AoeDuration { get; internal set; } = Constants.AoeDuration;
+        public int AoeMaxNumTargets { get; internal set; } = Constants.AoeMaxNumTargets;
+        public double AoePulsePeriod { get; internal set; } = Constants.AoePulsePeriod;
+        public int AoeResourceRewardCap { get; internal set; } = Constants.AoeResourceRewardCap;
+        public double BuffWhileActiveDamageScaleOtherAbilities { get; internal set; } = Constants.BuffWhileActiveDamageScaleOtherAbilities;
+        public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
+        public int IncreasedDurationDurationInSeconds { get; internal set; } = Constants.IncreasedDurationDurationInSeconds;
+        public int ResourceGainPerHit { get; internal set; } = Constants.ResourceGainPerHit;
+        public int StackingDamageBonusCooldownReductionToFlightOfNavirSeconds { get; internal set; } = Constants.StackingDamageBonusCooldownReductionToFlightOfNavirSeconds;
+        public double StackingDamageBonusDamageScalerPerStack { get; internal set; } = Constants.StackingDamageBonusDamageScalerPerStack;
+        public int StackingDamageBonusDuration { get; internal set; } = Constants.StackingDamageBonusDuration;
+        public int StackingDamageBonusMaxStacks { get; internal set; } = Constants.StackingDamageBonusMaxStacks;
+        public double TalentIncreasedCastedDebuffAoeDamageDamageDamageScaler { get; internal set; } = Constants.TalentIncreasedCastedDebuffAoeDamageDamageDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

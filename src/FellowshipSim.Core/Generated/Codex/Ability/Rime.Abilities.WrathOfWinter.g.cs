@@ -21,4 +21,12 @@ partial class WrathOfWinter
     public const string AbilityResource = "Spirit";
 
     public const double AbilityDuration = 0.3;
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = WrathOfWinter.AbilityCost;
+        public double AbilityDuration { get; internal set; } = WrathOfWinter.AbilityDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

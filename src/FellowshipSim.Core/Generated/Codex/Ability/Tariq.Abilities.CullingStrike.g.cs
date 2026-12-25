@@ -40,4 +40,21 @@ partial class CullingStrike
 
         public const double VisualHitDelay = 0.23;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = CullingStrike.AbilityRange;
+        public double DamageIncreasePerResource { get; internal set; } = Constants.DamageIncreasePerResource;
+        public double CostReductionBuffCostReduction { get; internal set; } = Constants.CostReductionBuffCostReduction;
+        public double MaxResourceToSpend { get; internal set; } = Constants.MaxResourceToSpend;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double TalentAddedCritChance { get; internal set; } = Constants.TalentAddedCritChance;
+        public double TalentResourceAmountToDamage { get; internal set; } = Constants.TalentResourceAmountToDamage;
+        public double CostReductionBuffDamageIncrease { get; internal set; } = Constants.CostReductionBuffDamageIncrease;
+        public double DodgeChanceIncreaseForMeleeAttacks { get; internal set; } = Constants.DodgeChanceIncreaseForMeleeAttacks;
+        public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

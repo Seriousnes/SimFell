@@ -19,5 +19,14 @@ partial class EmeraldJudgement
         public static readonly double[] PPMByRank = [0.8, 1.3, 1.8, 2.3];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = EmeraldJudgement.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = EmeraldJudgement.AspectRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> PPMByRank { get; internal set; } = Constants.PPMByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

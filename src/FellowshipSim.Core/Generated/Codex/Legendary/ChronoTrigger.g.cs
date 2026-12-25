@@ -23,6 +23,17 @@ partial class ChronoTrigger
         public const double AbilityDamageIncreaseManaMultiplier = 0.66667;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance { get; internal set; } = Constants.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance;
+        public double AbilityDamageIncreaseCooldownMultiplier { get; internal set; } = Constants.AbilityDamageIncreaseCooldownMultiplier;
+        public double TickIntervalMultiplier { get; internal set; } = Constants.TickIntervalMultiplier;
+        public double AbilityDamageIncreaseDurationMultiplier { get; internal set; } = Constants.AbilityDamageIncreaseDurationMultiplier;
+        public double AbilityDamageIncreaseManaMultiplier { get; internal set; } = Constants.AbilityDamageIncreaseManaMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Chrono Trigger";
     public override string HeroName => "Aeona";

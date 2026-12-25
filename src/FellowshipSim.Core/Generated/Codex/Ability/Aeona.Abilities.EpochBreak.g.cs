@@ -38,4 +38,18 @@ partial class EpochBreak
 
         public const int OutgoingHealingRadius = 1500;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = EpochBreak.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = EpochBreak.AbilityCost;
+        public int AbilityDuration { get; internal set; } = EpochBreak.AbilityDuration;
+        public int CooldownRecoveryMultiplier { get; internal set; } = Constants.CooldownRecoveryMultiplier;
+        public int CooldownReductionMultiplier { get; internal set; } = Constants.CooldownReductionMultiplier;
+        public int Cost { get; internal set; } = Constants.Cost;
+        public int GatheredHealingToOutgoingHealingMultiplier { get; internal set; } = Constants.GatheredHealingToOutgoingHealingMultiplier;
+        public int OutgoingHealingRadius { get; internal set; } = Constants.OutgoingHealingRadius;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

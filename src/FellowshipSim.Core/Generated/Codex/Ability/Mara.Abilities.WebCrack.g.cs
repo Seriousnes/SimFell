@@ -17,4 +17,11 @@ partial class WebCrack
     public const bool AbilityCastTimeScalesWithHaste = true;
 
     public const int AbilityRange = 1000;
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = WebCrack.AbilityRange;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

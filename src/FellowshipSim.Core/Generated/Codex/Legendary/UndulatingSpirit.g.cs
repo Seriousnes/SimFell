@@ -15,6 +15,13 @@ partial class UndulatingSpirit
         public const int AdditionalSpiritRefundChance = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AdditionalSpiritRefundChance { get; internal set; } = Constants.AdditionalSpiritRefundChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Undulating Spirit";
     public override string HeroName => "Rime";

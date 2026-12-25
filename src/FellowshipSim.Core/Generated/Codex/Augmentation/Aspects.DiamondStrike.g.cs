@@ -23,5 +23,16 @@ partial class DiamondStrike
         public static readonly double[] HealPrimaryAttributeCoefficientByRank = [0.72, 1.27, 1.82, 2.37];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AspectMaxRank { get; internal set; } = DiamondStrike.AspectMaxRank;
+        public int AspectRandomChance { get; internal set; } = DiamondStrike.AspectRandomChance;
+        public double AspectProcsPerMinute { get; internal set; } = DiamondStrike.AspectProcsPerMinute;
+        public global::System.Collections.Generic.IReadOnlyList<double> DamagePrimaryAttributeCoefficientByRank { get; internal set; } = Constants.DamagePrimaryAttributeCoefficientByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> HealPrimaryAttributeCoefficientByRank { get; internal set; } = Constants.HealPrimaryAttributeCoefficientByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => AspectIcon;
 }

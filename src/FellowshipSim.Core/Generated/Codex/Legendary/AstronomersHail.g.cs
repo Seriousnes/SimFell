@@ -21,6 +21,16 @@ partial class AstronomersHail
         public const int IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TargetedAoeDamageTalentIncreasedDamage { get; internal set; } = Constants.TargetedAoeDamageTalentIncreasedDamage;
+        public double DurationExtensionPerUse { get; internal set; } = Constants.DurationExtensionPerUse;
+        public int IncreasedDurationAndExtensionDurationIncreaseInSeconds { get; internal set; } = Constants.IncreasedDurationAndExtensionDurationIncreaseInSeconds;
+        public int IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler { get; internal set; } = Constants.IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Astronomer's Hail";
     public override string HeroName => "Elarion";

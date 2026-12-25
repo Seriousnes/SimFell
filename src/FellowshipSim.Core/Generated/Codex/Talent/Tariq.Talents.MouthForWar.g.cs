@@ -17,5 +17,13 @@ partial class MouthForWar
         public const int CostReductionBuffMaxStacksLimit = 3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CostReductionBuffDuration { get; internal set; } = Constants.CostReductionBuffDuration;
+        public int CostReductionBuffMaxStacksLimit { get; internal set; } = Constants.CostReductionBuffMaxStacksLimit;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

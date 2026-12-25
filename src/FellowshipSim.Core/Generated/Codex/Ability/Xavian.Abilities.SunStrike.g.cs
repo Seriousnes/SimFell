@@ -50,4 +50,26 @@ partial class SunStrike
 
         public const int TalentCritChanceIncrease = 0;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = SunStrike.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = SunStrike.AbilityRange;
+        public int AoeProcBuffAoeDamageScalingTargetCountThreshold { get; internal set; } = Constants.AoeProcBuffAoeDamageScalingTargetCountThreshold;
+        public double AoeProcBuffAoeDamageStrengthCoefficient { get; internal set; } = Constants.AoeProcBuffAoeDamageStrengthCoefficient;
+        public int AoeProcBuffAoeMaxRange { get; internal set; } = Constants.AoeProcBuffAoeMaxRange;
+        public int AoeProcBuffAoeStackCost { get; internal set; } = Constants.AoeProcBuffAoeStackCost;
+        public double AoeProcBuffAoeVisualDelay { get; internal set; } = Constants.AoeProcBuffAoeVisualDelay;
+        public double CleaveDamageScaler { get; internal set; } = Constants.CleaveDamageScaler;
+        public int CleaveMaxNumTargets { get; internal set; } = Constants.CleaveMaxNumTargets;
+        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public int CleaveTargetCountThreshold { get; internal set; } = Constants.CleaveTargetCountThreshold;
+        public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
+        public int ExtraDebuffFromCritExtraDebuffStack { get; internal set; } = Constants.ExtraDebuffFromCritExtraDebuffStack;
+        public double HitVisualDelay { get; internal set; } = Constants.HitVisualDelay;
+        public double ResourceProcChance { get; internal set; } = Constants.ResourceProcChance;
+        public int TalentCritChanceIncrease { get; internal set; } = Constants.TalentCritChanceIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

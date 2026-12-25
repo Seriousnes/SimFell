@@ -156,6 +156,64 @@ partial class Meiko
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 13, Name: "Meiko", Role: global::FellowshipSim.Core.Domain.Role.Tank, MainStat: global::FellowshipSim.Core.Domain.MainStat.Agility, BaseHealth: 2216, StaminaToMaxHealthMultiplier: 81.1926, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0, DamageThreatMultiplier: 9, HealThreatMultiplier: 0.75, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Meiko.HeroOverallDifficulty;
+        public int HeroOffense { get; internal set; } = Meiko.HeroOffense;
+        public double HeroDefense { get; internal set; } = Meiko.HeroDefense;
+        public double HeroControl { get; internal set; } = Meiko.HeroControl;
+        public int HeroAgility { get; internal set; } = Meiko.HeroAgility;
+        public int HeroArmor { get; internal set; } = Meiko.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Meiko.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Meiko.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Meiko.HeroBaseHealth;
+        public int HeroBlockChance { get; internal set; } = Meiko.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Meiko.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Meiko.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Meiko.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Meiko.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Meiko.HeroDodgeChance;
+        public int HeroExpertise { get; internal set; } = Meiko.HeroExpertise;
+        public int HeroHaste { get; internal set; } = Meiko.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Meiko.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Meiko.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Meiko.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Meiko.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Meiko.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Meiko.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Meiko.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Meiko.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Meiko.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Meiko.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Meiko.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Meiko.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Meiko.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Meiko.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Meiko.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Meiko.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Meiko.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Meiko.HeroOutOfCombatManaRegenTickTime;
+        public double HeroParryChance { get; internal set; } = Meiko.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Meiko.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Meiko.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Meiko.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Meiko.HeroResist;
+        public int HeroResources { get; internal set; } = Meiko.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Meiko.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Meiko.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Meiko.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Meiko.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Meiko.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Meiko.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Meiko.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Meiko.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Meiko.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Meiko.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Meiko.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

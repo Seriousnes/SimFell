@@ -62,4 +62,30 @@ partial class Incinerate
 
         public const int TargetCountDamageScalingThreshold = 8;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityGlobalCooldown { get; internal set; } = Incinerate.AbilityGlobalCooldown;
+        public double AbilityChannelTime { get; internal set; } = Incinerate.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = Incinerate.AbilityChannelTick;
+        public int AbilityCost { get; internal set; } = Incinerate.AbilityCost;
+        public double AbilityDuration { get; internal set; } = Incinerate.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = Incinerate.AbilityPeriod;
+        public int AbilityRadius { get; internal set; } = Incinerate.AbilityRadius;
+        public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
+        public double DamageScalePerStack { get; internal set; } = Constants.DamageScalePerStack;
+        public int DotDuration { get; internal set; } = Constants.DotDuration;
+        public double DotDurationIncrease { get; internal set; } = Constants.DotDurationIncrease;
+        public double DotIntellectCoefficientPerTick { get; internal set; } = Constants.DotIntellectCoefficientPerTick;
+        public int DotPeriod { get; internal set; } = Constants.DotPeriod;
+        public int DotTickChanceToAddResource { get; internal set; } = Constants.DotTickChanceToAddResource;
+        public int DotTickResourceRewardFractionOfBomb { get; internal set; } = Constants.DotTickResourceRewardFractionOfBomb;
+        public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
+        public int Length { get; internal set; } = Constants.Length;
+        public int ResourceGainPerTickInBombFractions { get; internal set; } = Constants.ResourceGainPerTickInBombFractions;
+        public int SpiritCost { get; internal set; } = Constants.SpiritCost;
+        public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

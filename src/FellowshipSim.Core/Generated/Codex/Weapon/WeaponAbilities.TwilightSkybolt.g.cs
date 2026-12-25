@@ -38,4 +38,16 @@ partial class TwilightSkybolt
 
         public const int PowerChargeMaxCharges = 2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = TwilightSkybolt.AbilityRange;
+        public int Charges { get; internal set; } = Constants.Charges;
+        public double DamagePrimaryAttributeCoefficient { get; internal set; } = Constants.DamagePrimaryAttributeCoefficient;
+        public double HealPrimaryAttributeCoefficient { get; internal set; } = Constants.HealPrimaryAttributeCoefficient;
+        public double PowerChargeBonusPerStack { get; internal set; } = Constants.PowerChargeBonusPerStack;
+        public int PowerChargeMaxCharges { get; internal set; } = Constants.PowerChargeMaxCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -19,5 +19,14 @@ partial class TheBestDefense
         public const int DamageCooldownResetPPM = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DamageCooldownResetDamageMultiplier { get; internal set; } = Constants.DamageCooldownResetDamageMultiplier;
+        public int DamageCooldownResetDuration { get; internal set; } = Constants.DamageCooldownResetDuration;
+        public int DamageCooldownResetPPM { get; internal set; } = Constants.DamageCooldownResetPPM;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

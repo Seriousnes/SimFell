@@ -21,5 +21,15 @@ partial class FerventSupremacy
         public const int ChargesCooldownAndDurationDurationOverride = 4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SelfBuffForAoeProjectileMaxStacks { get; internal set; } = Constants.SelfBuffForAoeProjectileMaxStacks;
+        public int ChargesCooldownAndDurationCooldownReductionInSeconds { get; internal set; } = Constants.ChargesCooldownAndDurationCooldownReductionInSeconds;
+        public double ChargesCooldownAndDurationDamageBonus { get; internal set; } = Constants.ChargesCooldownAndDurationDamageBonus;
+        public int ChargesCooldownAndDurationDurationOverride { get; internal set; } = Constants.ChargesCooldownAndDurationDurationOverride;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

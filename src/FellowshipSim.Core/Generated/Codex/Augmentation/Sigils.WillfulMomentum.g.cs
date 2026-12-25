@@ -21,5 +21,15 @@ partial class WillfulMomentum
         public static readonly double[] BuffMainStatAddByRank = [1.015, 1.026, 1.037, 1.048];
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SigilMaxRank { get; internal set; } = WillfulMomentum.SigilMaxRank;
+        public int SigilRandomChance { get; internal set; } = WillfulMomentum.SigilRandomChance;
+        public global::System.Collections.Generic.IReadOnlyList<double> AdditionalSpiritRatingByRank { get; internal set; } = Constants.AdditionalSpiritRatingByRank;
+        public global::System.Collections.Generic.IReadOnlyList<double> BuffMainStatAddByRank { get; internal set; } = Constants.BuffMainStatAddByRank;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => SigilIcon;
 }

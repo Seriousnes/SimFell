@@ -48,4 +48,26 @@ partial class HoldTheLine
 
         public const double SelfMoveSpeedScaler = 1.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = HoldTheLine.AbilityRange;
+        public int AbilityMaxTargets { get; internal set; } = HoldTheLine.AbilityMaxTargets;
+        public double AllyMoveSpeedScaler { get; internal set; } = Constants.AllyMoveSpeedScaler;
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int ChargesNumCharges { get; internal set; } = Constants.ChargesNumCharges;
+        public double MeleeCleaveAbsorbProcStrCoefficient { get; internal set; } = Constants.MeleeCleaveAbsorbProcStrCoefficient;
+        public int MeleeCleaveCleaveRadius { get; internal set; } = Constants.MeleeCleaveCleaveRadius;
+        public double MeleeCleaveCooldown { get; internal set; } = Constants.MeleeCleaveCooldown;
+        public int MeleeCleaveNumCharges { get; internal set; } = Constants.MeleeCleaveNumCharges;
+        public int MeleeCleaveTargetCountThreshold { get; internal set; } = Constants.MeleeCleaveTargetCountThreshold;
+        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double TalentIncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor { get; internal set; } = Constants.TalentIncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor;
+        public double TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageAbsorbDamageMultiplier { get; internal set; } = Constants.TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageAbsorbDamageMultiplier;
+        public double HeroAbilityPaddingCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilityPaddingCooldownDefaultDuration;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public double SelfMoveSpeedScaler { get; internal set; } = Constants.SelfMoveSpeedScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

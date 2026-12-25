@@ -15,6 +15,13 @@ partial class GrosslyIncandescent
         public const int NumberOfStacks = 5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int NumberOfStacks { get; internal set; } = Constants.NumberOfStacks;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Grossly Incandescent";
     public override string HeroName => "Xavian";

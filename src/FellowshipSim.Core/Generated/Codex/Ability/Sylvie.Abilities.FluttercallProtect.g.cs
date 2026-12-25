@@ -23,4 +23,13 @@ partial class FluttercallProtect
     public const string AbilityResource = "Mana";
 
     public const int AbilityRange = 3000;
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = FluttercallProtect.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = FluttercallProtect.AbilityCost;
+        public int AbilityRange { get; internal set; } = FluttercallProtect.AbilityRange;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

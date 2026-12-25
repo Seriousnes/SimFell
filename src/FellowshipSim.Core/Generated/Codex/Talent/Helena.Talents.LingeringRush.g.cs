@@ -17,5 +17,13 @@ partial class LingeringRush
         public const double ImprovedHealPercentOfMaxHealth = 0.04;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ImprovedHealDuration { get; internal set; } = Constants.ImprovedHealDuration;
+        public double ImprovedHealPercentOfMaxHealth { get; internal set; } = Constants.ImprovedHealPercentOfMaxHealth;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

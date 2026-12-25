@@ -19,6 +19,15 @@ partial class DrenchedInBlood
         public const int TalentSpiritProcToExpertiseCooldown = 0;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double BuffAdditionalExpertise { get; internal set; } = Constants.BuffAdditionalExpertise;
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int TalentSpiritProcToExpertiseCooldown { get; internal set; } = Constants.TalentSpiritProcToExpertiseCooldown;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Drenched in Blood";
     public override string HeroName => "Mara";

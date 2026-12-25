@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Domain;
 
 public abstract class Talent
 {
-    public Tunings Tunings { get => field ??= Tunings.Default; internal set => field = Tunings.SetOnce(field, value); }
+    public Tunings Tunings { get => field ??= Tunings.Default; internal set => field = Tunings.SetOnce(field, value, this); }
 
     public abstract string Name { get; }
     public abstract int Id { get; }

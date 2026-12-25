@@ -54,4 +54,26 @@ partial class ChainLightning
 
         public const double VisualDelayProjectile = 0.06;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = ChainLightning.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = ChainLightning.AbilityRange;
+        public int BounceSearchMaxRadius { get; internal set; } = Constants.BounceSearchMaxRadius;
+        public int ChargedMaxCharges { get; internal set; } = Constants.ChargedMaxCharges;
+        public int MaxNumOfTargets { get; internal set; } = Constants.MaxNumOfTargets;
+        public int ProjectileAcceleration { get; internal set; } = Constants.ProjectileAcceleration;
+        public int ProjectileSpeed { get; internal set; } = Constants.ProjectileSpeed;
+        public double ResourceGainPerTarget { get; internal set; } = Constants.ResourceGainPerTarget;
+        public int ShouldSelfBounceAddToCounter { get; internal set; } = Constants.ShouldSelfBounceAddToCounter;
+        public double SpawnDelay { get; internal set; } = Constants.SpawnDelay;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public int TalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.TalentIncreasedDamageDamageMultiplier;
+        public double TalentPassiveLightningCritChanceIncrease { get; internal set; } = Constants.TalentPassiveLightningCritChanceIncrease;
+        public double TimeBetweenTargets { get; internal set; } = Constants.TimeBetweenTargets;
+        public double VisualDelayProjectile { get; internal set; } = Constants.VisualDelayProjectile;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

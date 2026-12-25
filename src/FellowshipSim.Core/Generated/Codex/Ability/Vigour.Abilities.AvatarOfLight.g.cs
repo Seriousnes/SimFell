@@ -42,4 +42,20 @@ partial class AvatarOfLight
 
         public const int SpiritPointCost = 100;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = AvatarOfLight.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = AvatarOfLight.AbilityCost;
+        public int AbilityRange { get; internal set; } = AvatarOfLight.AbilityRange;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double HealCostMultiplier { get; internal set; } = Constants.HealCostMultiplier;
+        public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
+        public int SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
+        public double SpiritAbilityBuffHasteAdded { get; internal set; } = Constants.SpiritAbilityBuffHasteAdded;
+        public int SpiritAbilityBuffHasteDuration { get; internal set; } = Constants.SpiritAbilityBuffHasteDuration;
+        public int SpiritPointCost { get; internal set; } = Constants.SpiritPointCost;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

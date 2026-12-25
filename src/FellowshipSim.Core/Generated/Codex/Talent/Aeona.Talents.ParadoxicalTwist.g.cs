@@ -27,5 +27,18 @@ partial class ParadoxicalTwist
         public const double EmpoweredStaggerRemovalInPercentage = 0.03;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double EmpoweredCleaveDamageMultiplier { get; internal set; } = Constants.EmpoweredCleaveDamageMultiplier;
+        public int EmpoweredCleaveMaxAdditionalTargets { get; internal set; } = Constants.EmpoweredCleaveMaxAdditionalTargets;
+        public double EmpoweredCleaveProjectileSizeMultiplier { get; internal set; } = Constants.EmpoweredCleaveProjectileSizeMultiplier;
+        public int EmpoweredCleaveRadius { get; internal set; } = Constants.EmpoweredCleaveRadius;
+        public int EmpoweredCleaveResourceGainPerAdditionalTarget { get; internal set; } = Constants.EmpoweredCleaveResourceGainPerAdditionalTarget;
+        public double EmpoweredDamageMultiplier { get; internal set; } = Constants.EmpoweredDamageMultiplier;
+        public double EmpoweredStaggerRemovalInPercentage { get; internal set; } = Constants.EmpoweredStaggerRemovalInPercentage;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

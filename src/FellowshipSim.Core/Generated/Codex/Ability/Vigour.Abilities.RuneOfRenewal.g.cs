@@ -54,4 +54,26 @@ partial class RuneOfRenewal
 
         public const double InstantResourceGainBuffRuneAbilityEnhancementMultiplier = 1.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = RuneOfRenewal.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = RuneOfRenewal.AbilityCost;
+        public int AbilityDuration { get; internal set; } = RuneOfRenewal.AbilityDuration;
+        public int AbilityPeriod { get; internal set; } = RuneOfRenewal.AbilityPeriod;
+        public int AbilityRange { get; internal set; } = RuneOfRenewal.AbilityRange;
+        public int ChargeUpMultipleCost { get; internal set; } = Constants.ChargeUpMultipleCost;
+        public double ChargeUpMultipleDamageMultiplier { get; internal set; } = Constants.ChargeUpMultipleDamageMultiplier;
+        public int DirectHealBonusWhenBuffed { get; internal set; } = Constants.DirectHealBonusWhenBuffed;
+        public double DirectHealIntCoefficient { get; internal set; } = Constants.DirectHealIntCoefficient;
+        public double DotHotExtensionDoTHotCoefficientScaler { get; internal set; } = Constants.DotHotExtensionDoTHotCoefficientScaler;
+        public int GMMCVigorSingleTargetChargedHotDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetChargedHotDurationC;
+        public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
+        public int ResourceFractionCost { get; internal set; } = Constants.ResourceFractionCost;
+        public int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
+        public double InstantResourceGainBuffRuneAbilityEnhancementMultiplier { get; internal set; } = Constants.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

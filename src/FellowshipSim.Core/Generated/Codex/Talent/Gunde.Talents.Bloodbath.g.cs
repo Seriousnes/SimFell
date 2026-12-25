@@ -17,5 +17,13 @@ partial class Bloodbath
         public const int TargetedAoeProjectileTalentCooldownAccelerationAdditionalCooldownRecovery = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int CooldownAccelerationDuration { get; internal set; } = Constants.CooldownAccelerationDuration;
+        public int TargetedAoeProjectileTalentCooldownAccelerationAdditionalCooldownRecovery { get; internal set; } = Constants.TargetedAoeProjectileTalentCooldownAccelerationAdditionalCooldownRecovery;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

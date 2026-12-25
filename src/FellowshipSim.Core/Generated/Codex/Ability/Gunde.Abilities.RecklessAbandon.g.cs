@@ -24,4 +24,13 @@ partial class RecklessAbandon
 
         public const double VisualDelay = 0.24;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = RecklessAbandon.AbilityDuration;
+        public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
+        public double VisualDelay { get; internal set; } = Constants.VisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -48,4 +48,23 @@ partial class CircleOfLight
 
         public const double Spread = 0.1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = CircleOfLight.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = CircleOfLight.AbilityCost;
+        public int AbilityRange { get; internal set; } = CircleOfLight.AbilityRange;
+        public int AbilityRadius { get; internal set; } = CircleOfLight.AbilityRadius;
+        public int DamageReductionAoeDuration { get; internal set; } = Constants.DamageReductionAoeDuration;
+        public double DamageReductionReductionMultiplier { get; internal set; } = Constants.DamageReductionReductionMultiplier;
+        public double DamageReductionSecondPulseHealingMultiplier { get; internal set; } = Constants.DamageReductionSecondPulseHealingMultiplier;
+        public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
+        public int InstantAoeHealFreePowerProcPowerMultiplier { get; internal set; } = Constants.InstantAoeHealFreePowerProcPowerMultiplier;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double Spread { get; internal set; } = Constants.Spread;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

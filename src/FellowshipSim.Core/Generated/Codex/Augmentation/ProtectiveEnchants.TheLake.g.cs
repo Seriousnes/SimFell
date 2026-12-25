@@ -19,5 +19,14 @@ partial class TheLake
         public const double AdditionalReduction = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ProtectiveEnchantMaxRank { get; internal set; } = TheLake.ProtectiveEnchantMaxRank;
+        public int ProtectiveEnchantRandomChance { get; internal set; } = TheLake.ProtectiveEnchantRandomChance;
+        public double AdditionalReduction { get; internal set; } = Constants.AdditionalReduction;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => ProtectiveEnchantIcon;
 }

@@ -17,5 +17,13 @@ partial class ImposingPresence
         public const double DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsMoveSpeedScaler = 0.65;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler { get; internal set; } = Constants.DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsAttackSpeedScaler;
+        public double DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsMoveSpeedScaler { get; internal set; } = Constants.DroppedPulseAoeTalentDroppedPulseAoeDebuffsTargetsMoveSpeedScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

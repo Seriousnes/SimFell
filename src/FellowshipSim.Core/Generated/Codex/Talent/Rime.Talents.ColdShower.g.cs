@@ -15,5 +15,12 @@ partial class ColdShower
         public const double ChanneledBeamSingleDamageTalentOnTargetPulsatingAoeFreeCastProcChance = 0.07;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ChanneledBeamSingleDamageTalentOnTargetPulsatingAoeFreeCastProcChance { get; internal set; } = Constants.ChanneledBeamSingleDamageTalentOnTargetPulsatingAoeFreeCastProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

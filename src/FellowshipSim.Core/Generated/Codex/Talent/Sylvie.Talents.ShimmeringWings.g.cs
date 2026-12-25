@@ -15,5 +15,12 @@ partial class ShimmeringWings
         public const double IncreaseHealingToSimplePinkFlutterflyHealScaler = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreaseHealingToSimplePinkFlutterflyHealScaler { get; internal set; } = Constants.IncreaseHealingToSimplePinkFlutterflyHealScaler;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

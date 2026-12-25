@@ -28,4 +28,16 @@ partial class TwinSoulsArmyOfOne
 
         public const double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease = 1.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = TwinSoulsArmyOfOne.AbilityCost;
+        public double AbilityDuration { get; internal set; } = TwinSoulsArmyOfOne.AbilityDuration;
+        public double DurationalMultipleTeleportDamageAgilityCoefficient { get; internal set; } = Constants.DurationalMultipleTeleportDamageAgilityCoefficient;
+        public double DurationalMultipleTeleportDamageTalentIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentIncreasedDamage;
+        public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
+        public double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedWindDamageIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

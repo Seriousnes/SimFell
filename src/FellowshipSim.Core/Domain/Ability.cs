@@ -105,6 +105,7 @@ public abstract class Ability
         DamageLogId = id;
         HealLogId = id;
         Name = name;
+        owner.Tunings.NoteRecord(this);
         _override = owner.OverrideOf(this);
         _baseDamageMultiplier = Overridden(AbilityField.DamageMultiplier, 1.0);
         DamageMultiplier = _baseDamageMultiplier;

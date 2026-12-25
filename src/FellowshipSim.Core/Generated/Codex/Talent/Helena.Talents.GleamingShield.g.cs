@@ -21,5 +21,15 @@ partial class GleamingShield
         public const double IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor = 0.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TalentDuration { get; internal set; } = GleamingShield.TalentDuration;
+        public double AdditionalArmorPerStack { get; internal set; } = Constants.AdditionalArmorPerStack;
+        public int MaxStacks { get; internal set; } = Constants.MaxStacks;
+        public double IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor { get; internal set; } = Constants.IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

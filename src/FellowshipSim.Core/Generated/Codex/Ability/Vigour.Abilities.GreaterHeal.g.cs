@@ -42,4 +42,20 @@ partial class GreaterHeal
 
         public const double TalentIncreasedCritChance = 0.2;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = GreaterHeal.AbilityGlobalCooldown;
+        public int AbilityCost { get; internal set; } = GreaterHeal.AbilityCost;
+        public int AbilityRange { get; internal set; } = GreaterHeal.AbilityRange;
+        public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ReducedCastTimeReductionInSeconds { get; internal set; } = Constants.ReducedCastTimeReductionInSeconds;
+        public double ResourceGainFreeCastDamageMultiplier { get; internal set; } = Constants.ResourceGainFreeCastDamageMultiplier;
+        public double ResourceToFreeCastHealMultiplier { get; internal set; } = Constants.ResourceToFreeCastHealMultiplier;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double TalentIncreasedCritChance { get; internal set; } = Constants.TalentIncreasedCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

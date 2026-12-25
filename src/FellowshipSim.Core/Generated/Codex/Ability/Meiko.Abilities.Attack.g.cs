@@ -26,4 +26,16 @@ partial class Attack
 
         public const double YellowEnergyGain = 0.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityRange { get; internal set; } = Attack.AbilityRange;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double GreenEnergyGain { get; internal set; } = Constants.GreenEnergyGain;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double SwingTimer { get; internal set; } = Constants.SwingTimer;
+        public double YellowEnergyGain { get; internal set; } = Constants.YellowEnergyGain;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

@@ -31,4 +31,15 @@ partial class DragonboneDice
 
         public const double PowerIncreaseFactor = 1.18;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int RelicPassiveCooldown { get; internal set; } = DragonboneDice.RelicPassiveCooldown;
+        public int RelicPassiveProcsPerMinute { get; internal set; } = DragonboneDice.RelicPassiveProcsPerMinute;
+        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public int PPM { get; internal set; } = Constants.PPM;
+        public double PowerIncreaseFactor { get; internal set; } = Constants.PowerIncreaseFactor;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

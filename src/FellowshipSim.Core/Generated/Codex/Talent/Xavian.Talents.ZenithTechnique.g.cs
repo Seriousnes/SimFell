@@ -15,5 +15,12 @@ partial class ZenithTechnique
         public const int TargetedLeapAoeReplacesPulseAoeDurationExtension = 6;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int TargetedLeapAoeReplacesPulseAoeDurationExtension { get; internal set; } = Constants.TargetedLeapAoeReplacesPulseAoeDurationExtension;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

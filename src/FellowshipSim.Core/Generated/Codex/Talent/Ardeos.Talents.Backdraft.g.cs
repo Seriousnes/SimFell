@@ -15,5 +15,12 @@ partial class Backdraft
         public const double ExtendsInstantSingleTargetDotDurationExtension = 1.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double ExtendsInstantSingleTargetDotDurationExtension { get; internal set; } = Constants.ExtendsInstantSingleTargetDotDurationExtension;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

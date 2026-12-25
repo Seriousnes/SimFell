@@ -7,4 +7,10 @@ partial class StealthBackstab : global::FellowshipSim.Core.Heroes.Mara.Abilities
     public new const int AbilityId = 2308;
 
     public new const global::FellowshipSim.Core.Domain.AbilityCategory AbilityCategory = global::FellowshipSim.Core.Domain.AbilityCategory.Core;
+
+    public new sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+    }
+
+    public new Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

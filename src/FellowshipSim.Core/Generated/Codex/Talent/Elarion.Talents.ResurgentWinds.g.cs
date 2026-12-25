@@ -21,5 +21,15 @@ partial class ResurgentWinds
         public const double InstantNoCooldownProcProcChance = 0.5;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double InstantNoCooldownProcDamageScaleWhenHittingInsantMarkTarget { get; internal set; } = Constants.InstantNoCooldownProcDamageScaleWhenHittingInsantMarkTarget;
+        public int InstantNoCooldownProcDuration { get; internal set; } = Constants.InstantNoCooldownProcDuration;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public double InstantNoCooldownProcProcChance { get; internal set; } = Constants.InstantNoCooldownProcProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

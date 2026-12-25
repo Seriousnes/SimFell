@@ -21,5 +21,15 @@ partial class SpontaneousCombustion
         public const int HealTargetingRadius = 3000;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double Chance { get; internal set; } = Constants.Chance;
+        public int CritChanceAdded { get; internal set; } = Constants.CritChanceAdded;
+        public double ExtraPerCritPercentage { get; internal set; } = Constants.ExtraPerCritPercentage;
+        public int HealTargetingRadius { get; internal set; } = Constants.HealTargetingRadius;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -30,4 +30,16 @@ partial class MaidenOfDeath
 
         public const int MaxCharges = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = MaidenOfDeath.AbilityDuration;
+        public double EnergyGainMultiplier { get; internal set; } = Constants.EnergyGainMultiplier;
+        public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
+        public double IncreasedDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDamageDamageMultiplier;
+        public double IncreasedDamageDamageMultiplierAtLowHealth { get; internal set; } = Constants.IncreasedDamageDamageMultiplierAtLowHealth;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

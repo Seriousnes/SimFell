@@ -27,5 +27,18 @@ partial class Invictus
         public const double SingleTargetAbsorbVisualDelay = 0.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit;
+        public int SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold;
+        public int SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler { get; internal set; } = Constants.SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler;
+        public double SecondaryStatBoostsHasteHasteToCooldownRecoveryScaler { get; internal set; } = Constants.SecondaryStatBoostsHasteHasteToCooldownRecoveryScaler;
+        public int SecondaryStatBoostsSpiritSpiritRefundCooldownReduction { get; internal set; } = Constants.SecondaryStatBoostsSpiritSpiritRefundCooldownReduction;
+        public double SingleTargetAbsorbIncomingDamageMultiplier { get; internal set; } = Constants.SingleTargetAbsorbIncomingDamageMultiplier;
+        public double SingleTargetAbsorbVisualDelay { get; internal set; } = Constants.SingleTargetAbsorbVisualDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

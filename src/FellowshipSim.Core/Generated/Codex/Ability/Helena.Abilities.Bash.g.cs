@@ -24,4 +24,13 @@ partial class Bash
     {
         public const int GECCooldownStaticC = 1;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityDuration { get; internal set; } = Bash.AbilityDuration;
+        public int AbilityRange { get; internal set; } = Bash.AbilityRange;
+        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

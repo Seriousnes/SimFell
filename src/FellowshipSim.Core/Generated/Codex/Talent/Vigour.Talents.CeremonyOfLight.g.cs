@@ -21,5 +21,15 @@ partial class CeremonyOfLight
         public const int InstantFrontalConeDamageHealTalentInstantAoeHealFreePowerProcPowerMultiplier = 2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int DamageReductionAoeDuration { get; internal set; } = Constants.DamageReductionAoeDuration;
+        public double DamageReductionReductionMultiplier { get; internal set; } = Constants.DamageReductionReductionMultiplier;
+        public double DamageReductionSecondPulseHealingMultiplier { get; internal set; } = Constants.DamageReductionSecondPulseHealingMultiplier;
+        public int InstantFrontalConeDamageHealTalentInstantAoeHealFreePowerProcPowerMultiplier { get; internal set; } = Constants.InstantFrontalConeDamageHealTalentInstantAoeHealFreePowerProcPowerMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

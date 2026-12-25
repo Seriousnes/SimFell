@@ -19,5 +19,14 @@ partial class Quickening
         public const int ProcsPerHit = 1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int MaxProcs { get; internal set; } = Constants.MaxProcs;
+        public double ProcChance { get; internal set; } = Constants.ProcChance;
+        public int ProcsPerHit { get; internal set; } = Constants.ProcsPerHit;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

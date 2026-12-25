@@ -36,4 +36,19 @@ partial class Gust
 
         public const double MoveSpeedIncreaseSpeedIncrease = 1.5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityChannelTime { get; internal set; } = Gust.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = Gust.AbilityChannelTick;
+        public int DashAirExitSpeed { get; internal set; } = Constants.DashAirExitSpeed;
+        public int DashSpeed { get; internal set; } = Constants.DashSpeed;
+        public int Distance { get; internal set; } = Constants.Distance;
+        public double HeroAbilitySpamProtectionCooldownShortAbilityDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownShortAbilityDuration;
+        public int MaxCharges { get; internal set; } = Constants.MaxCharges;
+        public int MoveSpeedIncreaseDuration { get; internal set; } = Constants.MoveSpeedIncreaseDuration;
+        public double MoveSpeedIncreaseSpeedIncrease { get; internal set; } = Constants.MoveSpeedIncreaseSpeedIncrease;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

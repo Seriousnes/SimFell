@@ -19,5 +19,14 @@ partial class UnscarredSoul
         public const double TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageIncomingDamageDivider = 1.25;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
+        public double TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageAbsorbDamageMultiplier { get; internal set; } = Constants.TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageAbsorbDamageMultiplier;
+        public double TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageIncomingDamageDivider { get; internal set; } = Constants.TalentMeleeCleaveAbsorbBuffReducedDamageReflectDamageIncomingDamageDivider;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

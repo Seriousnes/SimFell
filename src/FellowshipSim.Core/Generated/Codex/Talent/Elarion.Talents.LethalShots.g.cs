@@ -17,5 +17,13 @@ partial class LethalShots
         public const double ChanceToHaveIncreasedCritChanceProcChance = 0.4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int ChanceToHaveIncreasedCritChanceAddedCritChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceAddedCritChance;
+        public double ChanceToHaveIncreasedCritChanceProcChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceProcChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

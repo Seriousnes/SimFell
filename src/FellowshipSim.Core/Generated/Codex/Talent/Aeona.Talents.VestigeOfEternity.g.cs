@@ -15,5 +15,12 @@ partial class VestigeOfEternity
         public const double TalentIncreasedDamageToHealingHealMultiplier = 1.1;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TalentIncreasedDamageToHealingHealMultiplier { get; internal set; } = Constants.TalentIncreasedDamageToHealingHealMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

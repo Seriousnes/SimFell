@@ -44,4 +44,18 @@ partial class Chronoshift
 
         public const int DamageTargetCountThreshold = 5;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = Chronoshift.AbilityGlobalCooldown;
+        public int AbilityChannelTime { get; internal set; } = Chronoshift.AbilityChannelTime;
+        public double AbilityChannelTick { get; internal set; } = Chronoshift.AbilityChannelTick;
+        public int AbilityRange { get; internal set; } = Chronoshift.AbilityRange;
+        public double BuffIncomingDamageMultiplier { get; internal set; } = Constants.BuffIncomingDamageMultiplier;
+        public int ChannelWhileActiveAddedCooldownRecovery { get; internal set; } = Constants.ChannelWhileActiveAddedCooldownRecovery;
+        public double DamagePrimaryAttributeCoefficient { get; internal set; } = Constants.DamagePrimaryAttributeCoefficient;
+        public int DamageTargetCountThreshold { get; internal set; } = Constants.DamageTargetCountThreshold;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

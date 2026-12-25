@@ -154,6 +154,63 @@ partial class Helena
 
     public static readonly global::FellowshipSim.Core.Domain.GameHeroRecord HeroRecord = new(Id: 22, Name: "Helena", Role: global::FellowshipSim.Core.Domain.Role.Tank, MainStat: global::FellowshipSim.Core.Domain.MainStat.Strength, BaseHealth: 2556, StaminaToMaxHealthMultiplier: 76.9365, DodgeChance: 0.05, ParryChance: 0.05, BlockChance: 0.15, DamageThreatMultiplier: 9, HealThreatMultiplier: 0.75, IncomingDamageMultiplier: 1);
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int HeroOverallDifficulty { get; internal set; } = Helena.HeroOverallDifficulty;
+        public double HeroOffense { get; internal set; } = Helena.HeroOffense;
+        public int HeroDefense { get; internal set; } = Helena.HeroDefense;
+        public double HeroControl { get; internal set; } = Helena.HeroControl;
+        public int HeroAgility { get; internal set; } = Helena.HeroAgility;
+        public int HeroArmor { get; internal set; } = Helena.HeroArmor;
+        public int HeroBalancingDamageAura { get; internal set; } = Helena.HeroBalancingDamageAura;
+        public int HeroBalancingHealAura { get; internal set; } = Helena.HeroBalancingHealAura;
+        public int HeroBaseHealth { get; internal set; } = Helena.HeroBaseHealth;
+        public double HeroBlockChance { get; internal set; } = Helena.HeroBlockChance;
+        public int HeroCooldownRecovery { get; internal set; } = Helena.HeroCooldownRecovery;
+        public double HeroCritChance { get; internal set; } = Helena.HeroCritChance;
+        public int HeroCritMultiplier { get; internal set; } = Helena.HeroCritMultiplier;
+        public int HeroDamageThreatMultiplier { get; internal set; } = Helena.HeroDamageThreatMultiplier;
+        public double HeroDodgeChance { get; internal set; } = Helena.HeroDodgeChance;
+        public int HeroHaste { get; internal set; } = Helena.HeroHaste;
+        public double HeroHealThreatMultiplier { get; internal set; } = Helena.HeroHealThreatMultiplier;
+        public int HeroHealthRegenRate { get; internal set; } = Helena.HeroHealthRegenRate;
+        public int HeroHealthRegenTickTime { get; internal set; } = Helena.HeroHealthRegenTickTime;
+        public int HeroIncomingDamageMultiplier { get; internal set; } = Helena.HeroIncomingDamageMultiplier;
+        public int HeroIntellect { get; internal set; } = Helena.HeroIntellect;
+        public int HeroLifeSteal { get; internal set; } = Helena.HeroLifeSteal;
+        public int HeroMana { get; internal set; } = Helena.HeroMana;
+        public int HeroManaRegenRate { get; internal set; } = Helena.HeroManaRegenRate;
+        public int HeroManaRegenTickTime { get; internal set; } = Helena.HeroManaRegenTickTime;
+        public int HeroMaxMana { get; internal set; } = Helena.HeroMaxMana;
+        public int HeroMaxResources { get; internal set; } = Helena.HeroMaxResources;
+        public int HeroMaxResourcesSecond { get; internal set; } = Helena.HeroMaxResourcesSecond;
+        public int HeroMaxSpiritPoints { get; internal set; } = Helena.HeroMaxSpiritPoints;
+        public int HeroMoveSpeed { get; internal set; } = Helena.HeroMoveSpeed;
+        public double HeroOutOfCombatHealthRegenRate { get; internal set; } = Helena.HeroOutOfCombatHealthRegenRate;
+        public double HeroOutOfCombatHealthRegenTickTime { get; internal set; } = Helena.HeroOutOfCombatHealthRegenTickTime;
+        public int HeroOutOfCombatManaRegenRate { get; internal set; } = Helena.HeroOutOfCombatManaRegenRate;
+        public int HeroOutOfCombatManaRegenTickTime { get; internal set; } = Helena.HeroOutOfCombatManaRegenTickTime;
+        public double HeroParryChance { get; internal set; } = Helena.HeroParryChance;
+        public int HeroPassiveMoveSpeed { get; internal set; } = Helena.HeroPassiveMoveSpeed;
+        public int HeroPower { get; internal set; } = Helena.HeroPower;
+        public int HeroReflectHeal { get; internal set; } = Helena.HeroReflectHeal;
+        public int HeroResist { get; internal set; } = Helena.HeroResist;
+        public int HeroResources { get; internal set; } = Helena.HeroResources;
+        public int HeroResourcesSecond { get; internal set; } = Helena.HeroResourcesSecond;
+        public int HeroSpirit { get; internal set; } = Helena.HeroSpirit;
+        public int HeroSpiritGenerationDamage { get; internal set; } = Helena.HeroSpiritGenerationDamage;
+        public double HeroSpiritGenerationHeal { get; internal set; } = Helena.HeroSpiritGenerationHeal;
+        public int HeroSpiritPoints { get; internal set; } = Helena.HeroSpiritPoints;
+        public int HeroSpiritRefundChanceScale { get; internal set; } = Helena.HeroSpiritRefundChanceScale;
+        public int HeroStamina { get; internal set; } = Helena.HeroStamina;
+        public double HeroStaminaToMaxHealthMultiplier { get; internal set; } = Helena.HeroStaminaToMaxHealthMultiplier;
+        public int HeroStrength { get; internal set; } = Helena.HeroStrength;
+        public int HeroWeaponDamageMax { get; internal set; } = Helena.HeroWeaponDamageMax;
+        public int HeroWeaponDamageMin { get; internal set; } = Helena.HeroWeaponDamageMin;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override global::System.Collections.Generic.IReadOnlyDictionary<int, string> WeaponNames => HeroWeapons;
 
     public override global::FellowshipSim.Core.Domain.GameHeroRecord Record => HeroRecord;

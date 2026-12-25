@@ -17,5 +17,13 @@ partial class Defiance
         public const double LowHealthBuffIncomingHealMultiplier = 1.2;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double LowHealthBuffAdditionalBlockChance { get; internal set; } = Constants.LowHealthBuffAdditionalBlockChance;
+        public double LowHealthBuffIncomingHealMultiplier { get; internal set; } = Constants.LowHealthBuffIncomingHealMultiplier;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

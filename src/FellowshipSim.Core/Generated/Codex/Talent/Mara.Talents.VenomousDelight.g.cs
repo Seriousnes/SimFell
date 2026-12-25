@@ -17,5 +17,13 @@ partial class VenomousDelight
         public const int EnergyAdded = 10;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double Chance { get; internal set; } = Constants.Chance;
+        public int EnergyAdded { get; internal set; } = Constants.EnergyAdded;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -17,7 +17,7 @@ public static class EngineOverrideLine
 
     private const int KindPart = (int)OverridePart.Kind, RecordPart = (int)OverridePart.Record, ValuePart = (int)OverridePart.Value;
 
-    private static readonly OverrideKind[] Kinds = Enum.GetValues<OverrideKind>();
+    public static IReadOnlyList<OverrideKind> Kinds { get; } = [OverrideKind.Ability];
 
     public static IReadOnlyList<string> KindNames { get; } = [.. Kinds.Select(IncomingHitLine.WordOf)];
 

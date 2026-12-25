@@ -32,4 +32,17 @@ partial class DoubleStrike
 
         public const double SecondVisualHitDelay = 0.45;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double AbilityGlobalCooldown { get; internal set; } = DoubleStrike.AbilityGlobalCooldown;
+        public int AbilityRange { get; internal set; } = DoubleStrike.AbilityRange;
+        public double DamageStrengthCoefficientPerHit { get; internal set; } = Constants.DamageStrengthCoefficientPerHit;
+        public double FirstVisualHitDelay { get; internal set; } = Constants.FirstVisualHitDelay;
+        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
+        public double SecondVisualHitDelay { get; internal set; } = Constants.SecondVisualHitDelay;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }

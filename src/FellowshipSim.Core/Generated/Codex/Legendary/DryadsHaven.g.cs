@@ -17,6 +17,14 @@ partial class DryadsHaven
         public const double PlacedAoeBuffTalentHealingTotemIncreasedCritChance = 0.3;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedDamageReductionDamageReductionMultiplier { get; internal set; } = Constants.IncreasedDamageReductionDamageReductionMultiplier;
+        public double PlacedAoeBuffTalentHealingTotemIncreasedCritChance { get; internal set; } = Constants.PlacedAoeBuffTalentHealingTotemIncreasedCritChance;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override int LegendaryPowerId => PowerId;
     public override string Name => "Dryad's Haven";
     public override string HeroName => "Sylvie";

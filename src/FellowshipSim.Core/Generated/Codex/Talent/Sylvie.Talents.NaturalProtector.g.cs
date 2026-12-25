@@ -19,5 +19,14 @@ partial class NaturalProtector
         public const double TargetAbsorbIntellectCoefficient = 17.55;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double TargetAbsorbAbsorbDamageMitigation { get; internal set; } = Constants.TargetAbsorbAbsorbDamageMitigation;
+        public int TargetAbsorbDuration { get; internal set; } = Constants.TargetAbsorbDuration;
+        public double TargetAbsorbIntellectCoefficient { get; internal set; } = Constants.TargetAbsorbIntellectCoefficient;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

@@ -17,5 +17,13 @@ partial class InBloom
         public const int IncreasedEarlyPulsesNumberOfPulses = 4;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double IncreasedEarlyPulsesHealScale { get; internal set; } = Constants.IncreasedEarlyPulsesHealScale;
+        public int IncreasedEarlyPulsesNumberOfPulses { get; internal set; } = Constants.IncreasedEarlyPulsesNumberOfPulses;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

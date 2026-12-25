@@ -21,5 +21,15 @@ partial class RunicRevelations
         public const int SingleTargetDotDuration = 24;
     }
 
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public double RunesTalentIncreasedDurationDurationMultiplier { get; internal set; } = Constants.RunesTalentIncreasedDurationDurationMultiplier;
+        public int SingleTargetAbsorbDuration { get; internal set; } = Constants.SingleTargetAbsorbDuration;
+        public int SingleTargetChargedHotDuration { get; internal set; } = Constants.SingleTargetChargedHotDuration;
+        public int SingleTargetDotDuration { get; internal set; } = Constants.SingleTargetDotDuration;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
+
     public override string? Icon => TalentIcon;
 }

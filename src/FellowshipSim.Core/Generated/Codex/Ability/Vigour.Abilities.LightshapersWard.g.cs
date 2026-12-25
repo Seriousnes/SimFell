@@ -30,4 +30,15 @@ partial class LightshapersWard
 
         public const double ReducedIncomingDamageScale = 0.8;
     }
+
+    public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
+    {
+        public int AbilityCost { get; internal set; } = LightshapersWard.AbilityCost;
+        public int AbilityDuration { get; internal set; } = LightshapersWard.AbilityDuration;
+        public int AbilityRange { get; internal set; } = LightshapersWard.AbilityRange;
+        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ReducedIncomingDamageScale { get; internal set; } = Constants.ReducedIncomingDamageScale;
+    }
+
+    public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 }
