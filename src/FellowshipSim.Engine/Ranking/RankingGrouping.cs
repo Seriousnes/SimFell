@@ -1,3 +1,3 @@
-namespace FellowshipSim.UI.Jobs;
+namespace FellowshipSim.Engine.Ranking;
 
 public enum RankingGrouping { Dungeon, Slot }

@@ -85,7 +85,7 @@ public sealed class SimPageState
     public void PickOfferedDungeons()
     {
         LeftOutDungeons.Clear();
-        LeftOutDungeons.UnionWith(DropDungeons.Where(d => !DropRun.Offers(d)));
+        LeftOutDungeons.UnionWith(DropDungeons.Except(DropRun.OfferedTo(Build.Hero)));
     }
 
     public DropCandidates DropCandidates => Build.Gear.Count == 0 ? new([], [], false, []) :

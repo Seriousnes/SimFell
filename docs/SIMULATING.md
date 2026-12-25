@@ -262,6 +262,12 @@ profile. A profile with no sim settings has 100 iterations here. `simfell --help
 - Settings: `--iterations`, `--target-error`, `--duration`, `--targets`, `--dungeon <name|file>`, `--seed`, `--threads`,
   `--reactions <on|off>`, `--proc-reaction <ms>`
 - Logged fight: `--import-fight <file>` with `--player <id|name>`
+- Gear rankings: `--rank <droptimizer|best-in-bag|customizations>`, the three rankings of the Modes tab for one profile, with
+  `--max-legendaries <n>`
+  - Droptimizer: `--from <dungeon>` (repeatable), `--league <name>`, `--difficulty <n|name>`, `--drop-rarity <name>` for a
+    Casual run, `--drop-tempers <max|n>`
+  - Best in bag: `--leave-out <item id>` and `--lock <slot>` (repeatable), `--candidates <n>`
+  - Customizations: `--kinds <list>`, `--rounds <n>`
 - Output: `--format <text|json|html>`, `--output <file>`, and `--print-profile`, which writes the profile and runs no sim
 
 The exit code is 0 for a finished run, 1 for a profile, fight or file the engine refuses, 2 for a usage error and 130 for

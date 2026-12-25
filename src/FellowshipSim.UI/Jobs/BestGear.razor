@@ -4,7 +4,7 @@
     <h3>Best gear</h3>
     @if (Best is not { } best)
     {
-        <p class="worn-best">The gear worn is the best of the bag@(Ties > 0 ? $", with {Ties} {(Ties == 1 ? "tie" : "ties")} below" : "").</p>
+        <p class="worn-best">@WornIsBestText</p>
     }
     else
     {
@@ -63,7 +63,7 @@
 
     [Parameter] public CharacterBuild? Best { get; set; }
 
-    [Parameter] public int Ties { get; set; }
+    [Parameter, EditorRequired] public string WornIsBestText { get; set; } = "";
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 

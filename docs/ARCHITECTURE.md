@@ -40,6 +40,8 @@
 - `ISimEngine.RankAsync` ranks candidate builds in stages. `Ranking/RankRun` has the stage logic for every engine, and
   `Ranking/RankSims` runs its batches: on threads in `LocalSimEngine`, on web workers in `WorkerSimEngine`. Each row is
   equal in every engine and at any thread count. `CandidateLimits` has the most candidates by host and measure.
+- `RankingView` has the lines, groups, verdicts and texts of a `SavedRanking`. The Sim page's result, the CLI's text and the HTML
+  page (`RankingReportWriter`) read them there.
 - `BestInBagRun` ranks every candidate of a bag within the candidate limit. For a larger bag, `StatScreen` sims a sample, fits
   the measure to its stats and picks the candidates to rank. `ScreenedBag` enumerates, samples and picks. In the browser app
   each of these three calls runs on a web worker of its own, which ends with the call and frees its memory. A test compares

@@ -44,8 +44,8 @@ public sealed class RankRun
             {
                 var stages = _request.Options.Stages.Count;
                 return StagesDone || Stage == stages
-                    ? new RankProgress(stages, stages, _fights + _fullFights, _expectedFights + _expectedFullFights)
-                    : new RankProgress(Stage, stages, _fights, _expectedFights);
+                    ? new RankProgress(stages, stages, _fights + _fullFights, _expectedFights + _expectedFullFights, CandidatesLeft)
+                    : new RankProgress(Stage, stages, _fights, _expectedFights, CandidatesLeft);
             }
         }
     }
@@ -190,6 +190,8 @@ public sealed class RankRun
         }
         return new RankResult(_entries[0].Row, rows.Select(e => e.Row).ToList(), _reports, results);
     }
+
+    private int CandidatesLeft => _unfinished - (_entries[0].Ended ? 0 : 1);
 
     private RankStage CurrentStage => _request.Options.Stages[Stage - 1];
 

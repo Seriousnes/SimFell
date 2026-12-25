@@ -1,4 +1,5 @@
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.UI;
 using FellowshipSim.UI.Services;
 using FellowshipSim.Web;

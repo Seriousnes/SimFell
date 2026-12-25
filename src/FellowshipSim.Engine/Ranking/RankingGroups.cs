@@ -1,7 +1,6 @@
 using FellowshipSim.Core.Import;
-using FellowshipSim.Engine.Ranking;
 
-namespace FellowshipSim.UI.Jobs;
+namespace FellowshipSim.Engine.Ranking;
 
 public static class RankingGroups
 {
@@ -23,7 +22,7 @@ public static class RankingGroups
         }
         var groups = grouping == RankingGrouping.Dungeon
             ? lines.SelectMany(l => l.Row.Dungeons).Distinct().Select(d => new RankingGroup(d, [.. lines.Where(l => l.Row.Dungeons.Contains(d))]))
-            : lines.GroupBy(l => GearSlots.Label(l.Pieces[0].Slot)).Select(g => new RankingGroup(g.Key, [.. g]));
+            : lines.GroupBy(l => GearSlots.Kind(l.Pieces[0].Slot)).Select(g => new RankingGroup(GearSlots.Label(g.First().Pieces[0].Slot), [.. g]));
         return [.. groups.Where(g => g.Lines.Count > 0).Order(Comparer<RankingGroup>.Create(ComparePlaces))];
     }
 

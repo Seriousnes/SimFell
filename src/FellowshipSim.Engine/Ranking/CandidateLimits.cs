@@ -1,6 +1,7 @@
-using FellowshipSim.Engine.Ranking;
+using System.Globalization;
+using FellowshipSim.Core.Import;
 
-namespace FellowshipSim.UI.Services;
+namespace FellowshipSim.Engine.Ranking;
 
 public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 {
@@ -20,6 +21,12 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
         return StageOneMinutesAtLimit * fights / (For(measure) * (double)ExpectedFights.OfCandidate(RankOptions.StagesFor(measure)[0], reference))
             * reference.FightsPerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
             * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
+    }
+
+    public string DroptimizerTimeText(CharacterBuild build, SimSettings settings, DropCandidates candidates, int threads, CultureInfo culture)
+    {
+        var minutes = Minutes(build.Hero, RankOptions.For(build.Hero, settings).Measure, ExpectedFights.OfDroptimizer(build, settings, candidates), threads, settings.DurationSeconds);
+        return $"Expected time: about {RankingCount.Minutes(minutes, culture)}";
     }
 
     public int For(RankMeasure measure) => measure switch

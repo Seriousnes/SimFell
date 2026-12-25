@@ -80,7 +80,7 @@
 
     private bool On => State.Extra == SimExtra.Customizations;
 
-    public static string Rounds(int count) => string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", count, count == 1 ? "round" : "rounds");
+    public static string Rounds(int count) => RankingCount.Rounds(count, CultureInfo.CurrentCulture);
 
     private string RoundMinutes
     {

@@ -489,7 +489,7 @@
             async (sim, progress, ct) =>
             {
                 var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, run, dungeons, progress: progress, ct: ct);
-                return new RankedBuild(result.Base, result.ToSaved());
+                return RankedBuild.Of(result);
             });
     }
 
@@ -501,7 +501,7 @@
             async (sim, progress, ct) =>
             {
                 var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, progress: progress, ct: ct);
-                return new RankedBuild(result.Base, result.ToSaved());
+                return RankedBuild.Of(result);
             });
     }
 
@@ -513,11 +513,9 @@
             async (sim, progress, ct) =>
             {
                 var result = await CustomizationRun.RunAsync(engine, sim.Profile, sim.Settings, customizations, progress: progress, ct: ct);
-                return new RankedBuild(result.Base, result.ToSaved());
+                return RankedBuild.Of(result);
             });
     }
-
-    private sealed record RankedBuild(SimcProfile Base, SavedRanking Ranking);
 
     private void EnqueueRanking(string title, string profileText, Func<SimProfile, IProgress<RankingProgress>, CancellationToken, Task<RankedBuild>> rank)
     {

@@ -97,7 +97,7 @@
                     @if (candidates.Rows.Count > 0)
                     {
                         <span class="@(candidates.Rows.Count > Limits.For(State.RankMeasure) ? "field-warning" : "meta")"
-                              data-tooltip="The modifier values and the three stages, at this app's measured speed for one enemy. More enemies take longer">Expected time: about @ExpectedTime(candidates)</span>
+                              data-tooltip="The modifier values and the three stages, at this app's measured speed for one enemy. More enemies take longer">@ExpectedTime(candidates)</span>
                     }
                 }
             </div>
@@ -141,7 +141,7 @@
     }
 
     private Task SetLeague(League league) =>
-        SetRun(Run with { League = league, Difficulty = league == DungeonRun.Default.League ? DungeonRun.DefaultDifficulty : RunRewards.Tables[league].Difficulties[0] });
+        SetRun(DungeonRun.DefaultOf(league) with { CasualRarity = Run.CasualRarity });
 
     private Task SetRun(DungeonRun run)
     {
@@ -154,16 +154,10 @@
     private string TempersValue => State.DropTempers is { } tempers && tempers < MostTempers ? TextOf(tempers) : SimProfile.MostDropTempers;
 
     public static string Candidates(int count) =>
-        string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", count, count == 1 ? "candidate" : "candidates");
+        RankingCount.Candidates(count, CultureInfo.CurrentCulture);
 
-    private static string Minutes(double minutes) =>
-        string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", Math.Ceiling(minutes), Math.Ceiling(minutes) <= 1 ? "minute" : "minutes");
-
-    private string ExpectedTime(DropCandidates candidates)
-    {
-        var settings = State.FightSettings(State.Iterations, State.Threads);
-        return Minutes(Limits.Minutes(State.Build.Hero, State.RankMeasure, ExpectedFights.OfDroptimizer(State.Build, settings, candidates), State.Threads, State.FightSeconds));
-    }
+    private string ExpectedTime(DropCandidates candidates) =>
+        Limits.DroptimizerTimeText(State.Build, State.FightSettings(State.Iterations, State.Threads), candidates, State.Threads, CultureInfo.CurrentCulture);
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
 

@@ -114,7 +114,7 @@
     }
 
     public static string Combinations(long count) =>
-        string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", count, count == 1 ? "combination" : "combinations");
+        RankingCount.Combinations(count, CultureInfo.CurrentCulture);
 
     private string Minutes
     {

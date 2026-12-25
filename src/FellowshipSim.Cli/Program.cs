@@ -5,6 +5,7 @@ using System.Text.Json;
 using FellowshipSim.Cli;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Reports;
 
 const int UsageExitCode = 2;
@@ -91,6 +92,8 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         sims.Add(new SimulatedProfile(fightPath == null ? options.Text(text) : sim.Format(), sim));
     }
 
+    if (options.Ranking is { } ranking) return await RankAsync(options, ranking, engine, sims[0].Sim, output, error, cancel);
+
     var results = new List<SimResult>(sims.Count);
     var rows = new List<SimProfileReportRow>(sims.Count);
     foreach (var (text, sim) in sims)
@@ -130,6 +133,43 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         CliOutputFormat.Json => JsonSerializer.Serialize(report, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }) + Environment.NewLine,
         CliOutputFormat.Html => SimProfileReportWriter.Render(report, results),
         _ => TextSummary.Format(report),
+    }, options.OutputPath, output, error);
+}
+
+static async Task<int> RankAsync(CliOptions options, RankingOptions ranking, LocalSimEngine engine, SimProfile sim, TextWriter output, TextWriter error,
+    CancellationToken cancel)
+{
+    var progress = new ProgressLine(error);
+    RankedBuild ranked;
+    try
+    {
+        if (ranking.WarningFor(sim, RankingOptions.Limits) is { } warning) error.WriteLine($"simfell: {warning}");
+        ranked = await ranking.RunAsync(engine, sim, progress, cancel);
+    }
+    catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+    {
+        progress.Clear();
+        error.WriteLine("simfell: the ranking was cancelled.");
+        return CancelledExitCode;
+    }
+    catch (CliUsageException exception)
+    {
+        progress.Clear();
+        error.WriteLine($"simfell: {exception.Message}");
+        return UsageExitCode;
+    }
+    catch (SimEngineException exception)
+    {
+        progress.Clear();
+        error.WriteLine($"simfell: {exception.Message}");
+        return 1;
+    }
+    progress.Clear();
+    return await WriteAsync(options.Format switch
+    {
+        CliOutputFormat.Json => JsonSerializer.Serialize(ranked.Ranking, JsonSerializerOptions.Web) + Environment.NewLine,
+        CliOutputFormat.Html => RankingReportWriter.Render(ranked, FellowshipSim.Logs.GamePatch.Current, DateTime.UtcNow),
+        _ => RankingSummary.Format(ranked),
     }, options.OutputPath, output, error);
 }
 

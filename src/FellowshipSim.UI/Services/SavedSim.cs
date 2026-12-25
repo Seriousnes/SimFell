@@ -35,5 +35,5 @@ public sealed record SimRun(
     string Profile,
     SimResult Result)
 {
-    public const string CurrentBuildLabel = "Current build";
+    public const string CurrentBuildLabel = RankingView.BaseLabel;
 }
