@@ -178,7 +178,9 @@ public class SimulationContext
             var spec = specs[index];
             var record = records[index]
                 ?? throw new ArgumentException($"Party member {spec.Name} has hero {spec.Hero}, which has no hero record", nameof(specs));
-            _party.Add(new PartyMember(spec, new PartyActor(spec, record), record, healer));
+            var actor = new PartyActor(spec, record);
+            actor.Auras.Tunings = Player.Auras.Tunings;
+            _party.Add(new PartyMember(spec, actor, record, healer));
         }
         foreach (var member in _party) member.Health.Fill();
     }
@@ -227,6 +229,7 @@ public class SimulationContext
             {
                 SpiritPointValue = GameCreatures.Named(name).Select(c => c.SpiritPoints).DefaultIfEmpty().Max(),
             };
+            enemy.Auras.Tunings = Player.Auras.Tunings;
             _enemyLookup[key] = enemy;
             _enemies.Add(enemy);
             enemy.SleepChanged = () => _activeEnemies = null;

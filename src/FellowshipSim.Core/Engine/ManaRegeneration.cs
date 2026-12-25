@@ -38,7 +38,7 @@ public sealed class ManaRegeneration
     public double PerTick(SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        var perTick = _mana.Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
+        var perTick = _hero.Resources.Get(_mana).Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
         for (var i = 0; i < Multipliers.Count; i++) perTick *= Multipliers[i](now);
         if (_hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now)) perTick *= SpiritOfHeroismRateMultiplier;
         return perTick;

@@ -23,7 +23,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public override MainStat MainStat => HeroMainStat;
 
-    public DotTracker Dots { get; }
+    public DotTracker Dots { get; private set; } = null!;
 
     public List<DamageOverTime> AllDots { get; } = new();
 
@@ -40,8 +40,6 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         AllDots.Add(dot);
         foreach (var action in _everyDot) action(dot);
     }
-
-    public Ardeos() => Dots = new DotTracker(this);
 
     public IEnumerable<AuraDef> TargetEffectAuras => AllDots.Select(d => d.Debuff);
 
@@ -78,6 +76,7 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public override void Initialize()
     {
+        Dots = new DotTracker(this);
         AddResource(Cinders);
         SpiritRefundResource = Cinders;
         ClassDamageTuning = HeroBalancingDamageAura;

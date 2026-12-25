@@ -22,18 +22,9 @@ public sealed partial class Aeona : Hero
 
     public override MainStat MainStat => HeroMainStat;
 
-    public ManaRegeneration ManaRegen { get; }
+    public ManaRegeneration ManaRegen { get; private set; } = null!;
 
-    public DeferredFate DeferredFate { get; }
-
-    public Aeona()
-    {
-        ManaRegen = new ManaRegeneration(this, Mana, HeroManaRegenRate, HeroManaRegenTickTime, HeroOutOfCombatManaRegenRate,
-            HeroOutOfCombatManaRegenTickTime);
-        DeferredFate = new DeferredFate();
-        DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
-        DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
-    }
+    public DeferredFate DeferredFate { get; private set; } = null!;
 
     public override IReadOnlyList<int> MemberEffectLogIds { get; } =
         [LogIds.Effect(DeferredFate.AuraEffectId), DeferredFate.StaggerLogId];
@@ -70,6 +61,12 @@ public sealed partial class Aeona : Hero
 
     public override void Initialize()
     {
+        ManaRegen = new ManaRegeneration(this, Mana, HeroManaRegenRate, HeroManaRegenTickTime, HeroOutOfCombatManaRegenRate,
+            HeroOutOfCombatManaRegenTickTime);
+        DeferredFate = new DeferredFate();
+        DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
+        DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
+
         AddResource(Mana);
         AddResource(Chrona);
         SpiritRefundResource = Mana;

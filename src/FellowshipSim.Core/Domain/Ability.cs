@@ -26,6 +26,7 @@ public abstract class Ability
     public TallyName TallyName { get; }
     public CooldownId CooldownId { get; }
     public Hero Owner { get; }
+    public Tunings Tunings => Owner.Tunings;
     public AbilityCategory Category { get; }
     public double BaseCoefficient { get; protected set => field = Overridden(AbilityField.Coefficient, value); }
 
