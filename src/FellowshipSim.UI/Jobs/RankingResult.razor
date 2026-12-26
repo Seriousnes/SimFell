@@ -29,7 +29,7 @@ else
             <em data-tooltip="@_view.BestText">@_view.BestText</em>
             @if (_view.Best is { } picked)
             {
-                <SideGains View="_view" Gains="_view.OtherGainsOf(picked.Result)" Loss="@_view.LossText(picked.Result)" />
+                <SideGains View="_view" Gains="_view.OtherGainsOf(picked.Result)" Loss="@_view.LossText(picked)" />
             }
         </div>
         @if (Ranking.Customizations is { } customizations)
@@ -63,6 +63,11 @@ else
     @if (_view.FocusText is { } focusText)
     {
         <p class="focus">@focusText</p>
+    }
+
+    @if (!_view.IsCustomizations && _view.EveryGainIsOverText is { } everyGainIsOver)
+    {
+        <p class="every-gain field-warning"><Icon Shape="IconShape.Warning" />@everyGainIsOver</p>
     }
 
     @if (_view.IsBag)
@@ -173,7 +178,11 @@ else
                                 {
                                     @CurrentBuildRow(group)
                                 }
-                                <tr @key="line">
+                                @if (!_view.IsBag && index == group.OverTheLimitAt)
+                                {
+                                    <tr class="over-head"><td class="l" colspan="@Columns"><span class="over-title"><Icon Shape="IconShape.Warning" />@_view.OverTheLimitTitle</span></td></tr>
+                                }
+                                <tr @key="line" class="@(line.OverTheLimit == null ? "" : "over")">
                                     <td class="place">@line.Place</td>
                                     @if (_view.IsBag)
                                     {
@@ -248,9 +257,9 @@ else
                                         {
                                             <span class="tag" data-tooltip="The difference to the best row could be chance">@RankingView.TieText</span>
                                         }
-                                        @if (_view.LossText(line.Result) is { } loss)
+                                        @if (_view.LossText(line) is { } loss)
                                         {
-                                            <span class="loses"><Icon Shape="IconShape.Warning" />@loss</span>
+                                            <span class="loses @(line.OverTheLimit == null ? "" : "badge")"><Icon Shape="IconShape.Warning" />@loss</span>
                                         }
                                         @if (_view.StageOf(line.Result) is { } stage)
                                         {

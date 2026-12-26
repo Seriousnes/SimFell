@@ -22,7 +22,7 @@ public class ExpectedGainsTests
     {
         var candidates = DropCandidates.Of(Build, run, items, null, 2, NoValues);
         var rows = candidates.Rows.Select(c => new RankRow(c.Id, BaseMean + gain(c), margin, 100, 1)).ToList();
-        return Assert.Single(ExpectedGains.Of(Build, run, [Dungeon], candidates, new RankResult(new RankRow(null, BaseMean, 0, 100, 1), rows, [], []), measure));
+        return Assert.Single(ExpectedGains.Of(Build, run, [Dungeon], candidates, new RankResult(new RankRow(null, BaseMean, 0, 100, 1), rows, [], []), new RankFocus(measure)));
     }
 
     [Fact]

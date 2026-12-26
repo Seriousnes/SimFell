@@ -1,6 +1,6 @@
 .tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
   margin-top: 12px;
 }
@@ -483,8 +483,41 @@ td.item > * {
   font-weight: 600;
 }
 
+.loses.badge {
+  padding: 2px 8px;
+  border: 1px solid rgb(248 113 145 / 0.5);
+  border-radius: 999px;
+  background: rgb(248 113 145 / 0.1);
+  white-space: normal;
+}
+
 .stage {
   color: var(--muted);
+}
+
+.every-gain {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+tr.over-head td {
+  padding: 16px 10px 8px;
+  color: var(--bad);
+  font-weight: 600;
+}
+
+.over-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+tr.over .track,
+tr.over .place {
+  opacity: 0.55;
 }
 
 .details {
@@ -538,10 +571,6 @@ td.item > * {
 }
 
 @media (max-width: 1500px) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .card {
     padding: 16px 12px;
   }
@@ -703,6 +732,12 @@ td.item > * {
   .verdict-cell .loses,
   .verdict-cell .stage {
     margin-top: 0;
+  }
+}
+
+@media (max-width: 860px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

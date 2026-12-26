@@ -465,6 +465,21 @@ A tank's EHRPS can be a small number, where a small change is a large percentage
 weight for a tank with a low EHRPS and one with a high EHRPS. A row still shows the EHRPS gain in percent of the EHRPS, 10%
 for this gear.
 
+**Largest loss allowed** is an optional limit of the Balance focus, in percent from 0 up to below 100. The field is under the focus, and an empty
+field is no limit. Balance is an average, so a large gain on one side can hide a loss on the other. With a limit of 5, gear
+with 33% more DPS and 8.34% less HPS ranks below every row within the limit, with the reason: `8.34% less HPS, over the 5% limit`.
+
+- A loss is less DPS, less HPS or more EHRPS, in percent of the current build. The limit applies
+  to each of the two alone.
+- A row is over the limit when its loss is above it by more than the margin of that gain. With a limit of 0, each loss above its margin
+  is over.
+- The rows over the limit have a group of their own at the end of Best in bag, and a heading of their own in each group of
+  Droptimizer. They are outside the count of **Better**, the ties and the choice of the best row.
+- A drop over the limit counts as no gain in a dungeon's expected gain and chance of a gain.
+- The customization optimizer has one limit for the whole change against the current build. A gain in one change gives the later changes more
+  room, and a loss leaves them less.
+- When every gain above its margin is over the limit, the page says so.
+
 Read both gains of a Balance row before you choose. Two rows can tie with one ahead on DPS and the other on survival. The
 precision is the focus's alone, so the margins of the other gains can be wider. Rank again with another focus for more
 fights on that number.
@@ -507,6 +522,7 @@ option without its ranking is a usage error.
 | --- | --- | --- |
 | each | `--max-legendaries <n>` | the most Legendaries a build wears (1) |
 | | `--focus <name>` | `dps`, `self-sustain` or `balance` for a tank; `dps`, `healing` or `balance` for a healer (`balance`) |
+| | `--loss-limit <percent>` | the [largest loss allowed](#focus-of-a-tank-or-a-healer) of the balance focus, from 0 up to below 100 (no limit) |
 | `droptimizer` | `--league <name>` | `Eternal`, `Pinnacle` or `Casual` (`Eternal`) |
 | | `--difficulty <n\|name>` | Eternal 1 to 50 (7); Pinnacle 14, 19 or 27 (14); Casual `Beginner`, `Experienced` or `Hardcore` (`Beginner`) |
 | | `--from <dungeon>` | a dungeon of an Eternal run, repeatable (the dungeons the game offers at the difficulty) |

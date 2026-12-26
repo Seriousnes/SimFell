@@ -8,7 +8,7 @@ using FellowshipSim.Engine.Ranking;
 namespace FellowshipSim.Cli;
 
 public sealed record RankingOptions(RankingKind Kind, DungeonRun Run, IReadOnlyList<string>? From, IReadOnlySet<int> LeftOut, IReadOnlySet<GearSlot> Locked,
-    CustomizationOptions Customizations, int? Candidates, string? Focus = null)
+    CustomizationOptions Customizations, int? Candidates, string? Focus = null, double? LossLimit = null)
 {
     public static CandidateLimits Limits => CandidateLimits.Desktop;
 
@@ -21,6 +21,14 @@ public sealed record RankingOptions(RankingKind Kind, DungeonRun Run, IReadOnlyL
         var focuses = RankFocus.AllOf(hero, sim.Settings);
         return CliNames.Find(focuses, NameOf, Focus)
             ?? throw new CliUsageException($"--focus of this {hero} sim is {string.Join(", ", focuses.Select(NameOf))}, not '{Focus}'.");
+    }
+
+    public static string BalanceName => nameof(RankMeasure.Balance).ToLowerInvariant();
+
+    public double? LossLimitFor(SimProfile sim)
+    {
+        if (LossLimit is not { } limit || Engine.Ranking.LossLimit.AppliesTo(FocusFor(sim))) return LossLimit;
+        throw new CliUsageException($"--loss-limit {limit.ToString(CultureInfo.InvariantCulture)} is for the {BalanceName} focus, and this {sim.Profile.Build.Hero} sim has the {NameOf(FocusFor(sim))} focus alone: a tank or a healer has {BalanceName} with incoming damage.");
     }
 
     public static string NameOf(RankFocus focus) => focus.Name.ToLowerInvariant();
@@ -54,13 +62,13 @@ public sealed record RankingOptions(RankingKind Kind, DungeonRun Run, IReadOnlyL
     public async Task<RankedBuild> RunAsync(ISimEngine engine, SimProfile sim, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
     {
         var (profile, settings, _) = sim;
-        var focus = FocusFor(sim);
+        var (focus, limit) = (FocusFor(sim), LossLimitFor(sim));
         var clock = Stopwatch.StartNew();
         var ranked = Kind switch
         {
-            RankingKind.Droptimizer => RankedBuild.Of(await DroptimizerRun.RunAsync(engine, profile, settings, Run, DungeonsFor(profile.Build.Hero), focus: focus, progress: progress, ct: ct)),
-            RankingKind.BestInBag => RankedBuild.Of(await BestInBagRun.RunAsync(engine, profile, settings, PicksFor(sim), CandidateLimitFor(sim), focus: focus, progress: progress, ct: ct)),
-            _ => RankedBuild.Of(await CustomizationRun.RunAsync(engine, profile, settings, Customizations, focus: focus, progress: progress, ct: ct)),
+            RankingKind.Droptimizer => RankedBuild.Of(await DroptimizerRun.RunAsync(engine, profile, settings, Run, DungeonsFor(profile.Build.Hero), focus: focus, lossLimit: limit, progress: progress, ct: ct)),
+            RankingKind.BestInBag => RankedBuild.Of(await BestInBagRun.RunAsync(engine, profile, settings, PicksFor(sim), CandidateLimitFor(sim), focus: focus, lossLimit: limit, progress: progress, ct: ct)),
+            _ => RankedBuild.Of(await CustomizationRun.RunAsync(engine, profile, settings, Customizations, focus: focus, lossLimit: limit, progress: progress, ct: ct)),
         };
         return ranked.WithDetails(clock.Elapsed);
     }

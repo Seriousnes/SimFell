@@ -33,7 +33,7 @@ public static class BestInBagRun
 
     public static async Task<BestInBagResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, BagPicks picks, int candidateLimit,
         RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
-        IModifierValueStore? store = null, RankFocus? focus = null)
+        IModifierValueStore? store = null, RankFocus? focus = null, double? lossLimit = null)
     {
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
@@ -71,9 +71,9 @@ public static class BestInBagRun
             new RankRequest(worn, seeded.SeededFor(RunPart.Candidates), [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             ProgressOf(RankingStep.Candidates, stepsBefore), ct);
         return new BestInBagResult(worn, seeded, ranked.Focus,
-            new BagCounts(BagCombinations.Count(selection), enumeration.Distinct, candidates.Count, screened?.Counts), candidates, result);
+            new BagCounts(BagCombinations.Count(selection), enumeration.Distinct, candidates.Count, screened?.Counts), candidates, result, ranked.LossLimit?.Percent);
 
-        RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count, focus);
+        RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count, focus, lossLimit);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
             progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, stepsBefore + ranked.Stages.Count + 1, steps, progress);

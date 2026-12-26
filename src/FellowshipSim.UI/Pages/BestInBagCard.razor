@@ -65,7 +65,7 @@
                     </div>
                 }
             </div>
-            <FocusChoice State="State" OnChanged="OnChanged" />
+            <FocusChoice State="State" Kind="RankingKind.BestInBag" OnChanged="OnChanged" />
             <RankingTotalText Total="State.TotalOf(RankingKind.BestInBag, Limits)" Problem="@State.BagProblem" />
         }
     </div>

@@ -27,21 +27,28 @@ public static class StatScreen
         var mostSimmed = sample.Count + mostChecks;
         var rows = await SimAsync(screening, RunPart.Sample, sample, 0, mostSimmed, ct);
         var simmed = rows.Count;
-        var picks = await engine.PickBagAsync(new PickRequest(bag, options.Measure, rows, Room()), ct);
+        var picks = await engine.PickBagAsync(RequestOf(rows, 0, null), ct);
 
         var sampled = sample.Select(c => c.Choices).ToHashSet();
         var checks = picks.Picks.Where(p => !sampled.Contains(p.Candidate.Choices)).Take(mostChecks).ToList();
         var checkRows = checks.Count == 0 ? [] : await SimAsync(screening, RunPart.SampleChecks, [.. checks.Select(c => c.Candidate)], rows.Count, mostSimmed, ct);
         simmed += checkRows.Count;
-        var disagreement = checks.Count == 0 ? 0 : DisagreementOf(checks, checkRows);
-        var secondFit = disagreement > picks.Error;
-        if (secondFit) picks = await engine.PickBagAsync(new PickRequest(bag, options.Measure, [.. rows, .. checkRows], Room(), disagreement), ct);
+        var disagreement = checks.Count == 0 ? 0 : DisagreementOf(checks.Select(c => c.Fit), checkRows.Select(r => r.Mean), checkRows.Select(r => r.Margin));
+        var sideDisagreements = checks.Count == 0 || options.LossLimit == null ? (SideValues?)null : new SideValues(SideDisagreementOf(RankMeasure.Dps), SideDisagreementOf(options.Focus.Survival!.Value));
+        var secondFit = disagreement > picks.Error || sideDisagreements is { } apart && (apart.Dps > picks.SideErrors!.Value.Dps || apart.Survival > picks.SideErrors!.Value.Survival);
+        if (secondFit) picks = await engine.PickBagAsync(RequestOf([.. rows, .. checkRows], disagreement, sideDisagreements), ct);
 
         var picked = picks.Picks.Take(Room()).Select(p => p.Candidate).ToList();
         return new ScreenedCandidates(picked, new ScreenCounts(rows.Count, checkRows.Count, secondFit, picks.Reaching, picked.Count,
             picks.Error / Math.Abs(picks.Picks[0].Fit) * Core.Domain.Percentage.PerFraction));
 
         int Room() => Math.Max(1, bag.CandidateLimit - simmed);
+
+        PickRequest RequestOf(IReadOnlyList<ScreenRow> fitted, double leastError, SideValues? leastSideErrors) => options.LossLimit is { } limit
+            ? new PickRequest(bag, options.Measure, fitted, Room(), leastError, options.Focus, limit, leastSideErrors)
+            : new PickRequest(bag, options.Measure, fitted, Room(), leastError);
+
+        double SideDisagreementOf(RankMeasure side) => DisagreementOf(checks.Select(c => c.Gains!.Value.Of(side)), checkRows.Select(r => r.Gains!.Value.Of(side)), checkRows.Select(r => r.Margins!.Value.Of(side)));
     }
 
     private static async Task<IReadOnlyList<ScreenRow>> SimAsync(Screening screening, RunPart part, IReadOnlyList<BagCandidate> candidates, int candidatesBefore,
@@ -52,12 +59,20 @@ public static class StatScreen
         var stage = new RankStage(TargetError: 0, MostFights: FightsPerCandidate, MostSurvivors: int.MaxValue);
         var result = await engine.RankAsync(new RankRequest(worn, settings.SeededFor(part), changes,
             options with { Stages = [stage], FullResults = 0 }), progress == null ? null : new ScreenProgress((long)candidatesBefore * FightsPerCandidate, (long)candidatesExpected * FightsPerCandidate, progress), ct);
-        return [.. result.Rows.OrderBy(r => r.CandidateId).Select(r => new ScreenRow(candidates[r.CandidateId!.Value], r.Mean, r.Margin))];
+        return [.. result.Rows.OrderBy(r => r.CandidateId).Select(r => options.LossLimit == null
+            ? new ScreenRow(candidates[r.CandidateId!.Value], r.Mean, r.Margin)
+            : new ScreenRow(candidates[r.CandidateId!.Value], r.Mean, r.Margin, SidesOf(side => GainOf(side, r)), SidesOf(side => MarginOf(side, r))))];
+
+        SideValues SidesOf(Func<RankMeasure, double> value) => new(value(RankMeasure.Dps), value(options.Focus.Survival!.Value));
+
+        double GainOf(RankMeasure side, RankRow row) => RankGain.OfSide(side, row, result.Base)!.Value.Percent;
+
+        double MarginOf(RankMeasure side, RankRow row) => RankGain.PercentOf(RankGain.MeanOf(row, side)!.Margin, RankGain.MeanOf(result.Base, side)!.Mean);
     }
 
-    private static double DisagreementOf(IReadOnlyList<ScreenPick> picks, IReadOnlyList<ScreenRow> rows)
+    private static double DisagreementOf(IEnumerable<double> fits, IEnumerable<double> means, IEnumerable<double> margins)
     {
-        var square = picks.Zip(rows, (pick, row) => (row.Mean - pick.Fit) * (row.Mean - pick.Fit)).Average();
-        return Math.Sqrt(Math.Max(0, square - StatFit.NoiseOf(rows.Select(r => r.Margin))));
+        var square = fits.Zip(means, (fit, mean) => (mean - fit) * (mean - fit)).Average();
+        return Math.Sqrt(Math.Max(0, square - StatFit.NoiseOf(margins)));
     }
 }

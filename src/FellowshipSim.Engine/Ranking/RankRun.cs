@@ -8,6 +8,12 @@ public sealed class RankRun
 
     public const double WrongDropChance = 0.01;
 
+    private const int TestsOfACandidateWithALimit = 3;
+
+    private const int Over = 1;
+
+    private const int Within = -1;
+
     private readonly Lock _lock = new();
     private readonly RankRequest _request;
     private readonly List<Entry> _entries;
@@ -31,6 +37,10 @@ public sealed class RankRun
         if (request.Candidates.GroupBy(c => c.Id).FirstOrDefault(g => g.Skip(1).Any()) is { } repeated)
         {
             throw new SimEngineException($"Two candidates have the ID {repeated.Key}.");
+        }
+        if (request.Options.LossLimit is { } limit && !(LossLimit.AppliesTo(request.Options.Focus) && LossLimit.IsInRange(limit.Percent)))
+        {
+            throw new SimEngineException($"The largest loss allowed is {LossLimit.RangeText}, for the {nameof(RankMeasure.Balance)} focus of a tank or a healer.");
         }
         _request = request;
         _entries = [new Entry(0, null), .. request.Candidates.Select((c, i) => new Entry(i + 1, c))];
@@ -133,9 +143,9 @@ public sealed class RankRun
     {
         UseWornMeans();
         var candidates = _inStage.Where(e => e.Candidate != null).ToList();
-        var reached = CurrentStage.SurvivorsReach == RankReach.Base ? Worn : Ranked(_inStage).First();
-        var kept = Ranked(candidates.Where(e => !IsClearlyBehind(e, reached))).ToList();
-        var survivors = kept.Take(CurrentStage.MostSurvivors).ToList();
+        var reached = CurrentStage.SurvivorsReach == RankReach.Base ? Worn : Ranked(_inStage.Where(CanLead)).First();
+        var kept = Ranked(candidates.Where(e => !IsClearlyBehind(e, reached) && !IsClearlyOverTheLimit(e))).ToList();
+        var survivors = SurvivorsOf(kept, CurrentStage.MostSurvivors);
         _reports.Add(new RankStageReport(candidates.Count, survivors.Count, kept.Count > survivors.Count, _fights, CurrentStage.TargetError, CurrentStage.Precision));
         if (Stage < _request.Options.Stages.Count && survivors.Count > 0) Begin(Stage + 1, [Worn, .. survivors]);
         else StagesDone = true;
@@ -144,8 +154,40 @@ public sealed class RankRun
     private bool IsClearlyBehind(Entry entry, Entry reached)
     {
         var difference = SampleDifference.Of(SampleOf(entry), SampleOf(reached));
-        return (LowerFirst ? difference.Mean : -difference.Mean)
-            > ClearErrors(_request.Candidates.Count, _request.Options.Stages.Count, difference.DegreesOfFreedom) * difference.Error;
+        return IsClear(LowerFirst ? difference.Mean : -difference.Mean, difference);
+    }
+
+    private bool IsClear(double distance, SampleDifference difference) => distance > ClearErrors(Tests, _request.Options.Stages.Count, difference.DegreesOfFreedom) * difference.Error;
+
+    private int Tests => _request.Candidates.Count * (Limit == null ? 1 : TestsOfACandidateWithALimit);
+
+    private bool CanLead(Entry entry) => entry == Worn || Limit == null || LossLimit.SidesOf(Focus).All(side => IsClearlyPastTheLimit(entry, side, Within));
+
+    private bool IsClearlyOverTheLimit(Entry entry) => Limit != null && LossLimit.SidesOf(Focus).Any(side => IsClearlyPastTheLimit(entry, side, Over));
+
+    private bool IsClearlyPastTheLimit(Entry entry, RankMeasure side, int direction)
+    {
+        var scale = side == RankMeasure.Dps ? FightScale.OfDps : FightScale.OfSurvival;
+        var worn = Worn.Fights.SampleOf(scale);
+        if (worn.Mean <= 0) return direction == Within;
+        var share = Limit!.FurthestShareOf(side);
+        var difference = SampleDifference.Of(entry.Fights.SampleOf(scale), new FightSample(share * worn.Mean, share * share * worn.Variance, worn.Fights));
+        return IsClear(direction * (RankFocus.LowerIsBetter(side) ? difference.Mean : -difference.Mean), difference);
+    }
+
+    private IReadOnlyList<Entry> SurvivorsOf(IReadOnlyList<Entry> kept, int most)
+    {
+        if (Limit is not { } limit || kept.Count <= most) return [.. kept.Take(most)];
+        var worn = RowOf(Worn, null);
+        var within = kept.Where(e => limit.HasMeasuredWithin(Focus, RowOf(e, null), worn)).Take((most + 1) / 2).ToHashSet();
+        return [.. within, .. WithinFirst(kept.Where(e => !within.Contains(e))).Take(most - within.Count)];
+    }
+
+    private IEnumerable<Entry> WithinFirst(IEnumerable<Entry> entries)
+    {
+        if (Limit is not { } limit) return entries;
+        var worn = RowOf(Worn, null);
+        return entries.OrderBy(e => limit.OverOf(Focus, RowOf(e, null), worn) != null);
     }
 
     public async Task RunStagesAsync(int runners, Func<int, IReadOnlyList<RankWork>, CancellationToken, Task<IReadOnlyList<RankWorkResult>>> sims,
@@ -211,6 +253,8 @@ public sealed class RankRun
 
     private RankFocus Focus => _request.Options.Focus;
 
+    private LossLimit? Limit => _request.Options.LossLimit;
+
     private bool LowerFirst => RankFocus.LowerIsBetter(Focus.Measure);
 
     private Entry Worn => _entries[0];
@@ -266,7 +310,7 @@ public sealed class RankRun
     }
 
     private List<Entry> Rows() =>
-        _entries.Skip(1).GroupBy(e => e.LastStage).OrderByDescending(g => g.Key).SelectMany(Ranked).ToList();
+        WithinFirst(_entries.Skip(1).GroupBy(e => e.LastStage).OrderByDescending(g => g.Key).SelectMany(Ranked)).ToList();
 
     private IEnumerable<Entry> Ranked(IEnumerable<Entry> entries) =>
         (LowerFirst ? entries.OrderBy(MeanOf) : entries.OrderByDescending(MeanOf)).ThenBy(e => e.Index);

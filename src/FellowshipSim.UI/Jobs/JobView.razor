@@ -7,7 +7,7 @@
 }
 <Card>
     <div class="head">
-        <span class="kind">@((Job.Result as SavedSim)?.KindTitle ?? Job.Kind.ToString())</span>
+        <span class="kind">@((Job.Result as SavedSim)?.KindTitle ?? SavedSim.TitleOf(Job))</span>
         <h2 class="title">@Job.Title</h2>
         @if (Job is { Status: SimJobStatus.Done, Result: SavedSim })
         {

@@ -30,6 +30,8 @@ public sealed class RankingView
 
     public const string FromBestTitle = "From best";
 
+    public const string LossLimitTitle = "Largest loss allowed";
+
     private readonly CultureInfo _culture;
 
     private readonly bool _preferFewestChanges;
@@ -41,10 +43,10 @@ public sealed class RankingView
         Worn = worn;
         _culture = culture;
         Lines = RankingGroups.Lines(ranking, worn);
-        Best = Lines.FirstOrDefault() is { } first && (IsCustomizations || Gain(first.Result) > 0) && (!IsBag || Verdict(first.Result) > 0) ? PickOf(first) : null;
+        Best = Lines.FirstOrDefault() is { } first && (IsCustomizations || first.OverTheLimit == null) && (IsCustomizations || Gain(first.Result) > 0) && (!IsBag || Verdict(first.Result) > 0) ? PickOf(first) : null;
         BestBuild = Best?.Row.Change.ApplyTo(worn);
-        Ties = Best != null ? Lines.Count(l => l.TiesTheBest) : IsBag ? Lines.Count(l => RankComparison.Tie(l.Result, Base)) : 0;
-        Better = Lines.Count(l => Verdict(l.Result) > 0);
+        Ties = Best != null ? Lines.Count(l => l.TiesTheBest) : IsBag ? Lines.Count(l => l.OverTheLimit == null && RankComparison.Tie(l.Result, Base)) : 0;
+        Better = Lines.Count(IsBetter);
     }
 
     public SavedRanking Ranking { get; }
@@ -87,7 +89,17 @@ public sealed class RankingView
         ? $"A gain is the mean of the DPS gain and the fall of EHRPS in percent of the {(Ranking.Result.BaseDtps is { } taken ? $"{NumberText(taken)} damage" : "damage")} taken a second."
         : "A gain is the mean of the DPS gain and the HPS gain.";
 
-    public string? FocusText => Focus.Survival == null ? null : $"Focus: {Focus.Name}.{(Focus.Measure == RankMeasure.Balance ? $" {BalanceText}" : "")}";
+    public string? FocusText => Focus.Survival == null ? null : $"Focus: {Focus.Name}.{(Focus.Measure == RankMeasure.Balance ? $" {BalanceText}" : "")}{(LimitText is { } limit ? $" {LossLimitTitle}: {limit} of DPS or {RankFocus.UnitOf(Focus.Survival.Value)}." : "")}";
+
+    public string? LimitText => Ranking.LossLimit is { } limit ? $"{limit.ToString("0.##", _culture)}%" : null;
+
+    public string? EveryGainIsOverText => Better == 0 && (IsCustomizations ? Ranking.Customizations is { Steps.Count: 0, StoppedByTheLossLimit: true } : Lines.Any(l => l.OverTheLimit != null && Verdict(l.Result) > 0))
+        ? $"Every gain above its margin of error is over the {LimitText} limit."
+        : null;
+
+    public string NothingChangedText => EveryGainIsOverText ?? NoChangeText;
+
+    public string OverTheLimitTitle => RankingGroups.OverTheLimitTitle(Ranking.LossLimit ?? 0);
 
     public string BaseText => string.Join(", ", ValuesOf(Base).Select(v => $"{v.Mean} {v.Unit}"));
 
@@ -101,13 +113,13 @@ public sealed class RankingView
 
     public string MeanText(double mean) => mean.ToString(IsBalance ? "N2" : "N0", _culture);
 
-    public string BestText => Best?.Row.Label ?? (IsBag ? "the gear worn" : "nothing beat the current build");
+    public string BestText => Best?.Row.Label ?? (IsBag ? "the gear worn" : EveryGainIsOverText != null ? $"every gain is over the {LimitText} limit" : "nothing beat the current build");
 
     public string TiesLabel => IsBag && Best == null ? "Ties of the gear worn" : "Ties with the best";
 
     public string BetterText => $"{Better} of {NumberText(Lines.Count + Ranking.LeftOutRows)}";
 
-    public string WornIsBestText => $"The gear worn is the best of the bag{(Ties > 0 ? $", with {Ties} {(Ties == 1 ? "tie" : "ties")} below" : "")}.";
+    public string WornIsBestText => $"The gear worn is the best of the bag{(Lines.Any(l => l.OverTheLimit != null) ? $" within the {LimitText} limit" : "")}{(Ties > 0 ? $", with {Ties} {(Ties == 1 ? "tie" : "ties")} below" : "")}.";
 
     public string? PreferredText => Best is { Place: > 1 } best && Lines[0].Pieces.Count is var most
         ? $"This gear ties with row 1 and has {ChangedText(best.Pieces.Count)}. Row 1 has {ChangedText(most)}."
@@ -122,12 +134,17 @@ public sealed class RankingView
         if (!IsBag)
         {
             return [.. (Ranking.Kind == RankingKind.Droptimizer ? RankingGroups.By(grouping, Lines, Ranking.Drops) : [new RankingGroup(null, Lines)])
-                .Select(g => g.Lines.Count == 0 ? g : g with { CurrentBuildAt = PlaceOfCurrentBuildIn(g.Lines) })];
+                .Select(g => g.Lines.Count == 0 ? g : g with { CurrentBuildAt = PlaceOfCurrentBuildIn(g.Lines), OverTheLimitAt = FirstOverTheLimitIn(g.Lines) })];
         }
         var groups = RankingGroups.OfBag(Ranking, Lines, _preferFewestChanges);
-        var last = groups.Count - 1;
-        return [.. groups.Select((g, i) => i == (Best == null ? 0 : last) ? g with { CurrentBuildAt = Best == null ? 0 : i == 0 ? g.Lines.Count : PlaceOfCurrentBuildIn(g.Lines) } : g)];
+        if (Best == null) return groups;
+        var last = groups.Count(g => g.OverTheLimitAt == null) - 1;
+        return [.. groups.Select((g, i) => i == last ? g with { CurrentBuildAt = i == 0 ? g.Lines.Count : PlaceOfCurrentBuildIn(g.Lines) } : g)];
     }
+
+    public bool IsBetter(RankingLine line) => line.OverTheLimit == null && Verdict(line.Result) > 0;
+
+    private static int? FirstOverTheLimitIn(IReadOnlyList<RankingLine> lines) => lines.Index().Where(l => l.Item.OverTheLimit != null).Select(l => (int?)l.Index).FirstOrDefault();
 
     public double Gain(RankRow row) => RankComparison.Gain(Ranking.Measure, row, Base);
 
@@ -153,7 +170,9 @@ public sealed class RankingView
 
     public IReadOnlyList<RankGain> OtherGainsOf(CustomizationStep step) => [.. Focus.OtherMeasures.Select(m => GainOf(step, m)).OfType<RankGain>()];
 
-    public string? LossText(RankRow row) => Verdict(row) > 0 ? LossText(OtherGainsOf(row)) : null;
+    public string? LossText(RankingLine line) => line.OverTheLimit is { } over ? $"{LossOf(over)}, over the {LimitText} limit" : LossText(line.Result);
+
+    private string? LossText(RankRow row) => Verdict(row) > 0 ? LossText(OtherGainsOf(row)) : null;
 
     public string? LossText(CustomizationStep step) => LossText(OtherGainsOf(step));
 
@@ -190,6 +209,7 @@ public sealed class RankingView
                 if (Ranking.Result.Results.FirstOrDefault(r => r.CandidateId == null) is { } full) details.Add(new("Mean length", TimeText(full.Result.DurationSeconds)));
             }
             if (Focus.Survival != null) details.Add(new("Focus", Focus.Name));
+            if (LimitText is { } limit) details.Add(new(LossLimitTitle, limit));
             if (Best != null) details.Add(new("Margin of the best row", $"± {MarginText(Best.Result)}"));
             var candidates = Ranking.Customizations?.Candidates ?? Ranking.Bag?.Simmed ?? Ranking.Rows.Count + Ranking.LeftOutRows;
             if (candidates > 0) details.Add(new(IsCustomizations ? "Changes simmed" : "Candidates", NumberText(candidates)));
@@ -225,10 +245,11 @@ public sealed class RankingView
 
     public string GroupText(RankingGroup group)
     {
+        if (IsBag && group.Lines.Count == 0) return "no ties";
         if (IsBag) return RankingCount.Combinations(group.Lines.Count, _culture);
         if (group.Lines.Count == 0) return "no candidate";
-        var better = group.Lines.Count(l => Verdict(l.Result) > 0);
-        return $"{GainText(group.Lines[0].Result)} best · {better} of {group.Lines.Count} better";
+        var better = $"{group.Lines.Count(IsBetter)} of {group.Lines.Count} better";
+        return group.Lines[0].OverTheLimit == null ? $"{GainText(group.Lines[0].Result)} best · {better}" : $"none within the {LimitText} limit · {better}";
     }
 
     public GearItem? ItemOf(GearPiece piece) => GearItem.Find(Worn.Hero, piece.ItemId);
@@ -299,11 +320,11 @@ public sealed class RankingView
         ? RankingGroups.InOrderOfChanges(Lines.Where(l => l == first || l.TiesTheBest && Verdict(l.Result) > 0)).First()
         : first;
 
-    public int PlaceOfCurrentBuildIn(IReadOnlyList<RankingLine> lines) => lines.TakeWhile(l => Gain(l.Result) > 0).Count();
+    public int PlaceOfCurrentBuildIn(IReadOnlyList<RankingLine> lines) => lines.TakeWhile(l => l.OverTheLimit == null && Gain(l.Result) > 0).Count();
 
-    private string? LossText(IReadOnlyList<RankGain> gains) => gains.Where(g => g.Verdict < 0).Select(g => (RankGain?)g).FirstOrDefault() is { } loss
-        ? $"{Unsigned(-loss.Percent)} {(RankFocus.LowerIsBetter(loss.Measure) ? "more" : "less")} {RankFocus.UnitOf(loss.Measure)}"
-        : null;
+    private string? LossText(IReadOnlyList<RankGain> gains) => gains.Where(g => g.Verdict < 0).Select(g => (RankGain?)g).FirstOrDefault() is { } loss ? LossOf(loss) : null;
+
+    private string LossOf(RankGain loss) => $"{Unsigned(-loss.Percent)} {(RankFocus.LowerIsBetter(loss.Measure) ? "more" : "less")} {RankFocus.UnitOf(loss.Measure)}";
 
     private RankValue ValueOf(MeasuredMean value, RankMeasure measure) => new(RankFocus.UnitOf(measure), NumberText(value.Mean), NumberText(value.Margin));
 
@@ -323,12 +344,8 @@ public sealed class RankingView
     private RankGain? GainOf(RankRow row, RankRow against, RankMeasure measure)
     {
         if (measure == Focus.Measure) return new(measure, PercentOf(RankComparison.Gain(measure, row, against), against), PercentOf(RankComparison.Margin(row, against), against));
-        if (MeanOf(row, measure) is not { GainMargin: { } margin } own || MeanOf(against, measure) is not { } worn) return null;
-        var gain = RankFocus.LowerIsBetter(measure) ? worn.Mean - own.Mean : own.Mean - worn.Mean;
-        return new(measure, PercentOf(gain, worn.Mean), PercentOf(margin, worn.Mean));
+        return RankGain.OfSide(measure, row, against);
     }
-
-    private static MeasuredMean? MeanOf(RankRow row, RankMeasure measure) => measure == RankMeasure.Dps ? row.Dps : row.Survival;
 
     private string DropTempersText => Ranking.Settings.DropTempers is { } tempers
         ? $"The drops have {RankingCount.Tempers(tempers, _culture)}, or their most."
@@ -340,9 +357,7 @@ public sealed class RankingView
     private string ModifiersText(IReadOnlyList<ModifierChange> changes) =>
         string.Join(", ", changes.Select(c => CustomizationNames.Counted(ModifierNames.Of(Worn.Hero, c.Modifier), c.Count)));
 
-    private static double PercentOf(double amount, RankRow against) => PercentOf(amount, against.Mean);
-
-    private static double PercentOf(double amount, double against) => against > 0 ? amount / against * Percentage.PerFraction : 0;
+    private static double PercentOf(double amount, RankRow against) => RankGain.PercentOf(amount, against.Mean);
 
     private string Signed(double percent) => (percent >= 0 ? "+" : MinusSign) + Unsigned(Math.Abs(percent));
 

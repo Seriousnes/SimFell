@@ -1,3 +1,4 @@
+using System.Globalization;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Domain;
@@ -131,6 +132,17 @@ public sealed class SimPageState
     public IReadOnlyList<RankFocus> RankFocuses => RankFocus.AllOf(HeroRole, IncomingDamageOn);
 
     public RankFocus RankFocus => RankFocuses.Where(f => f.Measure == PickedFocus).Append(RankFocus.DefaultOf(HeroRole, IncomingDamageOn)).First();
+
+    public string LossLimitText { get; set; } = "";
+
+    public bool HasLossLimit => Engine.Ranking.LossLimit.AppliesTo(RankFocus);
+
+    public double? LossLimit => HasLossLimit && double.TryParse(LossLimitText, NumberStyles.Float, CultureInfo.CurrentCulture, out var percent)
+        && Engine.Ranking.LossLimit.IsInRange(percent) ? percent : null;
+
+    public string? LossLimitProblem => HasLossLimit && LossLimitText.Trim().Length > 0 && LossLimit == null
+        ? $"{RankingView.LossLimitTitle} is {Engine.Ranking.LossLimit.RangeText}, or empty for no limit."
+        : null;
 
     public RankingTotal TotalOf(RankingKind kind, CandidateLimits limits) => new(kind, kind switch
     {

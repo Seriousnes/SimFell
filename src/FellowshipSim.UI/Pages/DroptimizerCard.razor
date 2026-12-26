@@ -86,7 +86,7 @@
                 </select>
             </label>
         </div>
-        <FocusChoice State="State" OnChanged="OnChanged" />
+        <FocusChoice State="State" Kind="RankingKind.Droptimizer" OnChanged="OnChanged" />
         <RankingTotalText Total="State.TotalOf(RankingKind.Droptimizer, Limits)" Problem="@(State.Build.Gear.Count == 0 ? NoGearText : null)">
             <span class="meta">An item counts once for each slot and item level it can have.</span>
         </RankingTotalText>

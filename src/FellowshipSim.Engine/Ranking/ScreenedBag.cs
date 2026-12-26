@@ -15,6 +15,8 @@ public sealed class ScreenedBag
         public int Wanted { get; set; }
     }
 
+    private sealed record SideFit(StatFit Fit, double Error, double PercentLeft);
+
     private readonly BagRequest _request;
     private readonly CandidateReader _reader;
     private readonly IReadOnlyList<BagCandidate> _candidates;
@@ -75,31 +77,81 @@ public sealed class ScreenedBag
 
     public ScreenPicks Pick(PickRequest request)
     {
-        var fit = new StatFit([.. request.Rows.Select(r => new FitRow(_reader.AxesOf(r.Candidate), CandidateIdentity.Of(_reader.KeyOf(r.Candidate)), ValueOf(r.Mean, request.Measure), r.Margin))]);
+        var fit = FitOf(request, r => ValueOf(r.Mean, request.Measure), r => r.Margin);
+        var sides = SidesOf(request);
         var error = Math.Max(fit.Error, request.LeastError);
         var identities = new IdentityTable<int>(_reader, fit.IdentityOf);
         var values = new float[_candidates.Count];
+        var reaches = new LossReach[sides.Count > 0 ? _candidates.Count : 0];
         var best = float.NegativeInfinity;
+        var bestOver = float.NegativeInfinity;
         foreach (var at in Places())
         {
             values[at] = (float)fit.Of(_reader.AxesOf(_candidates[at]), identities.Of(_candidates[at]));
-            best = Math.Max(best, values[at]);
+            if (sides.Count > 0) reaches[at] = ReachOf(at);
+            if (ReachAt(at) == LossReach.Over) bestOver = Math.Max(bestOver, values[at]);
+            else best = Math.Max(best, values[at]);
         }
+        var everyOneOver = float.IsNegativeInfinity(best);
+        if (everyOneOver) best = bestOver;
 
         var least = best - StatScreen.ErrorsApart * error;
         var reaching = 0;
         var picked = new PriorityQueue<int, float>(request.MostPicks + 1);
+        var over = new PriorityQueue<int, float>();
+        var within = new PriorityQueue<int, float>();
+        var mostWithin = sides.Count > 0 ? (request.MostPicks + 1) / 2 : 0;
         foreach (var at in Places())
         {
             if (values[at] < least) continue;
-            reaching++;
-            if (picked.Count < request.MostPicks) picked.Enqueue(at, values[at]);
-            else if (request.MostPicks > 0) picked.EnqueueDequeue(at, values[at]);
+            var reach = ReachAt(at);
+            if (everyOneOver || reach != LossReach.Over) reaching++;
+            Add(reach == LossReach.Over ? over : picked, at, request.MostPicks);
+            if (reach == LossReach.Within) Add(within, at, mostWithin);
         }
-        return new ScreenPicks(
-            [.. picked.UnorderedItems.OrderByDescending(p => p.Priority).ThenBy(p => p.Element).Select(p => new ScreenPick(_candidates[p.Element], ValueOf(p.Priority, request.Measure)))],
-            reaching, error);
+        var firstPlaces = InOrder(within).ToList();
+        IEnumerable<int> places = [.. firstPlaces, .. InOrder(picked).Except(firstPlaces), .. InOrder(over)];
+        return new ScreenPicks([.. places.Take(request.MostPicks).Select(PickAt)], reaching, error, sides.Count > 0 ? new SideValues(sides[0].Error, sides[1].Error) : null);
+
+        LossReach ReachAt(int at) => sides.Count > 0 ? reaches[at] : LossReach.Within;
+
+        LossReach ReachOf(int at)
+        {
+            var reach = LossReach.Within;
+            foreach (var side in sides)
+            {
+                var past = -GainOf(side, at) - side.PercentLeft;
+                if (past > side.Error) return LossReach.Over;
+                if (past > 0) reach = LossReach.InDoubt;
+            }
+            return reach;
+        }
+
+        double GainOf(SideFit side, int at) => side.Fit.Of(_reader.AxesOf(_candidates[at]), identities.Of(_candidates[at]));
+
+        void Add(PriorityQueue<int, float> queue, int at, int most)
+        {
+            if (queue.Count < most) queue.Enqueue(at, values[at]);
+            else if (most > 0) queue.EnqueueDequeue(at, values[at]);
+        }
+
+        ScreenPick PickAt(int at) => new(_candidates[at], ValueOf(values[at], request.Measure), sides.Count > 0 ? new SideValues(GainOf(sides[0], at), GainOf(sides[1], at)) : null);
     }
+
+    private static IEnumerable<int> InOrder(PriorityQueue<int, float> queue) => queue.UnorderedItems.OrderByDescending(p => p.Priority).ThenBy(p => p.Element).Select(p => p.Element);
+
+    private IReadOnlyList<SideFit> SidesOf(PickRequest request)
+    {
+        if (request is not { LossLimit: { } limit, Focus: { } focus }) return [];
+        return [.. LossLimit.SidesOf(focus).Select(side =>
+        {
+            var fit = FitOf(request, r => r.Gains!.Value.Of(side), r => r.Margins!.Value.Of(side));
+            return new SideFit(fit, Math.Max(fit.Error, request.LeastSideErrors?.Of(side) ?? 0), limit.PercentLeftOf(side));
+        })];
+    }
+
+    private StatFit FitOf(PickRequest request, Func<ScreenRow, double> value, Func<ScreenRow, double> margin) =>
+        new([.. request.Rows.Select(r => new FitRow(_reader.AxesOf(r.Candidate), CandidateIdentity.Of(_reader.KeyOf(r.Candidate)), value(r), margin(r)))]);
 
     private static double ValueOf(double mean, RankMeasure measure) => RankFocus.LowerIsBetter(measure) ? -mean : mean;
 

@@ -15,6 +15,7 @@ public static class RankingReportWriter
     private const string BaseFragment = "base";
     private const string NoCustomizations = "—";
     private const string NumberClass = "num";
+    private const int DroptimizerColumns = 8;
 
     private const string Style = """
 #overview{
@@ -31,7 +32,7 @@ summary::before{content:"\25b8";color:var(--muted)}details[open]>summary::before
 summary h3{margin:0;font-family:inherit;font-size:15px;letter-spacing:0}summary strong{color:var(--text);font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:1px 9px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px;white-space:nowrap}
 .pill.gain{border-color:var(--accent);background:var(--selected);color:var(--text)}.pill.loss{border-color:rgb(248 113 145 / .5);color:var(--text)}
-.tie,.loses{display:block;margin-top:4px;font-size:11px;white-space:nowrap}.tie{color:var(--heading)}.loses{color:var(--bad)}
+.tie,.loses{display:block;margin-top:4px;font-size:11px;white-space:nowrap}.tie{color:var(--heading)}.loses{color:var(--bad);white-space:normal}
 @media (min-width:721px){.ranking{table-layout:fixed}.ranking .place{width:44px}.ranking .slot{width:86px}.ranking .mean{width:104px}.ranking .gain-cell{width:88px}.ranking .verdict{width:140px}.ranking .link{width:92px}}
 section>.meta{margin-bottom:10px}
 .mean span,.gain-cell strong,.gain-cell .margin{display:block}.gain-cell .margin{font-size:12px}
@@ -43,6 +44,7 @@ small{display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
 .replaces{color:var(--muted);overflow-wrap:anywhere}
 a{color:var(--heading)}
 tr.base td{background:var(--selected)}
+tr.over td{padding-top:16px;color:var(--bad);font-size:13px;font-weight:600}
 @media (max-width:720px){
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 table,tbody{display:block}thead{display:none}
@@ -105,7 +107,7 @@ tr.base td{background:none}tr.base{background:var(--selected)}
         }
         html.Append("</div>");
         Tile(view.IsCustomizations ? "Whole gain" : "Best", view.GainText(view.Best?.Result ?? view.Base),
-            view.Best is { } picked && view.OtherGainsOf(picked.Result) is { Count: > 0 } gains ? string.Join(" · ", new[] { view.BestText, view.GainsText(gains), view.LossText(picked.Result) }.OfType<string>()) : view.BestText,
+            view.Best is { } picked && view.OtherGainsOf(picked.Result) is { Count: > 0 } gains ? string.Join(" · ", new[] { view.BestText, view.GainsText(gains), view.LossText(picked) }.OfType<string>()) : view.BestText,
             view.Best == null ? ClassOf(0) : ClassOf(view.Verdict(view.Best.Result)));
         if (view.Ranking.Customizations is { } changes)
         {
@@ -138,6 +140,7 @@ tr.base td{background:none}tr.base{background:var(--selected)}
         if (view.Ranking.Drops != null) html.Append("<p class=\"meta\">").Append(Encoded(view.DropsText)).Append("</p>\n");
         if (view.BagText is { } bag) html.Append("<p class=\"meta\">").Append(Encoded(bag)).Append("</p>\n");
         if (view.IsBag && view.Best == null) html.Append("<p>").Append(Encoded(view.WornIsBestText)).Append("</p>\n");
+        if (view.EveryGainIsOverText is { } over) html.Append("<p class=\"note\">").Append(Encoded(over)).Append("</p>\n");
         foreach (var group in view.Groups(RankingGrouping.Dungeon))
         {
             html.Append("<details open><summary><h3>").Append(Encoded(group.Title ?? "")).Append("</h3>");
@@ -148,13 +151,14 @@ tr.base td{background:none}tr.base{background:var(--selected)}
                     .Append(Encoded(view.ChanceText(gain))).Append("</strong></span><span><strong>").Append(view.NumberText(gain.Rolls.Total)).Append("</strong> rolls</span>");
             }
             html.Append("<span>").Append(Encoded(view.GroupText(group))).Append("</span></summary>\n");
-            if (group.Lines.Count > 0)
+            if (group.Lines.Count > 0 || group.CurrentBuildAt != null)
             {
                 if (group.Explanation is { } explanation) html.Append("<p class=\"hint\">").Append(Encoded(explanation)).Append("</p>\n");
                 TableStart(html, view);
                 foreach (var (index, line) in group.Lines.Index())
                 {
                     if (index == group.CurrentBuildAt) CurrentBuild(html, view);
+                    if (!view.IsBag && index == group.OverTheLimitAt) OverTheLimit(html, view);
                     Row(html, view, line);
                 }
                 if (group.CurrentBuildAt == group.Lines.Count) CurrentBuild(html, view);
@@ -176,6 +180,9 @@ tr.base td{background:none}tr.base{background:var(--selected)}
         if (view.IsBag) FromBest(html, view, view.Base);
         html.Append("<td class=\"verdict\"></td><td class=\"link\">").Append(LinkTo(null)).Append("</td></tr>\n");
     }
+
+    private static void OverTheLimit(StringBuilder html, RankingView view) =>
+        html.Append("<tr class=\"over\"><td colspan=\"").Append(DroptimizerColumns + view.Focus.OtherMeasures.Count).Append("\">").Append(Encoded(view.OverTheLimitTitle)).Append("</td></tr>\n");
 
     private static void Values(StringBuilder html, RankingView view, RankRow row)
     {
@@ -240,7 +247,7 @@ tr.base td{background:none}tr.base{background:var(--selected)}
         html.Append("<td class=\"verdict\"><span class=\"pill ").Append(ClassOf(view.Verdict(line.Result))).Append("\" data-tooltip=\"").Append(Encoded(view.VerdictTip(line.Result))).Append("\">")
             .Append(view.VerdictText(line.Result)).Append("</span>");
         if (line.TiesTheBest && view.Best != null) html.Append("<span class=\"tie\">").Append(RankingView.TieText).Append("</span>");
-        if (view.LossText(line.Result) is { } loss) html.Append("<span class=\"loses\">").Append(Encoded(loss)).Append("</span>");
+        if (view.LossText(line) is { } loss) html.Append("<span class=\"loses\">").Append(Encoded(loss)).Append("</span>");
         if (view.StageOf(line.Result) is { } stage) html.Append("<small data-tooltip=\"").Append(Encoded(stage.Tip)).Append("\">").Append(Encoded(stage.Name)).Append("</small>");
         html.Append("</td><td class=\"link\">").Append(line.HasReport ? LinkTo(line) : "").Append("</td></tr>\n");
     }
@@ -249,7 +256,7 @@ tr.base td{background:none}tr.base{background:var(--selected)}
     {
         if (changes.Steps.Count == 0)
         {
-            html.Append("<p>").Append(RankingView.NoChangeText).Append("</p>\n");
+            html.Append("<p>").Append(Encoded(view.NothingChangedText)).Append("</p>\n");
         }
         else
         {

@@ -227,7 +227,7 @@ public class BestInBagRunTests
         Assert.Equal([2, 1], groups[0].Lines.Select(l => l.Place));
 
         var worse = Ranking(build, new RowOf(900, 1));
-        Assert.Equal(["Other combinations"], RankingGroups.OfBag(worse, RankingGroups.Lines(worse, build)).Select(g => g.Title));
+        Assert.Equal(["The best: the gear worn", "Other combinations"], RankingGroups.OfBag(worse, RankingGroups.Lines(worse, build)).Select(g => g.Title));
     }
 
     [Fact]

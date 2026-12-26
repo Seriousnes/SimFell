@@ -7,9 +7,9 @@ public static class ExpectedGains
     private readonly record struct DropOutcome(double Gain, double Chance);
 
     public static IReadOnlyList<DungeonGain> Of(CharacterBuild worn, DungeonRun run, IReadOnlyList<string> dungeons, DropCandidates candidates, RankResult result,
-        RankMeasure measure)
+        RankFocus focus, LossLimit? limit = null)
     {
-        var gains = GainsOf(candidates, result, measure);
+        var gains = GainsOf(candidates, result, focus, limit);
         var drops = new RunDrops(worn, run);
         return run.DropsItsDungeonsItems
             ? [.. dungeons.Select(d => OfRun(d, RunRewards.DungeonLevelTypes[d], [.. candidates.Items.Where(i => i.Dungeons.Contains(d))]))]
@@ -39,10 +39,10 @@ public static class ExpectedGains
         return new DropOutcome(gain, chance);
     }
 
-    private static IReadOnlyDictionary<ItemDrop, double> GainsOf(DropCandidates candidates, RankResult result, RankMeasure measure)
+    private static IReadOnlyDictionary<ItemDrop, double> GainsOf(DropCandidates candidates, RankResult result, RankFocus focus, LossLimit? limit)
     {
         var rows = result.Rows.ToDictionary(r => r.CandidateId!.Value);
-        return candidates.Rows.Where(c => RankComparison.Verdict(measure, rows[c.Id], result.Base) > 0)
-            .GroupBy(c => c.Drop).ToDictionary(g => g.Key, g => g.Max(c => RankComparison.Gain(measure, rows[c.Id], result.Base)));
+        return candidates.Rows.Where(c => RankComparison.Verdict(focus.Measure, rows[c.Id], result.Base) > 0 && limit?.OverOf(focus, rows[c.Id], result.Base) == null)
+            .GroupBy(c => c.Drop).ToDictionary(g => g.Key, g => g.Max(c => RankComparison.Gain(focus.Measure, rows[c.Id], result.Base)));
     }
 }

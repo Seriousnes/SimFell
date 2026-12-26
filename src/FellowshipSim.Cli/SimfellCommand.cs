@@ -145,6 +145,14 @@ public sealed class SimfellCommand : RootCommand
         AllowMultipleArgumentsPerToken = true,
     };
 
+    public Option<double?> LossLimit { get; } = new("--loss-limit")
+    {
+        Description = "The balance focus: the largest loss allowed of DPS, HPS or EHRPS, in percent of the gear worn, from 0 up to below 100. A row with a larger loss ranks below the others (default: no limit).",
+        HelpName = "percent",
+        CustomParser = Number(Engine.Ranking.LossLimit.IsInRange, Engine.Ranking.LossLimit.RangeText),
+        AllowMultipleArgumentsPerToken = true,
+    };
+
     public Option<string[]> From { get; } = new("--from")
     {
         Description = $"Droptimizer, {nameof(Core.Import.League.Eternal)}: a dungeon whose drops to rank (default: the dungeons the game offers at the difficulty). Repeatable. Dungeons: {string.Join("; ", RunRewards.DungeonLevelTypes.Keys)}.",
@@ -260,7 +268,7 @@ public sealed class SimfellCommand : RootCommand
         foreach (var option in new Option[]
                  {
                      Profile, Iterations, TargetError, Duration, Dungeon, Targets, Seed, Threads, Reactions, ProcReaction, ImportFight, Player,
-                     Rank, From, League, Difficulty, DropRarity, DropTempers, LeaveOut, Lock, Kinds, Rounds, Candidates, MaxLegendaries, Focus, PrintProfile, Format, Output,
+                     Rank, From, League, Difficulty, DropRarity, DropTempers, LeaveOut, Lock, Kinds, Rounds, Candidates, MaxLegendaries, Focus, LossLimit, PrintProfile, Format, Output,
                  })
         {
             option.Validators.Add(result =>

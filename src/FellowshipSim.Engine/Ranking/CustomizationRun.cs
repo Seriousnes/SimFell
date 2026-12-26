@@ -39,11 +39,11 @@ public static class CustomizationRun
 
     public static async Task<CustomizationResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, CustomizationOptions customizations,
         RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
-        IModifierValueStore? store = null, RankFocus? focus = null)
+        IModifierValueStore? store = null, RankFocus? focus = null, double? lossLimit = null)
     {
         if (ProblemOf(profile.Build, customizations) is { } problem) throw new SimEngineException(problem);
         var first = profile with { Build = StartOf(profile.Build, customizations) };
-        var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations), focus);
+        var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations), focus, lossLimit);
         var kinds = customizations.ModifierKinds;
         IReadOnlyList<RankStage> lastStage = [ranked.Stages[^1]];
         var stepsOfValues = kinds.Count > 0 ? 1 : 0;
@@ -57,6 +57,8 @@ public static class CustomizationRun
         var rounds = 0;
         var candidates = 0;
         var fights = 0L;
+        var limitLeft = ranked.LossLimit;
+        var stoppedByTheLimit = false;
         while (rounds < customizations.MostRounds)
         {
             var before = rounds * stepsOfRound;
@@ -67,11 +69,16 @@ public static class CustomizationRun
             var changes = CustomizationCandidates.Of(current.Build, customizations, values);
             if (changes.Count == 0) break;
             var result = await engine.RankAsync(new RankRequest(current, seeded.SeededFor(RunPart.Candidates, rounds) with { Iterations = 1, TargetError = 0 }, [.. changes.Select((c, i) => new RankCandidate(i, c))],
-                ranked with { FullResults = 0 }), ProgressOf(RankingStep.Candidates, before + stepsOfValues), ct);
+                ranked with { FullResults = 0, LossLimit = limitLeft }), ProgressOf(RankingStep.Candidates, before + stepsOfValues), ct);
             candidates += changes.Count;
             fights += result.Stages.Sum(s => s.Fights);
             var best = result.Rows[0];
-            if (RankComparison.Verdict(ranked.Measure, best, result.Base) <= 0) break;
+            if (RankComparison.Verdict(ranked.Measure, best, result.Base) <= 0 || limitLeft?.OverOf(ranked.Focus, best, result.Base) != null)
+            {
+                stoppedByTheLimit = result.Rows.Any(r => RankComparison.Verdict(ranked.Measure, r, result.Base) > 0 && limitLeft?.OverOf(ranked.Focus, r, result.Base) != null);
+                break;
+            }
+            limitLeft = limitLeft?.After(result.Base, best);
             var change = changes[best.CandidateId!.Value];
             var next = change.ApplyTo(current.Build);
             steps.Add(StepOf(current.Build, next, change, result.Base, best));
@@ -83,8 +90,8 @@ public static class CustomizationRun
                 ranked with { Stages = lastStage, FullResults = 1 }),
             progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, ranked.Stages, allSteps - StepsOfWholeGain, allSteps, stepsOfRun, progress), ct);
         return new CustomizationResult(first, current.Build, seeded, ranked.Focus,
-            new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds, candidates, fights), final,
-            !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds));
+            new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds, candidates, fights, stoppedByTheLimit), final,
+            !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds), ranked.LossLimit?.Percent);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int stepsBefore) => progress == null
             ? null

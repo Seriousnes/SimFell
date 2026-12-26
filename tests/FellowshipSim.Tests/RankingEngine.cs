@@ -20,6 +20,8 @@ public sealed class RankingEngine : ISimEngine
 
     public Func<CharacterBuild, double>? ScoreOf { get; set; }
 
+    public Func<CharacterBuild, SideValues>? SidesOf { get; set; }
+
     public Func<RankCandidate?, double> MeanOf { get; set; } = c => 1000 + (c?.Id ?? 0);
 
     public Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
@@ -60,15 +62,20 @@ public sealed class RankingEngine : ISimEngine
     {
         progress?.Report(new RankProgress(1, request.Options.Stages.Count, 1, 1));
         progress?.Report(new RankProgress(request.Options.Stages.Count, request.Options.Stages.Count, 1, 1));
-        var rows = request.Candidates.Select(c => new RankRow(c.Id, score(c.Change.ApplyTo(request.Base.Build)), 0.01, 100, 1));
-        var ranked = (request.Options.Measure == RankMeasure.Ehrps ? rows.OrderBy(r => r.Mean) : rows.OrderByDescending(r => r.Mean)).ToList();
+        RankRow RowOf(int? id, CharacterBuild build) => SidesOf?.Invoke(build) is { } sides
+            ? new RankRow(id, score(build), 0.01, 100, 1, Dps: new(sides.Dps, 0.01, 0.01), Survival: new(sides.Survival, 0.01, 0.01))
+            : new RankRow(id, score(build), 0.01, 100, 1);
+        var worn = RowOf(null, request.Base.Build);
+        var rows = request.Candidates.Select(c => RowOf(c.Id, c.Change.ApplyTo(request.Base.Build)));
+        var ranked = (request.Options.Measure == RankMeasure.Ehrps ? rows.OrderBy(r => r.Mean) : rows.OrderByDescending(r => r.Mean))
+            .OrderBy(r => request.Options.LossLimit?.OverOf(request.Options.Focus, r, worn) != null).ToList();
         var results = new List<RankedResult>();
         if (request.Options.FullResults > 0)
         {
             progress?.Report(new RankProgress(request.Options.Stages.Count + 1, request.Options.Stages.Count, 1, 1));
             foreach (var candidate in request.Candidates.Prepend(null)) results.Add(new RankedResult(candidate?.Id, await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, candidate), request.Settings, ct: ct)));
         }
-        return new RankResult(new RankRow(null, score(request.Base.Build), 0.01, 100, 1), ranked, [], results);
+        return new RankResult(worn, ranked, [], results);
     }
 
     public Task<IReadOnlyList<string>> GetHeroesAsync(CancellationToken ct = default) => _engine.GetHeroesAsync(ct);

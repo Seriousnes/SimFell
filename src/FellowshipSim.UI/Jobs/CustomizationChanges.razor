@@ -21,7 +21,7 @@
     }
     @if (_changes.Steps.Count == 0)
     {
-        <p class="none-better">@RankingView.NoChangeText</p>
+        <p class="none-better">@View.NothingChangedText</p>
     }
     else
     {
@@ -84,7 +84,7 @@
                         <td class="l sides">
                             @if (View.Best is { } whole)
                             {
-                                <SideGains View="View" Gains="View.OtherGainsOf(whole.Result)" Loss="@View.LossText(whole.Result)" />
+                                <SideGains View="View" Gains="View.OtherGainsOf(whole.Result)" Loss="@View.LossText(whole)" />
                             }
                         </td>
                     }

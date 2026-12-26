@@ -56,6 +56,7 @@ public static class RankingSummary
             text.AppendLine();
         }
         if (view.IsBag && view.Best == null) text.AppendLine(view.WornIsBestText);
+        if (view.EveryGainIsOverText is { } over) text.AppendLine(over);
         WriteTable(text, WithOtherGains(view, view.IsBag ? BagColumns : DropColumns), RowsOf(view));
         text.AppendLine();
         text.AppendLine($"Better: {view.BetterText}");
@@ -67,15 +68,13 @@ public static class RankingSummary
     private static IReadOnlyList<IReadOnlyList<string>> RowsOf(RankingView view)
     {
         var at = view.Best == null && view.IsBag ? 0 : view.PlaceOfCurrentBuildIn(view.Lines);
-        IReadOnlyList<string> currentBuild = [.. WithOtherGains(view, view.IsBag ? BagColumns : DropColumns).Select((column, i) => i switch
-        {
-            0 => TextSummary.Empty,
-            1 => RankingView.BaseLabel,
-            _ => column.Title == RankingView.FromBestTitle && view.FromBest(view.Base) is { } behind ? view.GainText(behind) : "",
-        })];
         var rows = view.Lines.Select(l => view.IsBag ? BagCells(view, l) : DropCells(view, l)).ToList();
-        rows.Insert(at, currentBuild);
+        if (view.Lines.FirstOrDefault(l => l.OverTheLimit != null) is { } firstOver) rows.Insert(firstOver.Place - 1, RowOf(view.OverTheLimitTitle, _ => ""));
+        rows.Insert(at, RowOf(RankingView.BaseLabel, column => column.Title == RankingView.FromBestTitle && view.FromBest(view.Base) is { } behind ? view.GainText(behind) : ""));
         return rows;
+
+        IReadOnlyList<string> RowOf(string title, Func<Column, string> cell) =>
+            [.. WithOtherGains(view, view.IsBag ? BagColumns : DropColumns).Select((column, i) => i switch { 0 => TextSummary.Empty, 1 => title, _ => cell(column) })];
     }
 
     private static string StageOf(RankingView view, RankingLine line) => view.StageOf(line.Result)?.Name ?? "";
@@ -108,7 +107,7 @@ public static class RankingSummary
     {
         view.VerdictText(line.Result),
         line.TiesTheBest && view.Best != null ? RankingView.TieText.ToLowerInvariant() : null,
-        view.LossText(line.Result),
+        view.LossText(line),
     }.OfType<string>());
 
     private static string DetailOf(RankingView view, RankingLine line) => string.Join(". ", view.ChangeTexts(line.Row).Prepend(line.Row.Detail));
@@ -117,7 +116,7 @@ public static class RankingSummary
     {
         if (changes.Steps.Count == 0)
         {
-            text.AppendLine(RankingView.NoChangeText);
+            text.AppendLine(view.NothingChangedText);
         }
         else
         {
@@ -131,7 +130,7 @@ public static class RankingSummary
         }
         if (view.Best is { } best)
         {
-            text.AppendLine($"Whole gain: {view.GainText(best.Result)} ± {view.MarginText(best.Result)}, {view.VerdictText(best.Result)}{string.Concat(view.Focus.OtherMeasures.Select(m => view.GainOf(best.Result, m) is { } gain ? $", {RankFocus.UnitOf(m)} gain {view.GainText(gain)} ± {view.MarginText(gain)}" : ""))}");
+            text.AppendLine($"Whole gain: {view.GainText(best.Result)} ± {view.MarginText(best.Result)}, {view.VerdictText(best.Result)}{string.Concat(view.Focus.OtherMeasures.Select(m => view.GainOf(best.Result, m) is { } gain ? $", {RankFocus.UnitOf(m)} gain {view.GainText(gain)} ± {view.MarginText(gain)}" : ""))}{(view.LossText(best) is { } loss ? $", {loss}" : "")}");
             text.AppendLine($"Cost: {view.CostText(changes.Cost)}{(changes.Rerolls > 0 ? $", without {changes.Rerolls} random {(changes.Rerolls == 1 ? "reroll" : "rerolls")}" : "")}");
         }
         text.AppendLine(view.RoundsText);

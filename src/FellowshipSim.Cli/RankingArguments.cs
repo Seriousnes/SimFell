@@ -47,11 +47,18 @@ public sealed class RankingArguments
         if (IsGiven(_command.MaxLegendaries) && !IsGiven(_command.Rank)) _errors.Add($"{_command.MaxLegendaries.Name} is an option of a ranking, and there is no {_command.Rank.Name}.");
         if (IsGiven(_command.Focus) && !IsGiven(_command.Rank)) _errors.Add($"{_command.Focus.Name} is an option of a ranking, and there is no {_command.Rank.Name}.");
         if (Last(_command.Focus) is { } focus && !SimfellCommand.Focuses.Contains(focus, StringComparer.OrdinalIgnoreCase)) _errors.Add(Refusal(_command.Focus, SimfellCommand.Focuses, focus));
+        if (IsGiven(_command.LossLimit))
+        {
+            if (!IsGiven(_command.Rank)) _errors.Add($"{_command.LossLimit.Name} is an option of a ranking, and there is no {_command.Rank.Name}.");
+            if (Last(_command.Focus) is { } ranked && !ranked.Equals(RankingOptions.BalanceName, StringComparison.OrdinalIgnoreCase)) _errors.Add($"{_command.LossLimit.Name} is for {_command.Focus.Name} {RankingOptions.BalanceName}, not '{ranked}'.");
+        }
         if (kind is not { } given) return null;
         return new RankingOptions(given, RunOf(), IsGiven(_command.From) ? Dungeons() : null, Items(),
             Tokens(_command.Lock).Select(t => Of(_command.Lock, GearSlots.All, GearSlots.Key, t)).OfType<GearSlot>().ToHashSet(),
-            CustomizationsOf(), Whole(_command.Candidates), Last(_command.Focus));
+            CustomizationsOf(), Whole(_command.Candidates), Last(_command.Focus), PercentOf(_command.LossLimit));
     }
+
+    private double? PercentOf(Option option) => double.TryParse(Last(option), NumberStyles.Float, CultureInfo.InvariantCulture, out var percent) ? percent : null;
 
     private DungeonRun RunOf()
     {

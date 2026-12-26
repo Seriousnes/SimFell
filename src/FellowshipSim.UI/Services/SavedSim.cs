@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Jobs;
 using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.UI.Services;
@@ -22,6 +23,8 @@ public sealed record SavedSim(
 
     [JsonIgnore]
     public string KindTitle => TitleOf(Ranking?.Kind);
+
+    public static string TitleOf(SimJob job) => job.RankingKind is { } kind ? RankingKinds.Title(kind) : job.Kind.ToString();
 
     public static string TitleOf(RankingKind? ranking) => ranking is { } kind ? RankingKinds.Title(kind) : SimTitle;
 }

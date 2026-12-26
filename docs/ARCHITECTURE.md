@@ -102,6 +102,25 @@ focuses and `DefaultOf` the default, Balance for a tank and a healer.
 - `RankRow` has the focus's mean and margins, and the `MeasuredMean` of DPS and of survival. `RankingView.GainOf` has each
   one's gain. A `SavedRanking` without `Survival` is of its measure alone, as older ones are.
 
+**Largest loss allowed.** `LossLimit` is the optional limit of the Balance focus, in `RankOptions` and, as a percent, in `SavedRanking`. A
+ranking saved without one opens with no limit.
+
+- `LossLimit.OverOf` has the one rule: a row is over when its DPS, HPS or EHRPS loss, in percent of the worn gear's own mean, is above the
+  limit by more than the gain's margin. `RankRun.Rows` has the rows within the limit first, and `RankingView`, `RankingGroups` and
+  `ExpectedGains` read the same rule.
+- A stage's test compares the candidate's mean with the furthest mean the limit allows, the worn mean times `LossLimit.FurthestShareOf`, by
+  `ClearErrors` standard errors of that difference. A candidate clearly over on one side leaves.
+- The leader is the best of the worn gear and the candidates clearly within the limit on both sides. A candidate in doubt removes no
+  other and stays.
+- `ClearErrors` counts three tests of each candidate in each stage: clearly behind, clearly over on DPS and clearly over on the survival measure. A
+  candidate over the limit has one possible error, clearly within. The 1% bound therefore holds for every kind of removal together. In
+  `LossLimitTests` the best candidate just within the limit, among others just within and just over it, leaves in at most 0.1% of rankings.
+- When a stage keeps fewer candidates than are left, half of the places are for the best ones with a measured loss within the limit.
+  The others go to the best ones that are within it or in doubt, then to those over it. Candidates in doubt can score higher, and without the first half
+  they could take every place and all prove to be over.
+- `CustomizationRun` gives each round `LossLimit.After` of the steps before: the shares of the starting build's DPS and survival that the steps
+  kept. The whole change is measured against the full limit.
+
 **Three stages.** A ranking has at most three stages, and each has one precision for its focus: the 95% margin of a
 candidate's gain against the worn gear. `RankPrecisions` has the one table of them. The precisions are equal for every hero,
 number of candidates and fight length. Balance has the precisions of the role's survival measure, in points of the score:
@@ -207,6 +226,10 @@ dungeon. `ExpectedGains` works out a dungeon's two numbers over the Low and the 
 - The picks are the candidates within 4 errors of the best fit, best first, up to the rest of the fights. Up to half as
   many picks as the sample has are simmed as checks. When they differ from the fit by more than its error, a second fit
   has them too.
+- With a largest loss allowed, `ScreenedBag` has two more fits, of the DPS gain and the survival gain in percent. A candidate predicted over the limit
+  by more than that fit's error is picked last. Of the places, the first half is for the best candidates predicted within the limit, and the
+  rest are for the best of those and the ones between the limit and the error. The least fit of a pick is 4 errors below the best candidate that is
+  not over. The checks compare all three fits.
 - `ScreenedBag` enumerates, samples and picks, one call each. In the browser app each call runs on a web worker of its
   own, which ends with the call and frees its memory.
 - `StatScreenTests` compares the picks with the full rankings in `Fixtures/check-bags`: they have the best candidate or

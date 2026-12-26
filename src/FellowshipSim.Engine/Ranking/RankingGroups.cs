@@ -1,3 +1,4 @@
+using System.Globalization;
 using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Ranking;
@@ -9,8 +10,13 @@ public static class RankingGroups
         var rows = ranking.Rows.ToDictionary(r => r.Id);
         var reports = ranking.Result.Results.Select(r => r.CandidateId).ToHashSet();
         var best = ranking.Result.Rows.FirstOrDefault();
-        return [.. ranking.Result.Rows.Select((result, i) => new RankingLine(i + 1, result, rows[result.CandidateId!.Value],
-            rows[result.CandidateId.Value].Change.ChangedPieces(build), i > 0 && RankComparison.TiesTheBest(result, best!), reports.Contains(result.CandidateId)))];
+        var limit = LossLimit.Of(ranking.LossLimit);
+        return [.. ranking.Result.Rows.Select((result, i) =>
+        {
+            var over = limit?.OverOf(ranking.Focus, result, ranking.Result.Base);
+            return new RankingLine(i + 1, result, rows[result.CandidateId!.Value], rows[result.CandidateId.Value].Change.ChangedPieces(build),
+                i > 0 && over == null && RankComparison.TiesTheBest(result, best!), reports.Contains(result.CandidateId), over);
+        })];
     }
 
     public static IReadOnlyList<RankingGroup> By(RankingGrouping grouping, IReadOnlyList<RankingLine> lines, RunGains? drops = null)
@@ -29,23 +35,27 @@ public static class RankingGroups
     public static IReadOnlyList<RankingGroup> OfBag(SavedRanking ranking, IReadOnlyList<RankingLine> lines, bool preferFewestChanges = true)
     {
         var worn = ranking.Result.Base;
-        var better = lines.Count > 0 && RankComparison.Verdict(ranking.Measure, lines[0].Result, worn) > 0;
-        var ties = lines.Where(l => better ? l.Place == 1 || l.TiesTheBest : RankComparison.Tie(l.Result, worn)).ToList();
-        var title = !better ? "Ties of the gear worn" : ties.Count == 1 ? "The best" : "The best and its ties";
+        var within = lines.Where(l => l.OverTheLimit == null).ToList();
+        var better = within.Count > 0 && RankComparison.Verdict(ranking.Measure, within[0].Result, worn) > 0;
+        var ties = within.Where(l => better ? l.Place == 1 || l.TiesTheBest : RankComparison.Tie(l.Result, worn)).ToList();
+        var title = !better ? ties.Count == 0 ? "The best: the gear worn" : "Ties of the gear worn" : ties.Count == 1 ? "The best" : "The best and its ties";
         var order = preferFewestChanges ? " The row with the fewest changed pieces is first." : "";
-        var explanation = !better ? $"Chance could explain the difference between each of these rows and the gear worn.{order}"
+        var explanation = !better && ties.Count == 0 ? null : !better ? $"Chance could explain the difference between each of these rows and the gear worn.{order}"
             : ties.Count == 1 ? null : $"Sidegrades: chance could explain the difference between each of these rows and the best.{order}";
         return
         [
             .. new RankingGroup[]
             {
-                new(title, [.. preferFewestChanges ? InOrderOfChanges(ties) : ties], Explanation: explanation),
-                new("Other combinations", [.. lines.Except(ties)]),
-            }.Where(g => g.Lines.Count > 0),
+                new(title, [.. preferFewestChanges ? InOrderOfChanges(ties) : ties], Explanation: explanation, CurrentBuildAt: better ? null : 0),
+                new("Other combinations", [.. within.Except(ties)]),
+                new(OverTheLimitTitle(ranking.LossLimit ?? 0), [.. lines.Where(l => l.OverTheLimit != null)], OverTheLimitAt: 0),
+            }.Where(g => g.Lines.Count > 0 || g.CurrentBuildAt != null),
         ];
     }
 
     public static IEnumerable<RankingLine> InOrderOfChanges(IEnumerable<RankingLine> lines) => lines.OrderBy(l => l.Pieces.Count).ThenBy(l => l.Place);
+
+    public static string OverTheLimitTitle(double percent) => string.Create(CultureInfo.InvariantCulture, $"Over the {percent:0.##}% limit");
 
     private static int ComparePlaces(RankingGroup first, RankingGroup second)
     {

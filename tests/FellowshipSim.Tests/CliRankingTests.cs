@@ -200,11 +200,30 @@ public sealed class CliRankingTests : IDisposable
     [InlineData("--focus dps", "no --rank")]
     [InlineData("--rank droptimizer --focus tanking", "dps, self-sustain")]
     [InlineData("--rank droptimizer --max-legendaries 0", "at least 1")]
+    [InlineData("--loss-limit 5", "no --rank")]
+    [InlineData("--rank droptimizer --loss-limit 100", "from 0 up to below 100")]
+    [InlineData("--rank droptimizer --loss-limit -1", "from 0 up to below 100")]
+    [InlineData("--rank droptimizer --loss-limit five", "from 0 up to below 100")]
+    [InlineData("--rank droptimizer --focus dps --loss-limit 5", "--loss-limit is for --focus balance, not 'dps'")]
     [InlineData("--rank droptimizer --profile other.simc", "one profile")]
     public void A_Value_Outside_The_Valid_Ones_Exits_With_2_And_Names_Them(string commandLine, string message)
     {
         Assert.Contains(message, Error(commandLine));
         Assert.Equal(2, Run(Split(Profile + commandLine)));
+    }
+
+    [Fact]
+    public void A_Loss_Limit_Is_For_A_Sim_With_The_Balance_Focus()
+    {
+        var options = Options("--rank droptimizer --loss-limit 2.5");
+        SimProfile Of(string hero, bool incomingDamage) => new(RankingFixture.Profile(hero), new SimSettings(2, 10, IncomingDamage: incomingDamage));
+        Assert.Equal(2.5, options.Ranking!.LossLimitFor(Of("Helena", incomingDamage: true)));
+        Assert.Null(Options("--rank droptimizer").Ranking!.LossLimitFor(Of("Rime", incomingDamage: true)));
+        Assert.Contains("Rime sim has the dps focus", Assert.Throws<CliUsageException>(() => options.Ranking.LossLimitFor(Of("Rime", incomingDamage: true))).Message);
+        Assert.Contains("with incoming damage", Assert.Throws<CliUsageException>(() => options.Ranking.LossLimitFor(Of("Helena", incomingDamage: false))).Message);
+        var path = Path.Combine(_folder, "rime-limit.simc");
+        File.WriteAllText(path, Of("Rime", incomingDamage: true).Format());
+        Assert.Equal(2, Run("--profile", path, "--rank", "droptimizer", "--loss-limit", "5"));
     }
 
     [Fact]

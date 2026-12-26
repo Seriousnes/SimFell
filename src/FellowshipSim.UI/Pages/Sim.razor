@@ -270,9 +270,9 @@
     private bool NothingToRun => BuildHeroes.IsBuildOnly(State.Build.Hero) || State.Extra switch
     {
         SimExtra.Compare => State.CompareRows.Count == 0,
-        SimExtra.Droptimizer => State.DropCandidateCount == 0,
-        SimExtra.BestInBag => State.BagProblem != null,
-        SimExtra.Customizations => State.CustomizationProblem != null,
+        SimExtra.Droptimizer => State.LossLimitProblem != null || State.DropCandidateCount == 0,
+        SimExtra.BestInBag => State.LossLimitProblem != null || State.BagProblem != null,
+        SimExtra.Customizations => State.LossLimitProblem != null || State.CustomizationProblem != null,
         _ => false,
     };
 
@@ -489,40 +489,40 @@
     {
         var (run, dungeons) = (State.DropRun, State.PickedDungeons);
         var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
-        var (engine, focus, values) = (Engine, State.RankFocus, ValueLibrary.For(Jobs.Visitor));
-        EnqueueRanking($"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DropsText()}, {TargetsText()}", plan.ProfileText,
+        var (engine, focus, lossLimit, values) = (Engine, State.RankFocus, State.LossLimit, ValueLibrary.For(Jobs.Visitor));
+        EnqueueRanking(RankingKind.Droptimizer, $"{RankingKinds.Title(RankingKind.Droptimizer)}: {State.Build.Name} ({State.Build.Hero}), {DropsText()}, {TargetsText()}", plan.ProfileText,
             async (sim, progress, ct) =>
             {
-                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, run, dungeons, focus: focus, progress: progress, ct: ct, store: values);
+                var result = await DroptimizerRun.RunAsync(engine, sim.Profile, sim.Settings, run, dungeons, focus: focus, lossLimit: lossLimit, progress: progress, ct: ct, store: values);
                 return RankedBuild.Of(result);
             });
     }
 
     private void StartBestInBag()
     {
-        var (engine, focus, picks, limit, values) = (Engine, State.RankFocus, State.BagPicks, Limits.For(State.RankFocus), ValueLibrary.For(Jobs.Visitor));
+        var (engine, focus, lossLimit, picks, limit, values) = (Engine, State.RankFocus, State.LossLimit, State.BagPicks, Limits.For(State.RankFocus), ValueLibrary.For(Jobs.Visitor));
         var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
-        EnqueueRanking($"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {TotalText(RankingKind.BestInBag)}, {TargetsText()}", plan.ProfileText,
+        EnqueueRanking(RankingKind.BestInBag, $"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {TotalText(RankingKind.BestInBag)}, {TargetsText()}", plan.ProfileText,
             async (sim, progress, ct) =>
             {
-                var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, focus: focus, progress: progress, ct: ct, store: values);
+                var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, focus: focus, lossLimit: lossLimit, progress: progress, ct: ct, store: values);
                 return RankedBuild.Of(result);
             });
     }
 
     private void StartCustomizations()
     {
-        var (engine, focus, customizations, values) = (Engine, State.RankFocus, State.CustomizationOptions, ValueLibrary.For(Jobs.Visitor));
+        var (engine, focus, lossLimit, customizations, values) = (Engine, State.RankFocus, State.LossLimit, State.CustomizationOptions, ValueLibrary.For(Jobs.Visitor));
         var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
-        EnqueueRanking($"{RankingKinds.Title(RankingKind.Customizations)}: {State.Build.Name} ({State.Build.Hero}), {TargetsText()}", plan.ProfileText,
+        EnqueueRanking(RankingKind.Customizations, $"{RankingKinds.Title(RankingKind.Customizations)}: {State.Build.Name} ({State.Build.Hero}), {TargetsText()}", plan.ProfileText,
             async (sim, progress, ct) =>
             {
-                var result = await CustomizationRun.RunAsync(engine, sim.Profile, sim.Settings, customizations, focus: focus, progress: progress, ct: ct, store: values);
+                var result = await CustomizationRun.RunAsync(engine, sim.Profile, sim.Settings, customizations, focus: focus, lossLimit: lossLimit, progress: progress, ct: ct, store: values);
                 return RankedBuild.Of(result);
             });
     }
 
-    private void EnqueueRanking(string title, string profileText, Func<SimProfile, IProgress<RankingProgress>, CancellationToken, Task<RankedBuild>> rank)
+    private void EnqueueRanking(RankingKind kind, string title, string profileText, Func<SimProfile, IProgress<RankingProgress>, CancellationToken, Task<RankedBuild>> rank)
     {
         var (results, visitor) = (Results, Jobs.Visitor);
         var reports = SavedReports.SavesSims ? SavedReports : null;
@@ -536,7 +536,7 @@
             await results.SaveAsync(visitor, saved, CancellationToken.None);
             _ = reports?.SaveAsync(saved, CancellationToken.None);
             return saved;
-        }, SimProfile.Parse(profileText).Profile);
+        }, SimProfile.Parse(profileText).Profile, kind);
         State.Status = MessageState.None;
         Views.ShowJob(job);
     }

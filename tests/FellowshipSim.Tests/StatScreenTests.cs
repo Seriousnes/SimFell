@@ -96,6 +96,58 @@ public class StatScreenTests(ITestOutputHelper output)
         Assert.Equal(200, picks.Error);
     }
 
+    [Theory]
+    [InlineData(RankMeasure.Hps)]
+    [InlineData(RankMeasure.Ehrps)]
+    public void A_Limit_Gives_The_Best_Combinations_Within_It_Their_Places_Before_Those_Over_It(RankMeasure survival)
+    {
+        var bag = Bag("Rime", 2);
+        var keys = new CombinationKeys(bag.Selection, false);
+        var screened = new ScreenedBag(bag);
+        var every = screened.Sample(int.MaxValue);
+        var middle = every.Average(c => (double)keys.Of(c).Stats.Crit);
+        double Dps(BagCandidate candidate) => 0.02 * (keys.Of(candidate).Stats.Crit - middle);
+        double Loss(BagCandidate candidate) => 0.6 * Dps(candidate) + 0.001 * keys.Of(candidate).Stats.Haste;
+        ScreenRow RowOf(BagCandidate candidate) => new(candidate, 100 + (Dps(candidate) - Loss(candidate)) / 2, 0, new SideValues(Dps(candidate), -Loss(candidate)), new SideValues(0, 0));
+        var limit = every.Select(Loss).Order().ElementAt(every.Count / 2);
+        var rows = screened.Sample(600).Select(RowOf).ToList();
+        var focus = new RankFocus(RankMeasure.Balance, survival);
+        var unlimited = screened.Pick(new PickRequest(bag, RankMeasure.Balance, rows, 40, LeastError: 100));
+        var picks = screened.Pick(new PickRequest(bag, RankMeasure.Balance, rows, 40, LeastError: 100, focus, new LossLimit(limit)));
+        output.WriteLine($"limit {limit:F2}%: {unlimited.Picks.Count(p => Loss(p.Candidate) > limit)} of 40 over it without the limit, {picks.Picks.Count(p => Loss(p.Candidate) > limit)} with it");
+        Assert.True(unlimited.Picks.Count(p => Loss(p.Candidate) > limit) > 35);
+        Assert.All(picks.Picks, p => Assert.True(Loss(p.Candidate) <= limit + 0.1));
+        var best = every.Where(c => Loss(c) <= limit - 0.1).Max(c => RowOf(c).Mean);
+        Assert.Contains(picks.Picks, p => RowOf(p.Candidate).Mean >= best - 0.01);
+        Assert.All(picks.Picks, p => Assert.Equal(-Loss(p.Candidate), p.Gains!.Value.Survival, 0.1));
+
+        var everyOneOver = screened.Pick(new PickRequest(bag, RankMeasure.Balance, rows, 40, LeastError: 100, focus, new LossLimit(1, SurvivalShare: survival == RankMeasure.Ehrps ? 90 : 0.01)));
+        Assert.Equal(40, everyOneOver.Picks.Count);
+        Assert.Equal(unlimited.Reaching, everyOneOver.Reaching);
+    }
+
+    [Fact]
+    public async Task A_Sampled_Bag_With_A_Limit_Ranks_The_Best_Combination_Within_It_First()
+    {
+        var profile = RankingFixture.Profile("Sylvie");
+        CheckBag.Fill(profile.Build, randomTempers: false, armorCounts: true, least: 1000, most: 4000);
+        double Crit(CharacterBuild build) => build.GearTotals().Crit;
+        var worn = Crit(profile.Build);
+        SideValues Sides(CharacterBuild build) => new(1000 + 2 * (Crit(build) - worn), 2000 - 2 * (Crit(build) - worn));
+        var engine = new RankingEngine { SidesOf = Sides, ScoreOf = b => 50 * Sides(b).Dps / 1000 + 50 * Sides(b).Survival / 2000 };
+        var result = await BestInBagRun.RunAsync(engine, profile, new SimSettings(2, 10, DegreeOfParallelism: 2, Seed: 1), BagPicks.Every, 300,
+            focus: new(RankMeasure.Balance, RankMeasure.Hps), lossLimit: 1);
+        Assert.NotNull(result.Counts.Screen);
+        var losses = result.Result.Rows.Select(r => RankGain.OfSide(RankMeasure.Hps, r, result.Result.Base)!.Value.Percent * -1).ToList();
+        output.WriteLine($"{result.Counts}: the best row has a loss of {losses[0]:F3}%, {losses.Count(l => l > 1)} of {losses.Count} over the limit");
+        var bag = new BagRequest(result.Base.Build, BagPicks.Every.SelectionOf(result.Base.Build, 1), true, 300);
+        var every = await BagChanges.OfAsync(BagCombinations.Distinct(bag.Selection, true), bag.Selection, bag.Worn, NoValues, default);
+        var best = every.Select(c => Sides(c.ApplyTo(bag.Worn))).Where(s => s.Survival >= 0.99 * 2000 - 0.01).Max(s => 50 * s.Dps / 1000 + 50 * s.Survival / 2000);
+        Assert.Equal(best, result.Result.Rows[0].Mean, 0.001);
+        Assert.InRange(losses[0], 0, 1.01);
+        Assert.Equal(1, result.ToSaved().LossLimit);
+    }
+
     [Fact]
     public void The_Error_Of_A_Noisy_Fit_Is_At_Least_The_Noise_In_The_Fit()
     {

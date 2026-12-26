@@ -24,9 +24,9 @@ public sealed class SimJobQueue
 
     public event Action? QueueMoved;
 
-    public SimJob Enqueue<T>(string owner, SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null)
+    public SimJob Enqueue<T>(string owner, SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null, RankingKind? rankingKind = null)
     {
-        var job = new SimJob(owner, kind, title, input, async context => await work(context));
+        var job = new SimJob(owner, kind, title, input, rankingKind, async context => await work(context));
         lock (_lock)
         {
             _jobs.Add(job);

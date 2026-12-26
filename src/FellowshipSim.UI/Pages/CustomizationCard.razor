@@ -54,7 +54,7 @@
                 <input type="number" min="1" step="1" @bind:get="State.MostRounds" @bind:set="SetRounds" />
             </label>
         </div>
-        <FocusChoice State="State" OnChanged="OnChanged" />
+        <FocusChoice State="State" Kind="RankingKind.Customizations" OnChanged="OnChanged" />
         <RankingTotalText Total="State.TotalOf(RankingKind.Customizations, Limits)" Problem="@State.CustomizationProblem">
             <span class="meta">At most @Rounds(State.MostRounds). The first round's gem and trait values can change the number by a few.</span>
         </RankingTotalText>
