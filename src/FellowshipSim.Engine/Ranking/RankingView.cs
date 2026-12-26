@@ -93,7 +93,7 @@ public sealed class RankingView
 
     public string BaseMarginText => string.Join(", ", ValuesOf(Base).Select(v => $"± {v.Margin}"));
 
-    public string GainsText(IReadOnlyList<RankGain> gains) => string.Join(" · ", gains.Select(g => $"{RankFocus.UnitOf(g.Measure)} {GainText(g)} ± {MarginText(g)}"));
+    public string GainsText(IReadOnlyList<RankGain> gains) => string.Join(" · ", gains.Select(g => $"{RankFocus.UnitOf(g.Measure)} gain {GainText(g)} ± {MarginText(g)}"));
 
     public IReadOnlyList<RankValue> ValuesOf(RankRow row) => row is { Dps: { } dps, Survival: { } survival } && Focus.Survival is { } measure
         ? [ValueOf(dps, RankMeasure.Dps), ValueOf(survival, measure)]
@@ -114,7 +114,7 @@ public sealed class RankingView
         : null;
 
     public string? LeftOutText => Ranking.LeftOutRows > 0
-        ? $"The best {NumberText(Lines.Count)} rows are here. {NumberText(Ranking.LeftOutRows)} more ranked below them."
+        ? $"The best {NumberText(Lines.Count)} of {NumberText(Lines.Count + Ranking.LeftOutRows)} rows are here."
         : null;
 
     public IReadOnlyList<RankingGroup> Groups(RankingGrouping grouping)
@@ -171,7 +171,7 @@ public sealed class RankingView
         var report = Ranking.Result.Stages.ElementAtOrDefault(row.LastStage - 1);
         if (row.Precision is not { } precision) return report == null ? null : new(row.LastStage, $"{StageTitle} {row.LastStage}", StageText(report, row.LastStage));
         var percent = report?.TargetError is > 0 and var error ? error : RankPrecisions.PercentOf(Focus.PrecisionMeasure, precision);
-        return new(RankPrecisions.NumberOf(precision), RankPrecisions.NameOf(precision), $"{RankPrecisions.StageTextOf(precision)}: a margin of ±{percent.ToString("0.##", _culture)}% or less");
+        return new(RankPrecisions.NumberOf(precision), RankPrecisions.NameOf(precision), $"{RankPrecisions.StageTextOf(precision)}: a margin within ±{percent.ToString("0.##", _culture)}%");
     }
 
     public IReadOnlyList<RankingDetail> Details
@@ -304,7 +304,7 @@ public sealed class RankingView
     public int PlaceOfCurrentBuildIn(IReadOnlyList<RankingLine> lines) => lines.TakeWhile(l => Gain(l.Result) > 0).Count();
 
     private string? LossText(IReadOnlyList<RankGain> gains) => gains.Where(g => g.Verdict < 0).Select(g => (RankGain?)g).FirstOrDefault() is { } loss
-        ? $"{Unsigned(-loss.Percent)} {(RankFocus.LowerIsBetter(loss.Measure) ? "more" : "less")} {RankFocus.UnitOf(loss.Measure)}"
+        ? $"{Signed(RankFocus.LowerIsBetter(loss.Measure) ? -loss.Percent : loss.Percent)} {RankFocus.UnitOf(loss.Measure)}"
         : null;
 
     private RankValue ValueOf(MeasuredMean value, RankMeasure measure) => new(RankFocus.UnitOf(measure), NumberText(value.Mean), NumberText(value.Margin));

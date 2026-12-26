@@ -4,7 +4,7 @@
     <span class="gains">
         @foreach (var gain in Gains)
         {
-            <span @key="gain.Measure" class="side"><span class="unit">@RankFocus.UnitOf(gain.Measure)</span> <b class="@(gain.Verdict switch { > 0 => "gain", < 0 => "loss", _ => "same" })">@View.GainText(gain)</b> <span class="margin">± @View.MarginText(gain)</span></span>
+            <span @key="gain.Measure" class="side"><span class="unit">@RankFocus.UnitOf(gain.Measure) gain</span> <b class="@(gain.Verdict switch { > 0 => "gain", < 0 => "loss", _ => "same" })">@View.GainText(gain)</b> <span class="margin">± @View.MarginText(gain)</span></span>
         }
         @if (Loss is { } loss)
         {

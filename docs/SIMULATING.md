@@ -347,7 +347,7 @@ Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with 
 
 A screened run sims a sample of the bag, fits the ranking's number to the stats, and ranks the candidates with the best fit. The
 result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
-the result says that there are more candidates than one run can rank, lock slots or uncheck items and run again.
+the result says that one run can rank a part of the candidates, lock slots or uncheck items and run again.
 
 The result shows the best gear beside the gear worn, slot by slot, with a mark on each changed piece. Among the ties with
 the best it takes the one with the fewest changed pieces. Uncheck **Prefer the fewest changed pieces among ties** to take
@@ -364,7 +364,7 @@ The run ends when no change has a gain above its margin of error, or at the most
   can end at a better one. Two runs of Rime on the same gear, from different customizations, ended 0.63% apart.
 - **Gems.** A gem changes its color and keeps its tier. A socket's tier on the card is the tier of its gem in both
   builds.
-- **Rounds.** A run that ends at its most rounds says so. Load the best build and run again to find more.
+- **Rounds.** A run that ends at its most rounds says so. Load the best build and run again to continue.
 
 The result has the changes in order, each with its gain and cost, and the build before and after. The whole gain is from
 a separate sim of the first and the last build, with fights of its own.
@@ -408,7 +408,7 @@ Each row is one build against the current build:
 - **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
-- **Loss**: a Better row with a loss of DPS, HPS or EHRPS above its margin names it, such as `15.30% less HPS`.
+- **Loss**: a Better row with a loss of DPS, HPS or EHRPS above its margin names it, such as `−15.30% HPS`, or `+15.30% EHRPS` for a tank.
 - **Stage** is the last stage of the row. Rows that reached a later stage are first, and the rows of one stage are in the
   order of their gain.
 - **Current build** has its own place among the rows. **Go to current build** goes to it.

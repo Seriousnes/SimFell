@@ -189,7 +189,7 @@ public class BestInBagRunTests
         Assert.Equal(result.Counts, saved.Bag);
         Assert.Equal(7, saved.Rows.Count);
         Assert.Equal(JsonSerializer.Serialize(saved, Web), JsonSerializer.Serialize(JsonSerializer.Deserialize<SavedRanking>(JsonSerializer.Serialize(saved, Web), Web), Web));
-        Assert.Contains(saved.Rows, r => r.Label.EndsWith(" and 1 more") && r.Detail.StartsWith("3 changed pieces"));
+        Assert.Contains(saved.Rows, r => r.Label.EndsWith(" +1") && r.Detail.StartsWith("3 changed pieces"));
         foreach (var row in saved.Rows)
         {
             var state = new SimPageState();

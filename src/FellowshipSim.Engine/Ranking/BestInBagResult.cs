@@ -7,7 +7,7 @@ public sealed record BestInBagResult(SimcProfile Base, SimSettings Settings, Ran
     private const int MostNamesInLabel = 2;
 
     private IReadOnlyList<string> Notes => Counts.Screen is { LimitReached: true } screen
-        ? [$"More candidates than one run can rank: {screen.Reaching:N0} candidates could be the best by the fit's error, and the best {screen.Picked:N0} of them were simmed. Lock a slot or uncheck items to sim more of them."]
+        ? [$"{screen.Reaching:N0} candidates could be the best by the fit's error, and one run can rank the best {screen.Picked:N0} of them. Lock a slot or uncheck items to rank them all."]
         : [];
 
     public SavedRanking ToSaved()
@@ -20,9 +20,9 @@ public sealed record BestInBagResult(SimcProfile Base, SimSettings Settings, Ran
     private SavedRankingRow RowOf(BestInBagCandidate candidate)
     {
         var names = candidate.Change.ChangedPieces(Base.Build).Select(p => GearItem.Find(Base.Build.Hero, p.ItemId)?.Name).ToList();
-        var more = names.Count - MostNamesInLabel;
+        var others = names.Count - MostNamesInLabel;
         return new SavedRankingRow(candidate.Id,
-            $"{string.Join(", ", names.Take(MostNamesInLabel))}{(more > 0 ? $" and {more} more" : "")}",
+            $"{string.Join(", ", names.Take(MostNamesInLabel))}{(others > 0 ? $" +{others}" : "")}",
             $"{names.Count} changed {(names.Count == 1 ? "piece" : "pieces")}{(candidate.Combinations > 1 ? $", {candidate.Combinations:N0} combinations with these stats" : "")}",
             candidate.Change, []);
     }

@@ -237,7 +237,7 @@ public class CustomizationRunTests
         var two = await Run(profile, CustomizationOptions.Every with { MostRounds = 2 }, progress);
         Assert.True(two.Steps.RoundLimitReached);
         Assert.Equal(2, two.Steps.Steps.Count);
-        Assert.Equal("The run ended at its 2 rounds. Load the best build and run again to find more.", Assert.Single(two.ToSaved().Notes));
+        Assert.Equal("The run ended at its 2 rounds. Load the best build and run again to continue.", Assert.Single(two.ToSaved().Notes));
         Assert.Equal(progress.Values.Order(), progress.Values);
         Assert.InRange(progress.Values[^1], 0.99, 1);
     }

@@ -195,7 +195,7 @@ tr.base td{background:none}tr.base{background:var(--selected)}
     {
         foreach (var measure in view.Focus.OtherMeasures)
         {
-            if (gainOf(measure) is { } gain) Gain(html, view.GainText(gain), view.MarginText(gain), gain.Verdict, RankFocus.UnitOf(measure));
+            if (gainOf(measure) is { } gain) Gain(html, view.GainText(gain), view.MarginText(gain), gain.Verdict, $"{RankFocus.UnitOf(measure)} gain");
             else html.Append("<td class=\"num gain-cell\"></td>");
         }
     }

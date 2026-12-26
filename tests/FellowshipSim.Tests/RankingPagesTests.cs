@@ -142,7 +142,7 @@ public class RankingPagesTests
         Assert.Equal("−5.00%", view.GainText(view.FromBest(view.Lines[2].Result)!.Value));
         Assert.Equal("−10.00%", view.GainText(view.FromBest(view.Base)!.Value));
         Assert.Equal(["High precision", "High precision", "Medium precision", "Low precision"], view.Lines.Select(l => view.StageOf(l.Result)!.Value.Name));
-        Assert.Equal("Stage 2, Medium precision: a margin of ±0.2% or less", view.StageOf(view.Lines[2].Result)!.Value.Tip);
+        Assert.Equal("Stage 2, Medium precision: a margin within ±0.2%", view.StageOf(view.Lines[2].Result)!.Value.Tip);
     }
 
     [Fact]
@@ -176,9 +176,9 @@ public class RankingPagesTests
     public void A_Better_Row_Names_A_Loss_Of_Its_Other_Measure()
     {
         var healer = new RankingView(Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1700, 2, 5)), RankingFixture.Profile("Sylvie").Build, Culture);
-        Assert.Equal("15.00% less HPS", healer.LossText(healer.Lines[0].Result));
+        Assert.Equal("−15.00% HPS", healer.LossText(healer.Lines[0].Result));
         var tank = new RankingView(Sides(RankingFixture.Profile("Helena").Build, new(RankMeasure.Balance, RankMeasure.Ehrps), new(1200, 1, 5), new(2300, 2, 5)), RankingFixture.Profile("Helena").Build, Culture);
-        Assert.Equal("15.00% more EHRPS", tank.LossText(tank.Lines[0].Result));
+        Assert.Equal("+15.00% EHRPS", tank.LossText(tank.Lines[0].Result));
         var within = new RankingView(Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1999, 2, 5)), RankingFixture.Profile("Sylvie").Build, Culture);
         Assert.Null(within.LossText(within.Lines[0].Result));
     }
@@ -253,7 +253,7 @@ public class RankingPagesTests
         Assert.Contains("+2.50%", html);
         Assert.Contains("+20.00%", html);
         Assert.Contains("−15.00%", html);
-        Assert.Contains("15.00% less HPS", html);
+        Assert.Contains("−15.00% HPS", html);
     }
 
     [Fact]
@@ -267,7 +267,7 @@ public class RankingPagesTests
         var healer = RankingFixture.Profile("Sylvie");
         var sides = WebUtility.HtmlDecode(RankingReportWriter.Render(new RankedBuild(healer, Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1700, 2, 5))), GamePatch.Current, DateTime.UnixEpoch));
         Assert.Contains("Focus: Balance.", sides);
-        Assert.Contains("15.00% less HPS", sides);
+        Assert.Contains("−15.00% HPS", sides);
     }
 
     [Theory]
