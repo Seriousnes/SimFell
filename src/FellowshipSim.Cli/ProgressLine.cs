@@ -22,11 +22,7 @@ public sealed class ProgressLine(TextWriter writer, string? profileName = null, 
         Write(count > 1 ? $"{profileName} ({index + 1} of {count}): {text}" : text);
     }
 
-    public void Report(RankingProgress value)
-    {
-        var left = value.Step == RankingStep.Combinations || value.Rank.IsFullResults ? "" : $", {RankingCount.Candidates(value.Rank.CandidatesLeft, CultureInfo.CurrentCulture)} left";
-        Write($"{value.Text}{left}, {_clock.Elapsed.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)}");
-    }
+    public void Report(RankingProgress value) => Write($"{value.Text}, {_clock.Elapsed.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)}");
 
     private void Write(string text)
     {

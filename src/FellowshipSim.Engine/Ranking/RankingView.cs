@@ -155,7 +155,14 @@ public sealed class RankingView
         : null;
 
     public IReadOnlyList<string> StageTexts => [.. Ranking.Result.Stages.Select((stage, i) =>
-        $"Stage {i + 1}{(stage.TargetError is > 0 and var error ? $", to {error.ToString("0.##", _culture)}%" : "")}: {RankingCount.Candidates(stage.Candidates, _culture)}, {NumberText(stage.Fights)} fights{(stage.SurvivorLimitReached ? $", the best {NumberText(stage.Survivors)} kept" : "")}.")];
+        $"{StageText(stage, i + 1)}: {RankingCount.Candidates(stage.Candidates, _culture)}, {NumberText(stage.Fights)} fights{(stage.SurvivorLimitReached ? $", the best {NumberText(stage.Survivors)} kept" : "")}.")];
+
+    private string StageText(RankStageReport stage, int number)
+    {
+        var error = stage.TargetError is > 0 and var percent ? percent.ToString("0.##", _culture) : null;
+        if (stage.Precision is { } precision) return $"{RankPrecisions.StageTextOf(precision)}{(error == null ? "" : $" (±{error}%)")}";
+        return $"Stage {number}{(error == null ? "" : $", to {error}%")}";
+    }
 
     public string? RoundsText => Ranking.Customizations is { } changes
         ? $"{RankingCount.Rounds(changes.Rounds, _culture)}. The gain of the whole change is from {NumberText(Base.Fights)} fights of the current build and other seeds than the rounds."

@@ -29,5 +29,21 @@ internal readonly record struct PairedDifference(double Mean, double Variance, i
         return new PairedDifference(GainOf(row, worn) - GainOf(against, worn), Math.Max(0, variance), fights);
     }
 
+    public static double DeviationPercentOf(RankFights row, RankFights worn)
+    {
+        var fights = row.Count;
+        var shared = worn.Values[..fights];
+        var (rowMean, sharedMean) = (row.Mean, RankFights.MeanOf(shared));
+        var squares = 0.0;
+        for (var i = 0; i < fights; i++)
+        {
+            var difference = row.Values[i] - rowMean - (shared[i] - sharedMean);
+            squares += difference * difference;
+        }
+        var mean = Math.Max(Math.Abs(sharedMean), worn.MarginFloorOver(fights));
+        var variance = (squares + RankFights.VarianceOf(shared, sharedMean)) / fights;
+        return mean > 0 ? Math.Sqrt(variance) / mean * Percentage.PerFraction : double.PositiveInfinity;
+    }
+
     public static double GainOf(RankFights row, RankFights worn) => row.Mean - RankFights.MeanOf(worn.Values[..row.Count]);
 }

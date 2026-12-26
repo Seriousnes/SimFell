@@ -68,7 +68,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
     public void Another_Engine_Version_Is_Another_Key()
     {
         var profile = RankingFixture.Profile("Rime");
-        string Key(string engine) => ModifierValueKey.Of(engine, profile, Settings, RankMeasure.Dps, ModifierValues.StageFor(RankMeasure.Dps), []);
+        string Key(string engine) => ModifierValueKey.Of(engine, profile, Settings, RankMeasure.Dps, ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds), []);
         Assert.Equal(Key("1"), Key("1"));
         Assert.NotEqual(Key("1"), Key("2"));
         Assert.Contains(typeof(ModifierValueKey).Module.ModuleVersionId.ToString(), ModifierValueKey.EngineVersion);

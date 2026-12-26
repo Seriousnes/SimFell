@@ -405,20 +405,23 @@ Each row is one build against the current build:
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
 
-A ranking has stages of growing accuracy. Every candidate has the first, and the ones that can still be the best go on to
-more fights and smaller margins. The number of candidates, the hero and the fight's length set the stages: a few candidates
-start with more fights each, and many start with 100. Droptimizer also keeps each item that can still be a gain until its
-gain has the margin of the first row:
+A ranking has up to three stages, and each has one precision, the margin of a gain:
 
-| Largest margin of a gain | DPS | EHRPS | HPS |
-| --- | --- | --- | --- |
-| Droptimizer: every item that can be a gain | 0.2% | 0.7% | 0.5% |
-| The last stage | 0.05% | 0.4% | 0.25% |
+| Stage | Name | DPS | EHRPS | HPS |
+| --- | --- | --- | --- | --- |
+| 1 | Low precision | ±5% | ±5% | ±5% |
+| 2 | Medium precision | ±0.2% | ±0.7% | ±0.5% |
+| 3 | High precision | ±0.05% | ±0.4% | ±0.25% |
 
-- A ranking ends early when one candidate is left and it is clearly better than the current build. The row then has the
-  margin of its last stage.
-- A row clearly behind has fewer fights and a wider margin than the first rows.
-- A stage has a limit of fights, so a hero whose fights differ more, such as Xavian, can have wider margins.
+A ranking starts at the stage with the fewest expected fights for its number of candidates, and keeps the stages' names. Most
+rankings start at Low precision, and one of a few candidates can start at Medium or High. The candidates that can still be
+the best go on to the next stage. The precisions are equal for every hero, number of candidates and fight length. Droptimizer
+also has Medium precision for each item that can still be a gain.
+
+- A row clearly behind ended in an earlier stage, with a wider margin than the first rows. A candidate has at least 50 fights,
+  so a margin at Low precision is mostly below 5%.
+- The first row has High precision, unless each candidate was clearly behind before it.
+- A hero whose fights differ more, such as Xavian, needs more fights for a precision, so the ranking takes longer.
 - The candidates fight with equal dice, so a gain's margin is smaller than the margin of either build's own number.
 
 **Load** puts a row's build in the Sim page. **View report** opens the full result of the current build or one of the 10
@@ -489,20 +492,23 @@ The output starts with the current build and the dungeons, and then has the rows
 
 ```
 Droptimizer: winter-reset_rime (Rime)
-Current build: 23,404 DPS ± 14
+Current build: 23,413 DPS ± 55
 Drops of Eternal 7. The drops have their most tempers.
 
 Dungeon     Expected gain  Chance of a gain  Rolls
-Stormwatch         +0.48%             21.5%      2
+Stormwatch         +0.49%             21.5%      2
 
  #  Item                          Slot            Gain  Margin  Verdict            Drop                                                   Replaces
- 1  Void-touched Conduit          Weapon        +6.83%   0.08%  Better             Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
- 2  Orb of Gathering Storms       Relic         +1.64%   0.21%  Better             Item level 315, 8 tempers                              Orb of Awakened Gaze
- 3  Sandstride Bindings           Feet          +0.12%   0.21%  Too close to call  Item level 315, 8 tempers                              Elemental Footwraps
+ 1  Void-touched Conduit          Weapon        +6.92%   0.04%  Better             Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
+ 2  Orb of Gathering Storms       Relic         +1.70%   0.20%  Better             Item level 315, 8 tempers                              Orb of Awakened Gaze
+ 3  Sandstride Bindings           Feet          -0.03%   0.12%  Too close to call  Item level 315, 8 tempers                              Elemental Footwraps
 ...
 Better: 2 of 18
 Ties with the best: 0
 ...
+Stage 1, Low precision (±5%): 18 candidates, 950 fights.
+Stage 2, Medium precision (±0.2%): 13 candidates, 18,300 fights.
+Stage 3, High precision (±0.05%): 1 candidate, 7,150 fights.
 ```
 
 Rank the bag of a profile with the bag lines of [Best in bag](#best-in-bag), without one of its items and with a slot

@@ -1,3 +1,3 @@
 namespace FellowshipSim.Engine.Ranking;
 
-public enum RankingStep { ModifierValues, Candidates, Combinations, Sample, WholeGain }
+public enum RankingStep { ModifierValues, Candidates, Combinations, Sample, WholeGain, FullResults }

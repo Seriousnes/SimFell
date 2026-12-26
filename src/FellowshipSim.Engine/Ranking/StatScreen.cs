@@ -5,7 +5,7 @@ namespace FellowshipSim.Engine.Ranking;
 
 public static class StatScreen
 {
-    public const int FightsPerCandidate = RankSims.ChunkFights;
+    public const int FightsPerCandidate = 100;
 
     internal const double ErrorsApart = 4;
 
@@ -24,21 +24,17 @@ public static class StatScreen
         IReadOnlyDictionary<Modifier, double> values, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
     {
         var screening = new Screening(engine, worn, settings with { FirstSeed = settings.FirstSeed + SampleSeedOffset, Iterations = 1, TargetError = 0 }, options, bag, values, progress);
-        var fightsOfStageOne = options.Stages[0].FightsFor(0, 0);
-        var fights = (long)bag.CandidateLimit * fightsOfStageOne;
-        var used = 0L;
-
-        var sample = await engine.SampleBagAsync(new SampleRequest(bag, (int)Math.Min(int.MaxValue, Math.Max(1, fights / SampleShare / FightsPerCandidate)), MostSampledOfACombination), ct);
+        var sample = await engine.SampleBagAsync(new SampleRequest(bag, Math.Max(1, bag.CandidateLimit / SampleShare), MostSampledOfACombination), ct);
         var mostChecks = sample.Count / SampledPerCheck;
         var mostSimmed = sample.Count + mostChecks;
         var rows = await SimAsync(screening, sample, 0, mostSimmed, ct);
-        used += (long)rows.Count * FightsPerCandidate;
+        var simmed = rows.Count;
         var picks = await engine.PickBagAsync(new PickRequest(bag, options.Measure, rows, Room()), ct);
 
         var sampled = sample.Select(c => c.Choices).ToHashSet();
         var checks = picks.Picks.Where(p => !sampled.Contains(p.Candidate.Choices)).Take(mostChecks).ToList();
         var checkRows = checks.Count == 0 ? [] : await SimAsync(screening, [.. checks.Select(c => c.Candidate)], rows.Count, mostSimmed, ct);
-        used += (long)checkRows.Count * FightsPerCandidate;
+        simmed += checkRows.Count;
         var disagreement = checks.Count == 0 ? 0 : DisagreementOf(checks, checkRows);
         var secondFit = disagreement > picks.Error;
         if (secondFit) picks = await engine.PickBagAsync(new PickRequest(bag, options.Measure, [.. rows, .. checkRows], Room(), disagreement), ct);
@@ -47,7 +43,7 @@ public static class StatScreen
         return new ScreenedCandidates(picked, new ScreenCounts(rows.Count, checkRows.Count, secondFit, picks.Reaching, picked.Count,
             picks.Error / Math.Abs(picks.Picks[0].Fit) * Core.Domain.Percentage.PerFraction));
 
-        int Room() => (int)Math.Max(1, (fights - used) / fightsOfStageOne);
+        int Room() => Math.Max(1, bag.CandidateLimit - simmed);
     }
 
     private static async Task<IReadOnlyList<ScreenRow>> SimAsync(Screening screening, IReadOnlyList<BagCandidate> candidates, int candidatesBefore,

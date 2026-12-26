@@ -22,7 +22,7 @@ public sealed class RankingEngine : ISimEngine
         ct.ThrowIfCancellationRequested();
         Requests.Add(request);
         if (ScoreOf is { } score) return ScoredAsync(request, score, progress, ct);
-        if (request.Options.Stages is not [var only] || only != ModifierValues.StageFor(request.Options.Measure)) return _engine.RankAsync(request, progress, ct);
+        if (request.Options.Stages is not [{ Precision: RankPrecision.Medium }]) return _engine.RankAsync(request, progress, ct);
         progress?.Report(new RankProgress(1, 1, 1, 2));
         return Task.FromResult(new RankResult(new RankRow(null, MeanOf(null), 1, 100, 1),
             [.. request.Candidates.Select(c => new RankRow(c.Id, MeanOf(c), 1, 100, 1))], [], []));

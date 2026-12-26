@@ -14,7 +14,8 @@ public sealed class DroptimizerRunTests : IDisposable
 {
     private static readonly JsonSerializerOptions Web = JsonSerializerOptions.Web;
     private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4);
-    private static readonly IReadOnlyList<RankStage> Stages = [new(5, 100, 6), new(2, 200, int.MaxValue)];
+    private static readonly IReadOnlyList<RankStage> Stages =
+        [new(5, 100, 6, Precision: RankPrecision.Medium), new(2, 200, int.MaxValue, Precision: RankPrecision.High)];
 
     private readonly RankingEngine _engine = new();
     private readonly string _data = Path.Combine(Path.GetTempPath(), $"simfell-droptimizer-{Guid.NewGuid():N}");
@@ -42,11 +43,25 @@ public sealed class DroptimizerRunTests : IDisposable
         var result = await Run("Rime", Settings, dungeons, progress);
 
         Assert.True(result.Candidates.ChangesCapacity);
-        Assert.Equal([ModifierValues.StageFor(RankMeasure.Dps)], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds)], _engine.Requests[0].Options.Stages);
         Assert.Equal(Stages, _engine.Requests[1].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         Assert.Equal(result.Candidates.Rows.Count, result.Result.Rows.Count);
         Assert.Equal(progress.Values.Order(), progress.Values);
+        Assert.All(progress.Reports, r => Assert.Equal([RankPrecision.Medium, RankPrecision.High], r.Stages));
+        Assert.Equal([RankingStep.ModifierValues, RankingStep.Candidates, RankingStep.FullResults], progress.Reports.Select(r => r.Step).Distinct());
+        Assert.All(progress.Reports.Where(r => r.Step == RankingStep.ModifierValues), r => Assert.True(r.Stage == null && !r.Stages.Any(r.IsComplete)));
+        foreach (var (at, stage) in result.Result.Stages.Index())
+        {
+            var reports = progress.Reports.Where(r => r.Stage == stage.Precision).ToList();
+            Assert.All(reports, r => Assert.Equal(stage.Candidates, r.Candidates));
+            Assert.Equal(reports.Select(r => r.CandidatesDone).Order(), reports.Select(r => r.CandidatesDone));
+            Assert.Equal(reports.Select(r => r.Share).Order(), reports.Select(r => r.Share));
+            Assert.Equal(stage.Candidates, reports[^1].CandidatesDone);
+            Assert.Equal(1, reports[^1].Share);
+            Assert.All(reports, r => Assert.Equal(at, r.Stages.Count(r.IsComplete)));
+        }
+        Assert.All(progress.Reports[^1].Stages, s => Assert.True(progress.Reports[^1].IsComplete(s)));
         Assert.InRange(progress.Values[^1], 0.99, 1);
 
         var saved = Saved(result);
@@ -192,11 +207,13 @@ public sealed class DroptimizerRunTests : IDisposable
 
     private sealed class Fractions : IProgress<RankingProgress>
     {
-        public List<double> Values { get; } = [];
+        public List<RankingProgress> Reports { get; } = [];
+
+        public IReadOnlyList<double> Values => [.. Reports.Select(r => r.Fraction)];
 
         public void Report(RankingProgress value)
         {
-            lock (Values) Values.Add(value.Fraction);
+            lock (Reports) Reports.Add(value);
         }
     }
 }

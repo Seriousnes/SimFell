@@ -13,12 +13,14 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public const int Smallest = 230;
 
-    public const double StageOneMinutesAtLimit = 10;
+    private const double MeasuredMinutes = 10;
 
-    public const int MeasuredThreads = 8;
+    private const int MeasuredFightsPerCandidate = 100;
+
+    private const int MeasuredThreads = 8;
 
     public double Minutes(string hero, RankMeasure measure, long fights, int threads, double seconds) =>
-        StageOneMinutesAtLimit * fights / ((double)For(measure) * RankSims.ChunkFights)
+        MeasuredMinutes * fights / ((double)For(measure) * MeasuredFightsPerCandidate)
             * MeasuredFights.ReferenceOf(measure).FightsPerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
             * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
 

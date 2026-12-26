@@ -121,7 +121,7 @@ bin/Release/net10.0/FellowshipSim.Benchmarks rank Rime fixed 2000 8
 
 This ranks candidates with random tempers on the gear of the hero's Winter Reset profile, whose own gear has half its
 tempers, in 300 s fights. It prints the fights and candidates a second, the time to build one hero, and each stage's
-report. `fixed` is 100 fights a candidate, `stage1` the first stage of Best in bag's plan for the count and `stages` the whole plan. `droptimizer`
+report. `fixed` is 100 fights a candidate, `stage1` the first of Best in bag's three stages for the count and `stages` the whole plan. `droptimizer`
 runs Droptimizer for every dungeon, in place of the random tempers, and prints the time and fights a second of each stage. The request file is
 the ranking's JSON, for the browser's measure below. Use at most 8 threads.
 

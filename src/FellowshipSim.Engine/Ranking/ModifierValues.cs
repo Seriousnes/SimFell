@@ -5,7 +5,8 @@ namespace FellowshipSim.Engine.Ranking;
 
 public static class ModifierValues
 {
-    public static RankStage StageFor(RankMeasure measure) => RankAccuracy.Of(measure).GainStage;
+    public static RankStage StageFor(string hero, RankMeasure measure, double seconds) => RankStage.Of(measure, RankPrecision.Medium,
+        MeasuredFights.Of(hero, measure).GainDeviationPercentAt(seconds, RankingKind.Customizations));
 
     public static IReadOnlyList<ModifierChange> Changes(CharacterBuild build, IReadOnlySet<ModifierKind>? kinds = null)
     {
@@ -21,7 +22,7 @@ public static class ModifierValues
         IModifierValueStore? store = null)
     {
         var changes = Changes(profile.Build, kinds);
-        var stage = StageFor(measure);
+        var stage = StageFor(profile.Build.Hero, measure, settings.DurationSeconds);
         var key = store == null ? "" : ModifierValueKey.Of(ModifierValueKey.EngineVersion, profile, settings, measure, stage, changes);
         if (store != null && await store.FindAsync(key, ct) is { } saved) return saved;
         var candidates = changes.Select((change, i) => new RankCandidate(i, new BuildChange(Modifiers: [change]))).ToList();

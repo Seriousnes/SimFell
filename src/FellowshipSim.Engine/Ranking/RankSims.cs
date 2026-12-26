@@ -6,7 +6,7 @@ namespace FellowshipSim.Engine.Ranking;
 
 public sealed class RankSims
 {
-    public const int ChunkFights = DpsMoments.TargetErrorMinimumFights;
+    public const int ChunkFights = 50;
 
     private readonly record struct CandidateSim(MonteCarloSimulator Simulator, FightOptions Fight);
 

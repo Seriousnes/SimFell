@@ -83,18 +83,18 @@ public static class Rankings
         private readonly Stopwatch _clock = Stopwatch.StartNew();
         private readonly List<StepTime> _steps = [];
 
-        private readonly record struct StepTime(RankingStep Step, int Stage, double Start, double End, long Fights);
+        private readonly record struct StepTime(RankingStep Step, RankPrecision? Stage, double Start, double End, long Fights);
 
         public void Report(RankingProgress value)
         {
             lock (_steps)
             {
                 var now = _clock.Elapsed.TotalSeconds;
-                if (_steps.Count > 0 && _steps[^1].Step == value.Step && _steps[^1].Stage == value.Rank.Stage)
+                if (_steps.Count > 0 && _steps[^1].Step == value.Step && _steps[^1].Stage == value.Stage)
                 {
-                    _steps[^1] = _steps[^1] with { End = now, Fights = value.Rank.FightsDone };
+                    _steps[^1] = _steps[^1] with { End = now, Fights = value.FightsDone };
                 }
-                else _steps.Add(new StepTime(value.Step, value.Rank.Stage, _steps.Count > 0 ? _steps[^1].End : 0, now, value.Rank.FightsDone));
+                else _steps.Add(new StepTime(value.Step, value.Stage, _steps.Count > 0 ? _steps[^1].End : 0, now, value.FightsDone));
             }
         }
 
@@ -102,7 +102,7 @@ public static class Rankings
         {
             foreach (var (step, stage, start, end, fights) in _steps)
             {
-                Console.WriteLine($"{step} stage {stage}: {end - start:F1} s, {fights:N0} fights, {fights / (end - start):N0} fights/s");
+                Console.WriteLine($"{step}{(stage is { } precision ? $", {RankPrecisions.NameOf(precision)}" : "")}: {end - start:F1} s, {fights:N0} fights, {fights / (end - start):N0} fights/s");
             }
             Console.WriteLine($"{_clock.Elapsed.TotalSeconds:F1} s in all");
         }
@@ -130,7 +130,7 @@ public static class Rankings
         var options = RankOptions.For(RankingKind.BestInBag, hero, settings, candidates) with { FullResults = 0 };
         options = stages switch
         {
-            FixedFights => options with { Stages = [new RankStage(TargetError: 0, MostFights: RankSims.ChunkFights, MostSurvivors: int.MaxValue)] },
+            FixedFights => options with { Stages = [new RankStage(TargetError: 0, MostFights: StatScreen.FightsPerCandidate, MostSurvivors: int.MaxValue)] },
             FirstStage => options with { Stages = [options.Stages[0]] },
             EveryStage => options,
             _ => throw new ArgumentException($"Unknown stages '{stages}' ({FixedFights}, {FirstStage} or {EveryStage})"),

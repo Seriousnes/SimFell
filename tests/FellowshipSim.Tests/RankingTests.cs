@@ -32,7 +32,7 @@ public class RankingTests
         Assert.Equal(8, one.Rows.Count);
         Assert.Equal(8, one.Stages[0].Candidates);
         Assert.Equal(3, one.Results.Count);
-        Assert.All(one.Rows.Prepend(one.Base), r => Assert.True(r is { Mean: > 0, Margin: > 0, Fights: >= 100 }));
+        Assert.All(one.Rows.Prepend(one.Base), r => Assert.True(r is { Mean: > 0, Margin: > 0, Fights: >= RankPrecisions.LeastFights }));
         Assert.All(one.Rows, r => Assert.True(r.GainMargin > 0));
     }
 
@@ -151,7 +151,7 @@ public class RankingTests
         Assert.Equal(progress.Reports.Select(r => r.Stage).Order(), progress.Reports.Select(r => r.Stage));
         Assert.All(progress.Reports, r => Assert.True(r.Stages == 3 && r.FightsDone <= r.FightsExpected));
         var last = progress.Reports[^1];
-        Assert.Equal(new RankProgress(4, 3, 300, 300), last);
+        Assert.Equal(new RankProgress(4, 3, 300, 300, last.CandidatesDone, last.Candidates), last);
         Assert.True(last.IsFullResults);
         foreach (var (at, stage) in result.Stages.Index()) Assert.Equal(stage.Fights, progress.Reports.Last(r => r.Stage == at + 1).FightsDone);
     }

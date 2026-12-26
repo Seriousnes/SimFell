@@ -260,10 +260,10 @@ public sealed class CliRankingTests : IDisposable
     }
 
     [Fact]
-    public void Progress_Has_The_Stage_The_Candidates_Left_And_The_Time()
+    public void Progress_Has_The_Stage_The_Finished_Candidates_And_The_Time()
     {
         var writer = new StringWriter();
-        new ProgressLine(writer).Report(new RankingProgress(RankingStep.Candidates, 1, 4, new RankProgress(2, 3, 100, 400, 12)));
-        Assert.Contains("Stage 2 of at most 3: 100 of about 400 fights, 12 candidates left, 0:00:00", writer.ToString());
+        new ProgressLine(writer).Report(new RankingProgress(RankingStep.Candidates, RankPrecisions.All, 0.5, RankPrecision.Medium, 0.735, CandidatesDone: 30, Candidates: 1042));
+        Assert.Contains("Stage 2, Medium precision: 30 of 1,042 candidates, 73%, 0:00:00", writer.ToString());
     }
 }

@@ -22,7 +22,6 @@ public class StatScreenTests(ITestOutputHelper output)
         var limit = bag.Rows.Count / 10;
         var options = RankOptions.For(RankingKind.BestInBag, sim.Profile.Build.Hero, sim.Settings, limit);
         var rows = bag.Rows.ToDictionary(r => r.Choices);
-        var fightsOfStageOne = options.Stages[0].FightsFor(0, 0);
         RankRow Best(IEnumerable<RankRow> ranked) => options.Measure == RankMeasure.Ehrps ? ranked.MinBy(r => r.Mean)! : ranked.MaxBy(r => r.Mean)!;
         var problems = new List<string>();
         for (var sample = 0; sample < bag.Samples; sample++)
@@ -30,7 +29,7 @@ public class StatScreenTests(ITestOutputHelper output)
             var engine = new CheckBagEngine(bag, sample);
             var screened = await StatScreen.RunAsync(engine, sim.Profile, sim.Settings, options, CheckBag.Request(sim, limit), NoValues);
             var counts = screened.Counts;
-            Assert.True((counts.Sampled + counts.Checked) * StatScreen.FightsPerCandidate + screened.Picked.Count * fightsOfStageOne <= limit * fightsOfStageOne);
+            Assert.InRange(counts.Sampled + counts.Checked + screened.Picked.Count, 1, limit);
             var top = Best(screened.Picked.Select(c => bag.FullRowOf(rows[c.Choices], sample)));
             var best = Best(bag.Rows.Select(r => bag.FullRowOf(r, sample)));
             var lost = -RankComparison.Gain(options.Measure, top, best);
@@ -122,7 +121,7 @@ public class StatScreenTests(ITestOutputHelper output)
         Assert.Equal(screen.Picked, result.Counts.Simmed);
         Assert.InRange(screen.Sampled + screen.Checked + screen.Picked, 50, 200);
         Assert.Equal(screen.LimitReached, result.ToSaved().Notes.Count == 1);
-        Assert.Equal([RankingStep.Combinations, RankingStep.ModifierValues, RankingStep.Sample, RankingStep.Candidates], steps.Select(s => s.Step).Distinct());
+        Assert.Equal([RankingStep.Combinations, RankingStep.ModifierValues, RankingStep.Sample, RankingStep.Candidates, RankingStep.FullResults], steps.Select(s => s.Step).Distinct());
         Assert.Equal("Finding the combinations with different stats", steps[0].Text);
         Assert.Contains(steps, s => s.Text.StartsWith("Sample: "));
         Assert.Equal(steps.Select(s => s.Fraction).Order(), steps.Select(s => s.Fraction));

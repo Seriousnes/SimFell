@@ -12,7 +12,7 @@ public static class CustomizationRun
 
     public const string NoCandidatesProblem = "The kinds checked have no change to try on this build.";
 
-    private const int StagesOfWholeGain = 2;
+    private const int StepsOfWholeGain = 2;
 
     private const int FinalSeedOffset = 2_000_000;
 
@@ -47,9 +47,10 @@ public static class CustomizationRun
         var first = profile with { Build = StartOf(profile.Build, customizations) };
         var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations));
         var kinds = customizations.ModifierKinds;
-        var stagesOfValues = kinds.Count > 0 ? 1 : 0;
-        var stagesOfRound = stagesOfValues + ranked.Stages.Count;
-        var stages = customizations.MostRounds * stagesOfRound + StagesOfWholeGain;
+        IReadOnlyList<RankStage> lastStage = [ranked.Stages[^1]];
+        var stepsOfValues = kinds.Count > 0 ? 1 : 0;
+        var stepsOfRound = stepsOfValues + ranked.Stages.Count;
+        var allSteps = customizations.MostRounds * stepsOfRound + StepsOfWholeGain;
         var roundSettings = settings with { Iterations = 1, TargetError = 0 };
 
         var current = first;
@@ -57,7 +58,7 @@ public static class CustomizationRun
         var rounds = 0;
         while (rounds < customizations.MostRounds)
         {
-            var before = rounds * stagesOfRound;
+            var before = rounds * stepsOfRound;
             rounds++;
             var values = kinds.Count > 0
                 ? await ModifierValues.MeasureAsync(engine, current, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, before), ct, kinds, store)
@@ -65,7 +66,7 @@ public static class CustomizationRun
             var changes = CustomizationCandidates.Of(current.Build, customizations, values);
             if (changes.Count == 0) break;
             var result = await engine.RankAsync(new RankRequest(current, roundSettings, [.. changes.Select((c, i) => new RankCandidate(i, c))],
-                ranked with { FullResults = 0 }), ProgressOf(RankingStep.Candidates, before + stagesOfValues), ct);
+                ranked with { FullResults = 0 }), ProgressOf(RankingStep.Candidates, before + stepsOfValues), ct);
             var best = result.Rows[0];
             if (RankComparison.Verdict(ranked.Measure, best, result.Base) <= 0) break;
             var change = changes[best.CandidateId!.Value];
@@ -76,15 +77,15 @@ public static class CustomizationRun
 
         var final = await engine.RankAsync(new RankRequest(first, settings with { FirstSeed = settings.FirstSeed + FinalSeedOffset },
                 steps.Count == 0 ? [] : [new RankCandidate(CustomizationResult.BestId, CustomizationDifference.ChangeOf(first.Build, current.Build))],
-                ranked with { Stages = [ranked.Stages[^1]], FullResults = 1 }),
-            progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, stages - StagesOfWholeGain, stages, progress), ct);
+                ranked with { Stages = lastStage, FullResults = 1 }),
+            progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, lastStage, allSteps - StepsOfWholeGain, allSteps, progress), ct);
         return new CustomizationResult(first, current.Build, settings, ranked.Measure,
             new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds), final,
             !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds));
 
-        IProgress<RankProgress>? ProgressOf(RankingStep step, int stagesBefore) => progress == null
+        IProgress<RankProgress>? ProgressOf(RankingStep step, int stepsBefore) => progress == null
             ? null
-            : new RankingStepProgress(step, stagesBefore, stages, progress, new RankingRound(rounds, customizations.MostRounds));
+            : new RankingStepProgress(step, ranked.Stages, stepsBefore, allSteps, progress, new RankingRound(rounds, customizations.MostRounds));
     }
 
     private static CustomizationStep StepOf(CharacterBuild before, CharacterBuild after, BuildChange change, RankRow rowBefore, RankRow rowAfter)

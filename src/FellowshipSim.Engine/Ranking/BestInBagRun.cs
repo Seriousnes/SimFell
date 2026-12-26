@@ -38,35 +38,36 @@ public static class BestInBagRun
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
         if (ProblemOf(profile.Build, selection) is { } problem) throw new SimEngineException(problem);
 
-        progress?.Report(new RankingProgress(RankingStep.Combinations, 0, 1, new RankProgress(1, 1, 0, 0)));
+        progress?.Report(new RankingProgress(RankingStep.Combinations, RankingStepProgress.PrecisionsOf(OptionsFor(candidateLimit).Stages), 0));
         var role = GameHeroData.ByName(worn.Build.Hero)?.Role ?? Role.Dps;
         var bag = new BagRequest(worn.Build, selection, role != Role.Dps || settings.IncomingDamageFor(role), candidateLimit);
         var enumeration = await engine.EnumerateBagAsync(bag, ct);
         if (enumeration.BesidesWorn == 0) throw new SimEngineException(NoCandidatesProblem);
 
         var measure = RankOptions.MeasureFor(worn.Build.Hero, settings);
-        var stagesOfValues = enumeration.ChangesCapacity ? 1 : 0;
-        var stagesBefore = stagesOfValues + (enumeration.WithinLimit == null ? 1 : 0);
-        var stages = stagesBefore + OptionsFor(enumeration.WithinLimit?.Count ?? RankPlan.MostBeforeGainError).Stages.Count + 1;
+        var stepsOfValues = enumeration.ChangesCapacity ? 1 : 0;
+        var stepsBefore = stepsOfValues + (enumeration.WithinLimit == null ? 1 : 0);
+        var ranked = OptionsFor(enumeration.WithinLimit?.Count ?? candidateLimit);
         var values = enumeration.ChangesCapacity
             ? await ModifierValues.MeasureAsync(engine, worn, settings, measure, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
             : new Dictionary<Modifier, double>();
         var screened = enumeration.WithinLimit == null
-            ? await StatScreen.RunAsync(engine, worn, settings, OptionsFor(candidateLimit), bag, values, ProgressOf(RankingStep.Sample, stagesOfValues), ct)
+            ? await StatScreen.RunAsync(engine, worn, settings, ranked, bag, values, ProgressOf(RankingStep.Sample, stepsOfValues), ct)
             : null;
         var simmed = enumeration.WithinLimit ?? screened!.Picked;
+        ranked = OptionsFor(simmed.Count);
         var changes = await BagChanges.OfAsync(simmed, selection, worn.Build, values, ct);
         var candidates = simmed.Select((c, i) => new BestInBagCandidate(i + 1, c.Combinations, changes[i])).ToList();
         var result = await engine.RankAsync(
-            new RankRequest(worn, settings, [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], OptionsFor(candidates.Count)),
-            ProgressOf(RankingStep.Candidates, stagesBefore), ct);
+            new RankRequest(worn, settings, [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
+            ProgressOf(RankingStep.Candidates, stepsBefore), ct);
         return new BestInBagResult(worn, settings, measure,
             new BagCounts(BagCombinations.Count(selection), enumeration.Distinct, candidates.Count, screened?.Counts), candidates, result);
 
         RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
-            progress == null ? null : new RankingStepProgress(step, before, stages, progress);
+            progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, stepsBefore + ranked.Stages.Count + 1, progress);
     }
 
     private static string SlotsToReduce(BagSelection selection)

@@ -147,7 +147,7 @@ public class BestInBagRunTests
         var legendary = RankingFixture.Profile("Rime").Build.Gear.Single(p => GearItem.Find("Rime", p.ItemId)!.Legendary);
         var profile = WithBag("Rime", new BagItems(GearSlots.Kind(legendary.Slot), 1));
         var result = await BestInBagRun.RunAsync(_engine, profile, Settings, BagPicks.Every, 1000, Options(profile, Settings), progress);
-        Assert.Equal([ModifierValues.StageFor(RankMeasure.Dps)], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds)], _engine.Requests[0].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         var candidate = Assert.Single(result.Candidates);
         Assert.Equal(3, candidate.Change.Modifiers!.Sum(m => m.Count));

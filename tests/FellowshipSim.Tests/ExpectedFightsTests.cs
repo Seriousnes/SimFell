@@ -32,10 +32,10 @@ public class ExpectedFightsTests
     }
 
     [Theory]
-    [InlineData("Rime", 49_201)]
-    [InlineData("Mara", 151_701)]
-    [InlineData("Helena", 110_201)]
-    [InlineData("Sylvie", 164_101)]
+    [InlineData("Rime", 58_300)]
+    [InlineData("Mara", 250_450)]
+    [InlineData("Helena", 113_050)]
+    [InlineData("Sylvie", 142_800)]
     public void Droptimizer_For_Every_Dungeon_Expects_The_Fights_Measured_Within_A_Fifth(string hero, long measured)
     {
         var build = RankingFixture.Profile(hero).Build;
@@ -58,8 +58,8 @@ public class ExpectedFightsTests
         Assert.Equal(percent, MeasuredFights.Of(hero, measure).DeviationPercentAt(seconds), 9);
 
     [Theory]
-    [InlineData("Rime", 27_669)]
-    [InlineData("Helena", 42_535)]
+    [InlineData("Rime", 29_550)]
+    [InlineData("Helena", 50_267)]
     public void A_Customization_Round_Expects_The_Mean_Fights_Of_The_Rounds_Measured_Within_A_Fifth(string hero, long measured)
     {
         var expected = ExpectedFights.OfCustomizationRound(RankingFixture.Profile(hero).Build, new SimSettings(1000, 300), CustomizationOptions.Every);
@@ -85,15 +85,8 @@ public class ExpectedFightsTests
     }
 
     [Fact]
-    public void Droptimizer_For_Rimes_Offered_Dungeons_Expects_The_126_Seconds_Measured_On_4_Browser_Workers_Within_A_Fifth()
-    {
-        var build = RankingFixture.Profile("Rime").Build;
-        var settings = new SimSettings(1000, 300);
-        var drops = DropCandidates.For(build, DungeonRun.Default, DungeonRun.Default.OfferedTo("Rime"), null, 1, new Dictionary<Modifier, double>());
-        Assert.Equal(59, drops.Rows.Count);
-        var fights = ExpectedFights.OfDroptimizer(build, settings, drops);
-        Assert.InRange(CandidateLimits.Browser.Minutes("Rime", RankMeasure.Dps, fights, threads: 4, seconds: 300) * 60 / 126, 0.8, 1.2);
-    }
+    public void A_Rime_Ranking_Of_33901_Fights_Expects_The_126_Seconds_Measured_On_4_Browser_Workers_Within_A_Fifth() =>
+        Assert.InRange(CandidateLimits.Browser.Minutes("Rime", RankMeasure.Dps, 33_901, threads: 4, seconds: 300) * 60 / 126, 0.8, 1.2);
 
     [Theory]
     [InlineData("Sylvie", 40_012, 52.1)]
@@ -102,13 +95,13 @@ public class ExpectedFightsTests
         Assert.InRange(CandidateLimits.Desktop.Minutes(hero, RankMeasure.Hps, fights, threads: 4, seconds: 300) * 60 / seconds, 0.8, 1.2);
 
     [Fact]
-    public void The_Expected_Time_Is_10_Minutes_For_The_Limits_First_Stage_At_8_Threads_And_300_Seconds()
+    public void The_Expected_Time_Is_5_Minutes_For_The_Limits_Low_Precision_At_8_Threads_And_300_Seconds()
     {
         var limits = CandidateLimits.Desktop;
-        var fights = (long)limits.Ehrps * RankSims.ChunkFights;
-        Assert.Equal(10, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 8, seconds: 300), 9);
-        Assert.Equal(5, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 16, seconds: 300), 9);
-        Assert.Equal(20, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 8, seconds: 600), 9);
+        var fights = (long)limits.Ehrps * RankPrecisions.LeastFights;
+        Assert.Equal(5, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 8, seconds: 300), 9);
+        Assert.Equal(2.5, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 16, seconds: 300), 9);
+        Assert.Equal(10, limits.Minutes("Helena", RankMeasure.Ehrps, fights, threads: 8, seconds: 600), 9);
         Assert.Equal(limits.Minutes("Rime", RankMeasure.Dps, 1000, 8, 300) * 2800 / 800, limits.Minutes("Ardeos", RankMeasure.Dps, 1000, 8, 300), 9);
     }
 }

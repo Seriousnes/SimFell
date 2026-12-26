@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Domain;
@@ -18,8 +19,32 @@ public class RankingTypesTests
         AssertRoundTrip(new RankRequest(profile, settings, [new(3, change), new(4, new BuildChange())], RankOptions.For(RankingKind.Droptimizer, "Rime", settings, 60)));
 
         var result = await new LocalSimEngine().SimulateAsync(profile with { ActionList = "actions+=/frost_bolt\n" }, settings);
-        AssertRoundTrip(new RankResult(new(null, 10, 1, 100, 3), [new(3, 11, 1, 100, 1)], [new(2, 1, true, 300)], [new(null, result), new(3, result)]));
+        AssertRoundTrip(new RankResult(new(null, 10, 1, 100, 3), [new(3, 11, 1, 100, 1, Precision: RankPrecision.Medium)], [new(2, 1, true, 300, 0.2, RankPrecision.Medium)], [new(null, result), new(3, result)]));
         AssertRoundTrip(new RankProgress(1, 3, 100, 5_000_000_000));
+    }
+
+    [Fact]
+    public void A_Rows_Stage_Is_Saved_By_Name() =>
+        Assert.Contains("\"precision\":\"Medium\"", JsonSerializer.Serialize(new RankRow(1, 10, 1, 400, 1, Precision: RankPrecision.Medium), JsonSerializerOptions.Web));
+
+    [Fact]
+    public void A_Saved_Ranking_Of_The_Previous_Form_Opens_With_Its_Stages_By_Number_And_Error()
+    {
+        var ranking = JsonSerializer.Deserialize<SavedRanking>(
+            """
+            {"kind":0,"measure":0,"result":{"base":{"candidateId":null,"mean":1000,"margin":2,"fights":6300,"lastStage":2,"gainMargin":null,"bestMargin":null},
+            "rows":[{"candidateId":4,"mean":1020,"margin":2,"fights":6300,"lastStage":2,"gainMargin":0.5,"bestMargin":null}],
+            "stages":[{"candidates":1,"survivors":1,"survivorLimitReached":false,"fights":200,"targetError":0.4},{"candidates":1,"survivors":1,"survivorLimitReached":true,"fights":12600}],"results":[]},
+            "rows":[{"id":4,"label":"x","detail":"","change":{},"dungeons":[]}],"settings":{"iterations":1000},"leftOutRows":0,"notes":[]}
+            """, JsonSerializerOptions.Web)!;
+        var view = new RankingView(ranking, new CharacterBuild { Hero = "Rime" }, CultureInfo.InvariantCulture);
+        Assert.Equal(["Stage 1, to 0.4%: 1 candidate, 200 fights.", "Stage 2: 1 candidate, 12,600 fights, the best 1 kept."], view.StageTexts);
+        Assert.Equal("+2.00%", view.GainText(Assert.Single(view.Lines).Result));
+        Assert.Null(view.Lines[0].Result.Precision);
+
+        RankStageReport medium = new(48, 20, false, 14_200, 0.2, RankPrecision.Medium);
+        view = new RankingView(ranking with { Result = ranking.Result with { Stages = [medium] } }, view.Worn, CultureInfo.InvariantCulture);
+        Assert.Equal(["Stage 2, Medium precision (±0.2%): 48 candidates, 14,200 fights."], view.StageTexts);
     }
 
     [Theory]
