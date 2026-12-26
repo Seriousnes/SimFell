@@ -6,14 +6,18 @@ public sealed class RankRun
 {
     public const int BatchChunks = 4;
 
+    public const double WrongDropChance = 0.01;
+
     private readonly Lock _lock = new();
     private readonly RankRequest _request;
     private readonly List<Entry> _entries;
     private readonly List<RankStageReport> _reports = [];
     private readonly Queue<Entry> _waiting = new();
+    private readonly double _clearErrors;
     private List<Entry> _inStage = [];
     private TaskCompletionSource _added = NewSignal();
     private int _unfinished;
+    private long _chunksToGive;
     private long _fights;
     private long _expectedFights;
     private long _fullFights;
@@ -29,6 +33,7 @@ public sealed class RankRun
         _request = request;
         _entries = [new Entry(0, null), .. request.Candidates.Select((c, i) => new Entry(i + 1, c))];
         _expectedFullFights = (1L + Math.Clamp(request.Options.FullResults, 0, request.Candidates.Count)) * request.Settings.Iterations;
+        _clearErrors = ClearErrors(request.Candidates.Count, request.Options.Stages.Count);
         Begin(1, _entries);
     }
 
@@ -50,28 +55,26 @@ public sealed class RankRun
         }
     }
 
+    public static double ClearErrors(int candidates, int stages) =>
+        Math.Sqrt(2 * Math.Log(Math.Max(1, candidates) * stages / (2 * WrongDropChance)));
+
     public IReadOnlyList<RankWork> Take(int runners)
     {
         lock (_lock)
         {
-            var share = (_waiting.Count + runners - 1) / runners;
+            var share = (int)Math.Clamp((_chunksToGive + runners - 1) / runners, 1, BatchChunks);
             var batch = new List<RankWork>();
-            var chunks = 0;
-            while (batch.Count < share && chunks < BatchChunks && _waiting.TryDequeue(out var entry))
+            while (share > 0 && _waiting.TryPeek(out var entry))
             {
-                chunks += Give(entry, BatchChunks - chunks, batch);
+                var chunks = Math.Min(share, entry.WantedChunks - entry.NextChunk);
+                batch.Add(new RankWork(entry.Index, entry.Candidate, Stage, entry.NextChunk, chunks));
+                entry.NextChunk += chunks;
+                share -= chunks;
+                _chunksToGive -= chunks;
+                if (entry.NextChunk == entry.WantedChunks) _waiting.Dequeue();
             }
-            if (batch.Count == 0 && _inStage.Where(e => e.ChunksToGive > 0).MaxBy(e => e.ChunksToGive) is { } shared) Give(shared, BatchChunks, batch);
             return batch;
         }
-    }
-
-    private int Give(Entry entry, int most, List<RankWork> batch)
-    {
-        var chunks = (int)Math.Clamp(entry.ChunksToGive, 1, most);
-        batch.Add(new RankWork(entry.Index, entry.Candidate, Stage, entry.NextChunk, chunks));
-        entry.NextChunk += chunks;
-        return chunks;
     }
 
     public void Add(IReadOnlyList<RankWorkResult> results)
@@ -81,35 +84,13 @@ public sealed class RankRun
             foreach (var (index, firstChunk, chunks) in results)
             {
                 var entry = _entries[index];
-                if (entry.Ended) continue;
-                for (var i = 0; i < chunks.Count; i++) entry.Early[firstChunk + i] = chunks[i];
-                MergeInOrder(entry);
+                for (var i = 0; i < chunks.Count; i++) entry.Fights.Add(firstChunk + i, chunks[i]);
+                _fights += (long)chunks.Count * RankSims.ChunkFights;
+                if (entry.Ended) _unfinished--;
             }
             _added.TrySetResult();
             _added = NewSignal();
         }
-    }
-
-    private void MergeInOrder(Entry entry)
-    {
-        var before = entry.Moments.Fights.Count;
-        while (!entry.Ended && entry.Early.Remove(entry.MergedChunks, out var chunk))
-        {
-            entry.Moments = entry.Moments.Merge(chunk);
-            entry.MergedChunks++;
-            entry.Ended = CurrentStage.Ends(entry.Moments);
-        }
-        _fights += entry.Moments.Fights.Count - before;
-        var expected = CurrentStage.ExpectedFights(entry.Moments);
-        _expectedFights += expected - entry.ExpectedFights;
-        entry.ExpectedFights = expected;
-        if (entry.Ended)
-        {
-            entry.Early.Clear();
-            entry.NextChunk = entry.MergedChunks;
-            _unfinished--;
-        }
-        else if (entry.NextChunk == entry.MergedChunks) _waiting.Enqueue(entry);
     }
 
     private Task? WaitForAdded()
@@ -119,20 +100,34 @@ public sealed class RankRun
 
     private static TaskCompletionSource NewSignal() => new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public void EndStage()
+    public void EndRound()
     {
         lock (_lock)
         {
-            if (StagesDone || _unfinished > 0) throw new InvalidOperationException($"Stage {Stage} has {_unfinished} candidates with fights to run.");
-            var leader = Ranked(_inStage).First();
-            var candidates = _inStage.Where(e => e.Candidate != null).ToList();
-            var reached = CurrentStage.SurvivorsReach == RankReach.Base ? _entries[0] : leader;
-            var kept = Ranked(candidates.Where(e => Reaches(e, reached))).ToList();
-            var survivors = kept.Take(CurrentStage.MostSurvivors).ToList();
-            _reports.Add(new RankStageReport(candidates.Count, survivors.Count, kept.Count > survivors.Count, _fights));
-            if (Stage < _request.Options.Stages.Count && survivors.Count > 0) Begin(Stage + 1, [_entries[0], .. survivors]);
-            else StagesDone = true;
+            if (StagesDone || _unfinished > 0) throw new InvalidOperationException($"Stage {Stage} has {_unfinished} builds with fights to run.");
+            foreach (var entry in _inStage) entry.Fights.Read();
+            if (!WantMoreFights()) EndStage();
         }
+    }
+
+    private void EndStage()
+    {
+        var candidates = _inStage.Where(e => e.Candidate != null).ToList();
+        var reached = CurrentStage.SurvivorsReach == RankReach.Base ? Worn : Ranked(_inStage).First();
+        var kept = Ranked(candidates.Where(e => !IsClearlyBehind(e, reached))).ToList();
+        var survivors = kept.Take(CurrentStage.MostSurvivors).ToList();
+        _reports.Add(new RankStageReport(candidates.Count, survivors.Count, kept.Count > survivors.Count, _fights, CurrentStage.TargetError));
+        if (Stage < _request.Options.Stages.Count && !IsDecided(survivors)) Begin(Stage + 1, [Worn, .. survivors]);
+        else StagesDone = true;
+    }
+
+    private bool IsDecided(IReadOnlyList<Entry> survivors) => survivors.Count == 0
+        || CurrentStage.SurvivorsReach == RankReach.Leader && IsClearlyBehind(Worn, survivors[0]) && survivors.All(e => e.Fights.Values.SequenceEqual(survivors[0].Fights.Values));
+
+    private bool IsClearlyBehind(Entry entry, Entry reached)
+    {
+        var difference = PairedDifference.Of(entry.Fights, reached.Fights, Worn.Fights);
+        return (LowerFirst ? difference.Mean : -difference.Mean) > _clearErrors * difference.Error;
     }
 
     public async Task RunStagesAsync(int runners, Func<int, IReadOnlyList<RankWork>, CancellationToken, Task<IReadOnlyList<RankWorkResult>>> sims,
@@ -144,7 +139,7 @@ public sealed class RankRun
             ct.ThrowIfCancellationRequested();
             await Task.WhenAll(Enumerable.Range(0, Math.Max(1, runners)).Select(RunAsync));
             ct.ThrowIfCancellationRequested();
-            EndStage();
+            EndRound();
         }
 
         async Task RunAsync(int runner)
@@ -180,7 +175,7 @@ public sealed class RankRun
         var best = rows.Take(_request.Options.FullResults).ToList();
         _expectedFullFights = (1L + best.Count) * _request.Settings.Iterations;
         var results = new List<RankedResult>();
-        foreach (var entry in best.Prepend(_entries[0]))
+        foreach (var entry in best.Prepend(Worn))
         {
             var before = _fullFights;
             var result = await simulate(RankSims.ProfileOf(_request.Base, entry.Candidate), new FullProgress(completed => FullFights(before + completed, progress)));
@@ -188,41 +183,70 @@ public sealed class RankRun
             FullFights(before + result.Iterations, progress);
             results.Add(new RankedResult(entry.Candidate?.Id, result));
         }
-        return new RankResult(_entries[0].Row, rows.Select(e => e.Row).ToList(), _reports, results);
+        return new RankResult(RowOf(Worn, null), rows.Select(e => RowOf(e, rows[0])).ToList(), _reports, results);
     }
 
-    private int CandidatesLeft => _unfinished - (_entries[0].Ended ? 0 : 1);
+    private int CandidatesLeft => _unfinished - (Worn.Ended ? 0 : 1);
 
     private RankStage CurrentStage => _request.Options.Stages[Stage - 1];
 
     private bool LowerFirst => _request.Options.Measure == RankMeasure.Ehrps;
+
+    private Entry Worn => _entries[0];
 
     private void Begin(int stage, List<Entry> entries)
     {
         Stage = stage;
         _inStage = entries;
         _fights = _expectedFights = 0;
-        foreach (var entry in entries)
+        foreach (var entry in entries) entry.LastStage = stage;
+        WantMoreFights();
+    }
+
+    private bool WantMoreFights()
+    {
+        var most = 0;
+        foreach (var entry in _inStage.Where(e => e.Candidate != null))
         {
-            entry.LastStage = stage;
-            entry.ExpectedFights = CurrentStage.ExpectedFights(entry.Moments);
-            _expectedFights += entry.ExpectedFights - entry.Moments.Fights.Count;
-            entry.Ended = CurrentStage.Ends(entry.Moments);
-            if (entry.Ended) continue;
-            _waiting.Enqueue(entry);
-            _unfinished++;
+            var wanted = FightsFor(entry);
+            most = Math.Max(most, wanted);
+            Want(entry, wanted);
         }
+        Want(Worn, _inStage.Count > 1 ? most : FightsFor(Worn));
+        return _unfinished > 0;
+    }
+
+    private int FightsFor(Entry entry)
+    {
+        if (entry.Fights.Count == 0) return CurrentStage.FightsFor(0, 0);
+        var variance = entry == Worn ? Worn.Fights.Variance : PairedDifference.Of(entry.Fights, Worn.Fights).Variance;
+        var mean = Math.Max(Math.Abs(Worn.Fights.Mean), Worn.Fights.MarginFloor);
+        return CurrentStage.FightsFor(mean > 0 ? Math.Sqrt(variance) / mean * Percentage.PerFraction : double.PositiveInfinity, entry.Fights.Count);
+    }
+
+    private void Want(Entry entry, int fights)
+    {
+        var more = fights / RankSims.ChunkFights - entry.WantedChunks;
+        if (more <= 0) return;
+        entry.WantedChunks += more;
+        _chunksToGive += more;
+        _expectedFights += (long)more * RankSims.ChunkFights;
+        _unfinished++;
+        _waiting.Enqueue(entry);
     }
 
     private List<Entry> Rows() =>
         _entries.Skip(1).GroupBy(e => e.LastStage).OrderByDescending(g => g.Key).SelectMany(Ranked).ToList();
 
     private IEnumerable<Entry> Ranked(IEnumerable<Entry> entries) =>
-        (LowerFirst ? entries.OrderBy(e => e.Mean) : entries.OrderByDescending(e => e.Mean)).ThenBy(e => e.Index);
+        (LowerFirst ? entries.OrderBy(GainOf) : entries.OrderByDescending(GainOf)).ThenBy(e => e.Index);
 
-    private bool Reaches(Entry entry, Entry reached) => LowerFirst
-        ? entry.Mean - entry.Margin <= reached.Mean + reached.Margin
-        : entry.Mean + entry.Margin >= reached.Mean - reached.Margin;
+    private double GainOf(Entry entry) => PairedDifference.GainOf(entry.Fights, Worn.Fights);
+
+    private RankRow RowOf(Entry entry, Entry? best) => new(entry.Candidate?.Id, Worn.Fights.Mean + GainOf(entry),
+        DpsMoments.MarginOf(Math.Sqrt(entry.Fights.Variance), entry.Fights.Count), entry.Fights.Count, entry.LastStage,
+        best == null ? null : PairedDifference.Of(entry.Fights, Worn.Fights).Margin,
+        best == null || entry == best ? null : PairedDifference.Of(entry.Fights, best.Fights, Worn.Fights).Margin);
 
     private void Report(IProgress<RankProgress>? progress)
     {
@@ -243,19 +267,12 @@ public sealed class RankRun
     {
         public int Index { get; } = index;
         public RankCandidate? Candidate { get; } = candidate;
-        public TargetErrorMoments Moments { get; set; }
-        public Dictionary<int, TargetErrorMoments> Early { get; } = [];
-        public int MergedChunks { get; set; }
+        public RankFights Fights { get; } = new();
+        public int WantedChunks { get; set; }
         public int NextChunk { get; set; }
-        public bool Ended { get; set; }
-        public long ExpectedFights { get; set; }
         public int LastStage { get; set; }
 
-        public long ChunksToGive => Ended ? 0 : (ExpectedFights + RankSims.ChunkFights - 1) / RankSims.ChunkFights - NextChunk;
-
-        public double Mean => Moments.Fights.Mean;
-        public double Margin => Moments.Fights.Margin;
-        public RankRow Row => new(Candidate?.Id, Mean, Margin, (int)Moments.Fights.Count, LastStage);
+        public bool Ended => Fights.Chunks == WantedChunks;
     }
 
     private sealed class FullProgress(Action<int> completed) : IProgress<SimProgress>

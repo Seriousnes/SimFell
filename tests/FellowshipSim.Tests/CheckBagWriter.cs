@@ -34,15 +34,15 @@ public class CheckBagWriter(ITestOutputHelper output)
         CheckBag.Fill(profile.Build, randomTempers: data.Name is "Mara" or "Vigour", armorCounts: data.Role != Role.Dps, LeastCandidates, MostCandidates);
         var settings = new SimSettings(1, 300, DegreeOfParallelism: 4, Dungeon: dungeon ? DefaultDungeons.Default : null);
         profile = SimProfile.Parse(new SimProfile(profile, settings).Format()).Profile;
-        var options = RankOptions.For(data.Name, settings) with { FullResults = 0 };
+        var measure = RankOptions.MeasureFor(data.Name, settings);
         var engine = new LocalSimEngine();
         var bag = CheckBag.Request(new SimProfile(profile, settings), int.MaxValue);
         var candidates = new ScreenedBag(bag).Enumeration().WithinLimit!;
-        var values = await ModifierValues.MeasureAsync(engine, profile, settings, options.Measure);
+        var values = await ModifierValues.MeasureAsync(engine, profile, settings, measure);
         var changes = candidates.Select((c, i) => new RankCandidate(i, c.ToChange(bag.Selection, profile.Build, values))).ToList();
 
         Task<RankResult> Rank(int firstSeed, IReadOnlyList<RankCandidate> rows, IReadOnlyList<RankStage> stages) =>
-            engine.RankAsync(new RankRequest(profile, settings with { FirstSeed = firstSeed }, rows, options with { Stages = stages }));
+            engine.RankAsync(new RankRequest(profile, settings with { FirstSeed = firstSeed }, rows, new RankOptions(stages, measure, FullResults: 0)));
 
         var clock = Stopwatch.StartNew();
         output.WriteLine($"{name}: {candidates.Count} candidates");
@@ -54,7 +54,7 @@ public class CheckBagWriter(ITestOutputHelper output)
         }
         var full = await Rank(1, changes, data.Role switch { Role.Healer => HealerStages, Role.Tank => TankStages, _ => DpsStages });
         var rows = full.Rows.Select(r => new CheckBag.Row(candidates[r.CandidateId!.Value].Choices, [.. samples.Select(s => Math.Round(s[r.CandidateId!.Value].Mean, 1))],
-            Math.Round(samples.Average(s => s[r.CandidateId!.Value].Margin), 1), Math.Round(r.Mean, 2), Math.Round(r.Margin, 2))).ToList();
+            Math.Round(samples.Average(s => s[r.CandidateId!.Value].GainMargin!.Value), 1), Math.Round(r.Mean, 2), Math.Round(r.GainMargin!.Value, 2))).ToList();
         var written = new CheckBag(new SimProfile(profile, settings).Format(), Commit(), FirstSampleSeed, data.Role switch { Role.Healer => HealerStages, Role.Tank => TankStages, _ => DpsStages }, rows);
         output.WriteLine($"Samples and full ranking: {clock.Elapsed.TotalMinutes:F1} min");
         await File.WriteAllTextAsync(CheckBag.FileOf(name), JsonSerializer.Serialize(written, CheckBag.Json));

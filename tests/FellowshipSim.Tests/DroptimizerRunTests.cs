@@ -27,7 +27,7 @@ public sealed class DroptimizerRunTests : IDisposable
     private Task<DroptimizerResult> Run(string hero, SimSettings settings, IReadOnlyList<string> dungeons, IProgress<RankingProgress>? progress = null)
     {
         var profile = RankingFixture.Profile(hero);
-        return DroptimizerRun.RunAsync(_engine, profile, settings, DungeonRun.Default, dungeons, DroptimizerRun.OptionsFor(hero, settings) with { Stages = Stages, FullResults = 2 }, progress);
+        return DroptimizerRun.RunAsync(_engine, profile, settings, DungeonRun.Default, dungeons, new RankOptions(Stages, RankOptions.MeasureFor(hero, settings), FullResults: 2), progress);
     }
 
     private static SavedSim Saved(DroptimizerResult result) => new("d1", "Droptimizer: x", result.Base.Build.Hero, result.Base.Build.Name,
@@ -108,11 +108,16 @@ public sealed class DroptimizerRunTests : IDisposable
     }
 
     [Fact]
-    public void Two_Rows_Tie_Up_To_The_Root_Of_The_Sum_Of_Their_Squared_Margins()
+    public void Two_Rows_With_No_Paired_Margin_Tie_Up_To_The_Root_Of_The_Sum_Of_Their_Squared_Margins()
     {
         var row = new RankRow(1, 100, 3, 100, 1);
         Assert.True(RankComparison.Tie(row, new RankRow(2, 105, 4, 100, 1)));
         Assert.False(RankComparison.Tie(row, new RankRow(2, 105.01, 4, 100, 1)));
+        var paired = row with { GainMargin = 1, BestMargin = 2 };
+        Assert.False(RankComparison.Tie(paired, new RankRow(null, 101.5, 4, 100, 1)));
+        Assert.True(RankComparison.TiesTheBest(paired, new RankRow(2, 101.5, 4, 100, 1)));
+        Assert.False(RankComparison.TiesTheBest(paired, new RankRow(2, 102.5, 4, 100, 1)));
+        Assert.True(RankComparison.TiesTheBest(row, new RankRow(2, 105, 4, 100, 1)));
     }
 
     [Fact]

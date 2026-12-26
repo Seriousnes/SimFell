@@ -264,6 +264,6 @@ public sealed class CliRankingTests : IDisposable
     {
         var writer = new StringWriter();
         new ProgressLine(writer).Report(new RankingProgress(RankingStep.Candidates, 1, 4, new RankProgress(2, 3, 100, 400, 12)));
-        Assert.Contains("Stage 2 of 3: 100 of about 400 fights, 12 candidates left, 0:00:00", writer.ToString());
+        Assert.Contains("Stage 2 of at most 3: 100 of about 400 fights, 12 candidates left, 0:00:00", writer.ToString());
     }
 }

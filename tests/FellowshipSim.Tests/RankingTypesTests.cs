@@ -15,7 +15,7 @@ public class RankingTypesTests
         var profile = SimcProfile.Load(Path.Combine(TestPaths.RepositoryRoot, "profiles", "winter-reset", "winter-reset_rime.simc"));
         var change = new BuildChange(profile.Build.Gear, [new(new(ModifierKind.Aspect, 31), -1)], [41], [52]);
         var settings = new SimSettings(10, 20);
-        AssertRoundTrip(new RankRequest(profile, settings, [new(3, change), new(4, new BuildChange())], RankOptions.For(Role.Dps, incomingDamage: true)));
+        AssertRoundTrip(new RankRequest(profile, settings, [new(3, change), new(4, new BuildChange())], RankOptions.For(RankingKind.Droptimizer, "Rime", settings, 60)));
 
         var result = await new LocalSimEngine().SimulateAsync(profile with { ActionList = "actions+=/frost_bolt\n" }, settings);
         AssertRoundTrip(new RankResult(new(null, 10, 1, 100, 3), [new(3, 11, 1, 100, 1)], [new(2, 1, true, 300)], [new(null, result), new(3, result)]));
@@ -29,7 +29,7 @@ public class RankingTypesTests
     [InlineData(Role.Healer, true, RankMeasure.Hps)]
     [InlineData(Role.Healer, false, RankMeasure.Hps)]
     public void A_Role_Has_Its_Measure(Role role, bool incomingDamage, RankMeasure measure) =>
-        Assert.Equal(measure, RankOptions.For(role, incomingDamage).Measure);
+        Assert.Equal(measure, RankOptions.MeasureFor(role, incomingDamage));
 
     private static void AssertRoundTrip<T>(T value)
     {

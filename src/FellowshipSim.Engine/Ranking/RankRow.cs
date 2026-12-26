@@ -1,3 +1,3 @@
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record RankRow(int? CandidateId, double Mean, double Margin, int Fights, int LastStage);
+public sealed record RankRow(int? CandidateId, double Mean, double Margin, int Fights, int LastStage, double? GainMargin = null, double? BestMargin = null);

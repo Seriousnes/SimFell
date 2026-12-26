@@ -8,10 +8,6 @@ public sealed class RankSims
 {
     public const int ChunkFights = DpsMoments.TargetErrorMinimumFights;
 
-    private const int ChunkRunFights = int.MaxValue;
-
-    private const double ChunkRunTargetError = 1;
-
     private readonly record struct CandidateSim(MonteCarloSimulator Simulator, FightOptions Fight);
 
     private readonly SimcProfile _base;
@@ -38,15 +34,14 @@ public sealed class RankSims
     public IReadOnlyList<RankWorkResult> Run(IReadOnlyList<RankWork> batch, CancellationToken ct = default) =>
         batch.Select(work => new RankWorkResult(work.Index, work.FirstChunk, Run(work, ct))).ToList();
 
-    private IReadOnlyList<TargetErrorMoments> Run(RankWork work, CancellationToken ct)
+    private IReadOnlyList<RankChunk> Run(RankWork work, CancellationToken ct)
     {
         var (simulator, fight) = SimOf(work.Candidate);
-        var chunks = new List<TargetErrorMoments>(work.Chunks);
+        var chunks = new List<RankChunk>(work.Chunks);
         for (var chunk = work.FirstChunk; chunk < work.FirstChunk + work.Chunks; chunk++)
         {
-            var fights = simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds),
-                ChunkRunFights, _settings.TargetCount, _settings.FirstSeed, cancellationToken: ct, fight: fight, targetError: ChunkRunTargetError);
-            chunks.Add(MomentsOf(fights, _options.Measure));
+            chunks.Add(ChunkOf(simulator.RunMeasures(chunk * ChunkFights, ChunkFights, SimTime.FromSeconds(_settings.DurationSeconds),
+                _settings.TargetCount, _settings.FirstSeed, ct, fight), _options.Measure));
         }
         return chunks;
     }
@@ -67,12 +62,11 @@ public sealed class RankSims
     public static SimcProfile ProfileOf(SimcProfile baseProfile, RankCandidate? candidate) =>
         candidate == null ? baseProfile : baseProfile with { Build = candidate.Change.ApplyTo(baseProfile.Build) };
 
-    public static TargetErrorMoments MomentsOf(MonteCarloChunk chunk, RankMeasure measure) => measure switch
+    private static RankChunk ChunkOf(FightMeasures fights, RankMeasure measure) => measure switch
     {
-        RankMeasure.Dps => new DpsMoments(chunk.Count, chunk.Mean, chunk.SquaredDeviations),
-        RankMeasure.Ehrps when chunk.Report.Health is { ExternalHealing: not null } => chunk.ErrorMoments,
-        RankMeasure.Hps when chunk.Report.Health is { Series: { } series, Healing.Count: > 0 } =>
-            series.FightHps.Aggregate(new DpsMoments(), (moments, hps) => moments.Merge(new DpsMoments(1, hps, 0))),
+        RankMeasure.Dps => new RankChunk(fights.Dps),
+        RankMeasure.Ehrps when fights.Ehrps is { } ehrps => new RankChunk(ehrps, fights.UnmitigatedDamage, fights.Seconds),
+        RankMeasure.Hps when fights.Hps is { } hps => new RankChunk(hps),
         _ => throw new SimEngineException($"The sim has no {measure.ToString().ToUpperInvariant()} to rank by."),
     };
 }

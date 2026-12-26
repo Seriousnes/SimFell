@@ -1,17 +1,18 @@
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record RankStage(double TargetError, int MostFights, int MostSurvivors, RankReach SurvivorsReach = RankReach.Leader)
+public sealed record RankStage(double TargetError, int MostFights, int MostSurvivors, RankReach SurvivorsReach = RankReach.Leader,
+    int FirstFights = RankSims.ChunkFights)
 {
-    public bool Ends(TargetErrorMoments moments) =>
-        moments.Fights.Count > 0 && (moments.Fights.Count >= MostFights || moments.Reached(TargetError));
+    private const double SpareFights = 1.05;
 
-    public long ExpectedFights(TargetErrorMoments moments)
+    public int FightsFor(double deviationPercent, int fights)
     {
-        var fights = moments.Fights.Count;
-        if (Ends(moments)) return fights;
-        var next = fights + RankSims.ChunkFights;
-        if (fights == 0 || TargetError <= 0) return Math.Max(next, TargetError > 0 ? 0 : MostFights);
-        var share = moments.MarginPercent / TargetError;
-        return Math.Max(next, (long)Math.Min(MostFights, Math.Ceiling(fights * share * share)));
+        if (TargetError <= 0) return ToChunks(MostFights);
+        if (fights == 0) return ToChunks(Math.Min(FirstFights, MostFights));
+        if (fights >= MostFights || DpsMoments.MarginOf(deviationPercent, fights) <= TargetError) return fights;
+        var share = DpsMoments.ConfidenceZScore * deviationPercent / TargetError;
+        return ToChunks(Math.Clamp(share * share * SpareFights, fights + 1, MostFights));
     }
+
+    public static int ToChunks(double fights) => (int)Math.Ceiling(fights / RankSims.ChunkFights) * RankSims.ChunkFights;
 }

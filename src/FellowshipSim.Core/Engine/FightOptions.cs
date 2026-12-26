@@ -18,6 +18,8 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public bool IncomingDamage { get; init; }
 
+    public bool PairedRolls { get; init; }
+
     public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;
 
     public const int DefaultEnemyDifficulty = 38;

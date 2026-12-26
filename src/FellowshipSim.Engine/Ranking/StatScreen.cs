@@ -22,8 +22,8 @@ public static class StatScreen
         IReadOnlyDictionary<Modifier, double> values, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
     {
         var screening = new Screening(engine, worn, settings with { FirstSeed = settings.FirstSeed + SampleSeedOffset, Iterations = 1, TargetError = 0 }, options, bag, values, progress);
-        var fightsOfStageOne = ExpectedFights.OfCandidate(options.Stages[0], MeasuredFights.Of(worn.Build.Hero, options.Measure));
-        var fights = bag.CandidateLimit * fightsOfStageOne;
+        var fightsOfStageOne = options.Stages[0].FightsFor(0, 0);
+        var fights = (long)bag.CandidateLimit * fightsOfStageOne;
         var used = 0L;
 
         var sample = await engine.SampleBagAsync(new SampleRequest(bag, (int)Math.Min(int.MaxValue, Math.Max(1, fights / SampleShare / FightsPerCandidate))), ct);
@@ -56,7 +56,7 @@ public static class StatScreen
         var stage = new RankStage(TargetError: 0, MostFights: FightsPerCandidate, MostSurvivors: int.MaxValue);
         var result = await engine.RankAsync(new RankRequest(worn, settings, changes,
             options with { Stages = [stage], FullResults = 0 }), progress == null ? null : new ScreenProgress((long)candidatesBefore * FightsPerCandidate, (long)candidatesExpected * FightsPerCandidate, progress), ct);
-        return [.. result.Rows.OrderBy(r => r.CandidateId).Select(r => new ScreenRow(candidates[r.CandidateId!.Value], r.Mean, r.Margin))];
+        return [.. result.Rows.OrderBy(r => r.CandidateId).Select(r => new ScreenRow(candidates[r.CandidateId!.Value], r.Mean, r.GainMargin ?? r.Margin))];
     }
 
     private static double DisagreementOf(IReadOnlyList<ScreenPick> picks, IReadOnlyList<ScreenRow> rows)

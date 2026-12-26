@@ -10,7 +10,7 @@ public static class RankingGroups
         var reports = ranking.Result.Results.Select(r => r.CandidateId).ToHashSet();
         var best = ranking.Result.Rows.FirstOrDefault();
         return [.. ranking.Result.Rows.Select((result, i) => new RankingLine(i + 1, result, rows[result.CandidateId!.Value],
-            rows[result.CandidateId.Value].Change.ChangedPieces(build), i > 0 && RankComparison.Tie(result, best!), reports.Contains(result.CandidateId)))];
+            rows[result.CandidateId.Value].Change.ChangedPieces(build), i > 0 && RankComparison.TiesTheBest(result, best!), reports.Contains(result.CandidateId)))];
     }
 
     public static IReadOnlyList<RankingGroup> By(RankingGrouping grouping, IReadOnlyList<RankingLine> lines, RunGains? drops = null)

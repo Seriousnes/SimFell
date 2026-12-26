@@ -14,7 +14,7 @@
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each candidate is your current build with one drop of the run. The best candidates get more fights in each of three stages.</p>
+        <p class="hint">Each candidate is your current build with one drop of the run. The best candidates get more fights in each stage.</p>
         <div class="fields run">
             <label class="field">
                 League
@@ -97,7 +97,7 @@
                     @if (candidates.Rows.Count > 0)
                     {
                         <span class="@(candidates.Rows.Count > Limits.For(State.RankMeasure) ? "field-warning" : "meta")"
-                              data-tooltip="The modifier values and the three stages, at this app's measured speed for one enemy. More enemies take longer">@ExpectedTime(candidates)</span>
+                              data-tooltip="The modifier values, the stages and the full results, at this app's measured speed for one enemy. More enemies take longer">@ExpectedTime(candidates)</span>
                     }
                 }
             </div>

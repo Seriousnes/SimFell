@@ -12,14 +12,14 @@ public sealed record RankingOptions(RankingKind Kind, DungeonRun Run, IReadOnlyL
 {
     public static CandidateLimits Limits => CandidateLimits.Desktop;
 
-    public int CandidateLimitFor(SimProfile sim) => Candidates ?? Limits.For(RankOptions.For(sim.Profile.Build.Hero, sim.Settings).Measure);
+    public int CandidateLimitFor(SimProfile sim) => Candidates ?? Limits.For(RankOptions.MeasureFor(sim.Profile.Build.Hero, sim.Settings));
 
     public string? WarningFor(SimProfile sim, CandidateLimits limits)
     {
         var (profile, settings, _) = sim;
         if (Kind != RankingKind.Droptimizer || profile.Build.Gear.Count == 0) return null;
         var candidates = DropCandidates.For(profile.Build, Run, DungeonsFor(profile.Build.Hero), settings.DropTempers, settings.MaxLegendaries, new Dictionary<Modifier, double>());
-        var limit = limits.For(RankOptions.For(profile.Build.Hero, settings).Measure);
+        var limit = limits.For(RankOptions.MeasureFor(profile.Build.Hero, settings));
         if (candidates.Rows.Count <= limit) return null;
         var threads = settings.DegreeOfParallelism ?? MonteCarloSimulator.DefaultDegreeOfParallelism;
         return $"{RankingCount.Candidates(candidates.Rows.Count, CultureInfo.InvariantCulture)}, above the limit of {limit.ToString("N0", CultureInfo.InvariantCulture)}. {limits.DroptimizerTimeText(profile.Build, settings, candidates, threads, CultureInfo.InvariantCulture)}.";

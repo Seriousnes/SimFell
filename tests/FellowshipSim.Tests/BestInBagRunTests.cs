@@ -31,7 +31,7 @@ public class BestInBagRunTests
     }
 
     private static RankOptions Options(SimcProfile profile, SimSettings settings) =>
-        RankOptions.For(profile.Build.Hero, settings) with { Stages = Stages, FullResults = 2 };
+        new(Stages, RankOptions.MeasureFor(profile.Build.Hero, settings), FullResults: 2);
 
     private Task<BestInBagResult> Run(SimcProfile profile, BagPicks? picks = null, int limit = 1000) =>
         BestInBagRun.RunAsync(_engine, profile, Settings, picks ?? BagPicks.Every, limit, Options(profile, Settings));

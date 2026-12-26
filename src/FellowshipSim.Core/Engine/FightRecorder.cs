@@ -63,6 +63,10 @@ internal sealed class FightRecorder
 
     public bool KeepFight { get; set; }
 
+    public double? FightEhrps => _health.FightEhrps;
+
+    public double? FightHps => _health.FightHps;
+
     public RolledFight Fight => new(_casts?.ToList() ?? [], _hits?.ToList() ?? [], _health.HitsTaken, _health.Heals, _health.Deaths);
 
     public void Begin(int fight, int seconds, Tally tally)

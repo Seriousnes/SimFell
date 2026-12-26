@@ -84,7 +84,11 @@ public class RandomOutcomeSource : IOutcomeSource
         _rng = rng;
     }
 
-    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
+    protected virtual SimulationRng Rolls(RollKind kind, long id) => _rng;
+
+    protected virtual SimulationRng PartyRolls(RollKind kind, long id, SimulationContext ctx) => ctx.PartyRng;
+
+    public virtual bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 
@@ -92,7 +96,7 @@ public class RandomOutcomeSource : IOutcomeSource
         candidates;
 
     public virtual EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) =>
-        preferred ?? (candidates.Count == 0 ? null : candidates[(int)(_rng.NextDouble() * candidates.Count) % candidates.Count]);
+        preferred ?? (candidates.Count == 0 ? null : candidates[(int)(Rolls(RollKind.Target, damageLogId).NextDouble() * candidates.Count) % candidates.Count]);
 
     public virtual HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
     {
@@ -103,8 +107,9 @@ public class RandomOutcomeSource : IOutcomeSource
             return new HitOutcome(false, Missed: true);
         }
         if (hit.ForcedCrit is { } forced) return new HitOutcome(forced);
-        var isCrit = hit.CanCrit && _rng.Roll(hit.CritChance);
-        var spread = (1.0 - DamageSpread) + (_rng.NextDouble() * 2.0 * DamageSpread);
+        var rolls = Rolls(RollKind.Hit, hit.AbilityId);
+        var isCrit = hit.CanCrit && rolls.Roll(hit.CritChance);
+        var spread = (1.0 - DamageSpread) + (rolls.NextDouble() * 2.0 * DamageSpread);
         return new HitOutcome(isCrit, SimTime.Zero, spread);
     }
 
@@ -117,28 +122,31 @@ public class RandomOutcomeSource : IOutcomeSource
     public SimTime TickAt(in TickRequest tick, SimulationContext ctx) => tick.Scheduled;
 
     public double RollDuration(in EffectDurationRequest application, SimulationContext ctx) =>
-        application.MinSeconds + (_rng.NextDouble() * (application.MaxSeconds - application.MinSeconds));
+        application.MinSeconds + (Rolls(RollKind.Duration, application.EffectLogId).NextDouble() * (application.MaxSeconds - application.MinSeconds));
 
-    public double RollDelay(double maxSeconds, SimulationContext ctx) => _rng.NextDouble() * maxSeconds;
+    public double RollDelay(double maxSeconds, SimulationContext ctx) => Rolls(RollKind.Delay, 0).NextDouble() * maxSeconds;
 
     public void HitFinished(SimulationContext ctx) { }
 
-    public SimTime ReactionDelay(ReactionHold hold, ReactionDelays reactions, SimulationContext ctx) =>
-        reactions.Delay(hold, _rng.NextDouble(), _rng.NextDouble());
+    public SimTime ReactionDelay(ReactionHold hold, ReactionDelays reactions, SimulationContext ctx)
+    {
+        var rolls = Rolls(RollKind.Reaction, (int)hold);
+        return reactions.Delay(hold, rolls.NextDouble(), rolls.NextDouble());
+    }
 
     public virtual double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) => 0.0;
 
     public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
-        IncomingRolls.Outcome(ctx.PartyRng, chances);
+        IncomingRolls.Outcome(PartyRolls(RollKind.IncomingHit, 0, ctx), chances);
 
-    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(PartyRolls(RollKind.IncomingSpread, 0, ctx), spread);
 
-    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
+    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(PartyRolls(RollKind.Heal, heal.AbilityId, ctx), heal);
 
-    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
+    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && PartyRolls(RollKind.AbsorbCrit, absorb.EffectId, ctx).Roll(chance);
 
     public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
-        MemberRolls.Select(ctx.PartyRng, candidates, members);
+        MemberRolls.Select(PartyRolls(RollKind.Member, healLogId, ctx), candidates, members);
 }
 
 public sealed class SimulationRng
@@ -219,6 +227,12 @@ public sealed class SimulationRng
         hash = unchecked((hash ^ (hash >> SplitMixFirstShift)) * SplitMixFirstMultiplier);
         hash = unchecked((hash ^ (hash >> SplitMixSecondShift)) * SplitMixSecondMultiplier);
         return hash ^ (hash >> SplitMixFinalShift);
+    }
+
+    public static ulong StreamHash(ulong seed, ulong stream)
+    {
+        var state = seed ^ unchecked(stream * SplitMixIncrement);
+        return SplitMix64(ref state);
     }
 
     private static ulong SplitMix64(ref ulong state)

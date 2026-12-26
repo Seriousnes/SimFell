@@ -14,7 +14,7 @@
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each candidate is your current build in one combination of the items checked. The best candidates get more fights in each of three stages.</p>
+        <p class="hint">Each candidate is your current build in one combination of the items checked. The best candidates get more fights in each stage.</p>
         @if (State.Build.Bag.Count == 0)
         {
             <div class="empty">
@@ -121,7 +121,7 @@
         get
         {
             var settings = State.FightSettings(State.Iterations, State.Threads);
-            var fights = ExpectedFights.MostOfBag(State.Build, settings, State.BagSelection, Limit);
+            var fights = ExpectedFights.OfBag(State.Build, settings, State.BagSelection, Limit);
             var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankMeasure, fights, State.Threads, State.FightSeconds));
             return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
         }

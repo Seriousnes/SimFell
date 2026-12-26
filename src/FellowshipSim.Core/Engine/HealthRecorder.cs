@@ -183,21 +183,30 @@ internal sealed class HealthRecorder
         _preventedSeconds[Math.Clamp((int)now.TotalSeconds, 0, _preventedSeconds.Length - 1)] += amount;
     }
 
+    public double? FightEhrps { get; private set; }
+
+    public double? FightHps { get; private set; }
+
     public double[]? End(SimTime duration)
     {
         var tally = _tally!;
+        var lengthSeconds = Math.Max(1.0, duration.TotalSeconds);
         ResolvePendingDeath();
         if (_heroDeadSince is { } since) tally.DeadSeconds += duration.TotalSeconds - since;
         if (_healthChanged) tally.HealthChangedFights++;
         if (_tank && tally.Taken.Count > 0) tally.TankFights++;
-        if (_heroHitThisFight || _external != null) tally.AddEhr(_fightAmount + _fightOthersAbsorbed - _fightDeduction, Math.Max(1.0, duration.TotalSeconds));
+        var ehrps = (_fightAmount + _fightOthersAbsorbed - _fightDeduction) / lengthSeconds;
+        if (_heroHitThisFight || _external != null) tally.AddEhr(ehrps);
+        FightEhrps = _external != null ? ehrps : null;
         var preventedSeconds = Math.Min(_preventedSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
-        if (_external != null) tally.AddExternal(_preventedSeconds, preventedSeconds, Math.Max(1.0, duration.TotalSeconds), _externalTaken);
+        if (_external != null) tally.AddExternal(_preventedSeconds, preventedSeconds, lengthSeconds, _externalTaken);
         if (_deficit != null) tally.Deficit.Add(_preventedSeconds, preventedSeconds);
+        FightHps = null;
         if (_seriesUsed)
         {
             var fightSeconds = Math.Min(_seconds, (int)Math.Ceiling(duration.TotalSeconds));
-            tally.AddSeries(_healingSeconds, _takenSeconds, _mitigatedSeconds, _selfSeconds, fightSeconds, Math.Max(1.0, duration.TotalSeconds));
+            tally.AddSeries(_healingSeconds, _takenSeconds, _mitigatedSeconds, _selfSeconds, fightSeconds, lengthSeconds);
+            if (tally.Healing.Count > 0) FightHps = tally.FightHps[^1];
         }
         _tally = null;
         if (_health == null) return null;

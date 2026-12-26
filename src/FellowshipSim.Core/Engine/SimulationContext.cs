@@ -84,6 +84,8 @@ public class SimulationContext
 
     public SimulationRng PartyRng { get; } = new(SimulationRng.SeedHash(DefaultSeed));
 
+    public SimulationRng PatternRng { get => field ?? PartyRng; set; }
+
     private const int DefaultSeed = 42;
 
     public void SeedRolls(int seed)

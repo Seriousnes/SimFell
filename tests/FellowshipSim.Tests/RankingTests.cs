@@ -33,6 +33,7 @@ public class RankingTests
         Assert.Equal(8, one.Stages[0].Candidates);
         Assert.Equal(3, one.Results.Count);
         Assert.All(one.Rows.Prepend(one.Base), r => Assert.True(r is { Mean: > 0, Margin: > 0, Fights: >= 100 }));
+        Assert.All(one.Rows, r => Assert.True(r.GainMargin > 0));
     }
 
     [Theory]
@@ -68,20 +69,21 @@ public class RankingTests
     [InlineData("Rime")]
     [InlineData("Helena")]
     [InlineData("Sylvie")]
-    public async Task A_Row_Has_The_Mean_And_Margin_Of_A_Sim_Of_As_Many_Fights(string hero)
+    public async Task A_Row_Has_The_Mean_And_Margin_Of_A_Sim_Of_As_Many_Fights_Within_Their_Errors(string hero)
     {
         var request = RankingFixture.Request(hero, candidates: 1);
-        var row = (await _engine.RankAsync(request with { Options = request.Options with { Stages = [new(0, 200, 1)] } })).Rows[0];
-        Assert.Equal(200, row.Fights);
-        var result = await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, request.Candidates[0]), request.Settings with { Iterations = 200 });
+        var row = (await _engine.RankAsync(request with { Options = request.Options with { Stages = [new(0, 2000, 1)] } })).Rows[0];
+        Assert.Equal(2000, row.Fights);
+        var result = await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, request.Candidates[0]), request.Settings with { Iterations = 2000, FirstSeed = 1_000_000 });
         var (_, mean, margin) = request.Options.Measure switch
         {
             RankMeasure.Dps => new FullSim(1, result.MeanDps, result.Margin),
             RankMeasure.Ehrps => new FullSim(1, result.Dtps!.Ehrps, result.EhrpsMargin),
             _ => new FullSim(1, result.MeanHps!.Value, row.Margin),
         };
-        Assert.Equal(mean, row.Mean, mean * 1e-9);
-        Assert.Equal(margin, row.Margin, margin * 1e-9);
+        Assert.Equal(mean, row.Mean, 2 * Math.Sqrt(margin * margin + row.Margin * row.Margin));
+        Assert.Equal(margin, row.Margin, margin * 0.15);
+        Assert.InRange(row.GainMargin!.Value, 0, 0.8 * row.Margin);
     }
 
     [Fact]

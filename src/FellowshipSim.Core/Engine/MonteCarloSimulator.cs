@@ -139,6 +139,39 @@ public class MonteCarloSimulator
         return Result(total, fightDamage, chunks.SelectMany(c => c.FightDps).ToArray(), duration, targetError);
     }
 
+    public FightMeasures RunMeasures(int firstFight, int fights, SimTime duration, int targetCount = 1, int firstSeed = 1,
+        CancellationToken cancellationToken = default, FightOptions? fight = null)
+    {
+        fight = (fight ?? FightOptions.Default) with { PairedRolls = true };
+        var worker = _idle.TryTake(out var idle) ? idle : NewWorker();
+        try
+        {
+            var longest = (int)Math.Ceiling(Math.Max(1.0, fight.LongestLength(duration).TotalSeconds));
+            var totals = new Totals();
+            var (dps, ehrps, hps) = (new double[fights], new double[fights], new double[fights]);
+            var (hasEhrps, hasHps) = (false, false);
+            var seconds = 0.0;
+            for (var i = 0; i < fights; i++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                var seed = firstSeed + firstFight + i;
+                var (damage, end) = Fight(worker, fight.Length(duration, seed), targetCount, seed, firstFight + i, longest, fight, totals);
+                var length = Math.Max(1.0, end.TotalSeconds);
+                seconds += length;
+                dps[i] = damage / length;
+                ehrps[i] = worker.Recorder.FightEhrps ?? 0;
+                hps[i] = worker.Recorder.FightHps ?? 0;
+                hasEhrps |= worker.Recorder.FightEhrps != null;
+                hasHps |= worker.Recorder.FightHps != null;
+            }
+            return new FightMeasures(dps, hasEhrps ? ehrps : null, hasHps ? hps : null, totals.Report.Health.UnmitigatedDamage, seconds);
+        }
+        finally
+        {
+            _idle.Add(worker);
+        }
+    }
+
     private static Totals FightChunk(Worker worker, int chunk, int size, SimTime duration, int iterations, int targetCount, int firstSeed,
         FightOptions fight, double[]? fightDamage, double[] fightDps, int offset, CancellationToken cancellationToken)
     {
@@ -275,6 +308,7 @@ public class MonteCarloSimulator
             Deaths = options.Deaths,
         };
         ctx.SeedRolls(seed);
+        if (options.PairedRolls) worker.PairedRolls.Begin(ctx, seed);
         hero.ResetForIteration();
         worker.Recorder.Begin(fight, seconds, totals.Report);
         hero.BeginFight(ctx);
@@ -388,7 +422,10 @@ public class MonteCarloSimulator
 
     public const int MaxProgressBatch = 1000;
 
-    private sealed record Worker(Hero Hero, AplProgram Program, FightRecorder Recorder);
+    private sealed record Worker(Hero Hero, AplProgram Program, FightRecorder Recorder)
+    {
+        public PairedOutcomeSource PairedRolls => field ??= new PairedOutcomeSource();
+    }
 
     private sealed class ProgressReporter(Action<int> progress)
     {

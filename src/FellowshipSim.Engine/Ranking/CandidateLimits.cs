@@ -17,30 +17,14 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public const int MeasuredThreads = 8;
 
-    private const long HpsLimitFightsOfCandidate = 600;
-
-    private const double HpsLimitFightsPerSecond = 1_870;
-
-    private readonly record struct LimitFights(long OfCandidate, double PerSecond);
-
-    private static LimitFights LimitFightsOf(RankMeasure measure)
-    {
-        if (measure == RankMeasure.Hps) return new LimitFights(HpsLimitFightsOfCandidate, HpsLimitFightsPerSecond);
-        var reference = MeasuredFights.ReferenceOf(measure);
-        return new LimitFights(ExpectedFights.OfCandidate(RankOptions.StagesFor(measure)[0], reference), reference.FightsPerSecond);
-    }
-
-    public double Minutes(string hero, RankMeasure measure, long fights, int threads, double seconds)
-    {
-        var limit = LimitFightsOf(measure);
-        return StageOneMinutesAtLimit * fights / (For(measure) * (double)limit.OfCandidate)
-            * limit.PerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
+    public double Minutes(string hero, RankMeasure measure, long fights, int threads, double seconds) =>
+        StageOneMinutesAtLimit * fights / ((double)For(measure) * RankSims.ChunkFights)
+            * MeasuredFights.ReferenceOf(measure).FightsPerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
             * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
-    }
 
     public string DroptimizerTimeText(CharacterBuild build, SimSettings settings, DropCandidates candidates, int threads, CultureInfo culture)
     {
-        var minutes = Minutes(build.Hero, RankOptions.For(build.Hero, settings).Measure, ExpectedFights.OfDroptimizer(build, settings, candidates), threads, settings.DurationSeconds);
+        var minutes = Minutes(build.Hero, RankOptions.MeasureFor(build.Hero, settings), ExpectedFights.OfDroptimizer(build, settings, candidates), threads, settings.DurationSeconds);
         return $"Expected time: about {RankingCount.Minutes(minutes, culture)}";
     }
 

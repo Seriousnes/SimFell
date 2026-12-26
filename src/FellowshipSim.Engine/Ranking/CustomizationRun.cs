@@ -12,16 +12,10 @@ public static class CustomizationRun
 
     public const string NoCandidatesProblem = "The kinds checked have no change to try on this build.";
 
-    public const int MostInLastStage = 5;
-
     private const int FinalSeedOffset = 2_000_000;
 
-    public static RankOptions OptionsFor(string hero, SimSettings settings)
-    {
-        var options = RankOptions.For(hero, settings);
-        var earlier = options.Stages.SkipLast(1).ToList();
-        return options with { Stages = [.. earlier.SkipLast(1), earlier[^1] with { MostSurvivors = MostInLastStage }, options.Stages[^1]] };
-    }
+    public static int CandidatesOf(CharacterBuild start, CustomizationOptions options) =>
+        CustomizationCandidates.Of(start, options, new Dictionary<Modifier, double>()).Count;
 
     public static string? ProblemOf(CharacterBuild build, CustomizationOptions options)
     {
@@ -29,7 +23,7 @@ public static class CustomizationRun
         if (options.Kinds.Count == 0) return NoKindsProblem;
         var start = StartOf(build, options);
         if (!new BuildModifiers(start).Fits(GearCapacity.Of(start))) return OverCapacityProblem;
-        return CustomizationCandidates.Of(start, options, new Dictionary<Modifier, double>()).Count == 0 ? NoCandidatesProblem : null;
+        return CandidatesOf(start, options) == 0 ? NoCandidatesProblem : null;
     }
 
     public static CharacterBuild StartOf(CharacterBuild build, CustomizationOptions options)
@@ -44,11 +38,12 @@ public static class CustomizationRun
         GemItem.Find(id) is { } gem ? GemItem.All.Single(g => g.Color == gem.Color && g.Power == tier).Id : id;
 
     public static async Task<CustomizationResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, CustomizationOptions customizations,
-        RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
+        RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
+        IModifierValueStore? store = null)
     {
         if (ProblemOf(profile.Build, customizations) is { } problem) throw new SimEngineException(problem);
-        var ranked = options ?? OptionsFor(profile.Build.Hero, settings);
         var first = profile with { Build = StartOf(profile.Build, customizations) };
+        var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations));
         var kinds = customizations.ModifierKinds;
         var stagesOfValues = kinds.Count > 0 ? 1 : 0;
         var stagesOfRound = stagesOfValues + ranked.Stages.Count;
@@ -63,7 +58,7 @@ public static class CustomizationRun
             var before = rounds * stagesOfRound;
             rounds++;
             var values = kinds.Count > 0
-                ? await ModifierValues.MeasureAsync(engine, current, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, before), ct, kinds)
+                ? await ModifierValues.MeasureAsync(engine, current, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, before), ct, kinds, store)
                 : new Dictionary<Modifier, double>();
             var changes = CustomizationCandidates.Of(current.Build, customizations, values);
             if (changes.Count == 0) break;

@@ -18,6 +18,6 @@ public sealed record RankingProgress(RankingStep Step, int StagesBefore, int Sta
         RankingStep.ModifierValues => "Modifier values",
         RankingStep.Sample => "Sample",
         RankingStep.WholeGain => "Whole gain",
-        _ => $"Stage {Rank.Stage} of {Rank.Stages}",
+        _ => Rank.Stages > 1 ? $"Stage {Rank.Stage} of at most {Rank.Stages}" : "Stage 1",
     };
 }

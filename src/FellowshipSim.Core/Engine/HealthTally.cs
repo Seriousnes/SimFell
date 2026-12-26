@@ -24,7 +24,9 @@ internal sealed class HealthTally
     public readonly SecondsTally ExternalSeconds = new();
     public double SelfDamageAmount, SelfDamageAbsorbed, ActiveSeconds, HealingDeduction;
 
-    public void AddEhr(double required, double lengthSeconds) => Ehr = Ehr.Merge(new DpsMoments(1, required / lengthSeconds, 0));
+    public void AddEhr(double requiredPerSecond) => Ehr = Ehr.Merge(new DpsMoments(1, requiredPerSecond, 0));
+
+    public double UnmitigatedDamage => Taken.Values.Sum(t => t.Unmitigated);
 
     public void AddExternal(double[] perSecond, int seconds, double lengthSeconds, double taken)
     {
@@ -384,7 +386,7 @@ internal sealed class HealthTally
     }
 
     public TargetErrorMoments? ExternalErrorMoments(double seconds) =>
-        External.Count == 0 ? null : new TargetErrorMoments(Ehr, Taken.Values.Sum(t => t.Unmitigated), seconds);
+        External.Count == 0 ? null : new TargetErrorMoments(Ehr, UnmitigatedDamage, seconds);
 
     internal readonly record struct TakenKey(int Id, TallyName Name, TallyName Creature);
 

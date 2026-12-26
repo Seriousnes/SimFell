@@ -6,47 +6,19 @@ public sealed record RankOptions(IReadOnlyList<RankStage> Stages, RankMeasure Me
 {
     public const int DefaultFullResults = 10;
 
-    public static IReadOnlyList<RankStage> DpsStages { get; } =
-    [
-        new(TargetError: 1, MostFights: 10_000, MostSurvivors: 500),
-        new(TargetError: 0.2, MostFights: 20_000, MostSurvivors: 40),
-        new(TargetError: 0.05, MostFights: 100_000, MostSurvivors: int.MaxValue),
-    ];
-
-    public static IReadOnlyList<RankStage> EhrpsStages { get; } =
-    [
-        new(TargetError: 1.5, MostFights: 2_000, MostSurvivors: 500),
-        new(TargetError: 0.7, MostFights: 6_000, MostSurvivors: 20),
-        new(TargetError: 0.4, MostFights: 20_000, MostSurvivors: int.MaxValue),
-    ];
-
-    public static IReadOnlyList<RankStage> HpsStages { get; } =
-    [
-        new(TargetError: 1, MostFights: 3_500, MostSurvivors: 500),
-        new(TargetError: 0.5, MostFights: 14_000, MostSurvivors: 15),
-        new(TargetError: 0.25, MostFights: 50_000, MostSurvivors: int.MaxValue),
-    ];
-
-    public static IReadOnlyList<RankStage> StagesFor(RankMeasure measure) => measure switch
+    public static RankOptions For(RankingKind kind, string hero, SimSettings settings, int candidates)
     {
-        RankMeasure.Ehrps => EhrpsStages,
-        RankMeasure.Hps => HpsStages,
-        _ => DpsStages,
-    };
-
-    public static RankOptions For(Role role, bool incomingDamage)
-    {
-        var measure = MeasureFor(role, incomingDamage);
-        return new RankOptions(StagesFor(measure), measure, DefaultFullResults);
+        var measure = MeasureFor(hero, settings);
+        return new RankOptions(RankPlan.For(kind, hero, settings, candidates).Stages, measure, DefaultFullResults);
     }
 
-    public static RankOptions For(string hero, SimSettings settings)
+    public static RankMeasure MeasureFor(string hero, SimSettings settings)
     {
         var role = GameHeroData.ByName(hero)?.Role ?? Role.Dps;
-        return For(role, settings.IncomingDamageFor(role));
+        return MeasureFor(role, settings.IncomingDamageFor(role));
     }
 
-    private static RankMeasure MeasureFor(Role role, bool incomingDamage) => role switch
+    public static RankMeasure MeasureFor(Role role, bool incomingDamage) => role switch
     {
         Role.Healer => RankMeasure.Hps,
         Role.Tank when incomingDamage => RankMeasure.Ehrps,

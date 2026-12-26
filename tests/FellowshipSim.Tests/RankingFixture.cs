@@ -25,6 +25,6 @@ public static class RankingFixture
         IReadOnlyList<RankStage> stages = [new(3, 300, 4), new(1, 1000, 2), new(0.5, 1500, int.MaxValue)];
         return new RankRequest(profile, new SimSettings(100, seconds, DegreeOfParallelism: threads),
             [.. Enumerable.Range(1, candidates).Select(id => new RankCandidate(id, Tempers(profile.Build, _ => random.Next(9))))],
-            RankOptions.For(GameHeroData.ByName(hero)!.Role, incomingDamage: true) with { Stages = stages, FullResults = 2 });
+            new RankOptions(stages, RankOptions.MeasureFor(GameHeroData.ByName(hero)!.Role, incomingDamage: true), FullResults: 2));
     }
 }

@@ -31,24 +31,25 @@ public static class BestInBagRun
     }
 
     public static async Task<BestInBagResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, BagPicks picks, int candidateLimit,
-        RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
+        RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
+        IModifierValueStore? store = null)
     {
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
         if (ProblemOf(profile.Build, selection) is { } problem) throw new SimEngineException(problem);
 
-        var ranked = options ?? RankOptions.For(worn.Build.Hero, settings);
-        progress?.Report(new RankingProgress(RankingStep.Combinations, 0, ranked.Stages.Count, new RankProgress(1, 1, 0, 0)));
+        progress?.Report(new RankingProgress(RankingStep.Combinations, 0, 1, new RankProgress(1, 1, 0, 0)));
         var role = GameHeroData.ByName(worn.Build.Hero)?.Role ?? Role.Dps;
         var bag = new BagRequest(worn.Build, selection, role != Role.Dps || settings.IncomingDamageFor(role), candidateLimit);
         var enumeration = await engine.EnumerateBagAsync(bag, ct);
         if (enumeration.BesidesWorn == 0) throw new SimEngineException(NoCandidatesProblem);
 
+        var ranked = options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, enumeration.WithinLimit?.Count ?? candidateLimit);
         var stagesOfValues = enumeration.ChangesCapacity ? 1 : 0;
         var stagesBefore = stagesOfValues + (enumeration.WithinLimit == null ? 1 : 0);
         var stages = stagesBefore + ranked.Stages.Count;
         var values = enumeration.ChangesCapacity
-            ? await ModifierValues.MeasureAsync(engine, worn, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, 0), ct)
+            ? await ModifierValues.MeasureAsync(engine, worn, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
             : new Dictionary<Modifier, double>();
         var screened = enumeration.WithinLimit == null
             ? await StatScreen.RunAsync(engine, worn, settings, ranked, bag, values, ProgressOf(RankingStep.Sample, stagesOfValues), ct)
