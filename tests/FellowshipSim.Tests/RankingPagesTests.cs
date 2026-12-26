@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using FellowshipSim.Cli;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -61,119 +60,6 @@ public class RankingPagesTests
         var places = texts.Select(t => html.IndexOf(t, StringComparison.Ordinal)).ToList();
         Assert.All(places, p => Assert.True(p >= 0));
         Assert.Equal(places.Order(), places);
-    }
-
-    private static MeasuredMean Side(double mean) => new(mean, 1, 5);
-
-    private static SavedRanking Limited(RankingKind kind, CharacterBuild build, double? limit, params MeasuredMean[] hps)
-    {
-        RankFocus focus = new(RankMeasure.Balance, RankMeasure.Hps);
-        int[] pieces = [2, 1, 3, 1];
-        var rows = hps.Select((h, i) => new RankRow(i + 1, 104 - i, 0.1, 1000, 3, Dps: Side(1200), Survival: h)).ToList();
-        return SavedRanking.Of(kind, focus, new RankResult(new RankRow(null, 100, 0.1, 1000, 3, Dps: new(1000, 1), Survival: new(2000, 2)), rows, [], []),
-            [.. rows.Select((r, i) => new SavedRankingRow(r.CandidateId!.Value, $"row {r.CandidateId}", "", Changed(build, pieces[i]), ["Wyrmheart"]))], new SimSettings(10, 60), [],
-            bag: kind == RankingKind.BestInBag ? new BagCounts(24, 8, rows.Count, null) : null, lossLimit: limit);
-    }
-
-    [Fact]
-    public void Rows_Over_The_Limit_Are_No_Best_No_Tie_And_Outside_The_Count_Of_Better()
-    {
-        var build = RankingFixture.Profile("Sylvie").Build;
-        var bag = Limited(RankingKind.BestInBag, build, 5, Side(2000), Side(1930), Side(1700), Side(1880));
-        var view = new RankingView(bag with { Result = bag.Result with { Rows = [.. bag.Result.Rows.Select(r => r with { BestMargin = 10 })] } }, build, Culture);
-        Assert.Equal(2, view.Better);
-        Assert.Equal(1, view.Ties);
-        Assert.Equal(2, view.Best!.Place);
-        Assert.Equal(["The best and its ties", "Over the 5% limit"], view.Groups(RankingGrouping.Dungeon).Select(g => g.Title));
-        Assert.Equal([2, null], view.Groups(RankingGrouping.Dungeon).Select(g => g.CurrentBuildAt));
-        Assert.Equal([null, null, "15.00% less HPS, over the 5% limit", "6.00% less HPS, over the 5% limit"], view.Lines.Select(l => l.OverTheLimit == null ? null : view.LossText(l)));
-        Assert.Contains("Largest loss allowed: 5% of DPS or HPS.", view.FocusText);
-        Assert.Contains(view.Details, d => d is { Label: "Largest loss allowed", Value: "5%" });
-        Assert.Null(view.EveryGainIsOverText);
-    }
-
-    [Fact]
-    public async Task A_Dungeons_Rows_Over_The_Limit_Are_Under_A_Heading_Of_Their_Own_After_The_Current_Build()
-    {
-        var profile = RankingFixture.Profile("Sylvie");
-        var ranking = Limited(RankingKind.Droptimizer, profile.Build, 5, Side(2000), Side(1700));
-        var view = new RankingView(ranking, profile.Build, Culture);
-        var group = Assert.Single(view.Groups(RankingGrouping.Dungeon));
-        Assert.Equal(1, group.CurrentBuildAt);
-        Assert.Equal(1, group.OverTheLimitAt);
-        Assert.Equal("+4.00% best · 1 of 2 better", view.GroupText(group));
-        var html = await RenderAsync<RankingResult>(null, With("Ranking", ranking), With("Profile", profile.Format()), With("Hero", "Sylvie"));
-        InOrder(html, "Largest loss allowed: 5%", "class=\"base\"", "Over the 5% limit", "15.00% less HPS, over the 5% limit");
-        var report = WebUtility.HtmlDecode(RankingReportWriter.Render(new RankedBuild(profile, ranking), GamePatch.Current, DateTime.UnixEpoch));
-        InOrder(report, "Largest loss allowed: 5%", "<tr class=\"base\">", "Over the 5% limit", "15.00% less HPS, over the 5% limit");
-        var heads = report[report.IndexOf("<table class=\"ranking\">", StringComparison.Ordinal)..].Split("</thead>")[0].Split("</th>").Length - 1;
-        Assert.Contains($"<tr class=\"over\"><td colspan=\"{heads}\">", report);
-        InOrder(RankingSummary.Format(new RankedBuild(profile, ranking)), "Largest loss allowed: 5%", "-  Current build", "Over the 5% limit", "15.00% less HPS, over the 5% limit");
-    }
-
-    [Theory]
-    [InlineData(RankingKind.Droptimizer)]
-    [InlineData(RankingKind.BestInBag)]
-    public async Task A_Ranking_With_Every_Gain_Over_The_Limit_Says_So(RankingKind kind)
-    {
-        const string text = "Every gain above its margin of error is over the 5% limit.";
-        var profile = RankingFixture.Profile("Sylvie");
-        var ranking = Limited(kind, profile.Build, 5, Side(1700), Side(1600));
-        var view = new RankingView(ranking, profile.Build, Culture);
-        Assert.Null(view.Best);
-        Assert.Equal(0, view.Better);
-        Assert.Equal(text, view.EveryGainIsOverText);
-        Assert.Contains(text, await RenderAsync<RankingResult>(null, With("Ranking", ranking), With("Profile", profile.Format()), With("Hero", "Sylvie")));
-        Assert.Contains(text, WebUtility.HtmlDecode(RankingReportWriter.Render(new RankedBuild(profile, ranking), GamePatch.Current, DateTime.UnixEpoch)));
-        Assert.Contains(text, RankingSummary.Format(new RankedBuild(profile, ranking)));
-    }
-
-    [Fact]
-    public void A_Ranking_Without_A_Limit_Has_No_Limit_In_Its_Json_And_Opens()
-    {
-        var build = RankingFixture.Profile("Sylvie").Build;
-        Assert.DoesNotContain("limit", JsonSerializer.Serialize(Limited(RankingKind.Droptimizer, build, null, Side(1700)), JsonSerializerOptions.Web), StringComparison.OrdinalIgnoreCase);
-        var node = JsonSerializer.SerializeToNode(Limited(RankingKind.Droptimizer, build, 5, Side(1700)), JsonSerializerOptions.Web)!.AsObject();
-        Assert.Equal(5, node.Deserialize<SavedRanking>(JsonSerializerOptions.Web)!.LossLimit);
-        Assert.True(node.Remove("lossLimit"));
-        var opened = new RankingView(node.Deserialize<SavedRanking>(JsonSerializerOptions.Web)!, build, Culture);
-        Assert.Null(opened.LimitText);
-        Assert.Equal("15.00% less HPS", opened.LossText(opened.Lines[0]));
-        Assert.Equal(1, opened.Best!.Place);
-    }
-
-    [Theory]
-    [InlineData("", null, false)]
-    [InlineData("5", 5.0, false)]
-    [InlineData("0", 0.0, false)]
-    [InlineData("99.9", 99.9, false)]
-    [InlineData("100", null, true)]
-    [InlineData("-1", null, true)]
-    [InlineData("five", null, true)]
-    public async Task The_Limit_Field_Is_With_Balance_And_Names_A_Number_Out_Of_Range(string text, double? limit, bool problem)
-    {
-        var before = CultureInfo.CurrentCulture;
-        CultureInfo.CurrentCulture = Culture;
-        try
-        {
-            var state = new SimPageState { LossLimitText = text };
-            state.UseBuild(RankingFixture.Profile("Helena").Build);
-            Assert.Equal(limit, state.LossLimit);
-            Assert.Equal(problem, state.LossLimitProblem != null);
-            var html = await RenderAsync<FocusChoice>(null, With("State", state), With("Kind", RankingKind.Droptimizer));
-            Assert.Contains("Largest loss allowed (%)", html);
-            Assert.Equal(problem, html.Contains("role=\"alert\"", StringComparison.Ordinal));
-            state.PickedFocus = RankMeasure.Dps;
-            Assert.Null(state.LossLimit);
-            Assert.Null(state.LossLimitProblem);
-            Assert.DoesNotContain("Largest loss allowed", await RenderAsync<FocusChoice>(null, With("State", state), With("Kind", RankingKind.Droptimizer)));
-            state.PickedFocus = RankMeasure.Balance;
-            Assert.Equal(limit, state.LossLimit);
-        }
-        finally
-        {
-            CultureInfo.CurrentCulture = before;
-        }
     }
 
     [Theory]
@@ -290,11 +176,11 @@ public class RankingPagesTests
     public void A_Better_Row_Names_A_Loss_Of_Its_Other_Measure()
     {
         var healer = new RankingView(Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1700, 2, 5)), RankingFixture.Profile("Sylvie").Build, Culture);
-        Assert.Equal("15.00% less HPS", healer.LossText(healer.Lines[0]));
+        Assert.Equal("15.00% less HPS", healer.LossText(healer.Lines[0].Result));
         var tank = new RankingView(Sides(RankingFixture.Profile("Helena").Build, new(RankMeasure.Balance, RankMeasure.Ehrps), new(1200, 1, 5), new(2300, 2, 5)), RankingFixture.Profile("Helena").Build, Culture);
-        Assert.Equal("15.00% more EHRPS", tank.LossText(tank.Lines[0]));
+        Assert.Equal("15.00% more EHRPS", tank.LossText(tank.Lines[0].Result));
         var within = new RankingView(Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1999, 2, 5)), RankingFixture.Profile("Sylvie").Build, Culture);
-        Assert.Null(within.LossText(within.Lines[0]));
+        Assert.Null(within.LossText(within.Lines[0].Result));
     }
 
     [Fact]
@@ -408,7 +294,7 @@ public class RankingPagesTests
         Assert.Equal(new RankFocus(RankMeasure.Balance, RankMeasure.Ehrps), state.RankFocus);
         state.PickedFocus = RankMeasure.Ehrps;
         Assert.Equal(new RankFocus(RankMeasure.Ehrps, RankMeasure.Ehrps), state.RankFocus);
-        var choice = await RenderAsync<FocusChoice>(null, With("State", state), With("Kind", RankingKind.Droptimizer));
+        var choice = await RenderAsync<FocusChoice>(null, With("State", state));
         Assert.Equal(3, choice.Split("type=\"radio\"").Length - 1);
         Assert.Contains("Self-sustain", choice);
 
@@ -417,7 +303,7 @@ public class RankingPagesTests
         state.PickedFocus = RankMeasure.Hps;
         state.IncomingDamage = false;
         Assert.Equal(new RankFocus(RankMeasure.Dps), state.RankFocus);
-        Assert.DoesNotContain("type=\"radio\"", await RenderAsync<FocusChoice>(null, With("State", state), With("Kind", RankingKind.Droptimizer)));
+        Assert.DoesNotContain("type=\"radio\"", await RenderAsync<FocusChoice>(null, With("State", state)));
     }
 
     [Fact]
