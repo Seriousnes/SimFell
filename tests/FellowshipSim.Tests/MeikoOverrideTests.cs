@@ -12,7 +12,7 @@ namespace FellowshipSim.Tests;
 
 public class MeikoOverrideTests
 {
-    private const string EveryAbility = """
+    internal const string EveryAbility = """
         actions=/attack
         actions+=/stagger
         actions+=/taunt

@@ -1,5 +1,6 @@
 using FellowshipSim.Core;
 using FellowshipSim.Core.APL;
+using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
@@ -23,7 +24,7 @@ public class OverrideRowsTests
     [MemberData(nameof(Heroes))]
     public void Every_Row_Of_A_Hero_And_Its_Gear_Is_A_Line_Of_One_Of_Its_Builds(string hero)
     {
-        var missing = OverrideValues.All.Where(value => IsOf(value, hero) && (value.Kind != OverrideKind.Legendary || Catalog.GearTypes(hero).Contains(value.Record))).ToList();
+        var missing = OverrideValues.All.Where(value => IsOf(value, hero) && (value.Kind != OverrideKind.Legendary || value.Record == typeof(LegendaryStats) || Catalog.GearTypes(hero).Contains(value.Record))).ToList();
         foreach (var build in OverrideBuilds.WithEveryRecord(hero))
         {
             var names = OverrideNames.Of(build);

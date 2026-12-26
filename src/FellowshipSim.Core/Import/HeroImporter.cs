@@ -139,6 +139,7 @@ public static class HeroImporter
                 legendary.Tunings = hero.Tunings;
                 legendary.Bind(hero);
             }
+            hero.Tunings.NoteRecord(typeof(LegendaryStats));
             hero.PassiveAuras.Add(LegendaryStats.StrandOfEternity);
             hero.PassiveAuras.Add(LegendaryStats.MoteOfCreation);
             if (!hero.TakesLoggedHealth
