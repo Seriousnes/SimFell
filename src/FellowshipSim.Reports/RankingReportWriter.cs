@@ -64,6 +64,7 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         html.Append("<header><h1>").Append(Encoded(title)).Append("</h1>\n");
         Meta(html, [$"{ranked.Base.Build.Name} ({ranked.Base.Build.Hero})", .. SimProfileReportHead.FightOf(ranked.Ranking.Settings), $"seed {ranked.Ranking.Settings.FirstSeed.ToString(Inv)}"]);
         Meta(html, [$"Patch {patch.Name}", $"{createdAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv)} UTC"]);
+        if (view.Overrides.Count > 0) Meta(html, view.Overrides.Select(o => $"Override: {o.GameText()}"));
         html.Append("</header>\n");
         Tiles(html, view);
         html.Append("<section id=\"ranking\"><h2>").Append(view.IsCustomizations ? "Changes in order" : Encoded(title)).Append("</h2>\n");

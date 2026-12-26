@@ -20,6 +20,7 @@ public static class DroptimizerRun
         IReadOnlyList<string> dungeons, RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
     {
         if (profile.Build.Gear.Count == 0) throw new SimEngineException(NoGearProblem);
+        OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
         var ranked = options ?? OptionsFor(profile.Build.Hero, settings);
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var candidates = CandidatesWith(new Dictionary<Modifier, double>());

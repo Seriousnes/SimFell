@@ -33,7 +33,7 @@ public static class TextSummary
             new("Duration", result.DurationSeconds.ToString("0.###", culture) + " s"),
         };
         foreach (var overridden in result.Overrides ?? [])
-            rows.Add(new SummaryRow("Override", $"{overridden.Text()} (game {AbilityFields.Text(overridden.Default)})"));
+            rows.Add(new SummaryRow("Override", overridden.GameText()));
         if (result.Dtps is { } dtps)
         {
             rows.Add(new SummaryRow("DTPS", dtps.Dtps.ToString("N1", culture)));

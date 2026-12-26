@@ -29,6 +29,7 @@ public static class RankingSummary
         text.AppendLine($"{RankingKinds.Title(ranking.Kind)}: {ranked.Base.Build.Name} ({ranked.Base.Build.Hero})");
         text.AppendLine($"{RankingView.BaseLabel}: {view.NumberText(view.Base.Mean)} {view.Unit} ± {view.NumberText(view.Base.Margin)}");
         if (ranking.Drops != null) text.AppendLine(view.DropsText);
+        foreach (var overridden in view.Overrides) text.AppendLine($"Override: {overridden.GameText()}");
         if (view.BagText is { } bag) text.AppendLine(bag);
         foreach (var note in ranking.Notes) text.AppendLine(note);
         text.AppendLine();

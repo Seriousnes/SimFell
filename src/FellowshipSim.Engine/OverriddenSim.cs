@@ -36,6 +36,9 @@ internal static class OverriddenSim
         }
     }
 
+    public static TargetErrorMoments Checked(TargetErrorMoments moments, IReadOnlyList<EngineOverride>? overrides) =>
+        overrides is { Count: > 0 } && !double.IsFinite(moments.Fights.Mean) ? throw Problem(overrides, new BrokenFightException(BrokenFightException.NoDps)) : moments;
+
     private static SimEngineException Problem(IReadOnlyList<EngineOverride> overrides, Exception exception)
     {
         IReadOnlyList<Exception> causes = exception is AggregateException { InnerExceptions.Count: > 0 } several ? several.Flatten().InnerExceptions : [exception];

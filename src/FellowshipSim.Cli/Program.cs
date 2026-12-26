@@ -99,7 +99,12 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         sims.AddRange(ofFile);
     }
 
-    if (options.Ranking is { } ranking) return await RankAsync(options, ranking, engine, sims[0].Sim, output, error, cancel);
+    if (options.Ranking is { } ranking)
+    {
+        if (sims.Count == 1) return await RankAsync(options, ranking, engine, sims[0].Sim, output, error, cancel);
+        error.WriteLine($"simfell: --rank ranks changes to one profile, and {paths[0]} has {sims.Count}.");
+        return UsageExitCode;
+    }
 
     var results = new List<SimResult>(sims.Count);
     var rows = new List<SimProfileReportRow>(sims.Count);

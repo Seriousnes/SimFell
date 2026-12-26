@@ -538,7 +538,7 @@
         {
             var sim = SimProfile.Parse(profileText);
             var (worn, ranking) = await rank(sim, new RankingJobProgress(c), c.CancellationToken);
-            var saved = new SavedSim(c.Job.Id, title, worn.Build.Hero, worn.Build.Name, new SimProfile(worn, sim.Settings).Format(), sim.Settings.TargetCount,
+            var saved = new SavedSim(c.Job.Id, title, worn.Build.Hero, worn.Build.Name, new SimProfile(worn, sim.Settings.WithOverridesOf(worn.Build)).Format(), sim.Settings.TargetCount,
                 ranking.Result.Results[0].Result, DateTime.UtcNow, Settings: sim.Settings, Ranking: ranking);
             await results.SaveAsync(visitor, saved, CancellationToken.None);
             _ = reports?.SaveAsync(saved, CancellationToken.None);

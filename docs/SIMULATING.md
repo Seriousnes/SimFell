@@ -381,6 +381,8 @@ DPS with `incoming_damage=false`.
 - **The action list** stays the same for every candidate. A ranking shows the best gear for that list, and a large
   change of stats or another Legendary can need another list. Sim the best builds with a list written for them before a
   costly change.
+- **[Overrides](#overrides)** apply to the current build and to every candidate. An override of a record a candidate lacks,
+  such as a Legendary it takes off, is left out for that candidate alone.
 - **The expected time** on a card is for the hero, the fight's length and the threads, against one enemy. More enemies
   take longer.
 
@@ -550,8 +552,8 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc
 
 ### Rank gear from the command line
 
-`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile. An
-option without its ranking is a usage error.
+`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile, from a
+file with no `copy=` lines. An option without its ranking is a usage error.
 
 | Ranking | Option | Value |
 | --- | --- | --- |

@@ -20,6 +20,14 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     public PartyComposition OthersFor(Role heroRole) =>
         Party is { } lines ? PartyComposition.Of(lines.Select(l => l.MemberRole)) : Composition ?? StandardParty.OthersOf(heroRole);
 
+    public SimSettings WithOverridesOf(CharacterBuild build)
+    {
+        if (Overrides is not { Count: > 0 } overrides) return this;
+        var check = new OverrideCheck(build, overrides);
+        IReadOnlyList<EngineOverride> used = [.. overrides.Where(o => check.Problem(o) == null)];
+        return used.Count == overrides.Count ? this : this with { Overrides = used.Count > 0 ? used : null };
+    }
+
     public PartyComposition CompositionFor(Role heroRole) => OthersFor(heroRole).With(heroRole);
 
     [System.Text.Json.Serialization.JsonIgnore]

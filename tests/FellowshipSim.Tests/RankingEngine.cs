@@ -37,7 +37,7 @@ public sealed class RankingEngine : ISimEngine
         var results = new List<RankedResult>();
         if (request.Options.FullResults > 0)
         {
-            foreach (var candidate in request.Candidates.Prepend(null)) results.Add(new RankedResult(candidate?.Id, await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, candidate), request.Settings, ct: ct)));
+            foreach (var candidate in request.Candidates.Prepend(null)) results.Add(new RankedResult(candidate?.Id, await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, candidate), request.Settings.WithOverridesOf(RankSims.ProfileOf(request.Base, candidate).Build), ct: ct)));
         }
         return new RankResult(new RankRow(null, score(request.Base.Build), 0.01, 100, 1), ranked, [], results);
     }

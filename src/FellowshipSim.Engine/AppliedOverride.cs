@@ -8,6 +8,8 @@ public sealed record AppliedOverride(string Line, string Record, string Value, d
 
     public string Text() => $"{Title()} {AbilityFields.Text(Amount)}";
 
+    public string GameText() => $"{Text()} (game {AbilityFields.Text(Default)})";
+
     public static string ValueText(string value) => value.Replace('_', ' ');
 
     public static string CountText(int count) => $"{count} {(count == 1 ? "override" : "overrides")}";

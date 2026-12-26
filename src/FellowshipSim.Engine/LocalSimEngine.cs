@@ -101,7 +101,7 @@ public sealed class LocalSimEngine : ISimEngine
         var sims = new RankSims(request.Base, request.Settings, request.Options);
         await run.RunStagesAsync(request.Settings.DegreeOfParallelism ?? MonteCarloSimulator.DefaultDegreeOfParallelism,
             (_, batch, stop) => Task.Run(() => sims.Run(batch, stop), stop), progress, ct);
-        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings, fights, ct), progress);
+        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings.WithOverridesOf(profile.Build), fights, ct), progress);
     }
 
     public Task<AplFightTrace> TraceFightAsync(SimcProfile profile, SimSettings settings, CancellationToken ct = default) =>

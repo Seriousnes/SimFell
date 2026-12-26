@@ -1,5 +1,6 @@
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using Superpower;
 
 namespace FellowshipSim.Engine.Ranking;
@@ -38,7 +39,9 @@ public sealed class RankSims
     public IReadOnlyList<RankWorkResult> Run(IReadOnlyList<RankWork> batch, CancellationToken ct = default) =>
         batch.Select(work => new RankWorkResult(work.Index, work.FirstChunk, Run(work, ct))).ToList();
 
-    private IReadOnlyList<TargetErrorMoments> Run(RankWork work, CancellationToken ct)
+    private IReadOnlyList<TargetErrorMoments> Run(RankWork work, CancellationToken ct) => OverriddenSim.Run(_settings.Overrides, () => RunChunks(work, ct));
+
+    private IReadOnlyList<TargetErrorMoments> RunChunks(RankWork work, CancellationToken ct)
     {
         var (simulator, fight) = SimOf(work.Candidate);
         var chunks = new List<TargetErrorMoments>(work.Chunks);
@@ -46,7 +49,7 @@ public sealed class RankSims
         {
             var fights = simulator.RunChunk(chunk, SimTime.FromSeconds(_settings.DurationSeconds),
                 ChunkRunFights, _settings.TargetCount, _settings.FirstSeed, cancellationToken: ct, fight: fight, targetError: ChunkRunTargetError);
-            chunks.Add(MomentsOf(fights, _options.Measure));
+            chunks.Add(OverriddenSim.Checked(MomentsOf(fights, _options.Measure), _settings.Overrides));
         }
         return chunks;
     }
@@ -56,7 +59,8 @@ public sealed class RankSims
         try
         {
             var profile = ProfileOf(_base, candidate);
-            return new CandidateSim(new MonteCarloSimulator(profile.Build, _actions), _settings.FightFor(profile));
+            var settings = _settings.WithOverridesOf(profile.Build);
+            return new CandidateSim(new MonteCarloSimulator(profile.Build, _actions, EngineOverrides.Of(settings.Overrides)), settings.FightFor(profile));
         }
         catch (Exception exception) when (exception is ParseException or InvalidOperationException)
         {

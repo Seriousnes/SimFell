@@ -47,6 +47,7 @@ public static class CustomizationRun
         RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
     {
         if (ProblemOf(profile.Build, customizations) is { } problem) throw new SimEngineException(problem);
+        OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
         var ranked = options ?? OptionsFor(profile.Build.Hero, settings);
         var first = profile with { Build = StartOf(profile.Build, customizations) };
         var kinds = customizations.ModifierKinds;
