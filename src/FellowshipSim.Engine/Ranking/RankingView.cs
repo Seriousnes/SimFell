@@ -117,7 +117,7 @@ public sealed class RankingView
 
     public string TiesLabel => IsBag && Best == null ? "Ties of the gear worn" : "Ties with the best";
 
-    public string BetterText => $"{Better} of {NumberText(Lines.Count + Ranking.LeftOutRows)}";
+    public string BetterText => $"{(Ranking.LeftOutRows > 0 && Better > 0 ? "At least " : "")}{NumberText(Better)} of {NumberText(Lines.Count + Ranking.LeftOutRows)}";
 
     public string WornIsBestText => $"The gear worn is the best of the bag{(Lines.Any(l => l.OverTheLimit != null) ? $" within the {LimitText} limit" : "")}{(Ties > 0 ? $", with {Ties} {(Ties == 1 ? "tie" : "ties")} below" : "")}.";
 

@@ -347,7 +347,7 @@ Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with 
 
 A screened run sims a sample of the bag, fits the ranking's number to the stats, and ranks the candidates with the best fit. The
 result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
-the result says that the limit cut the list, lock slots or uncheck items and run again.
+the result says that there are more candidates than one run can rank, lock slots or uncheck items and run again.
 
 The result shows the best gear beside the gear worn, slot by slot, with a mark on each changed piece. Among the ties with
 the best it takes the one with the fewest changed pieces. Uncheck **Prefer the fewest changed pieces among ties** to take

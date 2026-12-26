@@ -167,6 +167,8 @@ public sealed class DroptimizerRunTests : IDisposable
         Assert.Equal(500, ranking.Result.Rows.Count);
         Assert.Equal(220, ranking.LeftOutRows);
         Assert.Equal(Enumerable.Range(1, 500), ranking.Rows.Select(r => r.Id));
+        var view = new RankingView(ranking, SimcProfile.Parse("rime=\"x\"\n").Build, System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal("At least 500 of 720", view.BetterText);
     }
 
     [Fact]
