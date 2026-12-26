@@ -37,6 +37,7 @@ public class RunMeasuresTests
         if (measure != RankMeasure.Ehrps) return;
         Assert.Equal(whole.ErrorMoments.Fights, measures.Ehrps!.Aggregate(new DpsMoments(), (moments, value) => moments.Merge(new DpsMoments(1, value, 0))));
         Assert.Equal(whole.ErrorMoments.UnmitigatedDamage, measures.UnmitigatedDamage, whole.ErrorMoments.UnmitigatedDamage * 1e-12);
+        Assert.Equal(simulator.Run(duration, 100, seeds: FightSeeds.Of(1), degreeOfParallelism: 1, fight: fight).Dtps!.Dtps, measures.DamageTaken / measures.Seconds, 6);
     }
 
     [Theory]

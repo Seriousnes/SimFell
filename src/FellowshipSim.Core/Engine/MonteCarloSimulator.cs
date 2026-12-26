@@ -163,7 +163,7 @@ public class MonteCarloSimulator
                 seconds += length;
                 (dps[i], ehrps[i], hps[i]) = (ctx.TotalDamage / length, recorder.Ehrps, recorder.Hps);
             }
-            return new FightMeasures(dps, recorder.HasEhrps ? ehrps : null, recorder.HasHealing ? hps : null, recorder.UnmitigatedDamage, seconds);
+            return new FightMeasures(dps, recorder.HasEhrps ? ehrps : null, recorder.HasHealing ? hps : null, recorder.UnmitigatedDamage, recorder.DamageTaken, seconds);
         }
         finally
         {

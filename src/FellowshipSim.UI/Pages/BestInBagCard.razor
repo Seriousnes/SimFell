@@ -77,7 +77,7 @@
                     <span class="meta">Expected time: at most about @Minutes</span>
                     @if (State.BagCombinationCount > Limit)
                     {
-                        <span class="meta">With more than @Limit.ToString("N0", CultureInfo.CurrentCulture) different stat totals, a fit of @State.RankMeasure.ToString().ToUpperInvariant() to the stats of a sample picks the ones to sim.</span>
+                        <span class="meta">With more than @Limit.ToString("N0", CultureInfo.CurrentCulture) different stat totals, a fit of @MeasureText to the stats of a sample picks the ones to sim.</span>
                     }
                 }
             </div>
@@ -97,7 +97,9 @@
 
     private bool On => State.Extra == SimExtra.BestInBag;
 
-    private int Limit => Limits.For(State.RankMeasure);
+    private int Limit => Limits.For(State.RankFocus);
+
+    private string MeasureText => State.RankFocus.Measure == RankMeasure.Balance ? $"the {RankFocus.BalanceUnit}" : RankFocus.UnitOf(State.RankFocus.Measure);
 
     protected override void OnParametersSet()
     {
@@ -121,8 +123,8 @@
         get
         {
             var settings = State.FightSettings(State.Iterations, State.Threads);
-            var fights = ExpectedFights.OfBag(State.Build, settings, State.BagSelection, Limit);
-            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankMeasure, fights, State.Threads, State.FightSeconds));
+            var fights = ExpectedFights.OfBag(State.Build, settings, State.BagSelection, Limit, State.RankFocus);
+            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankFocus, fights, State.Threads, State.FightSeconds));
             return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
         }
     }

@@ -44,7 +44,7 @@ public sealed class RankSims
         for (var chunk = work.FirstChunk; chunk < work.FirstChunk + work.Chunks; chunk++)
         {
             chunks.Add(ChunkOf(simulator.RunMeasures(chunk * ChunkFights, ChunkFights, SimTime.FromSeconds(_settings.DurationSeconds),
-                seeds, _settings.TargetCount, ct, fight), _options.Measure));
+                seeds, _settings.TargetCount, ct, fight), _options.Focus));
         }
         return chunks;
     }
@@ -65,15 +65,12 @@ public sealed class RankSims
     public static SimcProfile ProfileOf(SimcProfile baseProfile, RankCandidate? candidate) =>
         candidate == null ? baseProfile : baseProfile with { Build = candidate.Change.ApplyTo(baseProfile.Build) };
 
-    private static RankChunk ChunkOf(FightMeasures fights, RankMeasure measure)
+    private static RankChunk ChunkOf(FightMeasures fights, RankFocus focus)
     {
-        var survival = measure switch
-        {
-            RankMeasure.Ehrps => fights.Ehrps,
-            RankMeasure.Hps => fights.Hps,
-            _ => fights.Ehrps ?? fights.Hps,
-        };
-        if (survival == null && measure != RankMeasure.Dps) throw new SimEngineException($"The sim has no {measure.ToString().ToUpperInvariant()} to rank by.");
-        return new RankChunk(fights.Dps, survival == null ? null : Array.ConvertAll(survival, value => (float)value), fights.UnmitigatedDamage, fights.Seconds);
+        if (focus.Survival is not { } survival) return new RankChunk(fights.Dps);
+        var values = survival == RankMeasure.Ehrps ? fights.Ehrps : fights.Hps;
+        if (values == null && focus.Measure != RankMeasure.Dps) throw new SimEngineException($"The sim has no {RankFocus.UnitOf(survival)} to rank by.");
+        return new RankChunk(fights.Dps, values == null ? new float[fights.Dps.Length] : Array.ConvertAll(values, v => (float)v),
+            fights.UnmitigatedDamage, fights.DamageTaken, fights.Seconds);
     }
 }

@@ -4,7 +4,7 @@ public static class RankPrecisions
 {
     public const int LeastFights = RankSims.ChunkFights;
 
-    public const int MostFights = 1_000_000;
+    public const int MostFights = 2_000_000;
 
     private readonly record struct Percents(double Low, double Medium, double High);
 
@@ -22,7 +22,8 @@ public static class RankPrecisions
         {
             RankMeasure.Ehrps => Ehrps,
             RankMeasure.Hps => Hps,
-            _ => Dps,
+            RankMeasure.Dps => Dps,
+            _ => throw new ArgumentOutOfRangeException(nameof(measure), measure, null),
         };
         return precision switch
         {

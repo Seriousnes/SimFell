@@ -48,13 +48,18 @@ public class RankingTypesTests
     }
 
     [Theory]
-    [InlineData(Role.Dps, true, RankMeasure.Dps)]
-    [InlineData(Role.Tank, true, RankMeasure.Ehrps)]
-    [InlineData(Role.Tank, false, RankMeasure.Dps)]
-    [InlineData(Role.Healer, true, RankMeasure.Hps)]
-    [InlineData(Role.Healer, false, RankMeasure.Hps)]
-    public void A_Role_Has_Its_Measure(Role role, bool incomingDamage, RankMeasure measure) =>
-        Assert.Equal(measure, RankOptions.MeasureFor(role, incomingDamage));
+    [InlineData(Role.Dps, true, null, "DPS")]
+    [InlineData(Role.Tank, true, RankMeasure.Ehrps, "DPS, Self-sustain, Balance")]
+    [InlineData(Role.Tank, false, null, "DPS")]
+    [InlineData(Role.Healer, true, RankMeasure.Hps, "DPS, Healing, Balance")]
+    [InlineData(Role.Healer, false, null, "DPS")]
+    public void A_Role_Has_Its_Focuses_And_Balance_Is_The_Default_Of_A_Tank_And_A_Healer(Role role, bool incomingDamage, RankMeasure? survival, string names)
+    {
+        var focuses = RankFocus.AllOf(role, incomingDamage);
+        Assert.Equal(names, string.Join(", ", focuses.Select(f => f.Name)));
+        Assert.All(focuses, f => Assert.Equal(survival, f.Survival));
+        Assert.Equal(new RankFocus(survival == null ? RankMeasure.Dps : RankMeasure.Balance, survival), RankFocus.DefaultOf(role, incomingDamage));
+    }
 
     private static void AssertRoundTrip<T>(T value)
     {

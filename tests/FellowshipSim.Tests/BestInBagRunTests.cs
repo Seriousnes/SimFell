@@ -31,7 +31,7 @@ public class BestInBagRunTests
     }
 
     private static RankOptions Options(SimcProfile profile, SimSettings settings) =>
-        new(Stages, RankOptions.MeasureFor(profile.Build.Hero, settings), FullResults: 2);
+        new(Stages, RankFocus.DefaultOf(profile.Build.Hero, settings), FullResults: 2);
 
     private Task<BestInBagResult> Run(SimcProfile profile, BagPicks? picks = null, int limit = 1000) =>
         BestInBagRun.RunAsync(_engine, profile, Settings, picks ?? BagPicks.Every, limit, Options(profile, Settings));
@@ -42,7 +42,7 @@ public class BestInBagRunTests
         var profile = WithBag("Rime", new BagItems(GearKind.Neck, 4), new BagItems(GearKind.Back, 4), new BagItems(GearKind.Weapon, 1), new BagItems(GearKind.Hands, 1), new BagItems(GearKind.Feet, 1));
         var settings = new SimSettings(300, 30, DegreeOfParallelism: 8, Seed: 1);
         var result = await BestInBagRun.RunAsync(_engine, profile, settings, BagPicks.Every, 1000,
-            new RankOptions([new(3, 300, 50), new(1, 1500, 10), new(0.5, 3000, int.MaxValue)], RankMeasure.Dps, 1));
+            new RankOptions([new(3, 300, 50), new(1, 1500, 10), new(0.5, 3000, int.MaxValue)], new(RankMeasure.Dps), 1));
         Assert.Equal(200, result.Counts.Combinations);
 
         var selection = BagPicks.Every.SelectionOf(profile.Build, 1);
@@ -89,7 +89,7 @@ public class BestInBagRunTests
 
         var tank = await Run(WithBag("Helena", new BagItems(GearKind.Back, 1)));
         Assert.Equal(new BagCounts(2, 2, 1), tank.Counts);
-        Assert.Equal(RankMeasure.Ehrps, tank.Measure);
+        Assert.Equal(new RankFocus(RankMeasure.Balance, RankMeasure.Ehrps), tank.Focus);
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public class BestInBagRunTests
         var legendary = RankingFixture.Profile("Rime").Build.Gear.Single(p => GearItem.Find("Rime", p.ItemId)!.Legendary);
         var profile = WithBag("Rime", new BagItems(GearSlots.Kind(legendary.Slot), 1));
         var result = await BestInBagRun.RunAsync(_engine, profile, Settings, BagPicks.Every, 1000, Options(profile, Settings), progress);
-        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds, _engine.Requests[0].Candidates.Count)], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor("Rime", new(RankMeasure.Dps), Settings.DurationSeconds, _engine.Requests[0].Candidates.Count)], _engine.Requests[0].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         var candidate = Assert.Single(result.Candidates);
         Assert.Equal(3, candidate.Change.Modifiers!.Sum(m => m.Count));

@@ -285,7 +285,7 @@ public class HealingDeficitTests
         var request = RankingFixture.Request("Sylvie", 2, seconds: 60);
         var ranked = await new LocalSimEngine().RankAsync(request);
 
-        Assert.Equal(RankMeasure.Hps, request.Options.Measure);
+        Assert.Equal(RankMeasure.Hps, request.Options.Focus.Survival);
         Assert.NotEmpty(ranked.Results);
         Assert.All(ranked.Results, r =>
         {

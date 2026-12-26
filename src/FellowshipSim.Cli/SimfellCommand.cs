@@ -2,6 +2,7 @@ using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Globalization;
 using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -134,6 +135,16 @@ public sealed class SimfellCommand : RootCommand
         AllowMultipleArgumentsPerToken = true,
     };
 
+    public static IReadOnlyList<string> Focuses { get; } =
+        [.. Enum.GetValues<Role>().SelectMany(role => RankFocus.AllOf(role, incomingDamage: true)).Select(RankingOptions.NameOf).Distinct()];
+
+    public Option<string?> Focus { get; } = new("--focus")
+    {
+        Description = $"Each ranking of a tank or a healer: the measure it ranks by. A tank has {FocusesOf(Role.Tank)}. A healer has {FocusesOf(Role.Healer)}. A damage dealer has {FocusesOf(Role.Dps)} alone (default: balance for a tank or a healer with incoming damage).",
+        HelpName = string.Join('|', Focuses),
+        AllowMultipleArgumentsPerToken = true,
+    };
+
     public Option<string[]> From { get; } = new("--from")
     {
         Description = $"Droptimizer, {nameof(Core.Import.League.Eternal)}: a dungeon whose drops to rank (default: the dungeons the game offers at the difficulty). Repeatable. Dungeons: {string.Join("; ", RunRewards.DungeonLevelTypes.Keys)}.",
@@ -201,7 +212,7 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<int?> Candidates { get; } = new("--candidates")
     {
-        Description = $"Best in bag: the candidate limit, at least {CandidateLimits.Smallest}. A fit of the measure to stats picks the candidates of a larger bag (default {string.Join(", ", Enum.GetValues<RankMeasure>().Select(m => $"{RankingOptions.Limits.For(m).ToString("N0", CultureInfo.InvariantCulture)} for {m.ToString().ToUpperInvariant()}"))}).",
+        Description = $"Best in bag: the candidate limit, at least {CandidateLimits.Smallest}. A fit of the measure to stats picks the candidates of a larger bag (default {LimitText(RankingOptions.Limits.Dps)} for a damage dealer, {LimitText(RankingOptions.Limits.Ehrps)} for a tank and {LimitText(RankingOptions.Limits.Hps)} for a healer).",
         HelpName = CountHelpName,
         CustomParser = Whole(min: CandidateLimits.Smallest),
         AllowMultipleArgumentsPerToken = true,
@@ -249,7 +260,7 @@ public sealed class SimfellCommand : RootCommand
         foreach (var option in new Option[]
                  {
                      Profile, Iterations, TargetError, Duration, Dungeon, Targets, Seed, Threads, Reactions, ProcReaction, ImportFight, Player,
-                     Rank, From, League, Difficulty, DropRarity, DropTempers, LeaveOut, Lock, Kinds, Rounds, Candidates, MaxLegendaries, PrintProfile, Format, Output,
+                     Rank, From, League, Difficulty, DropRarity, DropTempers, LeaveOut, Lock, Kinds, Rounds, Candidates, MaxLegendaries, Focus, PrintProfile, Format, Output,
                  })
         {
             option.Validators.Add(result =>
@@ -294,6 +305,10 @@ public sealed class SimfellCommand : RootCommand
         if (profiles > 1 && result.GetResult(Rank) != null) result.AddError($"--rank ranks changes to one profile, and there are {profiles} --profile options.");
         foreach (var error in RankingArguments.Errors(result, this)) result.AddError(error);
     }
+
+    private static string FocusesOf(Role role) => string.Join(", ", RankFocus.AllOf(role, incomingDamage: true).Select(RankingOptions.NameOf));
+
+    private static string LimitText(int limit) => limit.ToString("N0", CultureInfo.InvariantCulture);
 
     public static string DifficultiesOf(League league)
     {

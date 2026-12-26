@@ -14,7 +14,8 @@ public sealed class RankRun
     private readonly List<RankStageReport> _reports = [];
     private readonly Queue<Entry> _waiting = new();
     private readonly List<Entry> _withTheirFights = [];
-    private double? _percentBase;
+    private FightScale? _scale;
+    private double _percentBase;
     private List<Entry> _inStage = [];
     private TaskCompletionSource _added = NewSignal();
     private readonly HashSet<Entry> _finished = [];
@@ -32,7 +33,7 @@ public sealed class RankRun
             throw new SimEngineException($"Two candidates have the ID {repeated.Key}.");
         }
         _request = request;
-        _entries = [new Entry(0, null, request.Options.Measure), .. request.Candidates.Select((c, i) => new Entry(i + 1, c, request.Options.Measure))];
+        _entries = [new Entry(0, null), .. request.Candidates.Select((c, i) => new Entry(i + 1, c))];
         _expectedFullFights = request.Options.FullResults > 0 ? (1L + Math.Min(request.Options.FullResults, request.Candidates.Count)) * request.Settings.Iterations : 0;
         Begin(1, _entries);
     }
@@ -105,9 +106,9 @@ public sealed class RankRun
 
     private void FinishOrTopUp()
     {
-        if (_percentBase == null && !_withTheirFights.Contains(Worn)) return;
+        if (_scale == null && !_withTheirFights.Contains(Worn)) return;
         foreach (var entry in _withTheirFights) entry.Fights.Read();
-        _percentBase ??= Worn.Fights.PercentBase;
+        if (_scale == null) UseWornMeans();
         foreach (var entry in _withTheirFights)
         {
             var fights = CurrentStage.WithTopUp(DeviationPercentOf(entry), entry.Fights.Count, ShareOf(entry));
@@ -130,6 +131,7 @@ public sealed class RankRun
 
     private void KeepSurvivors()
     {
+        UseWornMeans();
         var candidates = _inStage.Where(e => e.Candidate != null).ToList();
         var reached = CurrentStage.SurvivorsReach == RankReach.Base ? Worn : Ranked(_inStage).First();
         var kept = Ranked(candidates.Where(e => !IsClearlyBehind(e, reached))).ToList();
@@ -141,7 +143,7 @@ public sealed class RankRun
 
     private bool IsClearlyBehind(Entry entry, Entry reached)
     {
-        var difference = SampleDifference.Of(entry.Fights.Sample, reached.Fights.Sample);
+        var difference = SampleDifference.Of(SampleOf(entry), SampleOf(reached));
         return (LowerFirst ? difference.Mean : -difference.Mean)
             > ClearErrors(_request.Candidates.Count, _request.Options.Stages.Count, difference.DegreesOfFreedom) * difference.Error;
     }
@@ -201,12 +203,15 @@ public sealed class RankRun
             FullFights(before + result.Iterations, progress);
             results.Add(new RankedResult(entry.Candidate?.Id, result));
         }
-        return new RankResult(RowOf(Worn, null), rows.Select(e => RowOf(e, rows[0])).ToList(), _reports, results);
+        return new RankResult(RowOf(Worn, null), rows.Select(e => RowOf(e, rows[0])).ToList(), _reports, results,
+            Focus.Survival == RankMeasure.Ehrps ? Worn.Fights.Dtps : null);
     }
 
     private RankStage CurrentStage => _request.Options.Stages[Stage - 1];
 
-    private bool LowerFirst => _request.Options.Measure == RankMeasure.Ehrps;
+    private RankFocus Focus => _request.Options.Focus;
+
+    private bool LowerFirst => RankFocus.LowerIsBetter(Focus.Measure);
 
     private Entry Worn => _entries[0];
 
@@ -216,7 +221,6 @@ public sealed class RankRun
         _inStage = entries;
         _fights = _expectedFights = 0;
         _finished.Clear();
-        _percentBase = Worn.Fights.Count > 0 ? Worn.Fights.PercentBase : null;
         foreach (var entry in entries)
         {
             entry.LastStage = stage;
@@ -230,12 +234,25 @@ public sealed class RankRun
         ? CurrentStage.Block(DeviationPercentOf(entry), entry.Fights.Count, ShareOf(entry))
         : entry == Worn ? CurrentStage.WornBlock(Candidates) : CurrentStage.Block();
 
+    private void UseWornMeans()
+    {
+        var (dps, survival) = (Worn.Fights.SampleOf(FightScale.OfDps).Mean, Worn.Fights.SampleOf(FightScale.OfSurvival).Mean);
+        _scale = Focus switch
+        {
+            { Measure: RankMeasure.Dps } => FightScale.OfDps,
+            { Measure: RankMeasure.Balance, Survival: RankMeasure.Ehrps } => FightScale.OfTanksBalance(dps, survival, Worn.Fights.Dtps),
+            { Measure: RankMeasure.Balance } => FightScale.OfHealersBalance(dps, survival),
+            _ => FightScale.OfSurvival,
+        };
+        _percentBase = Math.Max(Math.Abs(SampleOf(Worn).Mean), Focus.Measure == RankMeasure.Ehrps ? Worn.Fights.EhrpsFloor : 0);
+    }
+
     private RankStage.Share ShareOf(Entry entry) => entry == Worn ? CurrentStage.OfWorn(Candidates) : CurrentStage.OfCandidate(Candidates);
 
     private double DeviationPercentOf(Entry entry)
     {
-        var deviation = Math.Sqrt(entry.Fights.Sample.Variance);
-        return deviation > 0 ? deviation / _percentBase!.Value * Percentage.PerFraction : 0;
+        var deviation = Math.Sqrt(SampleOf(entry).Variance);
+        return deviation > 0 ? deviation / _percentBase * Percentage.PerFraction : 0;
     }
 
     private void Want(Entry entry, int fights)
@@ -254,13 +271,26 @@ public sealed class RankRun
     private IEnumerable<Entry> Ranked(IEnumerable<Entry> entries) =>
         (LowerFirst ? entries.OrderBy(MeanOf) : entries.OrderByDescending(MeanOf)).ThenBy(e => e.Index);
 
-    private static double MeanOf(Entry entry) => entry.Fights.Sample.Mean;
+    private FightSample SampleOf(Entry entry) => entry.Fights.SampleOf(_scale!.Value);
 
-    private RankRow RowOf(Entry entry, Entry? best) => new(entry.Candidate?.Id, MeanOf(entry),
-        DpsMoments.MarginOf(Math.Sqrt(entry.Fights.Sample.Variance), entry.Fights.Count), entry.Fights.Count, entry.LastStage,
-        best == null ? null : SampleDifference.Of(entry.Fights.Sample, Worn.Fights.Sample).Margin,
-        best == null || entry == best ? null : SampleDifference.Of(entry.Fights.Sample, best.Fights.Sample).Margin,
-        _request.Options.Stages[entry.LastStage - 1].Precision);
+    private double MeanOf(Entry entry) => SampleOf(entry).Mean;
+
+    private RankRow RowOf(Entry entry, Entry? best)
+    {
+        var ranked = MeanOf(entry, _scale!.Value);
+        var hasBoth = Focus.Survival != null;
+        return new RankRow(entry.Candidate?.Id, ranked.Mean, ranked.Margin, entry.Fights.Count, entry.LastStage, ranked.GainMargin,
+            best == null || entry == best ? null : SampleDifference.Of(SampleOf(entry), SampleOf(best)).Margin,
+            _request.Options.Stages[entry.LastStage - 1].Precision,
+            hasBoth ? MeanOf(entry, FightScale.OfDps) : null, hasBoth ? MeanOf(entry, FightScale.OfSurvival) : null);
+    }
+
+    private MeasuredMean MeanOf(Entry entry, FightScale scale)
+    {
+        var sample = entry.Fights.SampleOf(scale);
+        return new MeasuredMean(sample.Mean, DpsMoments.MarginOf(Math.Sqrt(sample.Variance), sample.Fights),
+            entry == Worn ? null : SampleDifference.Of(sample, Worn.Fights.SampleOf(scale)).Margin);
+    }
 
     private void Report(IProgress<RankProgress>? progress)
     {
@@ -277,11 +307,11 @@ public sealed class RankRun
         }
     }
 
-    private sealed class Entry(int index, RankCandidate? candidate, RankMeasure measure)
+    private sealed class Entry(int index, RankCandidate? candidate)
     {
         public int Index { get; } = index;
         public RankCandidate? Candidate { get; } = candidate;
-        public RankFights Fights { get; } = new(measure);
+        public RankFights Fights { get; } = new();
         public int WantedChunks { get; set; }
         public int NextChunk { get; set; }
         public int LastStage { get; set; }

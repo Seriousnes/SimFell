@@ -2,7 +2,7 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record BestInBagResult(SimcProfile Base, SimSettings Settings, RankMeasure Measure, BagCounts Counts, IReadOnlyList<BestInBagCandidate> Candidates, RankResult Result)
+public sealed record BestInBagResult(SimcProfile Base, SimSettings Settings, RankFocus Focus, BagCounts Counts, IReadOnlyList<BestInBagCandidate> Candidates, RankResult Result)
 {
     private const int MostNamesInLabel = 2;
 
@@ -13,7 +13,7 @@ public sealed record BestInBagResult(SimcProfile Base, SimSettings Settings, Ran
     public SavedRanking ToSaved()
     {
         var byId = Candidates.ToDictionary(c => c.Id);
-        return SavedRanking.Of(RankingKind.BestInBag, Measure, Result,
+        return SavedRanking.Of(RankingKind.BestInBag, Focus, Result,
             [.. Result.Rows.Take(SavedRanking.MostRows).Select(r => RowOf(byId[r.CandidateId!.Value]))], Settings, Notes, Counts);
     }
 

@@ -21,7 +21,7 @@ public class StatScreenTests(ITestOutputHelper output)
         var bag = CheckBag.Load(name);
         var sim = bag.Sim();
         var limit = bag.Rows.Count / 10;
-        var options = RankOptions.For(RankingKind.BestInBag, sim.Profile.Build.Hero, sim.Settings, limit);
+        var options = RankOptions.For(RankingKind.BestInBag, sim.Profile.Build.Hero, sim.Settings, limit, FocusOf(sim));
         var rows = bag.Rows.ToDictionary(r => r.Choices);
         RankRow Best(IEnumerable<RankRow> ranked) => options.Measure == RankMeasure.Ehrps ? ranked.MinBy(r => r.Mean)! : ranked.MaxBy(r => r.Mean)!;
         var problems = new List<string>();
@@ -39,6 +39,8 @@ public class StatScreenTests(ITestOutputHelper output)
         }
         Assert.Empty(problems);
     }
+
+    private static RankFocus FocusOf(SimProfile sim) => RankFocus.AllOf(sim.Profile.Build.Hero, sim.Settings).First(f => f.Survival == null || f.Measure == f.Survival);
 
     private static BagRequest Bag(string hero, int options, int limit = 100)
     {
@@ -112,7 +114,7 @@ public class StatScreenTests(ITestOutputHelper output)
         var bag = Bag("Rime", 1);
         var profile = RankingFixture.Profile("Rime") with { Build = bag.Worn };
         var settings = new SimSettings(20, 10, DegreeOfParallelism: 4, Seed: 1);
-        var options = new RankOptions([new(5, 100, 6), new(2, 200, int.MaxValue)], RankMeasure.Dps, FullResults: 1);
+        var options = new RankOptions([new(5, 100, 6), new(2, 200, int.MaxValue)], new(RankMeasure.Dps), FullResults: 1);
         var engine = new RankingEngine();
         var steps = new List<RankingProgress>();
         var result = await BestInBagRun.RunAsync(engine, profile, settings, BagPicks.Every, 200, options, new Steps(steps));

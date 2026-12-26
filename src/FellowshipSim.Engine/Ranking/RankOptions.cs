@@ -1,27 +1,17 @@
-using FellowshipSim.Core.Import;
+using System.Text.Json.Serialization;
 
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record RankOptions(IReadOnlyList<RankStage> Stages, RankMeasure Measure, int FullResults)
+public sealed record RankOptions(IReadOnlyList<RankStage> Stages, RankFocus Focus, int FullResults)
 {
     public const int DefaultFullResults = 10;
 
-    public static RankOptions For(RankingKind kind, string hero, SimSettings settings, int candidates)
-    {
-        var measure = MeasureFor(hero, settings);
-        return new RankOptions(RankPlan.For(kind, hero, settings, candidates).Stages, measure, DefaultFullResults);
-    }
+    [JsonIgnore]
+    public RankMeasure Measure => Focus.Measure;
 
-    public static RankMeasure MeasureFor(string hero, SimSettings settings)
+    public static RankOptions For(RankingKind kind, string hero, SimSettings settings, int candidates, RankFocus? focus = null)
     {
-        var role = GameHeroData.ByName(hero)?.Role ?? Role.Dps;
-        return MeasureFor(role, settings.IncomingDamageFor(role));
+        var picked = focus ?? RankFocus.DefaultOf(hero, settings);
+        return new RankOptions(RankPlan.For(kind, hero, settings, candidates, picked).Stages, picked, DefaultFullResults);
     }
-
-    public static RankMeasure MeasureFor(Role role, bool incomingDamage) => role switch
-    {
-        Role.Healer => RankMeasure.Hps,
-        Role.Tank when incomingDamage => RankMeasure.Ehrps,
-        _ => RankMeasure.Dps,
-    };
 }

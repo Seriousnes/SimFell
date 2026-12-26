@@ -25,10 +25,10 @@ public sealed class DroptimizerRunTests : IDisposable
         if (Directory.Exists(_data)) Directory.Delete(_data, recursive: true);
     }
 
-    private Task<DroptimizerResult> Run(string hero, SimSettings settings, IReadOnlyList<string> dungeons, IProgress<RankingProgress>? progress = null)
+    private Task<DroptimizerResult> Run(string hero, SimSettings settings, IReadOnlyList<string> dungeons, IProgress<RankingProgress>? progress = null, RankFocus? focus = null)
     {
         var profile = RankingFixture.Profile(hero);
-        return DroptimizerRun.RunAsync(_engine, profile, settings, DungeonRun.Default, dungeons, new RankOptions(Stages, RankOptions.MeasureFor(hero, settings), FullResults: 2), progress);
+        return DroptimizerRun.RunAsync(_engine, profile, settings, DungeonRun.Default, dungeons, new RankOptions(Stages, focus ?? RankFocus.DefaultOf(hero, settings), FullResults: 2), progress);
     }
 
     private static SavedSim Saved(DroptimizerResult result) => new("d1", "Droptimizer: x", result.Base.Build.Hero, result.Base.Build.Name,
@@ -43,7 +43,7 @@ public sealed class DroptimizerRunTests : IDisposable
         var result = await Run("Rime", Settings, dungeons, progress);
 
         Assert.True(result.Candidates.ChangesCapacity);
-        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds, _engine.Requests[0].Candidates.Count)], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor("Rime", new(RankMeasure.Dps), Settings.DurationSeconds, _engine.Requests[0].Candidates.Count)], _engine.Requests[0].Options.Stages);
         Assert.Equal(Stages, _engine.Requests[1].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         Assert.Equal(result.Candidates.Rows.Count, result.Result.Rows.Count);
@@ -108,8 +108,8 @@ public sealed class DroptimizerRunTests : IDisposable
     [Fact]
     public async Task A_Tank_Ranks_By_Ehrps_Lower_First_And_A_Fall_Is_A_Gain()
     {
-        var result = await Run("Helena", Settings with { DurationSeconds = 60 }, GearItem.DungeonsOf("Helena").Take(1).ToList());
-        Assert.Equal(RankMeasure.Ehrps, result.Measure);
+        var result = await Run("Helena", Settings with { DurationSeconds = 60 }, GearItem.DungeonsOf("Helena").Take(1).ToList(), focus: new(RankMeasure.Ehrps, RankMeasure.Ehrps));
+        Assert.Equal(RankMeasure.Ehrps, result.Focus.Measure);
         var rows = result.Result.Rows;
         Assert.All(rows.GroupBy(r => r.LastStage), stage => Assert.Equal(stage.OrderBy(r => r.Mean).Select(r => r.CandidateId), stage.Select(r => r.CandidateId)));
         var lower = new RankRow(1, 90, 1, 100, 1);
@@ -140,11 +140,11 @@ public sealed class DroptimizerRunTests : IDisposable
     {
         var profile = RankingFixture.Profile("Rime");
         _engine.MeanOf = c => c == null ? 1000 : c.Change.Modifiers![0].Count < 0 ? 990 : 1007;
-        var values = await ModifierValues.MeasureAsync(_engine, profile, Settings, RankMeasure.Dps);
+        var values = await ModifierValues.MeasureAsync(_engine, profile, Settings, new(RankMeasure.Dps));
         var worn = new BuildModifiers(profile.Build).All();
         Assert.Equal(BuildModifiers.Options("Rime").Keys.ToHashSet(), values.Keys.ToHashSet());
         Assert.All(values, v => Assert.Equal(worn.ContainsKey(v.Key) ? 10 : 7, v.Value));
-        var ehrps = await ModifierValues.MeasureAsync(_engine, profile, Settings, RankMeasure.Ehrps);
+        var ehrps = await ModifierValues.MeasureAsync(_engine, profile, Settings, new(RankMeasure.Ehrps, RankMeasure.Ehrps));
         Assert.All(ehrps, v => Assert.Equal(worn.ContainsKey(v.Key) ? -10 : -7, v.Value));
     }
 
@@ -161,7 +161,7 @@ public sealed class DroptimizerRunTests : IDisposable
     public void A_Saved_Ranking_Has_The_Best_500_Rows_And_Counts_The_Rest()
     {
         var rows = Enumerable.Range(1, 720).Select(i => new RankRow(i, 2000 - i, 1, 100, 1)).ToList();
-        var ranking = SavedRanking.Of(RankingKind.BestInBag, RankMeasure.Dps, new RankResult(new RankRow(null, 1000, 1, 100, 1), rows, [], []),
+        var ranking = SavedRanking.Of(RankingKind.BestInBag, new(RankMeasure.Dps), new RankResult(new RankRow(null, 1000, 1, 100, 1), rows, [], []),
             [.. rows.AsEnumerable().Reverse().Select(r => new SavedRankingRow(r.CandidateId!.Value, "", "", new BuildChange(), []))], Settings, []);
         Assert.Equal(500, ranking.Rows.Count);
         Assert.Equal(500, ranking.Result.Rows.Count);

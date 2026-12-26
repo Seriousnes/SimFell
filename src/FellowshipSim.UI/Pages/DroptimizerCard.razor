@@ -96,7 +96,7 @@
                     <strong>@Candidates(candidates.Rows.Count)</strong>
                     @if (candidates.Rows.Count > 0)
                     {
-                        <span class="@(candidates.Rows.Count > Limits.For(State.RankMeasure) ? "field-warning" : "meta")"
+                        <span class="@(candidates.Rows.Count > Limits.For(State.RankFocus) ? "field-warning" : "meta")"
                               data-tooltip="The modifier values, the stages and the full results, at this app's measured speed for one enemy. More enemies take longer">@ExpectedTime(candidates)</span>
                     }
                 }
@@ -157,7 +157,7 @@
         RankingCount.Candidates(count, CultureInfo.CurrentCulture);
 
     private string ExpectedTime(DropCandidates candidates) =>
-        Limits.DroptimizerTimeText(State.Build, State.FightSettings(State.Iterations, State.Threads), candidates, State.Threads, CultureInfo.CurrentCulture);
+        Limits.DroptimizerTimeText(State.Build, State.FightSettings(State.Iterations, State.Threads), candidates, State.RankFocus, State.Threads, CultureInfo.CurrentCulture);
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
 

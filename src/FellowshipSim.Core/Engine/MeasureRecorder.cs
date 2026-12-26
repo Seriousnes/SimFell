@@ -22,6 +22,8 @@ internal sealed class MeasureRecorder : IFightRecorder
 
     public double UnmitigatedDamage { get; private set; }
 
+    public double DamageTaken { get; private set; }
+
     public bool HasEhrps { get; private set; }
 
     public bool HasHealing { get; private set; }
@@ -29,7 +31,7 @@ internal sealed class MeasureRecorder : IFightRecorder
     public void BeginChunk()
     {
         HasEhrps = HasHealing = false;
-        UnmitigatedDamage = 0;
+        UnmitigatedDamage = DamageTaken = 0;
     }
 
     public void Begin(int fight, int seconds)
@@ -49,9 +51,14 @@ internal sealed class MeasureRecorder : IFightRecorder
         {
             _required.Take(taken.Amount, taken.OthersAbsorbed);
             UnmitigatedDamage += taken.Unmitigated;
+            DamageTaken += taken.Amount + taken.Absorbed - taken.Staggered;
         };
         hero.HealingTaken += (member, heal, source, _, _) => _required.Heal(heal.Amount, ReferenceEquals(source, member.Actor), member.Health.Share >= 1.0);
-        hero.SelfDamageTaken += (_, lost, _, _) => _required.Take(lost);
+        hero.SelfDamageTaken += (_, lost, absorbed, _) =>
+        {
+            _required.Take(lost);
+            DamageTaken += lost + absorbed;
+        };
         hero.Died += (_, _) => _required.Clear();
         hero.Revived += (_, _) => _required.Clear();
         external.Prevented += (member, amount, _) => _required.Heal(amount, own: false, full: member.Health.Share >= 1.0);

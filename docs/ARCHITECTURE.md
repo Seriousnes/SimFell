@@ -86,9 +86,25 @@ equal.
   a normal spread, and in 93.7% for 50 to 100 fights with a skew of 1. The measured skews are 0.9 or less at so few
   fights.
 
-**Three stages.** A ranking has at most three stages, and each has one precision for its measure: the 95% margin of a
+**Focus.** `RankFocus` has the measure that ranks (`Measure`) and the survival measure the fights have beside DPS (`Survival`):
+EHRPS for a tank, HPS for a healer, and none for a DPS hero or without incoming damage. `RankFocus.AllOf` has a hero's
+focuses and `DefaultOf` the default, Balance for a tank and a healer.
+
+- A `RankChunk` has each fight's DPS and survival value, and the damage taken. The survival values are `float`, for a
+  small chunk in JSON. `FightScale` makes one value of the two for each focus, and `RankFights.SampleOf` the
+  mean and the variance of that value, with the covariance of DPS and survival inside a fight.
+- The balance score is `100 + 50 * (DPS / worn DPS - 1) + 50 * (HPS / worn HPS - 1)`. A tank's second part is
+  `50 * (worn EHRPS - EHRPS) / worn DTPS`. The score is linear in a fight's two values, so its
+  gain is a difference of two independent means like any measure's.
+- The worn means are constants of the score. During a stage they are the worn gear's means over its first block, or over its
+  fights before the stage. For a stage's end and the rows they are its means over all its fights at that point. Both are free
+  of the order of arrival.
+- `RankRow` has the focus's mean and margins, and the `MeasuredMean` of DPS and of survival. `RankingView.GainOf` has each
+  one's gain. A `SavedRanking` without `Survival` is of its measure alone, as older ones are.
+
+**Three stages.** A ranking has at most three stages, and each has one precision for its focus: the 95% margin of a
 candidate's gain against the worn gear. `RankPrecisions` has the one table of them. The precisions are equal for every hero,
-number of candidates and fight length:
+number of candidates and fight length. Balance has the precisions of the role's survival measure, in points of the score:
 
 | Stage | Name | DPS | EHRPS | HPS |
 | --- | --- | --- | --- | --- |
@@ -99,7 +115,7 @@ number of candidates and fight length:
 **Start.** The number of candidates sets the first stage. `RankPlan` compares the three plans, from Low, from Medium and from
 High, and takes the one with the fewest expected fights: those of the candidates expected to stay, 0.3 times as
 many again for the top-ups of a first stage above the least block, and 800 fights for the workers that wait at a stage's end.
-Its inputs are the ranking, the measure, the number of candidates, and the standard deviation of the hero's fights at
+Its inputs are the ranking, the focus, the number of candidates, and the standard deviation of the hero's fights at
 the fight's length (`MeasuredFights`). A stage keeps its number and name when an earlier one is skipped.
 
 Every hero starts at Low for every number of candidates in 300-second fights, because the first 50 fights cost little
@@ -111,8 +127,8 @@ beside Medium precision. Up to 5 candidates start at High where the deviation of
 - **Blocks.** A build has a block of fights in a stage, sized for its share from its own deviation in the last stage, or from
   the hero's in the first (`RankStage.Block`). It has top-ups (`RankStage.WithTopUp`) until its margin is within its share,
   with room for the error of the measured deviation. A block has at least 50 fights (`RankPrecisions.LeastFights`). A
-  candidate has at most 1,000,000 fights, above the highest measured need: 708,000 for Xavian alone at High precision in
-  30-second fights.
+  candidate has at most 2,000,000 fights, above the highest measured need: 1,170,000 for one candidate of Sylvie's DPS at
+  High precision in 30-second fights.
 - **Survivors.** A candidate leaves at a stage's end when it is clearly behind the leader. In Droptimizer it stays until
   Medium precision unless it is clearly behind the worn gear (`RankReach.Base`), since a dungeon's expected gain reads each
   possible gain. At most 500 candidates go on from Low and at most 40 from Medium, or 5 in a round of the customization
@@ -138,15 +154,17 @@ beside Medium precision. Up to 5 candidates start at High where the deviation of
 | `RemoteSimEngine` | the engine server (`POST rankings`, a stream of `RankStreamLine`) | the web app |
 | `WorkerSimEngine` | web workers | the browser app |
 
-- `CandidateLimits` has each host's most candidates by measure: the candidates of 5 minutes at Low precision, of 50 fights
-  each, at 8 threads or workers, for Rime (DPS), Helena (EHRPS) and Sylvie (HPS). The
+- `CandidateLimits` has each host's most candidates by role: the candidates of 5 minutes at Low precision, of 50 fights
+  each, at 8 threads or workers, for Rime (DPS), Helena (EHRPS) and Sylvie (HPS). The fights are the same for each focus, so
+  a role's limit is too. The
   [benchmarks](../benchmarks/README.md#rankings) measure them.
 - `ExpectedFights` has the plan's fights, the modifier values and the full results, and `CandidateLimits.Minutes` their time
-  on a card. `MeasuredFights` has each hero's standard deviation by fight length and its fights a second, against one enemy.
+  on a card. `MeasuredFights` has each hero's standard deviation by focus and fight length, and its
+  fights a second, against one enemy.
 - `RankingProgress` has a run's step, the stages of the ranking, the current one with its share done, and its finished and
   total candidates. The values, the sample and the full results are steps of their own. `RankRow.Precision` is the stage a
   row ended in, and `RankStageReport.Precision` a stage's name. Older saved rankings have the stage's number alone.
-- A ranking's fights record their measure alone (`MeasureRecorder`). The 10 best rows and the worn gear have full reports.
+- A ranking's fights record DPS and the survival measure alone (`MeasureRecorder`). The 10 best rows and the worn gear have full reports.
 
 ### Modifiers
 
@@ -158,7 +176,7 @@ beside Medium precision. Up to 5 candidates start at High where the deviation of
   one stage at Medium precision, a step before the ranking's stages. The errors are near the difference between two
   modifiers. It runs when a candidate changes the capacity, and in each round of `CustomizationRun`.
 - `ModifierValueLibrary` keeps the values of the latest 40 measures in `modifier-values.json` of the visitor's data
-  folder. The key is a hash of the build, the action list, the fight's settings with the player's seed, the measure and the
+  folder. The key is a hash of the build, the action list, the fight's settings with the player's seed, the focus and the
   engine's version (`ModifierValueKey`), so a change of any of them is measured again. Runs with an empty seed share values. The CLI measures each time.
 - A change of capacity adds at most the slots it gains, so a row has no gain from slots the player left empty.
 

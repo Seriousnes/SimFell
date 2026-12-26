@@ -25,16 +25,13 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
 
     private static readonly Kept BestOfCombinations = new(0, 0.05);
 
-    public static RankPlan For(RankingKind kind, string hero, SimSettings settings, int candidates)
-    {
-        var measure = RankOptions.MeasureFor(hero, settings);
-        return Of(kind, measure, MeasuredFights.Of(hero, measure).DeviationPercentAt(settings.DurationSeconds), candidates);
-    }
+    public static RankPlan For(RankingKind kind, string hero, SimSettings settings, int candidates, RankFocus focus) =>
+        Of(kind, focus, MeasuredFights.Of(hero, focus).DeviationPercentAt(settings.DurationSeconds), candidates);
 
-    public static RankPlan Of(RankingKind kind, RankMeasure measure, double deviationPercent, int candidates) =>
-        RankPrecisions.All.Select(first => StartingAt(first, kind, measure, deviationPercent, candidates)).MinBy(p => p.ExpectedFights)!;
+    public static RankPlan Of(RankingKind kind, RankFocus focus, double deviationPercent, int candidates) =>
+        RankPrecisions.All.Select(first => StartingAt(first, kind, focus, deviationPercent, candidates)).MinBy(p => p.ExpectedFights)!;
 
-    private static RankPlan StartingAt(RankPrecision first, RankingKind kind, RankMeasure measure, double deviationPercent, int candidates)
+    private static RankPlan StartingAt(RankPrecision first, RankingKind kind, RankFocus focus, double deviationPercent, int candidates)
     {
         IReadOnlyList<RankPrecision> precisions = [.. RankPrecisions.All.Where(p => p >= first)];
         var stages = new List<RankStage>();
@@ -42,7 +39,7 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
         foreach (var precision in precisions)
         {
             var inStage = (int)Math.Ceiling(Math.Max(1, left));
-            var stage = RankStage.Of(measure, precision, deviationPercent, inStage, MostKept(kind, precision), ReachOf(kind, precision));
+            var stage = RankStage.Of(focus.PrecisionMeasure, precision, deviationPercent, inStage, MostKept(kind, precision), ReachOf(kind, precision));
             stages.Add(stage);
             var (fights, wornFights) = (Math.Max(before, stage.FirstFights), Math.Max(wornBefore, stage.WornBlock(inStage)));
             var topUps = before == 0 && fights > RankPrecisions.LeastFights ? TopUpsOfTheFirstStage : 1;
@@ -50,7 +47,7 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
             (before, wornBefore) = (fights, wornFights);
             var error = deviationPercent * Math.Sqrt(1.0 / fights + 1.0 / (stage.SurvivorsReach == RankReach.Base ? wornFights : fights));
             var behindPercent = RankRun.ClearErrors(candidates, precisions.Count, fights - 1) * error;
-            left = Math.Min(stage.MostSurvivors, KeptBy(stage.SurvivorsReach, kind, measure).ShareAt(behindPercent) * candidates);
+            left = Math.Min(stage.MostSurvivors, KeptBy(stage.SurvivorsReach, kind, focus.Measure).ShareAt(behindPercent) * candidates);
             chance = 1 - Math.Pow(1 - GainsOfDrops.ShareAt(behindPercent), candidates);
         }
         return new RankPlan(stages, (long)cost);

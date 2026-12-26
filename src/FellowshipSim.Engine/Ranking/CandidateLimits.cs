@@ -19,22 +19,21 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     private const int MeasuredThreads = 8;
 
-    public double Minutes(string hero, RankMeasure measure, long fights, int threads, double seconds) =>
-        MeasuredMinutes * fights / ((double)For(measure) * MeasuredFightsPerCandidate)
-            * MeasuredFights.ReferenceOf(measure).FightsPerSecond / MeasuredFights.Of(hero, measure).FightsPerSecond
+    public double Minutes(string hero, RankFocus focus, long fights, int threads, double seconds) =>
+        MeasuredMinutes * fights / ((double)For(focus) * MeasuredFightsPerCandidate)
+            * MeasuredFights.ReferenceOf(focus).FightsPerSecond / MeasuredFights.Of(hero, focus).FightsPerSecond
             * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
 
-    public string DroptimizerTimeText(CharacterBuild build, SimSettings settings, DropCandidates candidates, int threads, CultureInfo culture)
+    public string DroptimizerTimeText(CharacterBuild build, SimSettings settings, DropCandidates candidates, RankFocus focus, int threads, CultureInfo culture)
     {
-        var minutes = Minutes(build.Hero, RankOptions.MeasureFor(build.Hero, settings), ExpectedFights.OfDroptimizer(build, settings, candidates), threads, settings.DurationSeconds);
+        var minutes = Minutes(build.Hero, focus, ExpectedFights.OfDroptimizer(build, settings, candidates, focus), threads, settings.DurationSeconds);
         return $"Expected time: about {RankingCount.Minutes(minutes, culture)}";
     }
 
-    public int For(RankMeasure measure) => measure switch
+    public int For(RankFocus focus) => focus.Survival switch
     {
-        RankMeasure.Dps => Dps,
         RankMeasure.Ehrps => Ehrps,
         RankMeasure.Hps => Hps,
-        _ => throw new ArgumentOutOfRangeException(nameof(measure), measure, null),
+        _ => Dps,
     };
 }

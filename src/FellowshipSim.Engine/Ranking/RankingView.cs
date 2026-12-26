@@ -56,16 +56,35 @@ public sealed class RankingView
 
     public RankRow Base => Ranking.Result.Base;
 
-    public string Unit => Ranking.Measure.ToString().ToUpperInvariant();
+    public RankFocus Focus => Ranking.Focus;
 
-    public bool LowerIsBetter => Ranking.Measure == RankMeasure.Ehrps;
+    public string Unit => Focus.Measure == RankMeasure.Balance ? Focus.Name : RankFocus.UnitOf(Focus.Measure);
 
-    public string? UnitTip => Ranking.Measure switch
+    public bool LowerIsBetter => RankFocus.LowerIsBetter(Focus.Measure);
+
+    public string? UnitTip => Focus.Measure switch
     {
         RankMeasure.Ehrps => "External healing required a second. Lower is better.",
         RankMeasure.Hps => "The hero's healing and absorbs a second",
+        RankMeasure.Balance => $"The balance score, {MeanText(FightScale.WornBalance)} for the current build. {BalanceText}",
         _ => null,
     };
+
+    public string BalanceText => Focus.Survival == RankMeasure.Ehrps
+        ? $"A gain is the mean of the DPS gain and the fall of EHRPS in percent of the {(Ranking.Result.BaseDtps is { } taken ? $"{NumberText(taken)} damage" : "damage")} taken a second."
+        : "A gain is the mean of the DPS gain and the HPS gain.";
+
+    public string? FocusText => Focus.Survival == null ? null : $"Focus: {Focus.Name}.{(Focus.Measure == RankMeasure.Balance ? $" {BalanceText}" : "")}";
+
+    public string BaseText => IsBalance
+        ? string.Join(", ", Focus.OtherMeasures.Select(m => $"{NumberText(MeanOf(Base, m)!.Mean)} {RankFocus.UnitOf(m)}"))
+        : $"{MeanText(Base.Mean)} {Unit}";
+
+    public string BaseMarginText => IsBalance
+        ? string.Join(", ", Focus.OtherMeasures.Select(m => $"± {NumberText(MeanOf(Base, m)!.Margin)}"))
+        : $"± {MeanText(Base.Margin)}";
+
+    public string MeanText(double mean) => mean.ToString(IsBalance ? "N2" : "N0", _culture);
 
     public string BestText => Best?.Row.Label ?? (IsBag ? "the gear worn" : "nothing beat the current build");
 
@@ -102,6 +121,14 @@ public sealed class RankingView
 
     public string MarginText(CustomizationStep step) => Unsigned(PercentOf(RankComparison.Margin(step.After, step.Before), step.Before));
 
+    public RankGain? GainOf(RankRow row, RankMeasure measure) => GainOf(row, Base, measure);
+
+    public RankGain? GainOf(CustomizationStep step, RankMeasure measure) => GainOf(step.After, step.Before, measure);
+
+    public string GainText(RankGain gain) => Signed(gain.Percent);
+
+    public string MarginText(RankGain gain) => Unsigned(gain.MarginPercent);
+
     public string ExpectedGainText(DungeonGain gain) => Signed(Percent(gain.ExpectedGain));
 
     public string ChanceText(DungeonGain gain) =>
@@ -114,7 +141,7 @@ public sealed class RankingView
     public string VerdictText(RankRow row) => VerdictText(Verdict(row));
 
     public string VerdictTip(RankRow row) =>
-        $"{NumberText(row.Mean)} {Unit} against {NumberText(Base.Mean)}. Chance alone could move the difference by up to {NumberText(Margin(row))} {Unit} over {NumberText(row.Fights)} fights.";
+        $"{MeanText(row.Mean)} {Unit} against {MeanText(Base.Mean)}. Chance alone could move the difference by up to {MeanText(Margin(row))}{(IsBalance ? "" : $" {Unit}")} over {NumberText(row.Fights)} fights.{OtherGainsText(row)}";
 
     public string GroupText(RankingGroup group)
     {
@@ -186,17 +213,35 @@ public sealed class RankingView
     public SimProfile ProfileOf(SimcProfile worn, RankingLine? line) =>
         new(line == null ? worn : worn with { Build = line.Row.Change.ApplyTo(worn.Build) }, Ranking.Settings with { Seeds = null });
 
+    private bool IsBalance => Focus.Measure == RankMeasure.Balance;
+
+    private string OtherGainsText(RankRow row) => string.Concat(Focus.OtherMeasures.Select(m => GainOf(row, m) is { } gain
+        ? $" {RankFocus.UnitOf(m)} gain {GainText(gain)} ± {MarginText(gain)}."
+        : ""));
+
+    private RankGain? GainOf(RankRow row, RankRow against, RankMeasure measure)
+    {
+        if (measure == Focus.Measure) return new(measure, PercentOf(RankComparison.Gain(measure, row, against), against), PercentOf(RankComparison.Margin(row, against), against));
+        if (MeanOf(row, measure) is not { GainMargin: { } margin } own || MeanOf(against, measure) is not { } worn) return null;
+        var gain = RankFocus.LowerIsBetter(measure) ? worn.Mean - own.Mean : own.Mean - worn.Mean;
+        return new(measure, PercentOf(gain, worn.Mean), PercentOf(margin, worn.Mean));
+    }
+
+    private static MeasuredMean? MeanOf(RankRow row, RankMeasure measure) => measure == RankMeasure.Dps ? row.Dps : row.Survival;
+
     private string DropTempersText => Ranking.Settings.DropTempers is { } tempers
         ? $"The drops have {RankingCount.Tempers(tempers, _culture)}, or their most."
         : "The drops have their most tempers.";
 
     private string ScreenText(ScreenCounts screen) =>
-        $"{NumberText(screen.Sampled + screen.Checked)} simmed for a fit of {Unit} to stats. The fit's error is {screen.ErrorPercent.ToString("0.00", _culture)}%. It picked {NumberText(screen.Picked)} to sim against the gear worn.";
+        $"{NumberText(screen.Sampled + screen.Checked)} simmed for a fit of {(IsBalance ? $"the {RankFocus.BalanceUnit}" : Unit)} to stats. The fit's error is {screen.ErrorPercent.ToString("0.00", _culture)}%. It picked {NumberText(screen.Picked)} to sim against the gear worn.";
 
     private string ModifiersText(IReadOnlyList<ModifierChange> changes) =>
         string.Join(", ", changes.Select(c => CustomizationNames.Counted(ModifierNames.Of(Worn.Hero, c.Modifier), c.Count)));
 
-    private static double PercentOf(double amount, RankRow against) => against.Mean > 0 ? amount / against.Mean * Percentage.PerFraction : 0;
+    private static double PercentOf(double amount, RankRow against) => PercentOf(amount, against.Mean);
+
+    private static double PercentOf(double amount, double against) => against > 0 ? amount / against * Percentage.PerFraction : 0;
 
     private string Signed(double percent) => (percent >= 0 ? "+" : MinusSign) + Unsigned(Math.Abs(percent));
 

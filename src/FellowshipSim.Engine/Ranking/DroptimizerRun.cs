@@ -12,26 +12,26 @@ public static class DroptimizerRun
 
     public static async Task<DroptimizerResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, DungeonRun run,
         IReadOnlyList<string> dungeons, RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
-        IModifierValueStore? store = null)
+        IModifierValueStore? store = null, RankFocus? focus = null)
     {
         if (profile.Build.Gear.Count == 0) throw new SimEngineException(NoGearProblem);
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var candidates = CandidatesWith(new Dictionary<Modifier, double>());
         if (candidates.Rows.Count == 0) throw new SimEngineException(run.DropsItsDungeonsItems ? NoCandidatesProblem : $"A {run.Title} run drops no item that changes the build.");
 
-        var ranked = options ?? RankOptions.For(RankingKind.Droptimizer, profile.Build.Hero, settings, candidates.Rows.Count);
+        var ranked = options ?? RankOptions.For(RankingKind.Droptimizer, profile.Build.Hero, settings, candidates.Rows.Count, focus);
         var seeded = settings.Seeded();
         var stepsOfValues = candidates.ChangesCapacity ? 1 : 0;
         var steps = stepsOfValues + ranked.Stages.Count + 1;
         if (candidates.ChangesCapacity)
         {
-            candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), ranked.Measure,
+            candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), ranked.Focus,
                 ProgressOf(RankingStep.ModifierValues, 0), ct, store: store));
         }
         var result = await engine.RankAsync(
             new RankRequest(worn, seeded.SeededFor(RunPart.Candidates), [.. candidates.Rows.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             ProgressOf(RankingStep.Candidates, stepsOfValues), ct);
-        return new DroptimizerResult(worn, seeded, run, dungeons, ranked.Measure, candidates, result);
+        return new DroptimizerResult(worn, seeded, run, dungeons, ranked.Focus, candidates, result);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
             progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, steps, progress);

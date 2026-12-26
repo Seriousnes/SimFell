@@ -87,8 +87,8 @@
         get
         {
             var settings = State.FightSettings(State.Iterations, State.Threads);
-            var fights = ExpectedFights.OfCustomizationRound(State.Build, settings, State.CustomizationOptions);
-            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankMeasure, fights, State.Threads, State.FightSeconds));
+            var fights = ExpectedFights.OfCustomizationRound(State.Build, settings, State.CustomizationOptions, State.RankFocus);
+            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankFocus, fights, State.Threads, State.FightSeconds));
             return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
         }
     }

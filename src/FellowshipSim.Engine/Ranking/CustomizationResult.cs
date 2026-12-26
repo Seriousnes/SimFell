@@ -2,7 +2,7 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record CustomizationResult(SimcProfile Base, CharacterBuild Best, SimSettings Settings, RankMeasure Measure, CustomizationSteps Steps,
+public sealed record CustomizationResult(SimcProfile Base, CharacterBuild Best, SimSettings Settings, RankFocus Focus, CustomizationSteps Steps,
     RankResult Result, bool GemTiersChanged)
 {
     public const int BestId = 1;
@@ -13,7 +13,7 @@ public sealed record CustomizationResult(SimcProfile Base, CharacterBuild Best, 
 
     public const string UnsourcedGemPowerNote = "The build has gem power and no gems, so its gems and gem power bonuses stay as they are.";
 
-    public SavedRanking ToSaved() => SavedRanking.Of(RankingKind.Customizations, Measure, Result,
+    public SavedRanking ToSaved() => SavedRanking.Of(RankingKind.Customizations, Focus, Result,
         Steps.Steps.Count == 0 ? [] : [new SavedRankingRow(BestId, BestLabel, StepsText, CustomizationDifference.ChangeOf(Base.Build, Best), [])],
         Settings, Notes, customizations: Steps);
 

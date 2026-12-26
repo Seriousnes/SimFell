@@ -278,8 +278,7 @@ mode is on at a time, and [the command line](#rank-gear-from-the-command-line) h
 | Which of the items the player owns are the best to wear? | [Best in bag](#best-in-bag) |
 | Which gems, modifiers and protective enchants are the best on the gear worn? | [Customization optimizer](#customization-optimizer) |
 
-A DPS hero ranks by DPS and a healer by HPS. A tank ranks by [EHRPS](#external-healing-required), lower first, and by
-DPS with `incoming_damage=false`.
+A DPS hero ranks by DPS. A tank or a healer ranks by a [focus](#focus-of-a-tank-or-a-healer), and Balance is the default.
 
 - **The current build** has the stats of its gear. A ranking ignores a stat line, so its number can differ from the
   profile's sim.
@@ -339,13 +338,13 @@ Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with 
   Armor counts too in a tank's or a healer's sim. The result has the combination with the fewest changed pieces.
 - **Candidate limit.** A bag with more candidates than the following limits is screened first:
 
-  | App | DPS | EHRPS | HPS |
+  | App | DPS hero | Tank | Healer |
   | --- | --- | --- | --- |
   | Desktop app, local app, command line | 18,000 | 13,000 | 9,000 |
   | Web app | 18,000 | 12,300 | 7,800 |
   | Browser app | 3,900 | 2,400 | 2,400 |
 
-A screened run sims a sample of the bag, fits the measure to the stats, and ranks the candidates with the best fit. The
+A screened run sims a sample of the bag, fits the ranking's number to the stats, and ranks the candidates with the best fit. The
 result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
 the result says that the limit cut the list, lock slots or uncheck items and run again.
 
@@ -400,15 +399,16 @@ Slots empty on the current build stay empty.
 
 Each row is one build against the current build:
 
-- **Gain** is in percent of the current build. A tank's gain is a fall of EHRPS.
+- **Gain** is in percent of the current build. An EHRPS gain is a fall of EHRPS. A tank's or a healer's row has the gain of
+  its focus, and the gains of DPS and of EHRPS or HPS, each with its margin.
 - **Margin** is the gain's margin of error at 95% confidence.
 - **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
 
-A ranking has up to three stages, and each has one precision, the margin of a gain:
+A ranking has up to three stages, and each has one precision, the margin of a gain in the ranking's focus:
 
-| Stage | Name | DPS | EHRPS | HPS |
+| Stage | Name | DPS | Self-sustain, a tank's Balance | Healing, a healer's Balance |
 | --- | --- | --- | --- | --- |
 | 1 | Low precision | ±5% | ±5% | ±5% |
 | 2 | Medium precision | ±0.2% | ±0.7% | ±0.5% |
@@ -430,9 +430,37 @@ also has Medium precision for each item that can still be a gain.
 **Load** puts a row's build in the Sim page. **View report** opens the full result of the current build or one of the 10
 best rows. A saved ranking has its best 500 rows.
 
-### Rank gear for a tank or a healer
+### Focus of a tank or a healer
 
-A healer ranks by HPS over the whole fight, because each lethal hit is healed and the fight continues. A healer who takes
+The focus is the number a ranking compares. It orders the rows, picks the candidates that go on, values the gems and the
+modifiers, and has the stages' precision.
+
+| Focus | Hero | Order | Use |
+| --- | --- | --- | --- |
+| DPS | tank, healer | highest DPS first | the hero survives with ease, and the group needs damage |
+| Self-sustain | tank | lowest [EHRPS](#external-healing-required) first | the tank needs too much healing, or the group has little |
+| Healing | healer | highest HPS first | the group dies or stays low |
+| Balance | tank, healer | highest balance score first | both count, or the choice is open: the default |
+
+The fight is the same for each focus. Incoming damage stays on, so a tank's DPS has its procs and resources from the hits
+it takes. With `incoming_damage=false` a tank or a healer has the DPS focus alone.
+
+The balance score is 100 for the current build, and a gain is the mean of two percentages:
+
+- **Healer:** `(DPS gain % + HPS gain %) / 2`. Gear with 4% more DPS and 5% more HPS has a gain of 4.5%.
+- **Tank:** `(DPS gain % + fall of EHRPS in % of the damage taken a second) / 2`. Take a tank with 1,000 DPS, 500 EHRPS and
+  5,000 damage taken a second. Gear with 1,030 DPS and 450 EHRPS has 3% more DPS, and the fall of 50 EHRPS is 1% of the
+  damage taken. Its gain is 2%.
+
+A tank's EHRPS can be a small number, where a small change is a large percentage. The share of the damage taken has an equal
+weight for a tank with a low EHRPS and one with a high EHRPS. A row still shows the EHRPS gain in percent of the EHRPS, 10%
+for this gear.
+
+Read both gains of a Balance row before you choose. Two rows can tie with one ahead on DPS and the other on survival. The
+precision is the focus's alone, so the margins of the other gains can be wider. Rank again with another focus for more
+fights on that number.
+
+A healer's HPS is over the whole fight, because each lethal hit is healed and the fight continues. A healer who takes
 more damage has more to heal, so gear with less Armor can show more HPS. **View report** opens a build's
 [deaths and healing deficit](#healing-deficit): compare them before you choose between two builds with nearly equal HPS.
 
@@ -469,6 +497,7 @@ option without its ranking is a usage error.
 | Ranking | Option | Value |
 | --- | --- | --- |
 | each | `--max-legendaries <n>` | the most Legendaries a build wears (1) |
+| | `--focus <name>` | `dps`, `self-sustain` or `balance` for a tank; `dps`, `healing` or `balance` for a healer (`balance`) |
 | `droptimizer` | `--league <name>` | `Eternal`, `Pinnacle` or `Casual` (`Eternal`) |
 | | `--difficulty <n\|name>` | Eternal 1 to 50 (7); Pinnacle 14, 19 or 27 (14); Casual `Beginner`, `Experienced` or `Hardcore` (`Beginner`) |
 | | `--from <dungeon>` | a dungeon of an Eternal run, repeatable (the dungeons the game offers at the difficulty) |

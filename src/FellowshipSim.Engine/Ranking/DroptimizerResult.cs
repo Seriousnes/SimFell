@@ -2,12 +2,12 @@ using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Ranking;
 
-public sealed record DroptimizerResult(SimcProfile Base, SimSettings Settings, DungeonRun Run, IReadOnlyList<string> Dungeons, RankMeasure Measure,
+public sealed record DroptimizerResult(SimcProfile Base, SimSettings Settings, DungeonRun Run, IReadOnlyList<string> Dungeons, RankFocus Focus,
     DropCandidates Candidates, RankResult Result)
 {
-    public RunGains Gains => new(Run, ExpectedGains.Of(Base.Build, Run, Dungeons, Candidates, Result, Measure));
+    public RunGains Gains => new(Run, ExpectedGains.Of(Base.Build, Run, Dungeons, Candidates, Result, Focus.Measure));
 
-    public SavedRanking ToSaved() => SavedRanking.Of(RankingKind.Droptimizer, Measure, Result, [.. Candidates.Rows.Select(RowOf)], Settings,
+    public SavedRanking ToSaved() => SavedRanking.Of(RankingKind.Droptimizer, Focus, Result, [.. Candidates.Rows.Select(RowOf)], Settings,
         [.. Candidates.LeftOut.Select(NoteOf)], drops: Gains);
 
     private SavedRankingRow RowOf(DropCandidate candidate)

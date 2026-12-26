@@ -8,31 +8,43 @@ using FellowshipSim.Engine.Ranking;
 namespace FellowshipSim.Cli;
 
 public sealed record RankingOptions(RankingKind Kind, DungeonRun Run, IReadOnlyList<string>? From, IReadOnlySet<int> LeftOut, IReadOnlySet<GearSlot> Locked,
-    CustomizationOptions Customizations, int? Candidates)
+    CustomizationOptions Customizations, int? Candidates, string? Focus = null)
 {
     public static CandidateLimits Limits => CandidateLimits.Desktop;
 
-    public int CandidateLimitFor(SimProfile sim) => Candidates ?? Limits.For(RankOptions.MeasureFor(sim.Profile.Build.Hero, sim.Settings));
+    public int CandidateLimitFor(SimProfile sim) => Candidates ?? Limits.For(FocusFor(sim));
+
+    public RankFocus FocusFor(SimProfile sim)
+    {
+        var hero = sim.Profile.Build.Hero;
+        if (Focus == null) return RankFocus.DefaultOf(hero, sim.Settings);
+        var focuses = RankFocus.AllOf(hero, sim.Settings);
+        return CliNames.Find(focuses, NameOf, Focus)
+            ?? throw new CliUsageException($"--focus of this {hero} sim is {string.Join(", ", focuses.Select(NameOf))}, not '{Focus}'.");
+    }
+
+    public static string NameOf(RankFocus focus) => focus.Name.ToLowerInvariant();
 
     public string? WarningFor(SimProfile sim, CandidateLimits limits)
     {
         var (profile, settings, _) = sim;
         if (Kind != RankingKind.Droptimizer || profile.Build.Gear.Count == 0) return null;
         var candidates = DropCandidates.For(profile.Build, Run, DungeonsFor(profile.Build.Hero), settings.DropTempers, settings.MaxLegendaries, new Dictionary<Modifier, double>());
-        var limit = limits.For(RankOptions.MeasureFor(profile.Build.Hero, settings));
+        var limit = limits.For(FocusFor(sim));
         if (candidates.Rows.Count <= limit) return null;
         var threads = settings.DegreeOfParallelism ?? MonteCarloSimulator.DefaultDegreeOfParallelism;
-        return $"{RankingCount.Candidates(candidates.Rows.Count, CultureInfo.InvariantCulture)}, above the limit of {limit.ToString("N0", CultureInfo.InvariantCulture)}. {limits.DroptimizerTimeText(profile.Build, settings, candidates, threads, CultureInfo.InvariantCulture)}.";
+        return $"{RankingCount.Candidates(candidates.Rows.Count, CultureInfo.InvariantCulture)}, above the limit of {limit.ToString("N0", CultureInfo.InvariantCulture)}. {limits.DroptimizerTimeText(profile.Build, settings, candidates, FocusFor(sim), threads, CultureInfo.InvariantCulture)}.";
     }
 
     public async Task<RankedBuild> RunAsync(ISimEngine engine, SimProfile sim, IProgress<RankingProgress>? progress = null, CancellationToken ct = default)
     {
         var (profile, settings, _) = sim;
+        var focus = FocusFor(sim);
         return Kind switch
         {
-            RankingKind.Droptimizer => RankedBuild.Of(await DroptimizerRun.RunAsync(engine, profile, settings, Run, DungeonsFor(profile.Build.Hero), progress: progress, ct: ct)),
-            RankingKind.BestInBag => RankedBuild.Of(await BestInBagRun.RunAsync(engine, profile, settings, PicksFor(sim), CandidateLimitFor(sim), progress: progress, ct: ct)),
-            _ => RankedBuild.Of(await CustomizationRun.RunAsync(engine, profile, settings, Customizations, progress: progress, ct: ct)),
+            RankingKind.Droptimizer => RankedBuild.Of(await DroptimizerRun.RunAsync(engine, profile, settings, Run, DungeonsFor(profile.Build.Hero), focus: focus, progress: progress, ct: ct)),
+            RankingKind.BestInBag => RankedBuild.Of(await BestInBagRun.RunAsync(engine, profile, settings, PicksFor(sim), CandidateLimitFor(sim), focus: focus, progress: progress, ct: ct)),
+            _ => RankedBuild.Of(await CustomizationRun.RunAsync(engine, profile, settings, Customizations, focus: focus, progress: progress, ct: ct)),
         };
     }
 

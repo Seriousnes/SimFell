@@ -43,8 +43,8 @@ public class CustomizationRunTests
     private static double Score(CharacterBuild build, IReadOnlyDictionary<Modifier, double> values) =>
         1000 + new BuildModifiers(build).All().Sum(m => m.Value * values.GetValueOrDefault(m.Key));
 
-    private Task<CustomizationResult> Run(SimcProfile profile, CustomizationOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default) =>
-        CustomizationRun.RunAsync(_engine, profile, Settings, options ?? CustomizationOptions.Every, progress: progress, ct: ct);
+    private Task<CustomizationResult> Run(SimcProfile profile, CustomizationOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default, RankFocus? focus = null) =>
+        CustomizationRun.RunAsync(_engine, profile, Settings, options ?? CustomizationOptions.Every, progress: progress, ct: ct, focus: focus);
 
     private static CustomizationOptions Only(params CustomizationKind[] kinds) => new(kinds.ToHashSet());
 
@@ -261,8 +261,8 @@ public class CustomizationRunTests
     {
         var values = SomeValues("Helena", 7);
         _engine.ScoreOf = b => 2000 - Score(b, values);
-        var result = await Run(RankingFixture.Profile("Helena"), CustomizationOptions.Every with { MostRounds = 2 });
-        Assert.Equal(RankMeasure.Ehrps, result.Measure);
+        var result = await Run(RankingFixture.Profile("Helena"), CustomizationOptions.Every with { MostRounds = 2 }, focus: new(RankMeasure.Ehrps, RankMeasure.Ehrps));
+        Assert.Equal(RankMeasure.Ehrps, result.Focus.Measure);
         Assert.Equal(2, result.Steps.Steps.Count);
         Assert.All(result.Steps.Steps, s => Assert.True(s.After.Mean < s.Before.Mean));
     }
@@ -284,7 +284,7 @@ public class CustomizationRunTests
     public async Task A_Run_With_The_Real_Engine_Sims_Rounds_And_Cancels_In_Each_Step()
     {
         var profile = RankingFixture.Profile("Rime");
-        var options = new RankOptions([new(5, 100, 6), new(2, 200, int.MaxValue)], RankMeasure.Dps, 1);
+        var options = new RankOptions([new(5, 100, 6), new(2, 200, int.MaxValue)], new(RankMeasure.Dps), 1);
         var customizations = Only(CustomizationKind.Aspects) with { MostRounds = 2 };
         var result = await CustomizationRun.RunAsync(new LocalSimEngine(), profile, Settings, customizations, options);
         Assert.True(result.Result.Base.Mean > 0);

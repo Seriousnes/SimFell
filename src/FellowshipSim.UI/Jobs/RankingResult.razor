@@ -18,8 +18,8 @@ else
     <div class="tiles">
         <div class="tile">
             <span>@SimRun.CurrentBuildLabel</span>
-            <strong>@FormatNumber(_view.Base.Mean) @_view.Unit</strong>
-            <em>± @FormatNumber(_view.Base.Margin)</em>
+            <strong>@_view.BaseText</strong>
+            <em data-tooltip="@_view.FocusText">@_view.BaseMarginText</em>
         </div>
         <div class="tile">
             <span>@(_view.IsCustomizations ? "Whole gain" : "Best")</span>
@@ -122,7 +122,7 @@ else
                     <tr class="base">
                         <td class="place">–</td>
                         <td class="l item" colspan="3"><span class="item-text"><strong>@SimRun.CurrentBuildLabel</strong></span></td>
-                        <td class="mean">@FormatNumber(_view.Base.Mean)</td>
+                        <td class="mean">@_view.MeanText(_view.Base.Mean)</td>
                         <td class="gain-cell same">—</td>
                         <td class="change"><div class="track"><i class="zero" style="left: @FormatPosition(Position(0))%"></i></div></td>
                         <td class="l verdict-cell"></td>
@@ -212,7 +212,7 @@ else
                                             }
                                         </td>
                                     }
-                                    <td class="mean">@FormatNumber(line.Result.Mean)</td>
+                                    <td class="mean">@_view.MeanText(line.Result.Mean)</td>
                                     <td class="gain-cell @Class(line.Result)">
                                         <strong>@_view.GainText(line.Result)</strong>
                                         <span>± @_view.MarginText(line.Result)</span>

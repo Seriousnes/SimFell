@@ -24,9 +24,9 @@ public sealed class ModifierValueLibraryTests : IDisposable
         if (Directory.Exists(_data)) Directory.Delete(_data, recursive: true);
     }
 
-    private Task<IReadOnlyDictionary<Modifier, double>> Measure(SimcProfile profile, SimSettings settings, RankMeasure measure = RankMeasure.Dps,
+    private Task<IReadOnlyDictionary<Modifier, double>> Measure(SimcProfile profile, SimSettings settings, RankFocus? focus = null,
         IReadOnlySet<ModifierKind>? kinds = null, Visitor? visitor = null) =>
-        ModifierValues.MeasureAsync(_engine, profile, settings, measure, kinds: kinds, store: _library.For(visitor ?? Owner));
+        ModifierValues.MeasureAsync(_engine, profile, settings, focus ?? new(RankMeasure.Dps), kinds: kinds, store: _library.For(visitor ?? Owner));
 
     [Fact]
     public async Task Values_Are_Measured_Once_For_One_Build_List_Fight_And_Measure()
@@ -42,7 +42,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
     }
 
     [Fact]
-    public async Task Another_Build_List_Fight_Seed_Measure_Set_Of_Kinds_Or_Visitor_Is_Measured_Again()
+    public async Task Another_Build_List_Fight_Seed_Focus_Set_Of_Kinds_Or_Visitor_Is_Measured_Again()
     {
         var profile = RankingFixture.Profile("Rime");
         await Measure(profile, Settings);
@@ -57,7 +57,10 @@ public sealed class ModifierValueLibraryTests : IDisposable
         await Again(Measure(profile, Settings with { DurationSeconds = 30 }));
         await Again(Measure(profile, Settings with { TargetCount = 2 }));
         await Again(Measure(profile, Settings with { Seed = 5 }));
-        await Again(Measure(profile, Settings, RankMeasure.Hps));
+        await Again(Measure(profile, Settings, new(RankMeasure.Dps, RankMeasure.Hps)));
+        await Again(Measure(profile, Settings, new(RankMeasure.Hps, RankMeasure.Hps)));
+        await Again(Measure(profile, Settings, new(RankMeasure.Balance, RankMeasure.Hps)));
+        await Again(Measure(profile, Settings, new(RankMeasure.Balance, RankMeasure.Ehrps)));
         await Again(Measure(profile, Settings, kinds: new HashSet<ModifierKind> { ModifierKind.Glyph }));
         await Again(Measure(profile, Settings, visitor: new Visitor("a1b2", OwnsDataFolder: false)));
         await Measure(profile, Settings);
@@ -68,7 +71,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
     public void Another_Engine_Version_Is_Another_Key()
     {
         var profile = RankingFixture.Profile("Rime");
-        string Key(string engine) => ModifierValueKey.Of(engine, profile, Settings, RankMeasure.Dps, ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds, 1), []);
+        string Key(string engine) => ModifierValueKey.Of(engine, profile, Settings, new(RankMeasure.Dps), ModifierValues.StageFor("Rime", new(RankMeasure.Dps), Settings.DurationSeconds, 1), []);
         Assert.Equal(Key("1"), Key("1"));
         Assert.NotEqual(Key("1"), Key("2"));
         Assert.Contains(typeof(ModifierValueKey).Module.ModuleVersionId.ToString(), ModifierValueKey.EngineVersion);
@@ -94,7 +97,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
     public async Task A_Second_Droptimizer_Run_Of_One_Profile_Uses_The_First_Runs_Values()
     {
         var profile = RankingFixture.Profile("Rime");
-        var options = new RankOptions([new(5, 100, 6)], RankMeasure.Dps, FullResults: 1);
+        var options = new RankOptions([new(5, 100, 6)], new(RankMeasure.Dps), FullResults: 1);
         Task<DroptimizerResult> Run() => DroptimizerRun.RunAsync(_engine, profile, Settings, DungeonRun.Default, GearItem.DungeonsOf("Rime"), options, store: _library.For(Owner));
         var first = await Run();
         Assert.Equal(2, _engine.Requests.Count);

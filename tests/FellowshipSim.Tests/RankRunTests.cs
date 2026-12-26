@@ -17,7 +17,7 @@ public class RankRunTests
 
     private static RankRequest Request(int candidates, IReadOnlyList<RankStage> stages, RankMeasure measure = RankMeasure.Dps) =>
         new(new SimcProfile(new CharacterBuild { Hero = "Rime" }, ""), new SimSettings(10, 60, Seed: 1),
-            [.. Enumerable.Range(1, candidates).Select(i => new RankCandidate(i * 10, new BuildChange()))], new RankOptions(stages, measure, FullResults: 2));
+            [.. Enumerable.Range(1, candidates).Select(i => new RankCandidate(i * 10, new BuildChange()))], new RankOptions(stages, RankFocus.OfSaved(measure, null), FullResults: 2));
 
     private static double Alternating(int fight) => fight % 2 == 0 ? 1 : -1;
 

@@ -93,7 +93,7 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
     private static void Tiles(StringBuilder html, RankingView view)
     {
         html.Append("<div class=\"tiles\">");
-        Tile(RankingView.BaseLabel, $"{view.NumberText(view.Base.Mean)} {view.Unit}", $"± {view.NumberText(view.Base.Margin)}");
+        Tile(RankingView.BaseLabel, view.BaseText, view.BaseMarginText);
         Tile(view.IsCustomizations ? "Whole gain" : "Best", view.GainText(view.Best?.Result ?? view.Base), view.BestText, view.Best == null ? ClassOf(0) : ClassOf(view.Verdict(view.Best.Result)));
         if (view.Ranking.Customizations is { } changes)
         {
@@ -119,7 +119,7 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         TableStart(html, view);
         html.Append("<tr class=\"base\"><td class=\"place\"></td><td class=\"main\"><b>").Append(RankingView.BaseLabel).Append("</b></td>");
         if (!view.IsBag) html.Append("<td class=\"slot\"></td><td class=\"replaces\"></td>");
-        html.Append("<td class=\"num mean\">").Append(view.NumberText(view.Base.Mean)).Append("</td><td class=\"num gain-cell\"></td><td class=\"verdict\"></td><td class=\"link\">")
+        html.Append("<td class=\"num mean\">").Append(view.MeanText(view.Base.Mean)).Append("</td><td class=\"num gain-cell\"></td><td class=\"verdict\"></td><td class=\"link\">")
             .Append(LinkTo(null)).Append("</td></tr>\n</tbody></table>\n");
         foreach (var group in view.Groups(RankingGrouping.Dungeon))
         {
@@ -168,7 +168,7 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
             html.Append("<td class=\"slot\">").Append(Encoded(view.SlotsText(line))).Append("</td><td class=\"replaces\">")
                 .Append(Encoded(string.Join("; ", line.Pieces.Select(view.ReplacedText)))).Append("</td>");
         }
-        html.Append("<td class=\"num mean\">").Append(view.NumberText(line.Result.Mean)).Append("</td>");
+        html.Append("<td class=\"num mean\">").Append(view.MeanText(line.Result.Mean)).Append("</td>");
         Gain(html, view.GainText(line.Result), view.MarginText(line.Result), view.Verdict(line.Result));
         html.Append("<td class=\"verdict\"><span class=\"pill ").Append(ClassOf(view.Verdict(line.Result))).Append("\" data-tooltip=\"").Append(Encoded(view.VerdictTip(line.Result))).Append("\">")
             .Append(view.VerdictText(line.Result)).Append("</span>");

@@ -25,7 +25,7 @@ public class RankStatisticsTests(ITestOutputHelper output)
     private static RankRun Finished(int seed, double[] means, double deviation, Shape shape, IReadOnlyList<RankStage> stages)
     {
         var run = new RankRun(new RankRequest(new SimcProfile(new CharacterBuild { Hero = "Rime" }, ""), new SimSettings(10, 60),
-            [.. Enumerable.Range(1, means.Length - 1).Select(i => new RankCandidate(i, new BuildChange()))], new RankOptions(stages, RankMeasure.Dps, FullResults: 0)));
+            [.. Enumerable.Range(1, means.Length - 1).Select(i => new RankCandidate(i, new BuildChange()))], new RankOptions(stages, new(RankMeasure.Dps), FullResults: 0)));
         var random = new Random(seed);
         while (!run.StagesDone)
         {

@@ -101,7 +101,7 @@ public sealed class ScreenedBag
             reaching, error);
     }
 
-    private static double ValueOf(double mean, RankMeasure measure) => measure == RankMeasure.Ehrps ? -mean : mean;
+    private static double ValueOf(double mean, RankMeasure measure) => RankFocus.LowerIsBetter(measure) ? -mean : mean;
 
     private static void GiveEvenly(IEnumerable<Share> shares, int count)
     {

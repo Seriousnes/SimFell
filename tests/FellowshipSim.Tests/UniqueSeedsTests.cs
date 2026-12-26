@@ -12,7 +12,7 @@ public class UniqueSeedsTests
 {
     private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4);
 
-    private static readonly RankOptions Options = new([new(5, 100, 6), new(2, 200, int.MaxValue)], RankMeasure.Dps, FullResults: 2);
+    private static readonly RankOptions Options = new([new(5, 100, 6), new(2, 200, int.MaxValue)], new(RankMeasure.Dps), FullResults: 2);
 
     private readonly LocalSimEngine _engine = new();
 

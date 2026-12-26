@@ -107,7 +107,7 @@ public sealed class CliRankingTests : IDisposable
         {
             page.LeftOutItems.Add(leftOut);
             page.LockedSlots.Add(GearSlot.Hands);
-        }, async (engine, sim, page) => (await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, page.BagPicks, CandidateLimits.Desktop.For(page.RankMeasure))).ToSaved());
+        }, async (engine, sim, page) => (await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, page.BagPicks, CandidateLimits.Desktop.For(page.RankFocus))).ToSaved());
     }
 
     [Fact]
@@ -194,6 +194,8 @@ public sealed class CliRankingTests : IDisposable
     [InlineData("--rank best-in-bag --candidates 229", "at least 230")]
     [InlineData("--rank customizations --kinds gems,hats", "stat-enchants")]
     [InlineData("--rank customizations --rounds 0", "at least 1")]
+    [InlineData("--focus dps", "no --rank")]
+    [InlineData("--rank droptimizer --focus tanking", "dps, self-sustain")]
     [InlineData("--rank droptimizer --max-legendaries 0", "at least 1")]
     [InlineData("--rank droptimizer --profile other.simc", "one profile")]
     public void A_Value_Outside_The_Valid_Ones_Exits_With_2_And_Names_Them(string commandLine, string message)
@@ -227,7 +229,7 @@ public sealed class CliRankingTests : IDisposable
         var warning = options.Ranking!.WarningFor(sim, limits)!;
 
         Assert.StartsWith($"{page.DropCandidateCount} candidates, above the limit of {page.DropCandidateCount - 1}. Expected time: about ", warning);
-        Assert.Contains(limits.DroptimizerTimeText(page.Build, page.FightSettings(page.Iterations, 4), page.DropCandidates, 4, CultureInfo.InvariantCulture), warning);
+        Assert.Contains(limits.DroptimizerTimeText(page.Build, page.FightSettings(page.Iterations, 4), page.DropCandidates, page.RankFocus, 4, CultureInfo.InvariantCulture), warning);
         Assert.Null(options.Ranking!.WarningFor(sim, limits with { Dps = page.DropCandidateCount }));
         Assert.Null(Options("--rank customizations").Ranking!.WarningFor(sim, limits));
     }

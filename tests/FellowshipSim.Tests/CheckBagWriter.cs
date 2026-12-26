@@ -34,15 +34,20 @@ public class CheckBagWriter(ITestOutputHelper output)
         CheckBag.Fill(profile.Build, randomTempers: data.Name is "Mara" or "Vigour", armorCounts: data.Role != Role.Dps, LeastCandidates, MostCandidates);
         var settings = new SimSettings(1, 300, DegreeOfParallelism: 4, Dungeon: dungeon ? DefaultDungeons.Default : null, Seed: 1);
         profile = SimProfile.Parse(new SimProfile(profile, settings).Format()).Profile;
-        var measure = RankOptions.MeasureFor(data.Name, settings);
+        var focus = data.Role switch
+        {
+            Role.Healer => new RankFocus(RankMeasure.Hps, RankMeasure.Hps),
+            Role.Tank => new RankFocus(RankMeasure.Ehrps, RankMeasure.Ehrps),
+            _ => new RankFocus(RankMeasure.Dps),
+        };
         var engine = new LocalSimEngine();
         var bag = CheckBag.Request(new SimProfile(profile, settings), int.MaxValue);
         var candidates = new ScreenedBag(bag).Enumeration().WithinLimit!;
-        var values = await ModifierValues.MeasureAsync(engine, profile, settings, measure);
+        var values = await ModifierValues.MeasureAsync(engine, profile, settings, focus);
         var changes = candidates.Select((c, i) => new RankCandidate(i, c.ToChange(bag.Selection, profile.Build, values))).ToList();
 
         Task<RankResult> Rank(int seed, IReadOnlyList<RankCandidate> rows, IReadOnlyList<RankStage> stages) =>
-            engine.RankAsync(new RankRequest(profile, settings with { Seed = seed }, rows, new RankOptions(stages, measure, FullResults: 0)));
+            engine.RankAsync(new RankRequest(profile, settings with { Seed = seed }, rows, new RankOptions(stages, focus, FullResults: 0)));
 
         var clock = Stopwatch.StartNew();
         output.WriteLine($"{name}: {candidates.Count} candidates");

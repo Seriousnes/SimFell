@@ -126,7 +126,7 @@ public sealed class SimPageState
         Tab = SimTab.Hero;
     }
 
-    public RankMeasure RankMeasure => RankOptions.MeasureFor(HeroRole, IncomingDamageOn);
+    public RankFocus RankFocus => RankFocus.DefaultOf(HeroRole, IncomingDamageOn);
 
     public bool BuildPlaced { get; private set; }
 

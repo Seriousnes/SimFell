@@ -32,7 +32,7 @@ public static class BestInBagRun
 
     public static async Task<BestInBagResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, BagPicks picks, int candidateLimit,
         RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
-        IModifierValueStore? store = null)
+        IModifierValueStore? store = null, RankFocus? focus = null)
     {
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
@@ -45,12 +45,11 @@ public static class BestInBagRun
         if (enumeration.BesidesWorn == 0) throw new SimEngineException(NoCandidatesProblem);
 
         var seeded = settings.Seeded();
-        var measure = RankOptions.MeasureFor(worn.Build.Hero, settings);
         var stepsOfValues = enumeration.ChangesCapacity ? 1 : 0;
         var stepsBefore = stepsOfValues + (enumeration.WithinLimit == null ? 1 : 0);
         var ranked = OptionsFor(enumeration.WithinLimit?.Count ?? candidateLimit);
         var values = enumeration.ChangesCapacity
-            ? await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), measure, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
+            ? await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), ranked.Focus, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
             : new Dictionary<Modifier, double>();
         var screened = enumeration.WithinLimit == null
             ? await StatScreen.RunAsync(engine, worn, seeded, ranked, bag, values, ProgressOf(RankingStep.Sample, stepsOfValues), ct)
@@ -62,10 +61,10 @@ public static class BestInBagRun
         var result = await engine.RankAsync(
             new RankRequest(worn, seeded.SeededFor(RunPart.Candidates), [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             ProgressOf(RankingStep.Candidates, stepsBefore), ct);
-        return new BestInBagResult(worn, seeded, measure,
+        return new BestInBagResult(worn, seeded, ranked.Focus,
             new BagCounts(BagCombinations.Count(selection), enumeration.Distinct, candidates.Count, screened?.Counts), candidates, result);
 
-        RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count);
+        RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count, focus);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
             progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, stepsBefore + ranked.Stages.Count + 1, progress);

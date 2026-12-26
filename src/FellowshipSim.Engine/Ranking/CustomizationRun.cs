@@ -39,11 +39,11 @@ public static class CustomizationRun
 
     public static async Task<CustomizationResult> RunAsync(ISimEngine engine, SimcProfile profile, SimSettings settings, CustomizationOptions customizations,
         RankOptions? options = null, IProgress<RankingProgress>? progress = null, CancellationToken ct = default,
-        IModifierValueStore? store = null)
+        IModifierValueStore? store = null, RankFocus? focus = null)
     {
         if (ProblemOf(profile.Build, customizations) is { } problem) throw new SimEngineException(problem);
         var first = profile with { Build = StartOf(profile.Build, customizations) };
-        var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations));
+        var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations), focus);
         var kinds = customizations.ModifierKinds;
         IReadOnlyList<RankStage> lastStage = [ranked.Stages[^1]];
         var stepsOfValues = kinds.Count > 0 ? 1 : 0;
@@ -59,7 +59,7 @@ public static class CustomizationRun
             var before = rounds * stepsOfRound;
             rounds++;
             var values = kinds.Count > 0
-                ? await ModifierValues.MeasureAsync(engine, current, seeded.SeededFor(RunPart.ModifierValues, rounds), ranked.Measure, ProgressOf(RankingStep.ModifierValues, before), ct, kinds, store)
+                ? await ModifierValues.MeasureAsync(engine, current, seeded.SeededFor(RunPart.ModifierValues, rounds), ranked.Focus, ProgressOf(RankingStep.ModifierValues, before), ct, kinds, store)
                 : new Dictionary<Modifier, double>();
             var changes = CustomizationCandidates.Of(current.Build, customizations, values);
             if (changes.Count == 0) break;
@@ -77,7 +77,7 @@ public static class CustomizationRun
                 steps.Count == 0 ? [] : [new RankCandidate(CustomizationResult.BestId, CustomizationDifference.ChangeOf(first.Build, current.Build))],
                 ranked with { Stages = lastStage, FullResults = 1 }),
             progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, lastStage, allSteps - StepsOfWholeGain, allSteps, progress), ct);
-        return new CustomizationResult(first, current.Build, seeded, ranked.Measure,
+        return new CustomizationResult(first, current.Build, seeded, ranked.Focus,
             new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds), final,
             !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds));
 

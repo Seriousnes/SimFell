@@ -12,13 +12,16 @@ public class RankingTests
     private readonly LocalSimEngine _engine = new();
 
     [Theory]
-    [InlineData("Rime", RankMeasure.Dps)]
-    [InlineData("Helena", RankMeasure.Ehrps)]
-    [InlineData("Sylvie", RankMeasure.Hps)]
-    public async Task One_Request_Has_Equal_Results_At_1_And_4_Threads_And_In_Batches_Through_Json(string hero, RankMeasure measure)
+    [InlineData("Rime", RankMeasure.Dps, null)]
+    [InlineData("Helena", RankMeasure.Dps, RankMeasure.Ehrps)]
+    [InlineData("Helena", RankMeasure.Ehrps, RankMeasure.Ehrps)]
+    [InlineData("Helena", RankMeasure.Balance, RankMeasure.Ehrps)]
+    [InlineData("Sylvie", RankMeasure.Dps, RankMeasure.Hps)]
+    [InlineData("Sylvie", RankMeasure.Hps, RankMeasure.Hps)]
+    [InlineData("Sylvie", RankMeasure.Balance, RankMeasure.Hps)]
+    public async Task One_Request_Has_Equal_Results_At_1_And_4_Threads_And_In_Batches_Through_Json(string hero, RankMeasure measure, RankMeasure? survival)
     {
-        var request = RankingFixture.Request(hero, candidates: 8);
-        Assert.Equal(measure, request.Options.Measure);
+        var request = RankingFixture.Request(hero, candidates: 8, focus: new(measure, survival));
         var one = await _engine.RankAsync(request with { Settings = request.Settings with { DegreeOfParallelism = 1 } });
         var eight = await _engine.RankAsync(request with { Settings = request.Settings with { DegreeOfParallelism = 8 } });
         Assert.Equal(Json(one), Json(eight));
@@ -35,6 +38,8 @@ public class RankingTests
         Assert.Equal(3, one.Results.Count);
         Assert.All(one.Rows.Prepend(one.Base), r => Assert.True(r is { Mean: > 0, Margin: > 0, Fights: >= RankPrecisions.LeastFights }));
         Assert.All(one.Rows, r => Assert.True(r.GainMargin > 0));
+        Assert.All(one.Rows, r => Assert.Equal(survival != null, r is { Dps: { Mean: > 0, GainMargin: > 0 }, Survival: { Mean: > 0, GainMargin: > 0 } }));
+        Assert.Equal(survival == RankMeasure.Ehrps, one.BaseDtps > one.Base.Survival?.Mean);
     }
 
     [Theory]
@@ -53,7 +58,7 @@ public class RankingTests
     [Fact]
     public async Task One_Candidate_Has_Every_Worker_At_Once()
     {
-        var request = RankingFixture.Request("Rime", candidates: 0) with { Options = new([new RankStage(0, 10_000, 1)], RankMeasure.Dps, 0) };
+        var request = RankingFixture.Request("Rime", candidates: 0) with { Options = new([new RankStage(0, 10_000, 1)], new(RankMeasure.Dps), 0) };
         var sims = new RankSims(request.Base, request.Settings.Seeded(), request.Options);
         var running = 0;
         var every = new TaskCompletionSource();
@@ -67,12 +72,12 @@ public class RankingTests
     }
 
     [Theory]
-    [InlineData("Rime")]
-    [InlineData("Helena")]
-    [InlineData("Sylvie")]
-    public async Task A_Row_Has_The_Mean_And_Margin_Of_A_Sim_Of_As_Many_Fights_Within_Their_Errors(string hero)
+    [InlineData("Rime", RankMeasure.Dps)]
+    [InlineData("Helena", RankMeasure.Ehrps)]
+    [InlineData("Sylvie", RankMeasure.Hps)]
+    public async Task A_Row_Has_The_Mean_And_Margin_Of_A_Sim_Of_As_Many_Fights_Within_Their_Errors(string hero, RankMeasure measure)
     {
-        var request = RankingFixture.Request(hero, candidates: 1);
+        var request = RankingFixture.Request(hero, candidates: 1, focus: RankFocus.OfSaved(measure, null));
         var row = (await _engine.RankAsync(request with { Options = request.Options with { Stages = [new(0, 2000, 1)] } })).Rows[0];
         Assert.Equal(2000, row.Fights);
         var result = await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, request.Candidates[0]), request.Settings with { Iterations = 2000, Seed = 1_000_000 });
@@ -110,7 +115,7 @@ public class RankingTests
         var candidates = Enumerable.Range(1, 200)
             .Select(id => new RankCandidate(id, RankingFixture.Tempers(profile.Build, _ => random.Next(id % 9, 9)))).ToList();
         var ranked = await _engine.RankAsync(new RankRequest(profile, settings, candidates,
-            new RankOptions([new(3, 300, 50), new(1, 1500, 10), new(0.5, 3000, int.MaxValue)], RankMeasure.Dps, 1)));
+            new RankOptions([new(3, 300, 50), new(1, 1500, 10), new(0.5, 3000, int.MaxValue)], new(RankMeasure.Dps), 1)));
 
         var full = new List<FullSim>();
         foreach (var candidate in candidates)
@@ -140,7 +145,7 @@ public class RankingTests
     public async Task A_Measure_The_Sim_Has_No_Value_For_Is_Refused(RankMeasure measure, string name)
     {
         var request = RankingFixture.Request("Rime", candidates: 1);
-        request = request with { Base = request.Base with { ActionList = "actions+=/frost_bolt\n" }, Options = request.Options with { Measure = measure } };
+        request = request with { Base = request.Base with { ActionList = "actions+=/frost_bolt\n" }, Options = request.Options with { Focus = new(measure, measure) } };
         var exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.RankAsync(request));
         Assert.Contains($" {name} ", exception.Message);
     }
