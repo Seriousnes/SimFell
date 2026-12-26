@@ -46,15 +46,15 @@ partial class SafeHaven
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = SafeHaven.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = SafeHaven.AbilityCost;
-        public int AbilityDuration { get; internal set; } = SafeHaven.AbilityDuration;
-        public int AbilityRange { get; internal set; } = SafeHaven.AbilityRange;
-        public int AbilityRadius { get; internal set; } = SafeHaven.AbilityRadius;
+        public double AbilityCost { get; internal set; } = SafeHaven.AbilityCost;
+        public double AbilityDuration { get; internal set; } = SafeHaven.AbilityDuration;
+        public double AbilityRange { get; internal set; } = SafeHaven.AbilityRange;
+        public double AbilityRadius { get; internal set; } = SafeHaven.AbilityRadius;
         public double BuffIncomingHealMultiplier { get; internal set; } = Constants.BuffIncomingHealMultiplier;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
-        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
-        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
-        public int TargetAbsorbDuration { get; internal set; } = Constants.TargetAbsorbDuration;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double TargetAbsorbDuration { get; internal set; } = Constants.TargetAbsorbDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

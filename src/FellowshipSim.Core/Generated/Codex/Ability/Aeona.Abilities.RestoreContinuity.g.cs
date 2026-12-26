@@ -42,8 +42,8 @@ partial class RestoreContinuity
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = RestoreContinuity.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = RestoreContinuity.AbilityCost;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double AbilityCost { get; internal set; } = RestoreContinuity.AbilityCost;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double ResourceCostInPercentage { get; internal set; } = Constants.ResourceCostInPercentage;
         public double StaggerRemovalIntCoefficient { get; internal set; } = Constants.StaggerRemovalIntCoefficient;
         public double StaggerRemovalPercentageToManaGainedManaFactor { get; internal set; } = Constants.StaggerRemovalPercentageToManaGainedManaFactor;

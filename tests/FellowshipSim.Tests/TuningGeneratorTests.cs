@@ -34,11 +34,11 @@ public class TuningGeneratorTests
                 }
                 public sealed partial class Tuning : RecordTuning
                 {
-                    public int AbilityDuration { get; internal set; } = IceLance.AbilityDuration;
-                    public int Duration { get; internal set; } = Constants.Duration;
+                    public double AbilityDuration { get; internal set; } = IceLance.AbilityDuration;
+                    public double Duration { get; internal set; } = Constants.Duration;
                     public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
                     public double Coefficient { get; internal set; } = Constants.Coefficient;
-                    public int ResourceGain { get; internal set; } = Constants.ResourceGain;
+                    public double ResourceGain { get; internal set; } = Constants.ResourceGain;
                     public double Unread { get; internal set; } = Constants.Unread;
                     public IReadOnlyList<double> BonusByRank { get; internal set; } = Constants.BonusByRank;
                 }
@@ -52,11 +52,12 @@ public class TuningGeneratorTests
                 public const int SlowEffectId = 17;
                 public const int SlowTalentIds = 18;
                 public const int SlowStacks = 2;
+                public const int SlowDelay = 3;
                 public const string SlowName = "Slow";
                 private const double SlowFraction = 0.5, SlowSeconds = -6;
 
                 public double Total => Tuned.AbilityDuration + Tuned.Duration + Tuned.DamageMultiplier + Tuned.Coefficient + Tuned.BonusByRank[0]
-                    + Tuned.SlowStacks + Tuned.SlowFraction;
+                    + Tuned.SlowStacks + Tuned.SlowFraction + Tuned.SlowDelay;
 
                 public double Seconds(Tuning? tuning) => tuning?.SlowSeconds ?? 0;
 
@@ -69,7 +70,7 @@ public class TuningGeneratorTests
             {
                 public new const int AbilityId = 901;
                 public new static class Constants { public const int ResourceGain = 5; }
-                public new sealed partial class Tuning : RecordTuning { public int ResourceGain { get; internal set; } = Constants.ResourceGain; }
+                public new sealed partial class Tuning : RecordTuning { public double ResourceGain { get; internal set; } = Constants.ResourceGain; }
                 public new Tuning Tuned => field ??= Tunings.Of<Tuning>();
             }
             """),
@@ -77,8 +78,8 @@ public class TuningGeneratorTests
             namespace FellowshipSim.Core.Heroes.Sample.Abilities;
             public partial class GlacialLance(Hero owner) : IceLance(owner)
             {
-                public int Gain => Tuned.ResourceGain;
-                public int BaseGain => Owner.Tunings.Of<IceLance.Tuning>().ResourceGain;
+                public double Gain => Tuned.ResourceGain;
+                public double BaseGain => Owner.Tunings.Of<IceLance.Tuning>().ResourceGain;
             }
             """),
         new("Shard.cs", $$"""
@@ -176,12 +177,13 @@ public class TuningGeneratorTests
         Assert.Equal(
         [
             new Row(OverrideKind.Legendary, "Pool", null, "fraction", 0.75, false, false),
-            new Row(OverrideKind.Ability, "GlacialLance", "Lance of Ice", "resource_gain", 5, true, false),
+            new Row(OverrideKind.Ability, "GlacialLance", "Lance of Ice", "resource_gain", 5, false, false),
             new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "bonus", 0.1, false, true),
             new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "damage_multiplier_constant", 1.25, false, false),
-            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "duration", 8, true, false),
-            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "duration_constant", 4, true, false),
-            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "resource_gain", 3, true, false),
+            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "duration", 8, false, false),
+            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "duration_constant", 4, false, false),
+            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "resource_gain", 3, false, false),
+            new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "slow_delay", 3, false, false),
             new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "slow_fraction", 0.5, false, false),
             new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "slow_seconds", -6, false, false),
             new Row(OverrideKind.Ability, "IceLance", "Lance of Ice", "slow_stacks", 2, true, false),
@@ -195,6 +197,7 @@ public class TuningGeneratorTests
     {
         var generated = Generate(Samples);
         Assert.Contains("public int SlowStacks { get; internal set; } = IceLance.SlowStacks;", generated.Tunings);
+        Assert.Contains("public double SlowDelay { get; internal set; } = IceLance.SlowDelay;", generated.Tunings);
         Assert.Contains("public double SlowSeconds { get; internal set; } = IceLance.SlowSeconds;", generated.Tunings);
         Assert.Contains("public int HitCount { get; internal set; } = Shard.HitCount;", generated.Tunings);
         Assert.Contains("public double Fraction { get; internal set; } = Pool.Fraction;", generated.Tunings);
@@ -255,21 +258,32 @@ public class TuningGeneratorTests
     }
 
     [Theory]
-    [InlineData("ice_lance", "resource_gain", 4.0, 4)]
-    [InlineData("icelance", "resource_gain", 4.0, 4)]
-    [InlineData("lance_of_ice", "resource_gain", 4.0, 4)]
-    [InlineData("ice_lance", "resource_gain", 4.5, 3)]
-    [InlineData("ice_lance", "resource_gain", -1.0, 3)]
-    [InlineData("ice_lance", "resource_gain", 1e12, 3)]
-    [InlineData("ice_lance", "unread", 4.0, 3)]
-    [InlineData("frost_bolt", "resource_gain", 4.0, 3)]
+    [InlineData("ice_lance", "slow_stacks", 4.0, 4)]
+    [InlineData("icelance", "slow_stacks", 4.0, 4)]
+    [InlineData("lance_of_ice", "slow_stacks", 4.0, 4)]
+    [InlineData("ice_lance", "slow_stacks", 4.5, 2)]
+    [InlineData("ice_lance", "slow_stacks", -1.0, 2)]
+    [InlineData("ice_lance", "slow_stacks", 1e12, 2)]
+    [InlineData("ice_lance", "unread", 4.0, 2)]
+    [InlineData("frost_bolt", "slow_stacks", 4.0, 2)]
     public void An_Override_Sets_The_Value_Its_Record_And_Name_Give(string record, string slug, double amount, int expected)
     {
         var assembly = SampleAssembly();
         var tunings = Tunings.Of(EngineOverrides.Of([new EngineOverride(OverrideKind.Ability, record, slug, amount)]), TableOf(assembly));
         var tuning = assembly.GetType("FellowshipSim.Core.Heroes.Sample.Abilities.IceLance+Tuning")!;
-        Assert.Equal(expected, tuning.GetProperty("ResourceGain")!.GetValue(TuningOf(tunings, tuning)));
-        Assert.Equal(expected == 3, ReferenceEquals(tunings, Tunings.Default));
+        Assert.Equal(expected, tuning.GetProperty("SlowStacks")!.GetValue(TuningOf(tunings, tuning)));
+        Assert.Equal(expected == 2, ReferenceEquals(tunings, Tunings.Default));
+    }
+
+    [Fact]
+    public void A_Whole_Default_That_Is_No_Count_Takes_A_Fraction()
+    {
+        var assembly = SampleAssembly();
+        var tunings = Tunings.Of(EngineOverrides.Of([new EngineOverride(OverrideKind.Ability, "ice_lance", "resource_gain", 4.5),
+            new EngineOverride(OverrideKind.Ability, "ice_lance", "slow_delay", 1e12)]), TableOf(assembly));
+        var tuning = TuningOf(tunings, assembly.GetType("FellowshipSim.Core.Heroes.Sample.Abilities.IceLance+Tuning")!);
+        Assert.Equal(4.5, tuning.GetType().GetProperty("ResourceGain")!.GetValue(tuning));
+        Assert.Equal(1e12, tuning.GetType().GetProperty("SlowDelay")!.GetValue(tuning));
     }
 
     [Fact]
@@ -306,8 +320,8 @@ public class TuningGeneratorTests
         Assert.True(tunings.HasRecord(lance));
         Assert.True(tunings.HasRecord(hero.GetType()));
         Assert.True(tunings.HasRecord(hero.Talents[0].GetType()));
-        Assert.Equal(4, glacial.GetProperty("BaseGain")!.GetValue(made));
-        Assert.Equal(5, glacial.GetProperty("Gain")!.GetValue(made));
+        Assert.Equal(4.0, glacial.GetProperty("BaseGain")!.GetValue(made));
+        Assert.Equal(5.0, glacial.GetProperty("Gain")!.GetValue(made));
 
         var compiled = HeroImporter.Import(build);
         Activator.CreateInstance(glacial, compiled);

@@ -21,7 +21,7 @@ partial class Shimmer
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int IncreasedIncomingDamageDebuffDuration { get; internal set; } = Constants.IncreasedIncomingDamageDebuffDuration;
+        public double IncreasedIncomingDamageDebuffDuration { get; internal set; } = Constants.IncreasedIncomingDamageDebuffDuration;
         public double IncreasedIncomingDamageDebuffIncomingDamageMultiplier { get; internal set; } = Constants.IncreasedIncomingDamageDebuffIncomingDamageMultiplier;
         public int IncreasedIncomingDamageDebuffMaxStacks { get; internal set; } = Constants.IncreasedIncomingDamageDebuffMaxStacks;
     }

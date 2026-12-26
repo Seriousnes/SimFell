@@ -20,7 +20,7 @@ partial class TheMotherload
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DamagePerUniqueTargetScaler { get; internal set; } = Constants.DamagePerUniqueTargetScaler;
-        public int IncreasedDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDamageDamageMultiplier;
+        public double IncreasedDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDamageDamageMultiplier;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

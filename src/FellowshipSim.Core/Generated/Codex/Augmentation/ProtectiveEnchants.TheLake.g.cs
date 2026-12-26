@@ -22,7 +22,7 @@ partial class TheLake
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ProtectiveEnchantMaxRank { get; internal set; } = TheLake.ProtectiveEnchantMaxRank;
-        public int ProtectiveEnchantRandomChance { get; internal set; } = TheLake.ProtectiveEnchantRandomChance;
+        public double ProtectiveEnchantRandomChance { get; internal set; } = TheLake.ProtectiveEnchantRandomChance;
         public double AdditionalReduction { get; internal set; } = Constants.AdditionalReduction;
     }
 

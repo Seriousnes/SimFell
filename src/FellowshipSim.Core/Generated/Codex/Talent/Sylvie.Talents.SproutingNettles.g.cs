@@ -26,7 +26,7 @@ partial class SproutingNettles
         public double AdditionalCrit { get; internal set; } = Constants.AdditionalCrit;
         public int AdditionalProjectiles { get; internal set; } = Constants.AdditionalProjectiles;
         public double DelayBetweenProjectiles { get; internal set; } = Constants.DelayBetweenProjectiles;
-        public int PPM { get; internal set; } = Constants.PPM;
+        public double PPM { get; internal set; } = Constants.PPM;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

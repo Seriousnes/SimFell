@@ -4,6 +4,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using System.Threading;
+using FellowshipSim.Core.Overrides;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.CSharp.Syntax;
@@ -19,6 +20,10 @@ public sealed class TuningGenerator : IIncrementalGenerator
     private const string GeneratedFileEnd = ".g.cs";
 
     private const string Indent = "    ";
+
+    private const string IntType = "int";
+
+    private const string DoubleType = "double";
 
     private static readonly DiagnosticDescriptor SharedSlug = new(
         SharedSlugId, "Two tuned values of a record have one name",
@@ -59,11 +64,15 @@ public sealed class TuningGenerator : IIncrementalGenerator
             .Where(field => field.Modifiers.Any(SyntaxKind.ConstKeyword) && field.Declaration.Type is PredefinedTypeSyntax type
                 && type.Keyword.Kind() is SyntaxKind.IntKeyword or SyntaxKind.DoubleKeyword)
             .SelectMany(field => field.Declaration.Variables.Where(variable => TuningNames.IsValueName(variable.Identifier.ValueText))
-                .Select(variable => field.Declaration.Type + " " + variable.Identifier.ValueText));
+                .Select(variable => PropertyType(field.Declaration.Type, declaration.Identifier.ValueText, variable.Identifier.ValueText) + " " + variable.Identifier.ValueText));
         var properties = tuning?.Members.OfType<PropertyDeclarationSyntax>().Select(property => property.Identifier.ValueText) ?? [];
         return new RecordPart(namespaceName, string.Join(".", names), tuning != null || names.Count == 1 && TunedKind.HasGameRecords(namespaceName),
             string.Join(RecordPart.Separator.ToString(), constants), string.Join(RecordPart.Separator.ToString(), properties));
     }
+
+    private static string PropertyType(TypeSyntax constantType, string record, string name) => IsWhole(constantType.ToString() == IntType, record, name) ? IntType : DoubleType;
+
+    private static bool IsWhole(bool isInt, string record, string name) => isInt && CountNames.IsCount(record, name);
 
     private static void WriteTunings(SourceProductionContext context, ImmutableArray<RecordPart> parts)
     {
@@ -124,12 +133,15 @@ public sealed class TuningGenerator : IIncrementalGenerator
     private static TunedRow? RowOf(INamedTypeSymbol tuning, string property)
     {
         var record = tuning.ContainingType;
-        var type = tuning.GetMembers(property).OfType<IPropertySymbol>().FirstOrDefault()?.Type ?? TuningNames.ValueConstant(record, property)?.Type;
+        var written = tuning.GetMembers(property).OfType<IPropertySymbol>().FirstOrDefault()?.Type;
+        var type = written ?? TuningNames.ValueConstant(record, property)?.Type;
         if (type == null || TunedKind.Of(record) is not { } kind) return null;
         var isByRank = type is INamedTypeSymbol { Name: nameof(IReadOnlyList<double>) } list && list.TypeArguments[0].SpecialType == SpecialType.System_Double;
         if (!isByRank && !TuningNames.IsNumber(type)) return null;
         if (TuningNames.SlugOf(kind, record, property, isByRank) is not { } slug) return null;
-        var factory = isByRank ? "ByRank" : type.SpecialType == SpecialType.System_Int32 ? "Whole" : "Number";
+        var isInt = type.SpecialType == SpecialType.System_Int32;
+        var isWhole = written != null ? isInt : IsWhole(isInt, record.Name, property);
+        var factory = isByRank ? "ByRank" : isWhole ? "Whole" : "Number";
         var name = kind.RecordName(record) is { } recordName ? SymbolDisplay.FormatLiteral(recordName, quote: true) : "null";
         var recordType = record.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat);
         return new TunedRow(recordType, slug, property,

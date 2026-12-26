@@ -33,9 +33,9 @@ partial class EarthFist
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = EarthFist.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = EarthFist.AbilityCost;
-        public int AbilityRange { get; internal set; } = EarthFist.AbilityRange;
+        public double AbilityGlobalCooldown { get; internal set; } = EarthFist.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = EarthFist.AbilityCost;
+        public double AbilityRange { get; internal set; } = EarthFist.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double EarthTalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.EarthTalentIncreasedDamageDamageMultiplier;

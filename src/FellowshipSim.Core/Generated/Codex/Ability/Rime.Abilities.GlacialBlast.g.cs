@@ -52,17 +52,17 @@ partial class GlacialBlast
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = GlacialBlast.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = GlacialBlast.AbilityCost;
-        public int AbilityRange { get; internal set; } = GlacialBlast.AbilityRange;
+        public double AbilityCost { get; internal set; } = GlacialBlast.AbilityCost;
+        public double AbilityRange { get; internal set; } = GlacialBlast.AbilityRange;
         public double DamageIncreaseAndCastTimeIncreaseAdditionalDamage { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseAdditionalDamage;
         public double DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration;
         public double IncreasedCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedCritChanceCritChanceIncrease;
         public double InstantAndBonusDamageDamageMultiplier { get; internal set; } = Constants.InstantAndBonusDamageDamageMultiplier;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int OrbCost { get; internal set; } = Constants.OrbCost;
+        public double OrbCost { get; internal set; } = Constants.OrbCost;
         public double ReducesCastTimeOnOrbSpenderAddedCritChance { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderAddedCritChance;
         public double ReducesCastTimeOnOrbSpenderAddedHasteWhileCastingOrbSpender { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderAddedHasteWhileCastingOrbSpender;
-        public int ReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderBuffDuration;
+        public double ReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderBuffDuration;
         public double Spread { get; internal set; } = Constants.Spread;
     }
 

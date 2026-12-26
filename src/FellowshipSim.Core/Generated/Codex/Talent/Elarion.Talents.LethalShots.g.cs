@@ -19,7 +19,7 @@ partial class LethalShots
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ChanceToHaveIncreasedCritChanceAddedCritChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceAddedCritChance;
+        public double ChanceToHaveIncreasedCritChanceAddedCritChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceAddedCritChance;
         public double ChanceToHaveIncreasedCritChanceProcChance { get; internal set; } = Constants.ChanceToHaveIncreasedCritChanceProcChance;
     }
 

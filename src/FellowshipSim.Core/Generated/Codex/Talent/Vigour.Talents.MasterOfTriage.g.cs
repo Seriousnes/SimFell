@@ -19,7 +19,7 @@ partial class MasterOfTriage
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRange { get; internal set; } = MasterOfTriage.TalentRange;
+        public double TalentRange { get; internal set; } = MasterOfTriage.TalentRange;
         public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
     }
 

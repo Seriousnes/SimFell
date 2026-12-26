@@ -34,8 +34,8 @@ partial class TalonStrike
     public new sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = TalonStrike.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = TalonStrike.AbilityCost;
-        public int AbilityRange { get; internal set; } = TalonStrike.AbilityRange;
+        public double AbilityCost { get; internal set; } = TalonStrike.AbilityCost;
+        public double AbilityRange { get; internal set; } = TalonStrike.AbilityRange;
         public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
         public double PulsePeriod { get; internal set; } = Constants.PulsePeriod;
     }

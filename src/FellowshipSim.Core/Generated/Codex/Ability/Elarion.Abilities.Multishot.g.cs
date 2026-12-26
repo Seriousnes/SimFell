@@ -46,14 +46,14 @@ partial class Multishot
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Multishot.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Multishot.AbilityCost;
-        public int AbilityRange { get; internal set; } = Multishot.AbilityRange;
-        public int AbilityRadius { get; internal set; } = Multishot.AbilityRadius;
+        public double AbilityCost { get; internal set; } = Multishot.AbilityCost;
+        public double AbilityRange { get; internal set; } = Multishot.AbilityRange;
+        public double AbilityRadius { get; internal set; } = Multishot.AbilityRadius;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double AoeProjectileDamageEmpoweredDamageBonus { get; internal set; } = Constants.AoeProjectileDamageEmpoweredDamageBonus;
         public int AoeProjectileDamageEmpoweredMinNumOfProjectiles { get; internal set; } = Constants.AoeProjectileDamageEmpoweredMinNumOfProjectiles;
         public double ChargesCooldownAndDurationDamageBonus { get; internal set; } = Constants.ChargesCooldownAndDurationDamageBonus;
-        public int CleaveAngel { get; internal set; } = Constants.CleaveAngel;
+        public double CleaveAngel { get; internal set; } = Constants.CleaveAngel;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
         public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
     }

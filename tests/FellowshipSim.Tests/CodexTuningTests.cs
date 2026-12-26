@@ -68,8 +68,8 @@ public class CodexTuningTests
                 public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
                 {
                     public double AbilityCost { get; internal set; } = SampleLance.AbilityCost;
-                    public int AbilityDuration { get; internal set; } = SampleLance.AbilityDuration;
-                    public int LanceResourceGain { get; internal set; } = Constants.LanceResourceGain;
+                    public double AbilityDuration { get; internal set; } = SampleLance.AbilityDuration;
+                    public double LanceResourceGain { get; internal set; } = Constants.LanceResourceGain;
                     public double LanceScale { get; internal set; } = Constants.LanceScale;
                 }
 
@@ -90,8 +90,8 @@ public class CodexTuningTests
     [Fact]
     public void A_Class_Derived_From_A_Record_Has_New_Members_And_Its_Own_Numbers()
     {
-        var written = GenerateAbility(LanceClass + "{ public int Gain => Tuned.LanceResourceGain; }"
-            + "public abstract partial class GreaterSampleLance(Hero owner) : SampleLance(owner) { public int GreaterGain => Tuned.LanceResourceGain; }");
+        var written = GenerateAbility(LanceClass + "{ public double Gain => Tuned.LanceResourceGain; }"
+            + "public abstract partial class GreaterSampleLance(Hero owner) : SampleLance(owner) { public double GreaterGain => Tuned.LanceResourceGain; }");
         AssertClean(written);
         var derived = written.Files["Rime.Abilities.GreaterSampleLance.g.cs"];
         Assert.Contains("public new sealed partial class Tuning", derived);
@@ -128,7 +128,7 @@ public class CodexTuningTests
         var written = Generate("Heroes.Rime.Talents", ShardClass + ";");
         AssertClean(written);
         var shard = written.Files["Rime.Talents.SampleShard.g.cs"];
-        Assert.Contains("public int TalentCooldown { get; internal set; } = SampleShard.TalentCooldown;", shard);
+        Assert.Contains("public double TalentCooldown { get; internal set; } = SampleShard.TalentCooldown;", shard);
         Assert.Contains("public double ShardChance { get; internal set; } = Constants.ShardChance;", shard);
     }
 

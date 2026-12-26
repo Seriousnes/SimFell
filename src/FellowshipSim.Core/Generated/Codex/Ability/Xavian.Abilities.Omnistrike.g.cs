@@ -54,20 +54,20 @@ partial class Omnistrike
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Omnistrike.AbilityGlobalCooldown;
-        public int AbilityRadius { get; internal set; } = Omnistrike.AbilityRadius;
+        public double AbilityRadius { get; internal set; } = Omnistrike.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = Omnistrike.AbilityMaxTargets;
-        public int AoeHeight { get; internal set; } = Constants.AoeHeight;
+        public double AoeHeight { get; internal set; } = Constants.AoeHeight;
         public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
         public double HitVisualDelay { get; internal set; } = Constants.HitVisualDelay;
         public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;
         public double ResetCdAtTargetInstantAoeProcChance { get; internal set; } = Constants.ResetCdAtTargetInstantAoeProcChance;
         public double ResourceProcChance { get; internal set; } = Constants.ResourceProcChance;
-        public int SpiritPointGain { get; internal set; } = Constants.SpiritPointGain;
+        public double SpiritPointGain { get; internal set; } = Constants.SpiritPointGain;
         public double AoeMeleeDamageBoostAndManaRefundDebuffAoeMeleeBonusDamagePerStack { get; internal set; } = Constants.AoeMeleeDamageBoostAndManaRefundDebuffAoeMeleeBonusDamagePerStack;
-        public int AoeMeleeDamageBoostAndManaRefundDebuffManaRefundBase { get; internal set; } = Constants.AoeMeleeDamageBoostAndManaRefundDebuffManaRefundBase;
-        public int AoeMeleeDamageBoostAndManaRefundDebuffManaRefundPerAdditionalStack { get; internal set; } = Constants.AoeMeleeDamageBoostAndManaRefundDebuffManaRefundPerAdditionalStack;
-        public int TalentCooldownProcBuffCritChanceIncrease { get; internal set; } = Constants.TalentCooldownProcBuffCritChanceIncrease;
+        public double AoeMeleeDamageBoostAndManaRefundDebuffManaRefundBase { get; internal set; } = Constants.AoeMeleeDamageBoostAndManaRefundDebuffManaRefundBase;
+        public double AoeMeleeDamageBoostAndManaRefundDebuffManaRefundPerAdditionalStack { get; internal set; } = Constants.AoeMeleeDamageBoostAndManaRefundDebuffManaRefundPerAdditionalStack;
+        public double TalentCooldownProcBuffCritChanceIncrease { get; internal set; } = Constants.TalentCooldownProcBuffCritChanceIncrease;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

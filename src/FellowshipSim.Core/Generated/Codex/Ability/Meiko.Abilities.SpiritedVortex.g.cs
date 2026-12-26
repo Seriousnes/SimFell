@@ -57,15 +57,15 @@ partial class SpiritedVortex
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = SpiritedVortex.AbilityDuration;
-        public int AbilityPeriod { get; internal set; } = SpiritedVortex.AbilityPeriod;
-        public int AbilityRadius { get; internal set; } = SpiritedVortex.AbilityRadius;
+        public double AbilityDuration { get; internal set; } = SpiritedVortex.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = SpiritedVortex.AbilityPeriod;
+        public double AbilityRadius { get; internal set; } = SpiritedVortex.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = SpiritedVortex.AbilityMaxTargets;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
-        public int ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
+        public double ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
         public double DodgeChanceIncrease { get; internal set; } = Constants.DodgeChanceIncrease;
-        public int EnfeebleDuration { get; internal set; } = Constants.EnfeebleDuration;
+        public double EnfeebleDuration { get; internal set; } = Constants.EnfeebleDuration;
         public double EnfeebleTargetDamageScaleMultiplier { get; internal set; } = Constants.EnfeebleTargetDamageScaleMultiplier;
         public int MaxTargets { get; internal set; } = Constants.MaxTargets;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;

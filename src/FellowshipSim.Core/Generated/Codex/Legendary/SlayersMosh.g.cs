@@ -19,7 +19,7 @@ partial class SlayersMosh
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration { get; internal set; } = Constants.MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration;
+        public double MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration { get; internal set; } = Constants.MoveToLocationAoeDamageTalentTargetExtraInkDamageDuration;
         public double MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler { get; internal set; } = Constants.MoveToLocationAoeDamageTalentTargetExtraInkDamageIncomingDamageScaler;
     }
 

@@ -69,6 +69,33 @@ public class RimeOverrideTests
     }
 
     [Fact]
+    public void Frost_Wards_4_Seconds_Are_6_5_At_An_Override_Of_6_5()
+    {
+        static double Seconds(params EngineOverride[] lines)
+        {
+            var fight = Fight([], lines);
+            fight.Cast<FrostWard>();
+            return fight.Hero.Auras.Get(FrostWard.Buff, fight.Now)!.Duration.TotalSeconds;
+        }
+        Assert.Equal(4.0, Seconds());
+        Assert.Equal(6.5, Seconds(Ability("frost_ward", "duration", 6.5)));
+    }
+
+    [Theory]
+    [InlineData(null, 0.0, false)]
+    [InlineData(1.5, 0.5, false)]
+    [InlineData(1.0, 1.0, true)]
+    [InlineData(0.8, 1.2, true)]
+    public void Ice_Comets_Cost_Of_2_Winter_Orbs_Is_The_Overridden_One(double? cost, double left, bool hasNext)
+    {
+        var fight = Fight([], cost is { } amount ? [Ability("ice_comet", "cost", amount)] : []);
+        fight.RimeOf().WinterOrbs = 2;
+        fight.Cast<IceComet>();
+        Assert.Equal(left, fight.Amount(Rime.WinterOrbsResource), 9);
+        Assert.Equal(hasNext, fight.RimeOf().HasWinterOrbs(cost ?? 2.0));
+    }
+
+    [Fact]
     public void Six_Frost_Bolts_Make_2_Winter_Orbs_At_9_Anima_An_Orb_And_3_At_6()
     {
         static int OrbsOfSixCasts(params EngineOverride[] lines)

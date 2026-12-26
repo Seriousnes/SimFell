@@ -54,18 +54,18 @@ partial class StarfallVolley
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = StarfallVolley.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = StarfallVolley.AbilityCost;
-        public int AbilityDuration { get; internal set; } = StarfallVolley.AbilityDuration;
-        public int AbilityPeriod { get; internal set; } = StarfallVolley.AbilityPeriod;
-        public int AbilityRange { get; internal set; } = StarfallVolley.AbilityRange;
-        public int AbilityRadius { get; internal set; } = StarfallVolley.AbilityRadius;
-        public int AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
-        public int PlacedAOEMaxRangeDown { get; internal set; } = Constants.PlacedAOEMaxRangeDown;
-        public int PlacedAOEMaxRangeUp { get; internal set; } = Constants.PlacedAOEMaxRangeUp;
-        public int RangedRange { get; internal set; } = Constants.RangedRange;
-        public int Cost { get; internal set; } = Constants.Cost;
-        public int TalentIncreasedDamage { get; internal set; } = Constants.TalentIncreasedDamage;
-        public int TalentIncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler { get; internal set; } = Constants.TalentIncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
+        public double AbilityCost { get; internal set; } = StarfallVolley.AbilityCost;
+        public double AbilityDuration { get; internal set; } = StarfallVolley.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = StarfallVolley.AbilityPeriod;
+        public double AbilityRange { get; internal set; } = StarfallVolley.AbilityRange;
+        public double AbilityRadius { get; internal set; } = StarfallVolley.AbilityRadius;
+        public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
+        public double PlacedAOEMaxRangeDown { get; internal set; } = Constants.PlacedAOEMaxRangeDown;
+        public double PlacedAOEMaxRangeUp { get; internal set; } = Constants.PlacedAOEMaxRangeUp;
+        public double RangedRange { get; internal set; } = Constants.RangedRange;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double TalentIncreasedDamage { get; internal set; } = Constants.TalentIncreasedDamage;
+        public double TalentIncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler { get; internal set; } = Constants.TalentIncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
         public int TargetCountThreshold { get; internal set; } = Constants.TargetCountThreshold;
     }
 

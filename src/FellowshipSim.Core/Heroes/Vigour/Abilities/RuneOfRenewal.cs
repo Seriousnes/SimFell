@@ -11,9 +11,9 @@ public partial class RuneOfRenewal : RuneAbility
 
     public double DurationSeconds => Tuned.GMMCVigorSingleTargetChargedHotDurationC * DurationMultiplier;
 
-    protected override int SingleRunes => Tuned.ResourceFractionCost;
+    protected override double SingleRunes => Tuned.ResourceFractionCost;
 
-    protected override int GrandDesignRunes => Tuned.ChargeUpMultipleCost;
+    protected override double GrandDesignRunes => Tuned.ChargeUpMultipleCost;
 
     protected override double GrandDesignPower => Tuned.ChargeUpMultipleDamageMultiplier;
 

@@ -31,10 +31,10 @@ partial class WintersBlessing
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = WintersBlessing.AbilityDuration;
+        public double AbilityDuration { get; internal set; } = WintersBlessing.AbilityDuration;
         public double DamageToHealingFactor { get; internal set; } = Constants.DamageToHealingFactor;
         public double HealTick { get; internal set; } = Constants.HealTick;
-        public int HealingRange { get; internal set; } = Constants.HealingRange;
+        public double HealingRange { get; internal set; } = Constants.HealingRange;
         public double SpiritIncrease { get; internal set; } = Constants.SpiritIncrease;
     }
 

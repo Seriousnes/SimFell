@@ -24,7 +24,7 @@ partial class WrathOfWinter
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = WrathOfWinter.AbilityCost;
+        public double AbilityCost { get; internal set; } = WrathOfWinter.AbilityCost;
         public double AbilityDuration { get; internal set; } = WrathOfWinter.AbilityDuration;
     }
 

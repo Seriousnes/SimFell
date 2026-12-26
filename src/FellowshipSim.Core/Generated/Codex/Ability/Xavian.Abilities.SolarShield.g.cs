@@ -43,14 +43,14 @@ partial class SolarShield
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = SolarShield.AbilityCost;
-        public int AbilityRange { get; internal set; } = SolarShield.AbilityRange;
+        public double AbilityCost { get; internal set; } = SolarShield.AbilityCost;
+        public double AbilityRange { get; internal set; } = SolarShield.AbilityRange;
         public double AbsorbStrengthCoefficient { get; internal set; } = Constants.AbsorbStrengthCoefficient;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
         public double ParryBoostExtraAbsorbPerStack { get; internal set; } = Constants.ParryBoostExtraAbsorbPerStack;
-        public int SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit;
+        public double SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit;
         public int SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }

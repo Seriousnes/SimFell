@@ -48,16 +48,16 @@ partial class FlashRevision
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FlashRevision.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = FlashRevision.AbilityCost;
-        public int AbilityRange { get; internal set; } = FlashRevision.AbilityRange;
-        public int AdditionalTargetHealMultiplier { get; internal set; } = Constants.AdditionalTargetHealMultiplier;
-        public int AdditionalTargetRadius { get; internal set; } = Constants.AdditionalTargetRadius;
+        public double AbilityCost { get; internal set; } = FlashRevision.AbilityCost;
+        public double AbilityRange { get; internal set; } = FlashRevision.AbilityRange;
+        public double AdditionalTargetHealMultiplier { get; internal set; } = Constants.AdditionalTargetHealMultiplier;
+        public double AdditionalTargetRadius { get; internal set; } = Constants.AdditionalTargetRadius;
         public int CastedHealFromPreviousDamageProcMaxProcs { get; internal set; } = Constants.CastedHealFromPreviousDamageProcMaxProcs;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double HealToStaggerMultiplier { get; internal set; } = Constants.HealToStaggerMultiplier;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
-        public int ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

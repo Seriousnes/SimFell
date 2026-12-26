@@ -37,7 +37,7 @@ partial class LunarlightSalvo
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRadius { get; internal set; } = LunarlightSalvo.AbilityRadius;
+        public double AbilityRadius { get; internal set; } = LunarlightSalvo.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = LunarlightSalvo.AbilityMaxTargets;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double AoeChanceToProc { get; internal set; } = Constants.AoeChanceToProc;
@@ -47,7 +47,7 @@ partial class LunarlightSalvo
         public double ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc { get; internal set; } = Constants.ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc;
         public double IncreasedDamageDamageScale { get; internal set; } = Constants.IncreasedDamageDamageScale;
         public double IncreasedInstantMarkTriggerChanceAddedCritChance { get; internal set; } = Constants.IncreasedInstantMarkTriggerChanceAddedCritChance;
-        public int IncreasedInstantMarkTriggerChanceChanceMultiplier { get; internal set; } = Constants.IncreasedInstantMarkTriggerChanceChanceMultiplier;
+        public double IncreasedInstantMarkTriggerChanceChanceMultiplier { get; internal set; } = Constants.IncreasedInstantMarkTriggerChanceChanceMultiplier;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

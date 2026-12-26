@@ -23,7 +23,7 @@ partial class TemperedDescent
     {
         public double MoveSpeedAndArmorBuffArmorScaler { get; internal set; } = Constants.MoveSpeedAndArmorBuffArmorScaler;
         public double MoveSpeedAndArmorBuffMoveSpeedScaler { get; internal set; } = Constants.MoveSpeedAndArmorBuffMoveSpeedScaler;
-        public int MoveSpeedAndArmorBuffProcDuration { get; internal set; } = Constants.MoveSpeedAndArmorBuffProcDuration;
+        public double MoveSpeedAndArmorBuffProcDuration { get; internal set; } = Constants.MoveSpeedAndArmorBuffProcDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

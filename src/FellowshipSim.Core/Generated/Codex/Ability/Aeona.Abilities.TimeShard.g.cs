@@ -52,18 +52,18 @@ partial class TimeShard
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = TimeShard.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = TimeShard.AbilityCost;
-        public int AbilityRange { get; internal set; } = TimeShard.AbilityRange;
-        public int AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance { get; internal set; } = Constants.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance;
-        public int CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
-        public int Cost { get; internal set; } = Constants.Cost;
-        public int DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier;
-        public int DamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier;
-        public int DamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale;
-        public int DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier;
+        public double AbilityCost { get; internal set; } = TimeShard.AbilityCost;
+        public double AbilityRange { get; internal set; } = TimeShard.AbilityRange;
+        public double AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance { get; internal set; } = Constants.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance;
+        public double CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier;
+        public double DamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier;
+        public double DamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale;
+        public double DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier { get; internal set; } = Constants.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
-        public int ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -54,18 +54,18 @@ partial class MeasuredStrike
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = MeasuredStrike.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = MeasuredStrike.AbilityRange;
-        public int BlockToIncreasedPowerDamageMultiplier { get; internal set; } = Constants.BlockToIncreasedPowerDamageMultiplier;
-        public int CleaveDamageFraction { get; internal set; } = Constants.CleaveDamageFraction;
-        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public double AbilityRange { get; internal set; } = MeasuredStrike.AbilityRange;
+        public double BlockToIncreasedPowerDamageMultiplier { get; internal set; } = Constants.BlockToIncreasedPowerDamageMultiplier;
+        public double CleaveDamageFraction { get; internal set; } = Constants.CleaveDamageFraction;
+        public double CleaveRadius { get; internal set; } = Constants.CleaveRadius;
         public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
         public double Spread { get; internal set; } = Constants.Spread;
         public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
         public double Tier1Level1CritChanceIncrease { get; internal set; } = Constants.Tier1Level1CritChanceIncrease;
         public double Tier1Level2CritChanceIncrease { get; internal set; } = Constants.Tier1Level2CritChanceIncrease;
         public double Tier1Level3CritChanceIncrease { get; internal set; } = Constants.Tier1Level3CritChanceIncrease;
-        public int Tier3bLightMeleeProcDamageIncrease { get; internal set; } = Constants.Tier3bLightMeleeProcDamageIncrease;
-        public int Tier3bLightMeleeProcDuration { get; internal set; } = Constants.Tier3bLightMeleeProcDuration;
+        public double Tier3bLightMeleeProcDamageIncrease { get; internal set; } = Constants.Tier3bLightMeleeProcDamageIncrease;
+        public double Tier3bLightMeleeProcDuration { get; internal set; } = Constants.Tier3bLightMeleeProcDuration;
         public int Tier3bLightMeleeProcMaxAdditionalTargets { get; internal set; } = Constants.Tier3bLightMeleeProcMaxAdditionalTargets;
         public double MeleeCleaveTier2Level1MeleeCleaveDamageIncreaseFreeCastProcChance { get; internal set; } = Constants.MeleeCleaveTier2Level1MeleeCleaveDamageIncreaseFreeCastProcChance;
         public double MeleeCleaveTier2Level2MeleeCleaveDamageIncreaseFreeCastProcChance { get; internal set; } = Constants.MeleeCleaveTier2Level2MeleeCleaveDamageIncreaseFreeCastProcChance;

@@ -21,8 +21,8 @@ partial class GrimHarvest
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = GrimHarvest.TalentDuration;
-        public int AddedCritChance { get; internal set; } = Constants.AddedCritChance;
+        public double TalentDuration { get; internal set; } = GrimHarvest.TalentDuration;
+        public double AddedCritChance { get; internal set; } = Constants.AddedCritChance;
         public double ProcChance { get; internal set; } = Constants.ProcChance;
     }
 

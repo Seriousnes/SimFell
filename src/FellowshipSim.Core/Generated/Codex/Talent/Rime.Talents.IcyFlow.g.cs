@@ -25,7 +25,7 @@ partial class IcyFlow
     {
         public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance;
         public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedHasteWhileCastingOrbSpender { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedHasteWhileCastingOrbSpender;
-        public int InstantSingleDamageTalentReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderBuffDuration;
+        public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderBuffDuration;
         public double InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds { get; internal set; } = Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds;
     }
 

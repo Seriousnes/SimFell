@@ -30,7 +30,7 @@ partial class ThePhilosopher
         public int GlyphMaxRank { get; internal set; } = ThePhilosopher.GlyphMaxRank;
         public int GlyphAbilityRank { get; internal set; } = ThePhilosopher.GlyphAbilityRank;
         public global::System.Collections.Generic.IReadOnlyList<double> CurrentSpiritPerIncreaseByRank { get; internal set; } = Constants.CurrentSpiritPerIncreaseByRank;
-        public int Duration { get; internal set; } = Constants.Duration;
+        public double Duration { get; internal set; } = Constants.Duration;
         public double IncreasePerSpirit { get; internal set; } = Constants.IncreasePerSpirit;
         public double SpiritThreshold { get; internal set; } = Constants.SpiritThreshold;
     }

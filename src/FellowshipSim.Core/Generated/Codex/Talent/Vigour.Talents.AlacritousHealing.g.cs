@@ -21,7 +21,7 @@ partial class AlacritousHealing
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CastedSingleTargetHealCastDuration { get; internal set; } = Constants.CastedSingleTargetHealCastDuration;
+        public double CastedSingleTargetHealCastDuration { get; internal set; } = Constants.CastedSingleTargetHealCastDuration;
         public double CastedSingleTargetHealTalentIncreasedCritChance { get; internal set; } = Constants.CastedSingleTargetHealTalentIncreasedCritChance;
         public double CastedSingleTargetHealTalentReducedCastTimeReductionInSeconds { get; internal set; } = Constants.CastedSingleTargetHealTalentReducedCastTimeReductionInSeconds;
     }

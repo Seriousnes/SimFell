@@ -23,9 +23,9 @@ partial class SoulfrostTorrent
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public double ChannelTickRateIncrease { get; internal set; } = Constants.ChannelTickRateIncrease;
-        public int CritChance { get; internal set; } = Constants.CritChance;
+        public double CritChance { get; internal set; } = Constants.CritChance;
         public double Ppm { get; internal set; } = Constants.Ppm;
     }
 

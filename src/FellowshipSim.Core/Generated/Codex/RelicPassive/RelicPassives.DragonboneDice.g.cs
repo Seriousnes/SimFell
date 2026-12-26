@@ -34,10 +34,10 @@ partial class DragonboneDice
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int RelicPassiveCooldown { get; internal set; } = DragonboneDice.RelicPassiveCooldown;
-        public int RelicPassiveProcsPerMinute { get; internal set; } = DragonboneDice.RelicPassiveProcsPerMinute;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
-        public int PPM { get; internal set; } = Constants.PPM;
+        public double RelicPassiveCooldown { get; internal set; } = DragonboneDice.RelicPassiveCooldown;
+        public double RelicPassiveProcsPerMinute { get; internal set; } = DragonboneDice.RelicPassiveProcsPerMinute;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double PPM { get; internal set; } = Constants.PPM;
         public double PowerIncreaseFactor { get; internal set; } = Constants.PowerIncreaseFactor;
     }
 

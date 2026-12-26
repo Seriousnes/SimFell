@@ -40,8 +40,8 @@ partial class ReaversEdge
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = ReaversEdge.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = ReaversEdge.AbilityRange;
-        public int AbilityRadius { get; internal set; } = ReaversEdge.AbilityRadius;
+        public double AbilityRange { get; internal set; } = ReaversEdge.AbilityRange;
+        public double AbilityRadius { get; internal set; } = ReaversEdge.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = ReaversEdge.AbilityMaxTargets;
         public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;

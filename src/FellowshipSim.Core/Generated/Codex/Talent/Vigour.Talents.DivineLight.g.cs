@@ -19,7 +19,7 @@ partial class DivineLight
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int PowerMultiplier { get; internal set; } = Constants.PowerMultiplier;
+        public double PowerMultiplier { get; internal set; } = Constants.PowerMultiplier;
         public int StacksAtProc { get; internal set; } = Constants.StacksAtProc;
     }
 

@@ -22,7 +22,7 @@ partial class PatientSoul
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = PatientSoul.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = PatientSoul.SigilRandomChance;
+        public double SigilRandomChance { get; internal set; } = PatientSoul.SigilRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalExpertiseRatingByRank { get; internal set; } = Constants.BuffAdditionalExpertiseRatingByRank;
     }
 

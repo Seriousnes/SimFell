@@ -25,10 +25,10 @@ partial class FlareUp
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRadius { get; internal set; } = FlareUp.TalentRadius;
-        public int CastedDotBoostProjectileBonusBuffBuffDuration { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffBuffDuration;
+        public double TalentRadius { get; internal set; } = FlareUp.TalentRadius;
+        public double CastedDotBoostProjectileBonusBuffBuffDuration { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffBuffDuration;
         public double DamageFraction { get; internal set; } = Constants.DamageFraction;
-        public int CastedDotBoostProjectileTalentCastedDotBoostProjectileBonusBuffDamageScaler { get; internal set; } = Constants.CastedDotBoostProjectileTalentCastedDotBoostProjectileBonusBuffDamageScaler;
+        public double CastedDotBoostProjectileTalentCastedDotBoostProjectileBonusBuffDamageScaler { get; internal set; } = Constants.CastedDotBoostProjectileTalentCastedDotBoostProjectileBonusBuffDamageScaler;
         public int TargetCountThreshhold { get; internal set; } = Constants.TargetCountThreshhold;
     }
 

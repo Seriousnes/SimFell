@@ -50,17 +50,17 @@ partial class HeartBloom
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = HeartBloom.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = HeartBloom.AbilityCost;
-        public int AbilityDuration { get; internal set; } = HeartBloom.AbilityDuration;
-        public int AbilityPeriod { get; internal set; } = HeartBloom.AbilityPeriod;
-        public int AbilityRadius { get; internal set; } = HeartBloom.AbilityRadius;
+        public double AbilityCost { get; internal set; } = HeartBloom.AbilityCost;
+        public double AbilityDuration { get; internal set; } = HeartBloom.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = HeartBloom.AbilityPeriod;
+        public double AbilityRadius { get; internal set; } = HeartBloom.AbilityRadius;
         public double AccumulatedHealScalar { get; internal set; } = Constants.AccumulatedHealScalar;
         public int AmountOfBoomshrooms { get; internal set; } = Constants.AmountOfBoomshrooms;
         public double ChargesAccumulatedHealScaler { get; internal set; } = Constants.ChargesAccumulatedHealScaler;
-        public int ForwardDistance { get; internal set; } = Constants.ForwardDistance;
+        public double ForwardDistance { get; internal set; } = Constants.ForwardDistance;
         public double IncreasedHealOnLowHealthTargetHealMultiplier { get; internal set; } = Constants.IncreasedHealOnLowHealthTargetHealMultiplier;
-        public int LeftDistance { get; internal set; } = Constants.LeftDistance;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double LeftDistance { get; internal set; } = Constants.LeftDistance;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

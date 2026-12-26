@@ -19,7 +19,7 @@ partial class DawnStrider
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRange { get; internal set; } = DawnStrider.TalentRange;
+        public double TalentRange { get; internal set; } = DawnStrider.TalentRange;
         public double HealMultiplier { get; internal set; } = Constants.HealMultiplier;
     }
 

@@ -49,20 +49,20 @@ partial class StoneStomp
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = StoneStomp.AbilityCost;
-        public int AbilityRange { get; internal set; } = StoneStomp.AbilityRange;
+        public double AbilityCost { get; internal set; } = StoneStomp.AbilityCost;
+        public double AbilityRange { get; internal set; } = StoneStomp.AbilityRange;
         public int AbilityMaxTargets { get; internal set; } = StoneStomp.AbilityMaxTargets;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
-        public int GreenResourceGain { get; internal set; } = Constants.GreenResourceGain;
-        public int HeightActivationLimit { get; internal set; } = Constants.HeightActivationLimit;
+        public double GreenResourceGain { get; internal set; } = Constants.GreenResourceGain;
+        public double HeightActivationLimit { get; internal set; } = Constants.HeightActivationLimit;
         public int MaxNumOfTargets { get; internal set; } = Constants.MaxNumOfTargets;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double EarthTalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.EarthTalentIncreasedDamageDamageMultiplier;
         public double ProcChance { get; internal set; } = Constants.ProcChance;
         public double PushDownTime { get; internal set; } = Constants.PushDownTime;
         public double Spread { get; internal set; } = Constants.Spread;
-        public int StunDuration { get; internal set; } = Constants.StunDuration;
-        public int Width { get; internal set; } = Constants.Width;
+        public double StunDuration { get; internal set; } = Constants.StunDuration;
+        public double Width { get; internal set; } = Constants.Width;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

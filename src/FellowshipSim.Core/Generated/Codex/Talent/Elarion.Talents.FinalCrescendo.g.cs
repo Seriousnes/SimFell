@@ -21,7 +21,7 @@ partial class FinalCrescendo
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesDamageMultiplier { get; internal set; } = Constants.CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesDamageMultiplier;
+        public double CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesDamageMultiplier { get; internal set; } = Constants.CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesDamageMultiplier;
         public int CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesMaxBounces { get; internal set; } = Constants.CastedProjectileHeavyDamageTalentStacksMoreDamageAndBouncesMaxBounces;
         public int StacksMoreDamageAndBouncesMaxStacks { get; internal set; } = Constants.StacksMoreDamageAndBouncesMaxStacks;
     }

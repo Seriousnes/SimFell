@@ -27,8 +27,8 @@ partial class FluttercallProtect
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FluttercallProtect.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = FluttercallProtect.AbilityCost;
-        public int AbilityRange { get; internal set; } = FluttercallProtect.AbilityRange;
+        public double AbilityCost { get; internal set; } = FluttercallProtect.AbilityCost;
+        public double AbilityRange { get; internal set; } = FluttercallProtect.AbilityRange;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

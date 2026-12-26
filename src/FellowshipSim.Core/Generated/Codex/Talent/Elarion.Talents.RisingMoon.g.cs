@@ -17,7 +17,7 @@ partial class RisingMoon
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
+        public double CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -32,7 +32,7 @@ partial class GildedBroach
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int RelicPassiveCooldown { get; internal set; } = GildedBroach.RelicPassiveCooldown;
+        public double RelicPassiveCooldown { get; internal set; } = GildedBroach.RelicPassiveCooldown;
         public double HealMaxHealthFraction { get; internal set; } = Constants.HealMaxHealthFraction;
         public double HealthThreshold { get; internal set; } = Constants.HealthThreshold;
         public double PowerScaler { get; internal set; } = Constants.PowerScaler;

@@ -41,14 +41,14 @@ partial class Charge
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = Charge.AbilityDuration;
-        public int AbilityRange { get; internal set; } = Charge.AbilityRange;
-        public int ArrivalRange { get; internal set; } = Constants.ArrivalRange;
+        public double AbilityDuration { get; internal set; } = Charge.AbilityDuration;
+        public double AbilityRange { get; internal set; } = Charge.AbilityRange;
+        public double ArrivalRange { get; internal set; } = Constants.ArrivalRange;
         public double ChargesIncreasedSpeedMoveSpeedIncrease { get; internal set; } = Constants.ChargesIncreasedSpeedMoveSpeedIncrease;
-        public int ChargesIncreasedSpeedMoveSpeedIncreaseDuration { get; internal set; } = Constants.ChargesIncreasedSpeedMoveSpeedIncreaseDuration;
-        public int ComboPointReward { get; internal set; } = Constants.ComboPointReward;
+        public double ChargesIncreasedSpeedMoveSpeedIncreaseDuration { get; internal set; } = Constants.ChargesIncreasedSpeedMoveSpeedIncreaseDuration;
+        public double ComboPointReward { get; internal set; } = Constants.ComboPointReward;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
-        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double MeleeRange { get; internal set; } = Constants.MeleeRange;
         public double Spread { get; internal set; } = Constants.Spread;
         public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
     }

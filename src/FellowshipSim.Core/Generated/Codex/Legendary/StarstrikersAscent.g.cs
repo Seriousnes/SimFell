@@ -22,7 +22,7 @@ partial class StarstrikersAscent
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double ChanneledMultiProjectileDebuffTalentResetCooldownAndBuffAdditionalDamagePerProjectile { get; internal set; } = Constants.ChanneledMultiProjectileDebuffTalentResetCooldownAndBuffAdditionalDamagePerProjectile;
-        public int ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
+        public double ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
         public double SpiritProcResetAndBuff { get; internal set; } = Constants.SpiritProcResetAndBuff;
     }
 

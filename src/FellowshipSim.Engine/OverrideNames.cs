@@ -38,11 +38,11 @@ public sealed class OverrideNames
 
     public IReadOnlyList<OverrideValueName> Values(OverrideKind kind, string record)
     {
-        var values = Tuned(kind, record).Select(value => new OverrideValueName(value.Slug, DefaultOf(value), value.Least, value.Most));
+        var values = Tuned(kind, record).Select(value => new OverrideValueName(value.Slug, DefaultOf(value), value.Least, value.Most, value.IsWhole));
         if (kind != OverrideKind.Ability) return [.. values.DistinctBy(value => value.Name)];
         var named = Named(record);
         var fields = AbilityFields.All.Select(field => new FieldDefaults(field, Defaults(field, named))).Where(found => found.Defaults.Count == 1)
-            .Select(found => new OverrideValueName(AbilityFields.Slug(found.Field), found.Defaults[0], 0, AbilityFields.Most(found.Field)));
+            .Select(found => new OverrideValueName(AbilityFields.Slug(found.Field), found.Defaults[0], 0, AbilityFields.Most(found.Field), AbilityFields.IsWhole(found.Field)));
         return [.. fields.Concat(values).DistinctBy(value => value.Name)];
     }
 

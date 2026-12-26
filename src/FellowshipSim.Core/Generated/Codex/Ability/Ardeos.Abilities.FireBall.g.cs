@@ -62,23 +62,23 @@ partial class FireBall
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FireBall.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = FireBall.AbilityRange;
-        public int AbilityRadius { get; internal set; } = FireBall.AbilityRadius;
+        public double AbilityRange { get; internal set; } = FireBall.AbilityRange;
+        public double AbilityRadius { get; internal set; } = FireBall.AbilityRadius;
         public double AoeDamageIntellectCoefficient { get; internal set; } = Constants.AoeDamageIntellectCoefficient;
-        public int CooldownReductionToApocalypseReductionInSeconds { get; internal set; } = Constants.CooldownReductionToApocalypseReductionInSeconds;
+        public double CooldownReductionToApocalypseReductionInSeconds { get; internal set; } = Constants.CooldownReductionToApocalypseReductionInSeconds;
         public double DamageDoneToDotDamageScaler { get; internal set; } = Constants.DamageDoneToDotDamageScaler;
         public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
-        public int DotDuration { get; internal set; } = Constants.DotDuration;
+        public double DotDuration { get; internal set; } = Constants.DotDuration;
         public double DotIntellectCoefficientPerTick { get; internal set; } = Constants.DotIntellectCoefficientPerTick;
-        public int DotPeriod { get; internal set; } = Constants.DotPeriod;
+        public double DotPeriod { get; internal set; } = Constants.DotPeriod;
         public double DotTickChanceToAddResource { get; internal set; } = Constants.DotTickChanceToAddResource;
         public double DotTickResourceRewardFractionOfBomb { get; internal set; } = Constants.DotTickResourceRewardFractionOfBomb;
-        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
-        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
         public double PlacedProjectileAoeDamageBonusDirectDamageScale { get; internal set; } = Constants.PlacedProjectileAoeDamageBonusDirectDamageScale;
-        public int PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease;
         public int PlacedProjectileAoeHasChargesNumCharges { get; internal set; } = Constants.PlacedProjectileAoeHasChargesNumCharges;
-        public int ProjectileDuration { get; internal set; } = Constants.ProjectileDuration;
+        public double ProjectileDuration { get; internal set; } = Constants.ProjectileDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

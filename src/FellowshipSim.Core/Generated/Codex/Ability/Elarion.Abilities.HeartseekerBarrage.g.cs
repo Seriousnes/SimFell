@@ -62,23 +62,23 @@ partial class HeartseekerBarrage
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = HeartseekerBarrage.AbilityGlobalCooldown;
-        public int AbilityChannelTime { get; internal set; } = HeartseekerBarrage.AbilityChannelTime;
+        public double AbilityChannelTime { get; internal set; } = HeartseekerBarrage.AbilityChannelTime;
         public double AbilityChannelTick { get; internal set; } = HeartseekerBarrage.AbilityChannelTick;
-        public int AbilityCost { get; internal set; } = HeartseekerBarrage.AbilityCost;
+        public double AbilityCost { get; internal set; } = HeartseekerBarrage.AbilityCost;
         public double AbilityPeriod { get; internal set; } = HeartseekerBarrage.AbilityPeriod;
-        public int AbilityRange { get; internal set; } = HeartseekerBarrage.AbilityRange;
+        public double AbilityRange { get; internal set; } = HeartseekerBarrage.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
-        public int CastDuration { get; internal set; } = Constants.CastDuration;
-        public int ChannelDuration { get; internal set; } = Constants.ChannelDuration;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double CastDuration { get; internal set; } = Constants.CastDuration;
+        public double ChannelDuration { get; internal set; } = Constants.ChannelDuration;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double InstantMarkTargetAdditionalHitAoeAgilityCoefficient { get; internal set; } = Constants.InstantMarkTargetAdditionalHitAoeAgilityCoefficient;
         public double InstantMarkTargetTalentIncreasedDamageDamageScale { get; internal set; } = Constants.InstantMarkTargetTalentIncreasedDamageDamageScale;
         public double IncreasedChannelDurationAmount { get; internal set; } = Constants.IncreasedChannelDurationAmount;
-        public int MaxRadiusFromTarget { get; internal set; } = Constants.MaxRadiusFromTarget;
+        public double MaxRadiusFromTarget { get; internal set; } = Constants.MaxRadiusFromTarget;
         public double ResetCooldownAndBuffAdditionalDamagePerProjectile { get; internal set; } = Constants.ResetCooldownAndBuffAdditionalDamagePerProjectile;
-        public int ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
+        public double ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
         public int RiccochetAdditionalTargets { get; internal set; } = Constants.RiccochetAdditionalTargets;
-        public int SearchMaxAngle { get; internal set; } = Constants.SearchMaxAngle;
+        public double SearchMaxAngle { get; internal set; } = Constants.SearchMaxAngle;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -22,7 +22,7 @@ partial class MartialInitiative
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int AspectMaxRank { get; internal set; } = MartialInitiative.AspectMaxRank;
-        public int AspectRandomChance { get; internal set; } = MartialInitiative.AspectRandomChance;
+        public double AspectRandomChance { get; internal set; } = MartialInitiative.AspectRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffWeaponCooldownToDurationByRank { get; internal set; } = Constants.BuffWeaponCooldownToDurationByRank;
     }
 

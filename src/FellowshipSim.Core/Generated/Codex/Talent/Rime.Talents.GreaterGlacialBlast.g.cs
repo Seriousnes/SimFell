@@ -25,8 +25,8 @@ partial class GreaterGlacialBlast
     {
         public double DamageIncreaseAndCastTimeIncreaseAdditionalDamage { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseAdditionalDamage;
         public double DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseCastTimeIncreaseDuration;
-        public int CastedProjectileDamageOrbSpenderOrbCost { get; internal set; } = Constants.CastedProjectileDamageOrbSpenderOrbCost;
-        public int CastedProjectileDamageOrbSpenderTalentCostIncrease { get; internal set; } = Constants.CastedProjectileDamageOrbSpenderTalentCostIncrease;
+        public double CastedProjectileDamageOrbSpenderOrbCost { get; internal set; } = Constants.CastedProjectileDamageOrbSpenderOrbCost;
+        public double CastedProjectileDamageOrbSpenderTalentCostIncrease { get; internal set; } = Constants.CastedProjectileDamageOrbSpenderTalentCostIncrease;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

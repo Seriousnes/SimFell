@@ -40,9 +40,9 @@ partial class Oblivion
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Oblivion.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Oblivion.AbilityCost;
-        public int AbilityRange { get; internal set; } = Oblivion.AbilityRange;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double AbilityCost { get; internal set; } = Oblivion.AbilityCost;
+        public double AbilityRange { get; internal set; } = Oblivion.AbilityRange;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double DamageToHealModifier { get; internal set; } = Constants.DamageToHealModifier;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
         public double ResourceCostInPercentage { get; internal set; } = Constants.ResourceCostInPercentage;

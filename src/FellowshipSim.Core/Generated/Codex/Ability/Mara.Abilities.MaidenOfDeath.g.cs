@@ -33,7 +33,7 @@ partial class MaidenOfDeath
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = MaidenOfDeath.AbilityDuration;
+        public double AbilityDuration { get; internal set; } = MaidenOfDeath.AbilityDuration;
         public double EnergyGainMultiplier { get; internal set; } = Constants.EnergyGainMultiplier;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
         public double IncreasedDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDamageDamageMultiplier;

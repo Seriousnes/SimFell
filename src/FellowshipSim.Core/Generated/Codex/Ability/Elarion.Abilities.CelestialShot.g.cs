@@ -42,14 +42,14 @@ partial class CelestialShot
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = CelestialShot.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = CelestialShot.AbilityCost;
-        public int AbilityRange { get; internal set; } = CelestialShot.AbilityRange;
+        public double AbilityCost { get; internal set; } = CelestialShot.AbilityCost;
+        public double AbilityRange { get; internal set; } = CelestialShot.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
-        public int Cost { get; internal set; } = Constants.Cost;
-        public int EnhancedDamageScaler { get; internal set; } = Constants.EnhancedDamageScaler;
-        public int RangedAutoAttackProcCritChanceModifier { get; internal set; } = Constants.RangedAutoAttackProcCritChanceModifier;
-        public int RangedAutoAttackProcDamageMultiplier { get; internal set; } = Constants.RangedAutoAttackProcDamageMultiplier;
-        public int ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double EnhancedDamageScaler { get; internal set; } = Constants.EnhancedDamageScaler;
+        public double RangedAutoAttackProcCritChanceModifier { get; internal set; } = Constants.RangedAutoAttackProcCritChanceModifier;
+        public double RangedAutoAttackProcDamageMultiplier { get; internal set; } = Constants.RangedAutoAttackProcDamageMultiplier;
+        public double ResetCooldownAndBuffBuffDuration { get; internal set; } = Constants.ResetCooldownAndBuffBuffDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -36,10 +36,10 @@ partial class CureAilment
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = CureAilment.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = CureAilment.AbilityCost;
-        public int AbilityRange { get; internal set; } = CureAilment.AbilityRange;
-        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double AbilityCost { get; internal set; } = CureAilment.AbilityCost;
+        public double AbilityRange { get; internal set; } = CureAilment.AbilityRange;
+        public double GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

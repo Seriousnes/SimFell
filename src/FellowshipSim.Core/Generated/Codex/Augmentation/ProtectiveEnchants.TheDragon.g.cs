@@ -19,8 +19,8 @@ partial class TheDragon
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ProtectiveEnchantMaxRank { get; internal set; } = TheDragon.ProtectiveEnchantMaxRank;
-        public int ProtectiveEnchantRandomChance { get; internal set; } = TheDragon.ProtectiveEnchantRandomChance;
-        public int ProtectiveEnchantDuration { get; internal set; } = TheDragon.ProtectiveEnchantDuration;
+        public double ProtectiveEnchantRandomChance { get; internal set; } = TheDragon.ProtectiveEnchantRandomChance;
+        public double ProtectiveEnchantDuration { get; internal set; } = TheDragon.ProtectiveEnchantDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -46,15 +46,15 @@ partial class Intercession
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Intercession.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Intercession.AbilityCost;
-        public int AbilityDuration { get; internal set; } = Intercession.AbilityDuration;
-        public int AbilityRange { get; internal set; } = Intercession.AbilityRange;
-        public int AbilityRadius { get; internal set; } = Intercession.AbilityRadius;
+        public double AbilityCost { get; internal set; } = Intercession.AbilityCost;
+        public double AbilityDuration { get; internal set; } = Intercession.AbilityDuration;
+        public double AbilityRange { get; internal set; } = Intercession.AbilityRange;
+        public double AbilityRadius { get; internal set; } = Intercession.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = Intercession.AbilityMaxTargets;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double Cost { get; internal set; } = Constants.Cost;
         public int MaxNumOfTargets { get; internal set; } = Constants.MaxNumOfTargets;
-        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
-        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

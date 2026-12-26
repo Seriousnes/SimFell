@@ -34,7 +34,7 @@ partial class SahrilsAegis
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbsorbAbsorbMaxHealthPercentage { get; internal set; } = Constants.AbsorbAbsorbMaxHealthPercentage;
-        public int AbsorbDuration { get; internal set; } = Constants.AbsorbDuration;
+        public double AbsorbDuration { get; internal set; } = Constants.AbsorbDuration;
         public double ExplosionPrimaryAttributeCoefficient { get; internal set; } = Constants.ExplosionPrimaryAttributeCoefficient;
     }
 

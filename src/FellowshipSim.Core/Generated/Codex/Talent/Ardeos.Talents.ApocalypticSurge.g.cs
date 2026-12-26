@@ -23,7 +23,7 @@ partial class ApocalypticSurge
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public int MaxStacks { get; internal set; } = Constants.MaxStacks;
         public int StacksGranted { get; internal set; } = Constants.StacksGranted;
         public double ReducedCastTimeCastTimeReductionInSeconds { get; internal set; } = Constants.ReducedCastTimeCastTimeReductionInSeconds;

@@ -31,9 +31,9 @@ partial class SpiritPalm
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = SpiritPalm.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = SpiritPalm.AbilityCost;
-        public int AbilityRange { get; internal set; } = SpiritPalm.AbilityRange;
+        public double AbilityGlobalCooldown { get; internal set; } = SpiritPalm.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = SpiritPalm.AbilityCost;
+        public double AbilityRange { get; internal set; } = SpiritPalm.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double Spread { get; internal set; } = Constants.Spread;

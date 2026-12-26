@@ -33,10 +33,10 @@ partial class LightshapersWard
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = LightshapersWard.AbilityCost;
-        public int AbilityDuration { get; internal set; } = LightshapersWard.AbilityDuration;
-        public int AbilityRange { get; internal set; } = LightshapersWard.AbilityRange;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double AbilityCost { get; internal set; } = LightshapersWard.AbilityCost;
+        public double AbilityDuration { get; internal set; } = LightshapersWard.AbilityDuration;
+        public double AbilityRange { get; internal set; } = LightshapersWard.AbilityRange;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
         public double ReducedIncomingDamageScale { get; internal set; } = Constants.ReducedIncomingDamageScale;
     }
 

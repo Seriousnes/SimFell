@@ -23,8 +23,8 @@ partial class Rend
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = Rend.AbilityDuration;
-        public int AbilityPeriod { get; internal set; } = Rend.AbilityPeriod;
+        public double AbilityDuration { get; internal set; } = Rend.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = Rend.AbilityPeriod;
         public double IncreasedDotDamageDamageMultiplier { get; internal set; } = Constants.IncreasedDotDamageDamageMultiplier;
         public double ReducedTickSpeedPeriodFrequencyIncrease { get; internal set; } = Constants.ReducedTickSpeedPeriodFrequencyIncrease;
     }

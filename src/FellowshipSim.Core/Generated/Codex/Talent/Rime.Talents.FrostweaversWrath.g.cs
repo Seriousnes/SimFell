@@ -25,11 +25,11 @@ partial class FrostweaversWrath
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public double DamageIncreaseAndCastTimeIncreaseAdditionalDamage { get; internal set; } = Constants.DamageIncreaseAndCastTimeIncreaseAdditionalDamage;
         public double IncreasedCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedCritChanceCritChanceIncrease;
         public double ProcChance { get; internal set; } = Constants.ProcChance;
-        public int TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance { get; internal set; } = Constants.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
+        public double TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance { get; internal set; } = Constants.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

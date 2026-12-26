@@ -22,7 +22,7 @@ partial class EnduringLight
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double HealToHotScaler { get; internal set; } = Constants.HealToHotScaler;
-        public int HotDuration { get; internal set; } = Constants.HotDuration;
+        public double HotDuration { get; internal set; } = Constants.HotDuration;
         public double HotPeriod { get; internal set; } = Constants.HotPeriod;
     }
 

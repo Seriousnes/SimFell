@@ -24,8 +24,8 @@ partial class VexirasVenom
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DamageToDotDamageMultiplier { get; internal set; } = Constants.DamageToDotDamageMultiplier;
-        public int Duration { get; internal set; } = Constants.Duration;
-        public int TickInterval { get; internal set; } = Constants.TickInterval;
+        public double Duration { get; internal set; } = Constants.Duration;
+        public double TickInterval { get; internal set; } = Constants.TickInterval;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

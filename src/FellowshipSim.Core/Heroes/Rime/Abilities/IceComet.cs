@@ -32,7 +32,7 @@ public partial class IceComet : RimeAbility
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Rising Talons (Icy Talons)" : null);
             return false;
         }
-        if (Rime.WinterOrbs < Tuned.AbilityCost)
+        if (!Rime.HasWinterOrbs(Tuned.AbilityCost))
         {
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {Tuned.AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;

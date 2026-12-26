@@ -253,6 +253,7 @@ public class AeonaOverrideTests
     [InlineData(null, 0.0, 7, 0.562)]
     [InlineData("dot_duration", 42.0, 14, 0.562)]
     [InlineData("dot_tick_interval", 7.0, 3, 0.562)]
+    [InlineData("dot_tick_interval", 5.25, 4, 0.562)]
     [InlineData("dot_intellect_coefficient", 1.124, 7, 1.124)]
     [InlineData("dot_duration", 0.0, 0, 0.562)]
     public void Echoes_Of_Ruins_Dot_Follows_Its_21_Seconds_3_Seconds_And_0_562(string? value, double amount, int ticks, double coefficient)

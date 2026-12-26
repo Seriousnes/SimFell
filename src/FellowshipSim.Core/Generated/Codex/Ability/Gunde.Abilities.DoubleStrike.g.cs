@@ -36,10 +36,10 @@ partial class DoubleStrike
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = DoubleStrike.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = DoubleStrike.AbilityRange;
+        public double AbilityRange { get; internal set; } = DoubleStrike.AbilityRange;
         public double DamageStrengthCoefficientPerHit { get; internal set; } = Constants.DamageStrengthCoefficientPerHit;
         public double FirstVisualHitDelay { get; internal set; } = Constants.FirstVisualHitDelay;
-        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double MeleeRange { get; internal set; } = Constants.MeleeRange;
         public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
         public double SecondVisualHitDelay { get; internal set; } = Constants.SecondVisualHitDelay;
     }

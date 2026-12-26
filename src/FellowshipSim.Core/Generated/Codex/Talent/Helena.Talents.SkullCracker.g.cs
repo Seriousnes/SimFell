@@ -19,7 +19,7 @@ partial class SkullCracker
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int FirstHitDamageDamageIncrease { get; internal set; } = Constants.FirstHitDamageDamageIncrease;
+        public double FirstHitDamageDamageIncrease { get; internal set; } = Constants.FirstHitDamageDamageIncrease;
         public double BouncyProjectileTalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.BouncyProjectileTalentIncreasedCritChanceAdditionalCritChance;
     }
 

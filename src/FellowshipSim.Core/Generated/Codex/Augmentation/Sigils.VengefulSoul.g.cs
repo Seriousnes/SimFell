@@ -26,8 +26,8 @@ partial class VengefulSoul
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = VengefulSoul.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = VengefulSoul.SigilRandomChance;
-        public int SigilProcsPerMinute { get; internal set; } = VengefulSoul.SigilProcsPerMinute;
+        public double SigilRandomChance { get; internal set; } = VengefulSoul.SigilRandomChance;
+        public double SigilProcsPerMinute { get; internal set; } = VengefulSoul.SigilProcsPerMinute;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalPrimaryStatByRank { get; internal set; } = Constants.BuffAdditionalPrimaryStatByRank;
         public global::System.Collections.Generic.IReadOnlyList<double> HotHealValueByRank { get; internal set; } = Constants.HotHealValueByRank;
     }

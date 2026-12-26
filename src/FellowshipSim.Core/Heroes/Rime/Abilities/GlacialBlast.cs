@@ -50,7 +50,7 @@ public partial class GlacialBlast : RimeAbility
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} is replaced by Talon Strike (Icy Talons)" : null);
             return false;
         }
-        if (Rime.WinterOrbs < Tuned.AbilityCost && !GlacialAssaultReady)
+        if (!Rime.HasWinterOrbs(Tuned.AbilityCost) && !GlacialAssaultReady)
         {
             refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs {Tuned.AbilityCost} Winter Orbs (have {Rime.WinterOrbs})" : null);
             return false;

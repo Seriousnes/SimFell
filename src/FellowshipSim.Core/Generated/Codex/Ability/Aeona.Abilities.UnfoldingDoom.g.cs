@@ -48,14 +48,14 @@ partial class UnfoldingDoom
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = UnfoldingDoom.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = UnfoldingDoom.AbilityCost;
-        public int AbilityRange { get; internal set; } = UnfoldingDoom.AbilityRange;
+        public double AbilityCost { get; internal set; } = UnfoldingDoom.AbilityCost;
+        public double AbilityRange { get; internal set; } = UnfoldingDoom.AbilityRange;
         public double AbilityDamageIncreaseCooldownMultiplier { get; internal set; } = Constants.AbilityDamageIncreaseCooldownMultiplier;
         public int ChargesAndCritNumOfCharges { get; internal set; } = Constants.ChargesAndCritNumOfCharges;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
-        public int ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
         public double TalentChargesAndCritAdditionalCritChance { get; internal set; } = Constants.TalentChargesAndCritAdditionalCritChance;
     }
 

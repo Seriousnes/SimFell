@@ -9,9 +9,9 @@ public abstract class RuneAbility : VigourAbility
 
     protected int GrandDesignTargets => _grandDesign.Targets;
 
-    protected abstract int SingleRunes { get; }
+    protected abstract double SingleRunes { get; }
 
-    protected abstract int GrandDesignRunes { get; }
+    protected abstract double GrandDesignRunes { get; }
 
     protected abstract double GrandDesignPower { get; }
 

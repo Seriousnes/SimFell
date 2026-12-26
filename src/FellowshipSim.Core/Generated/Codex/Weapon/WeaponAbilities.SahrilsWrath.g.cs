@@ -39,9 +39,9 @@ partial class SahrilsWrath
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRadius { get; internal set; } = SahrilsWrath.AbilityRadius;
+        public double AbilityRadius { get; internal set; } = SahrilsWrath.AbilityRadius;
         public double BuffCriticalStrikeBonusPerStack { get; internal set; } = Constants.BuffCriticalStrikeBonusPerStack;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public int BuffMaxStacks { get; internal set; } = Constants.BuffMaxStacks;
         public int DamageDamageFalloffTargetCountThreshold { get; internal set; } = Constants.DamageDamageFalloffTargetCountThreshold;
         public double DamagePrimaryAttributeCoefficient { get; internal set; } = Constants.DamagePrimaryAttributeCoefficient;

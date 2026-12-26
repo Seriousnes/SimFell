@@ -34,9 +34,9 @@ partial class UndyingHeart
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int RelicPassiveCooldown { get; internal set; } = UndyingHeart.RelicPassiveCooldown;
+        public double RelicPassiveCooldown { get; internal set; } = UndyingHeart.RelicPassiveCooldown;
         public double RelicPassiveProcsPerMinute { get; internal set; } = UndyingHeart.RelicPassiveProcsPerMinute;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public double HasteBonus { get; internal set; } = Constants.HasteBonus;
         public double PPM { get; internal set; } = Constants.PPM;
     }

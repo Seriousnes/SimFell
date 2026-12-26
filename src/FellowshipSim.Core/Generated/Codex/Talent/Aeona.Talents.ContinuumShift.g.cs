@@ -33,14 +33,14 @@ partial class ContinuumShift
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier;
-        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier;
-        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale;
-        public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier;
+        public double CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier;
+        public double CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileDurationMultiplier;
+        public double CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileProjectileVFXScale;
+        public double CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier;
         public int CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets { get; internal set; } = Constants.CastedProjectileDamageIncreaseDebuffTalentDamageAbilityBuffInstantSingleTargetDamageAndDotMaxTargets;
         public double CastedSingleTargetProjectileCastTime { get; internal set; } = Constants.CastedSingleTargetProjectileCastTime;
-        public int CastedSingleTargetProjectileResourceGain { get; internal set; } = Constants.CastedSingleTargetProjectileResourceGain;
-        public int CastedSingleTargetProjectileResourceGainCrit { get; internal set; } = Constants.CastedSingleTargetProjectileResourceGainCrit;
+        public double CastedSingleTargetProjectileResourceGain { get; internal set; } = Constants.CastedSingleTargetProjectileResourceGain;
+        public double CastedSingleTargetProjectileResourceGainCrit { get; internal set; } = Constants.CastedSingleTargetProjectileResourceGainCrit;
         public double StunAndDamageIncreaseDamageScaler { get; internal set; } = Constants.StunAndDamageIncreaseDamageScaler;
     }
 

@@ -28,7 +28,7 @@ partial class VanguardOfVengeance
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double BuffAdditionalSpiritPerStack { get; internal set; } = Constants.BuffAdditionalSpiritPerStack;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public int BuffStackCap { get; internal set; } = Constants.BuffStackCap;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
         public double IncreasedParryChanceIncrease { get; internal set; } = Constants.IncreasedParryChanceIncrease;

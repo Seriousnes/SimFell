@@ -27,8 +27,8 @@ partial class Cyclone
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRadius { get; internal set; } = Cyclone.AbilityRadius;
-        public int ForwardDistanceToPullLocation { get; internal set; } = Constants.ForwardDistanceToPullLocation;
+        public double AbilityRadius { get; internal set; } = Cyclone.AbilityRadius;
+        public double ForwardDistanceToPullLocation { get; internal set; } = Constants.ForwardDistanceToPullLocation;
         public double PullDuration { get; internal set; } = Constants.PullDuration;
     }
 

@@ -21,7 +21,7 @@ partial class WhippingApex
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ArdeosSelfDefenceBuffDuration { get; internal set; } = Constants.ArdeosSelfDefenceBuffDuration;
+        public double ArdeosSelfDefenceBuffDuration { get; internal set; } = Constants.ArdeosSelfDefenceBuffDuration;
         public int InstantSelfDefensiveMaxStacks { get; internal set; } = Constants.InstantSelfDefensiveMaxStacks;
         public int InstantSelfDefensiveHealMaxStacks { get; internal set; } = Constants.InstantSelfDefensiveHealMaxStacks;
     }

@@ -68,23 +68,23 @@ partial class Soulbrand
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Soulbrand.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Soulbrand.AbilityCost;
-        public int AbilityDuration { get; internal set; } = Soulbrand.AbilityDuration;
-        public int AbilityPeriod { get; internal set; } = Soulbrand.AbilityPeriod;
-        public int AbilityRange { get; internal set; } = Soulbrand.AbilityRange;
-        public int BuffActiveAdditionalDirectDamageDamageHealsAllyMaxRange { get; internal set; } = Constants.BuffActiveAdditionalDirectDamageDamageHealsAllyMaxRange;
+        public double AbilityCost { get; internal set; } = Soulbrand.AbilityCost;
+        public double AbilityDuration { get; internal set; } = Soulbrand.AbilityDuration;
+        public double AbilityPeriod { get; internal set; } = Soulbrand.AbilityPeriod;
+        public double AbilityRange { get; internal set; } = Soulbrand.AbilityRange;
+        public double BuffActiveAdditionalDirectDamageDamageHealsAllyMaxRange { get; internal set; } = Constants.BuffActiveAdditionalDirectDamageDamageHealsAllyMaxRange;
         public int BuffActiveAdditionalDirectDamageNumberOfTicks { get; internal set; } = Constants.BuffActiveAdditionalDirectDamageNumberOfTicks;
-        public int ChargeUpMultipleCost { get; internal set; } = Constants.ChargeUpMultipleCost;
+        public double ChargeUpMultipleCost { get; internal set; } = Constants.ChargeUpMultipleCost;
         public double ChargeUpMultipleDamageMultiplier { get; internal set; } = Constants.ChargeUpMultipleDamageMultiplier;
-        public int DamageToAoeRadius { get; internal set; } = Constants.DamageToAoeRadius;
-        public int DamageToAoeRadiusForTargetsOutOfCombat { get; internal set; } = Constants.DamageToAoeRadiusForTargetsOutOfCombat;
+        public double DamageToAoeRadius { get; internal set; } = Constants.DamageToAoeRadius;
+        public double DamageToAoeRadiusForTargetsOutOfCombat { get; internal set; } = Constants.DamageToAoeRadiusForTargetsOutOfCombat;
         public double DotHotExtensionDoTHotCoefficientScaler { get; internal set; } = Constants.DotHotExtensionDoTHotCoefficientScaler;
-        public int GMMCVigorSingleTargetDotDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetDotDurationC;
+        public double GMMCVigorSingleTargetDotDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetDotDurationC;
         public double IntellectDamageCoefficient { get; internal set; } = Constants.IntellectDamageCoefficient;
         public double ManaGainPerTick { get; internal set; } = Constants.ManaGainPerTick;
-        public int ResourceFractionCost { get; internal set; } = Constants.ResourceFractionCost;
+        public double ResourceFractionCost { get; internal set; } = Constants.ResourceFractionCost;
         public double ResourceFractionGainPerTick { get; internal set; } = Constants.ResourceFractionGainPerTick;
-        public int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
         public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
         public double Spread { get; internal set; } = Constants.Spread;
         public double InstantResourceGainBuffRuneAbilityEnhancementMultiplier { get; internal set; } = Constants.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;

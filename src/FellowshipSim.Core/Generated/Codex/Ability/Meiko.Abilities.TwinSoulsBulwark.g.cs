@@ -43,15 +43,15 @@ partial class TwinSoulsBulwark
     {
         public double AbilityChannelTime { get; internal set; } = TwinSoulsBulwark.AbilityChannelTime;
         public double AbilityChannelTick { get; internal set; } = TwinSoulsBulwark.AbilityChannelTick;
-        public int AuraRadius { get; internal set; } = Constants.AuraRadius;
-        public int Distance { get; internal set; } = Constants.Distance;
-        public int GMMCMeikoTauntTotemDurationC { get; internal set; } = Constants.GMMCMeikoTauntTotemDurationC;
+        public double AuraRadius { get; internal set; } = Constants.AuraRadius;
+        public double Distance { get; internal set; } = Constants.Distance;
+        public double GMMCMeikoTauntTotemDurationC { get; internal set; } = Constants.GMMCMeikoTauntTotemDurationC;
         public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
-        public int DurationalMultipleTeleportDamageRadius { get; internal set; } = Constants.DurationalMultipleTeleportDamageRadius;
+        public double DurationalMultipleTeleportDamageRadius { get; internal set; } = Constants.DurationalMultipleTeleportDamageRadius;
         public double MoveDuration { get; internal set; } = Constants.MoveDuration;
         public double TalentIncreasedHealthAndDurationMaxHealthMultiplier { get; internal set; } = Constants.TalentIncreasedHealthAndDurationMaxHealthMultiplier;
-        public int TotemHealthTotalSecondaryStatModifier { get; internal set; } = Constants.TotemHealthTotalSecondaryStatModifier;
-        public int WindModeDuration { get; internal set; } = Constants.WindModeDuration;
+        public double TotemHealthTotalSecondaryStatModifier { get; internal set; } = Constants.TotemHealthTotalSecondaryStatModifier;
+        public double WindModeDuration { get; internal set; } = Constants.WindModeDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

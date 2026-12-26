@@ -50,14 +50,14 @@ partial class ZeralethsHunger
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = ZeralethsHunger.AbilityGlobalCooldown;
-        public int AbilityChannelTime { get; internal set; } = ZeralethsHunger.AbilityChannelTime;
+        public double AbilityChannelTime { get; internal set; } = ZeralethsHunger.AbilityChannelTime;
         public double AbilityChannelTick { get; internal set; } = ZeralethsHunger.AbilityChannelTick;
-        public int DamageToHealMultiplier { get; internal set; } = Constants.DamageToHealMultiplier;
+        public double DamageToHealMultiplier { get; internal set; } = Constants.DamageToHealMultiplier;
         public double FirstOverhealDelay { get; internal set; } = Constants.FirstOverhealDelay;
-        public int HealAoeRadius { get; internal set; } = Constants.HealAoeRadius;
+        public double HealAoeRadius { get; internal set; } = Constants.HealAoeRadius;
         public int MaxFriendlyTargets { get; internal set; } = Constants.MaxFriendlyTargets;
         public double PrimaryAttributeCoefficient { get; internal set; } = Constants.PrimaryAttributeCoefficient;
-        public int TargetMaxRange { get; internal set; } = Constants.TargetMaxRange;
+        public double TargetMaxRange { get; internal set; } = Constants.TargetMaxRange;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

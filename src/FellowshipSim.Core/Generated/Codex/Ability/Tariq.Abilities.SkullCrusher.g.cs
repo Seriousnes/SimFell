@@ -59,9 +59,9 @@ partial class SkullCrusher
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = SkullCrusher.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = SkullCrusher.AbilityCost;
-        public int AbilityRange { get; internal set; } = SkullCrusher.AbilityRange;
+        public double AbilityGlobalCooldown { get; internal set; } = SkullCrusher.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = SkullCrusher.AbilityCost;
+        public double AbilityRange { get; internal set; } = SkullCrusher.AbilityRange;
         public double ChanceIncreasedSpenderDamageHeavySingleTargetAttackDamageMultiplier { get; internal set; } = Constants.ChanceIncreasedSpenderDamageHeavySingleTargetAttackDamageMultiplier;
         public double Cost { get; internal set; } = Constants.Cost;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
@@ -69,11 +69,11 @@ partial class SkullCrusher
         public double LightningSpread { get; internal set; } = Constants.LightningSpread;
         public double LightningStrengthCoefficient { get; internal set; } = Constants.LightningStrengthCoefficient;
         public double LightningVisualHitDelay { get; internal set; } = Constants.LightningVisualHitDelay;
-        public int ProcAddedCritChanceAddedCritChance { get; internal set; } = Constants.ProcAddedCritChanceAddedCritChance;
+        public double ProcAddedCritChanceAddedCritChance { get; internal set; } = Constants.ProcAddedCritChanceAddedCritChance;
         public double ProcAddedCritChanceChance { get; internal set; } = Constants.ProcAddedCritChanceChance;
         public double Spread { get; internal set; } = Constants.Spread;
         public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;
-        public int SwingTimerPauseDuration { get; internal set; } = Constants.SwingTimerPauseDuration;
+        public double SwingTimerPauseDuration { get; internal set; } = Constants.SwingTimerPauseDuration;
         public double TalentIncreasedDamageScaler { get; internal set; } = Constants.TalentIncreasedDamageScaler;
         public double TalentPassiveLightningCritChanceIncrease { get; internal set; } = Constants.TalentPassiveLightningCritChanceIncrease;
         public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;

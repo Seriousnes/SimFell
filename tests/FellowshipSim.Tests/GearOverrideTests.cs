@@ -129,6 +129,25 @@ public class GearOverrideTests
     }
 
     [Theory]
+    [InlineData(null, 0.375)]
+    [InlineData(0.5, 0.0625)]
+    public void Vengeful_Souls_3_Procs_A_Minute_Set_The_Chance_Of_Its_First_Roll_At_An_Eighth_Of_Them(double? rate, double chance)
+    {
+        var fight = Fight(Build("Rime", new BuildEntry(VengefulSoul.SigilId, 1)), rate is { } value ? [Sigil("vengeful_soul", "procs_per_minute", value)] : []);
+        var procs = fight.ForceProcs(key => key == VengefulSoul.ProcKey ? true : null);
+        fight.Cast<FrostBolt>(crit: true);
+        fight.Wait(1.0);
+        Assert.Equal(chance, procs.ChancesOf(VengefulSoul.ProcKey)[0], 9);
+    }
+
+    [Fact]
+    public void Hunters_Focus_Of_2_5_Stacks_In_Place_Of_5_Is_A_Problem()
+    {
+        var line = Sigil("hunters_focus", "max_stacks", 2.5);
+        Assert.Equal("'2.5' is not a whole number", new OverrideCheck(Build("Rime", new BuildEntry(HuntersFocus.SigilId, 1)), [line]).Problem(line)!.Text);
+    }
+
+    [Theory]
     [InlineData(1, null, 4, 8.0, 5)]
     [InlineData(4, null, 16, 8.0, 5)]
     [InlineData(1, 60.0, 60, 20.0, 2)]

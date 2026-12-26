@@ -22,7 +22,7 @@ partial class HuntersFocus
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = HuntersFocus.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = HuntersFocus.SigilRandomChance;
+        public double SigilRandomChance { get; internal set; } = HuntersFocus.SigilRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> AdditionalHasteRatingByRank { get; internal set; } = Constants.AdditionalHasteRatingByRank;
     }
 

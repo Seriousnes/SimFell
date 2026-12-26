@@ -56,18 +56,18 @@ partial class SweepingStrike
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = SweepingStrike.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = SweepingStrike.AbilityCost;
-        public int AbilityRange { get; internal set; } = SweepingStrike.AbilityRange;
+        public double AbilityCost { get; internal set; } = SweepingStrike.AbilityCost;
+        public double AbilityRange { get; internal set; } = SweepingStrike.AbilityRange;
         public int AbilityMaxTargets { get; internal set; } = SweepingStrike.AbilityMaxTargets;
         public int DamageDamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageDamageScalingTargetCountThreshold;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
-        public int DebuffDuration { get; internal set; } = Constants.DebuffDuration;
+        public double DebuffDuration { get; internal set; } = Constants.DebuffDuration;
         public double DebuffPeriod { get; internal set; } = Constants.DebuffPeriod;
         public double DebuffStrengthCoefficient { get; internal set; } = Constants.DebuffStrengthCoefficient;
-        public int HealthRegenDuration { get; internal set; } = Constants.HealthRegenDuration;
+        public double HealthRegenDuration { get; internal set; } = Constants.HealthRegenDuration;
         public double HealthRegenPercentOfMaxHealth { get; internal set; } = Constants.HealthRegenPercentOfMaxHealth;
-        public int HealthRegenPeriod { get; internal set; } = Constants.HealthRegenPeriod;
-        public int ImprovedHealDuration { get; internal set; } = Constants.ImprovedHealDuration;
+        public double HealthRegenPeriod { get; internal set; } = Constants.HealthRegenPeriod;
+        public double ImprovedHealDuration { get; internal set; } = Constants.ImprovedHealDuration;
         public double ImprovedHealPercentOfMaxHealth { get; internal set; } = Constants.ImprovedHealPercentOfMaxHealth;
         public double ReducedAttackSpeedAttackSpeedMultiplier { get; internal set; } = Constants.ReducedAttackSpeedAttackSpeedMultiplier;
     }

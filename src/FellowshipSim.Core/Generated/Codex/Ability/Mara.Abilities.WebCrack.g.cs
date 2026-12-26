@@ -20,7 +20,7 @@ partial class WebCrack
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = WebCrack.AbilityRange;
+        public double AbilityRange { get; internal set; } = WebCrack.AbilityRange;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

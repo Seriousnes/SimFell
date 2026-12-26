@@ -26,7 +26,7 @@ partial class Kindling
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = Kindling.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = Kindling.SigilRandomChance;
+        public double SigilRandomChance { get; internal set; } = Kindling.SigilRandomChance;
         public double SigilProcsPerMinute { get; internal set; } = Kindling.SigilProcsPerMinute;
         public global::System.Collections.Generic.IReadOnlyList<double> DotFlatDamageValueByRank { get; internal set; } = Constants.DotFlatDamageValueByRank;
         public global::System.Collections.Generic.IReadOnlyList<double> HotFlatHealValueByRank { get; internal set; } = Constants.HotFlatHealValueByRank;

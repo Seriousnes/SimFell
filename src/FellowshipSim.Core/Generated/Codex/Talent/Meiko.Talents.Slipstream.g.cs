@@ -21,8 +21,8 @@ partial class Slipstream
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = Slipstream.TalentDuration;
-        public int TalentRadius { get; internal set; } = Slipstream.TalentRadius;
+        public double TalentDuration { get; internal set; } = Slipstream.TalentDuration;
+        public double TalentRadius { get; internal set; } = Slipstream.TalentRadius;
         public double SpeedMultiplier { get; internal set; } = Constants.SpeedMultiplier;
     }
 

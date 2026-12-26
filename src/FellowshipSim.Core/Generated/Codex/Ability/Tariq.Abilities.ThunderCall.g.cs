@@ -37,13 +37,13 @@ partial class ThunderCall
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = ThunderCall.AbilityDuration;
-        public int LifestealAndStatboostDuration { get; internal set; } = Constants.LifestealAndStatboostDuration;
+        public double AbilityDuration { get; internal set; } = ThunderCall.AbilityDuration;
+        public double LifestealAndStatboostDuration { get; internal set; } = Constants.LifestealAndStatboostDuration;
         public double LifestealAndStatboostIncomingDamageMultiplier { get; internal set; } = Constants.LifestealAndStatboostIncomingDamageMultiplier;
-        public int RageIncreaseDuration { get; internal set; } = Constants.RageIncreaseDuration;
+        public double RageIncreaseDuration { get; internal set; } = Constants.RageIncreaseDuration;
         public double RageIncreaseRagePerTick { get; internal set; } = Constants.RageIncreaseRagePerTick;
         public double RageIncreaseTickInterval { get; internal set; } = Constants.RageIncreaseTickInterval;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }
 

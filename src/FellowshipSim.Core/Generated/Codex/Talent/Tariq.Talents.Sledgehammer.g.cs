@@ -21,7 +21,7 @@ partial class Sledgehammer
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRadius { get; internal set; } = Sledgehammer.TalentRadius;
+        public double TalentRadius { get; internal set; } = Sledgehammer.TalentRadius;
         public double DamageScaler { get; internal set; } = Constants.DamageScaler;
         public int TargetThresholdForDamageScale { get; internal set; } = Constants.TargetThresholdForDamageScale;
     }

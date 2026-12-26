@@ -24,7 +24,7 @@ partial class AmethystSplinters
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int AspectMaxRank { get; internal set; } = AmethystSplinters.AspectMaxRank;
-        public int AspectRandomChance { get; internal set; } = AmethystSplinters.AspectRandomChance;
+        public double AspectRandomChance { get; internal set; } = AmethystSplinters.AspectRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> DebuffDamagePercentageByRank { get; internal set; } = Constants.DebuffDamagePercentageByRank;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffHealPercentageByRank { get; internal set; } = Constants.BuffHealPercentageByRank;
     }

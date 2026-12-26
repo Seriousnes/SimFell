@@ -22,7 +22,7 @@ partial class RazorCrash
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DamageDivision { get; internal set; } = Constants.DamageDivision;
-        public int FirstHitAoeDamageDebuffDuration { get; internal set; } = Constants.FirstHitAoeDamageDebuffDuration;
+        public double FirstHitAoeDamageDebuffDuration { get; internal set; } = Constants.FirstHitAoeDamageDebuffDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

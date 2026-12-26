@@ -38,10 +38,10 @@ partial class FluttercallJubilee
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FluttercallJubilee.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = FluttercallJubilee.AbilityCost;
-        public int AbilityDuration { get; internal set; } = FluttercallJubilee.AbilityDuration;
+        public double AbilityCost { get; internal set; } = FluttercallJubilee.AbilityCost;
+        public double AbilityDuration { get; internal set; } = FluttercallJubilee.AbilityDuration;
         public int NumOfTurrets { get; internal set; } = Constants.NumOfTurrets;
-        public int SpiritCost { get; internal set; } = Constants.SpiritCost;
+        public double SpiritCost { get; internal set; } = Constants.SpiritCost;
         public double SyncInterval { get; internal set; } = Constants.SyncInterval;
     }
 

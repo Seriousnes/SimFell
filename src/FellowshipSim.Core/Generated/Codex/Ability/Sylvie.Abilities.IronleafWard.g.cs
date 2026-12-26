@@ -33,11 +33,11 @@ partial class IronleafWard
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = IronleafWard.AbilityCost;
-        public int AbilityDuration { get; internal set; } = IronleafWard.AbilityDuration;
+        public double AbilityCost { get; internal set; } = IronleafWard.AbilityCost;
+        public double AbilityDuration { get; internal set; } = IronleafWard.AbilityDuration;
         public int AddChargesMaxCharges { get; internal set; } = Constants.AddChargesMaxCharges;
         public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

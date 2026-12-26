@@ -19,8 +19,8 @@ partial class BurningInitiative
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AdditionalOrbResources { get; internal set; } = Constants.AdditionalOrbResources;
-        public int FireBombsResourcePerOrb { get; internal set; } = Constants.FireBombsResourcePerOrb;
+        public double AdditionalOrbResources { get; internal set; } = Constants.AdditionalOrbResources;
+        public double FireBombsResourcePerOrb { get; internal set; } = Constants.FireBombsResourcePerOrb;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

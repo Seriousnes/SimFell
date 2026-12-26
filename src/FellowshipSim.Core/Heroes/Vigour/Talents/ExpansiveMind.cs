@@ -21,7 +21,7 @@ public partial class ExpansiveMind : Talent
             if (!ppm.Roll(hero, ctx)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime);
             var mine = ++application;
-            for (double t = Tuned.ManaRegenBuffTickInterval; t <= Tuned.ManaRegenBuffDuration + Tolerance.Comparison; t += Tuned.ManaRegenBuffTickInterval)
+            for (var t = Tuned.ManaRegenBuffTickInterval; t <= Tuned.ManaRegenBuffDuration + Tolerance.Comparison; t += Tuned.ManaRegenBuffTickInterval)
             {
                 ctx.Schedule(SimTime.FromSeconds(t), c =>
                 {

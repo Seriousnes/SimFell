@@ -31,11 +31,11 @@ partial class EverlastingSpirit
     {
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double AgilityCoefficientMultiplierPerStack { get; internal set; } = Constants.AgilityCoefficientMultiplierPerStack;
-        public int DamageReductionLessHealHealMultiplier { get; internal set; } = Constants.DamageReductionLessHealHealMultiplier;
-        public int InstantSelfDefensiveTalentDamageReductionLessHealAoeDamageRadius { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealAoeDamageRadius;
+        public double DamageReductionLessHealHealMultiplier { get; internal set; } = Constants.DamageReductionLessHealHealMultiplier;
+        public double InstantSelfDefensiveTalentDamageReductionLessHealAoeDamageRadius { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealAoeDamageRadius;
         public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;
         public double InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealDamageMultiplierPerStack;
-        public int InstantSelfDefensiveTalentDamageReductionLessHealDuration { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealDuration;
+        public double InstantSelfDefensiveTalentDamageReductionLessHealDuration { get; internal set; } = Constants.InstantSelfDefensiveTalentDamageReductionLessHealDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

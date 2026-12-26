@@ -66,22 +66,22 @@ partial class LuminousBarrier
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = LuminousBarrier.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = LuminousBarrier.AbilityCost;
-        public int AbilityDuration { get; internal set; } = LuminousBarrier.AbilityDuration;
-        public int AbilityRange { get; internal set; } = LuminousBarrier.AbilityRange;
+        public double AbilityCost { get; internal set; } = LuminousBarrier.AbilityCost;
+        public double AbilityDuration { get; internal set; } = LuminousBarrier.AbilityDuration;
+        public double AbilityRange { get; internal set; } = LuminousBarrier.AbilityRange;
         public double AbsorbIntellectCoefficient { get; internal set; } = Constants.AbsorbIntellectCoefficient;
         public int BaselineChargeCount { get; internal set; } = Constants.BaselineChargeCount;
-        public int ChargeUpMultipleCost { get; internal set; } = Constants.ChargeUpMultipleCost;
+        public double ChargeUpMultipleCost { get; internal set; } = Constants.ChargeUpMultipleCost;
         public double ChargeUpMultipleDamageMultiplier { get; internal set; } = Constants.ChargeUpMultipleDamageMultiplier;
         public double DotHotExtensionDoTHotCoefficientScaler { get; internal set; } = Constants.DotHotExtensionDoTHotCoefficientScaler;
-        public int GMMCVigorSingleTargetAbsorbDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetAbsorbDurationC;
-        public int ResourceFractionCost { get; internal set; } = Constants.ResourceFractionCost;
+        public double GMMCVigorSingleTargetAbsorbDurationC { get; internal set; } = Constants.GMMCVigorSingleTargetAbsorbDurationC;
+        public double ResourceFractionCost { get; internal set; } = Constants.ResourceFractionCost;
         public int SingleTargetAbsorbChargesMaxCharges { get; internal set; } = Constants.SingleTargetAbsorbChargesMaxCharges;
-        public int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
         public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
         public double AbsorbsDamageReductionBaseValue { get; internal set; } = Constants.AbsorbsDamageReductionBaseValue;
-        public int AbsorbsDamageReductionReferenceDamageReductionValue { get; internal set; } = Constants.AbsorbsDamageReductionReferenceDamageReductionValue;
-        public int AbsorbsDamageReductionReferenceIntellectValue { get; internal set; } = Constants.AbsorbsDamageReductionReferenceIntellectValue;
+        public double AbsorbsDamageReductionReferenceDamageReductionValue { get; internal set; } = Constants.AbsorbsDamageReductionReferenceDamageReductionValue;
+        public double AbsorbsDamageReductionReferenceIntellectValue { get; internal set; } = Constants.AbsorbsDamageReductionReferenceIntellectValue;
         public double AbsorbsDamageReductionTotalIncomingDamageMultiplierLimit { get; internal set; } = Constants.AbsorbsDamageReductionTotalIncomingDamageMultiplierLimit;
         public double InstantResourceGainBuffRuneAbilityEnhancementMultiplier { get; internal set; } = Constants.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
     }

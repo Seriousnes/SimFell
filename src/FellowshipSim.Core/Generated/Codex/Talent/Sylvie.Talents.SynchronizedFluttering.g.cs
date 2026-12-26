@@ -24,9 +24,9 @@ partial class SynchronizedFluttering
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double CastedMultiCastDuration { get; internal set; } = Constants.CastedMultiCastDuration;
-        public int CastedMultiManaMultiplier { get; internal set; } = Constants.CastedMultiManaMultiplier;
+        public double CastedMultiManaMultiplier { get; internal set; } = Constants.CastedMultiManaMultiplier;
         public int CastedMultiMaxTargets { get; internal set; } = Constants.CastedMultiMaxTargets;
-        public int CastedMultiRadius { get; internal set; } = Constants.CastedMultiRadius;
+        public double CastedMultiRadius { get; internal set; } = Constants.CastedMultiRadius;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

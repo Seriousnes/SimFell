@@ -17,7 +17,7 @@ partial class EfficientKiller
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int EnergyGainPerComboPoint { get; internal set; } = Constants.EnergyGainPerComboPoint;
+        public double EnergyGainPerComboPoint { get; internal set; } = Constants.EnergyGainPerComboPoint;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

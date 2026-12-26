@@ -39,14 +39,14 @@ partial class HiddenTrail
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = HiddenTrail.AbilityCost;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double AbilityCost { get; internal set; } = HiddenTrail.AbilityCost;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public double BuffMoveSpeedScaler { get; internal set; } = Constants.BuffMoveSpeedScaler;
         public double DissolveAmount { get; internal set; } = Constants.DissolveAmount;
-        public int DissolveDuration { get; internal set; } = Constants.DissolveDuration;
+        public double DissolveDuration { get; internal set; } = Constants.DissolveDuration;
         public double ExistingThreatMultiplier { get; internal set; } = Constants.ExistingThreatMultiplier;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
-        public int VisualEffectSizeScale { get; internal set; } = Constants.VisualEffectSizeScale;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public double VisualEffectSizeScale { get; internal set; } = Constants.VisualEffectSizeScale;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

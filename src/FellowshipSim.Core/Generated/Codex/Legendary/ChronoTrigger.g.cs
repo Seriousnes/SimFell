@@ -25,7 +25,7 @@ partial class ChronoTrigger
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance { get; internal set; } = Constants.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance;
+        public double AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance { get; internal set; } = Constants.AbilityDamageIncreaseCastedSingleTargetProjectileAdditionalCritChance;
         public double AbilityDamageIncreaseCooldownMultiplier { get; internal set; } = Constants.AbilityDamageIncreaseCooldownMultiplier;
         public double TickIntervalMultiplier { get; internal set; } = Constants.TickIntervalMultiplier;
         public double AbilityDamageIncreaseDurationMultiplier { get; internal set; } = Constants.AbilityDamageIncreaseDurationMultiplier;

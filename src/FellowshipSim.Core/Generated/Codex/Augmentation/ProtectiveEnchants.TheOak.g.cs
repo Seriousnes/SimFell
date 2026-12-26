@@ -22,7 +22,7 @@ partial class TheOak
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ProtectiveEnchantMaxRank { get; internal set; } = TheOak.ProtectiveEnchantMaxRank;
-        public int ProtectiveEnchantRandomChance { get; internal set; } = TheOak.ProtectiveEnchantRandomChance;
+        public double ProtectiveEnchantRandomChance { get; internal set; } = TheOak.ProtectiveEnchantRandomChance;
         public double ArmorMultiplier { get; internal set; } = Constants.ArmorMultiplier;
     }
 

@@ -41,7 +41,7 @@ partial class TwilightSkybolt
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = TwilightSkybolt.AbilityRange;
+        public double AbilityRange { get; internal set; } = TwilightSkybolt.AbilityRange;
         public int Charges { get; internal set; } = Constants.Charges;
         public double DamagePrimaryAttributeCoefficient { get; internal set; } = Constants.DamagePrimaryAttributeCoefficient;
         public double HealPrimaryAttributeCoefficient { get; internal set; } = Constants.HealPrimaryAttributeCoefficient;

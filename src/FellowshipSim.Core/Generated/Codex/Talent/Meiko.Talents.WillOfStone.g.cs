@@ -33,11 +33,11 @@ partial class WillOfStone
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = WillOfStone.TalentDuration;
-        public int TalentRadius { get; internal set; } = WillOfStone.TalentRadius;
+        public double TalentDuration { get; internal set; } = WillOfStone.TalentDuration;
+        public double TalentRadius { get; internal set; } = WillOfStone.TalentRadius;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double DodgeChanceIncrease { get; internal set; } = Constants.DodgeChanceIncrease;
-        public int EnfeebleDuration { get; internal set; } = Constants.EnfeebleDuration;
+        public double EnfeebleDuration { get; internal set; } = Constants.EnfeebleDuration;
         public double EnfeebleTargetDamageScaleMultiplier { get; internal set; } = Constants.EnfeebleTargetDamageScaleMultiplier;
         public int MaxTargets { get; internal set; } = Constants.MaxTargets;
         public double Spread { get; internal set; } = Constants.Spread;

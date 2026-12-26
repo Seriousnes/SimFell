@@ -50,16 +50,16 @@ partial class FluttercallRestoreLife
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FluttercallRestoreLife.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = FluttercallRestoreLife.AbilityCost;
-        public int AbilityRange { get; internal set; } = FluttercallRestoreLife.AbilityRange;
-        public int ChargeUpDuration { get; internal set; } = Constants.ChargeUpDuration;
+        public double AbilityCost { get; internal set; } = FluttercallRestoreLife.AbilityCost;
+        public double AbilityRange { get; internal set; } = FluttercallRestoreLife.AbilityRange;
+        public double ChargeUpDuration { get; internal set; } = Constants.ChargeUpDuration;
         public double FlashHealIntellectCoefficient { get; internal set; } = Constants.FlashHealIntellectCoefficient;
         public double HotIntellectCoefficientPerTick { get; internal set; } = Constants.HotIntellectCoefficientPerTick;
         public double HotSpread { get; internal set; } = Constants.HotSpread;
         public double HotTickPeriod { get; internal set; } = Constants.HotTickPeriod;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
         public double CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier { get; internal set; } = Constants.CastedSingleTargetHealTalentIncreasedHealOnLowHealthTargetHealMultiplier;
-        public int TalentButterflyHealLowHealthBuffHotScaler { get; internal set; } = Constants.TalentButterflyHealLowHealthBuffHotScaler;
+        public double TalentButterflyHealLowHealthBuffHotScaler { get; internal set; } = Constants.TalentButterflyHealLowHealthBuffHotScaler;
         public double YellowButterfliesTalentMoveToLowestHealthIncreasedCriticalChance { get; internal set; } = Constants.YellowButterfliesTalentMoveToLowestHealthIncreasedCriticalChance;
         public double TalentIncreasedCriticalStrikeChance { get; internal set; } = Constants.TalentIncreasedCriticalStrikeChance;
     }

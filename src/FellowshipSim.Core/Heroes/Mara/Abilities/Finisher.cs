@@ -32,5 +32,5 @@ public abstract class Finisher : MaraAbility
 
     protected abstract void Strike(SimulationContext ctx, EnemyTarget target, int points);
 
-    protected static double ComboPointMultiplier(double damagePerComboPoint, int points) => 1.0 + damagePerComboPoint * points;
+    protected static double ComboPointMultiplier(double damagePerComboPoint, double points) => 1.0 + damagePerComboPoint * points;
 }

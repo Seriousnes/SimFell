@@ -21,8 +21,8 @@ partial class Malevolence
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDamageSpendersBuffOtherSpenderDamageScaler { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDamageScaler;
-        public int TalentDamageSpendersBuffOtherSpenderDuration { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDuration;
+        public double TalentDamageSpendersBuffOtherSpenderDamageScaler { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDamageScaler;
+        public double TalentDamageSpendersBuffOtherSpenderDuration { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderDuration;
         public int TalentDamageSpendersBuffOtherSpenderMaxNumberOfStacks { get; internal set; } = Constants.TalentDamageSpendersBuffOtherSpenderMaxNumberOfStacks;
     }
 

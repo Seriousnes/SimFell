@@ -29,11 +29,11 @@ partial class Invictus
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit;
+        public double SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommit;
         public int SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold { get; internal set; } = Constants.SecondaryStatBoostsCritChanceCritChanceToDamageOnCommitTargetCountThreshold;
-        public int SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler { get; internal set; } = Constants.SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler;
+        public double SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler { get; internal set; } = Constants.SecondaryStatBoostsExpertiseExpertiseToArmorMultiplierScaler;
         public double SecondaryStatBoostsHasteHasteToCooldownRecoveryScaler { get; internal set; } = Constants.SecondaryStatBoostsHasteHasteToCooldownRecoveryScaler;
-        public int SecondaryStatBoostsSpiritSpiritRefundCooldownReduction { get; internal set; } = Constants.SecondaryStatBoostsSpiritSpiritRefundCooldownReduction;
+        public double SecondaryStatBoostsSpiritSpiritRefundCooldownReduction { get; internal set; } = Constants.SecondaryStatBoostsSpiritSpiritRefundCooldownReduction;
         public double SingleTargetAbsorbIncomingDamageMultiplier { get; internal set; } = Constants.SingleTargetAbsorbIncomingDamageMultiplier;
         public double SingleTargetAbsorbVisualDelay { get; internal set; } = Constants.SingleTargetAbsorbVisualDelay;
     }

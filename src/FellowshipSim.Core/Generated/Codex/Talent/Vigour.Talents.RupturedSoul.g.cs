@@ -23,8 +23,8 @@ partial class RupturedSoul
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int DamageToAoeRadius { get; internal set; } = Constants.DamageToAoeRadius;
-        public int DamageToAoeRadiusForTargetsOutOfCombat { get; internal set; } = Constants.DamageToAoeRadiusForTargetsOutOfCombat;
+        public double DamageToAoeRadius { get; internal set; } = Constants.DamageToAoeRadius;
+        public double DamageToAoeRadiusForTargetsOutOfCombat { get; internal set; } = Constants.DamageToAoeRadiusForTargetsOutOfCombat;
         public double DamageToAoeRemainingDamageMultiplier { get; internal set; } = Constants.DamageToAoeRemainingDamageMultiplier;
         public double DamageToAoeResourceGainMultiplier { get; internal set; } = Constants.DamageToAoeResourceGainMultiplier;
     }

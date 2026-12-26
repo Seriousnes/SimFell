@@ -17,7 +17,7 @@ partial class ShiningBlast
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int IncreasedEchoHealMultiplier { get; internal set; } = Constants.IncreasedEchoHealMultiplier;
+        public double IncreasedEchoHealMultiplier { get; internal set; } = Constants.IncreasedEchoHealMultiplier;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

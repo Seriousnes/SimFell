@@ -19,8 +19,8 @@ partial class TheWolf
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ProtectiveEnchantMaxRank { get; internal set; } = TheWolf.ProtectiveEnchantMaxRank;
-        public int ProtectiveEnchantRandomChance { get; internal set; } = TheWolf.ProtectiveEnchantRandomChance;
-        public int ProtectiveEnchantDuration { get; internal set; } = TheWolf.ProtectiveEnchantDuration;
+        public double ProtectiveEnchantRandomChance { get; internal set; } = TheWolf.ProtectiveEnchantRandomChance;
+        public double ProtectiveEnchantDuration { get; internal set; } = TheWolf.ProtectiveEnchantDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

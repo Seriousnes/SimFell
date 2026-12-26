@@ -112,6 +112,8 @@ public class GundeOverrideTests
     [InlineData(5.0, null, 6, 5.0)]
     [InlineData(null, 45.0, 15, 3.0)]
     [InlineData(4.0, 30.0, 7, 4.0)]
+    [InlineData(4.5, null, 6, 4.5)]
+    [InlineData(null, 31.5, 10, 3.0)]
     public void Rends_Period_And_Duration_Change_Its_Ticks_And_Leave_Its_Total_As_It_Is(double? period, double? duration, int ticks, double first)
     {
         var fight = Fight([], Lines(Ability("rend", "period", period), Ability("rend", "duration", duration)));

@@ -33,7 +33,7 @@ partial class TheVehement
         public int GlyphAbilityRank { get; internal set; } = TheVehement.GlyphAbilityRank;
         public global::System.Collections.Generic.IReadOnlyList<double> CounterThresholdByRank { get; internal set; } = Constants.CounterThresholdByRank;
         public double CritChanceThreshold { get; internal set; } = Constants.CritChanceThreshold;
-        public int Radius { get; internal set; } = Constants.Radius;
+        public double Radius { get; internal set; } = Constants.Radius;
         public int SearchRangeNoTarget { get; internal set; } = Constants.SearchRangeNoTarget;
         public int TargetCountScaling { get; internal set; } = Constants.TargetCountScaling;
     }

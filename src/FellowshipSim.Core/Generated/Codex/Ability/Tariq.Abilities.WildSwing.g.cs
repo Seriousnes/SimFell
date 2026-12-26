@@ -40,9 +40,9 @@ partial class WildSwing
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = WildSwing.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = WildSwing.AbilityRange;
-        public int AbilityRadius { get; internal set; } = WildSwing.AbilityRadius;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double AbilityRange { get; internal set; } = WildSwing.AbilityRange;
+        public double AbilityRadius { get; internal set; } = WildSwing.AbilityRadius;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double ResourceGain { get; internal set; } = Constants.ResourceGain;
         public double Spread { get; internal set; } = Constants.Spread;
         public double StrengthCoefficient { get; internal set; } = Constants.StrengthCoefficient;

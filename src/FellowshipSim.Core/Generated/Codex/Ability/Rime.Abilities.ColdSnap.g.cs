@@ -52,16 +52,16 @@ partial class ColdSnap
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = ColdSnap.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = ColdSnap.AbilityRange;
+        public double AbilityRange { get; internal set; } = ColdSnap.AbilityRange;
         public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
         public double DamageSpread { get; internal set; } = Constants.DamageSpread;
         public int InstantAndBonusDamageMaxStacks { get; internal set; } = Constants.InstantAndBonusDamageMaxStacks;
         public int MaxCharges { get; internal set; } = Constants.MaxCharges;
         public int OrbGain { get; internal set; } = Constants.OrbGain;
         public double ReduceCooldownOnChanneledBeamReductionInSeconds { get; internal set; } = Constants.ReduceCooldownOnChanneledBeamReductionInSeconds;
-        public int ReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderBuffDuration;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
-        public int StackBuffForInstantSingleDamageAoeDamageMaxRange { get; internal set; } = Constants.StackBuffForInstantSingleDamageAoeDamageMaxRange;
+        public double ReducesCastTimeOnOrbSpenderBuffDuration { get; internal set; } = Constants.ReducesCastTimeOnOrbSpenderBuffDuration;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double StackBuffForInstantSingleDamageAoeDamageMaxRange { get; internal set; } = Constants.StackBuffForInstantSingleDamageAoeDamageMaxRange;
         public double StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack { get; internal set; } = Constants.StackBuffForInstantSingleDamageInstantSingleDamageDamagePerStack;
         public int StackBuffForInstantSingleDamageTargetCountThreshold { get; internal set; } = Constants.StackBuffForInstantSingleDamageTargetCountThreshold;
     }

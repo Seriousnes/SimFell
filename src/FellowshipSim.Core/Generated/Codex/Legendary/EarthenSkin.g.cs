@@ -25,7 +25,7 @@ partial class EarthenSkin
     {
         public double BuffAfterDestroyedAbilityDamageIncrease { get; internal set; } = Constants.BuffAfterDestroyedAbilityDamageIncrease;
         public double BuffAfterDestroyedArmorMultiplier { get; internal set; } = Constants.BuffAfterDestroyedArmorMultiplier;
-        public int BuffAfterDestroyedDuration { get; internal set; } = Constants.BuffAfterDestroyedDuration;
+        public double BuffAfterDestroyedDuration { get; internal set; } = Constants.BuffAfterDestroyedDuration;
         public double BuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.BuffAfterDestroyedWindDamageIncrease;
     }
 

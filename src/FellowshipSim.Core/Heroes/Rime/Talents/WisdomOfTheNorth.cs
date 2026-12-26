@@ -10,7 +10,7 @@ public partial class WisdomOfTheNorth : Talent
     public override void Bind(Hero hero)
     {
         Ability?[] reduced = [hero.GetAbility<IceBlitz>(), hero.GetAbility<FlightOfTheNavir>(), hero.GetAbility<WintersBlessing>()];
-        void ReduceCooldowns(int orbs, SimTime now)
+        void ReduceCooldowns(double orbs, SimTime now)
         {
             var amount = SimTime.FromSeconds(Tuned.CooldownReductionPerOrbSpent * orbs);
             foreach (var ability in reduced)
@@ -20,11 +20,11 @@ public partial class WisdomOfTheNorth : Talent
         }
         hero.OnResourceSpent += (resource, amount, now) =>
         {
-            if (resource == Rime.WinterOrbsResource) ReduceCooldowns((int)amount, now);
+            if (resource == Rime.WinterOrbsResource) ReduceCooldowns(amount, now);
         };
         hero.OnResourceOverflow += (resource, amount, now) =>
         {
-            if (resource == Rime.WinterOrbsResource) ReduceCooldowns((int)amount, now);
+            if (resource == Rime.WinterOrbsResource) ReduceCooldowns(amount, now);
         };
     }
 }

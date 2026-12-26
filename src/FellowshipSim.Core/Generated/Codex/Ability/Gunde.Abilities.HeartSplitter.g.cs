@@ -44,7 +44,7 @@ partial class HeartSplitter
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = HeartSplitter.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = HeartSplitter.AbilityRange;
+        public double AbilityRange { get; internal set; } = HeartSplitter.AbilityRange;
         public double ChargesDoubleStrikeChance { get; internal set; } = Constants.ChargesDoubleStrikeChance;
         public double ChargesDoubleStrikeDelayBetweenStrikes { get; internal set; } = Constants.ChargesDoubleStrikeDelayBetweenStrikes;
         public int ChargesNumOfCharges { get; internal set; } = Constants.ChargesNumOfCharges;

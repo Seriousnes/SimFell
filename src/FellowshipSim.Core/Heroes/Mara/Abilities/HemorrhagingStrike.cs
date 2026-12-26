@@ -13,7 +13,7 @@ public partial class HemorrhagingStrike : Finisher
         EnergyCost = Tunings.Of<Tuning>().AbilityCost;
     }
 
-    public double BleedSeconds(int points) => Tuned.BaseDuration + (double)Tuned.DurationIncreasePerComboPoint * points;
+    public double BleedSeconds(int points) => Tuned.BaseDuration + Tuned.DurationIncreasePerComboPoint * points;
 
     protected override void Strike(SimulationContext ctx, EnemyTarget target, int points)
     {

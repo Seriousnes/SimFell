@@ -45,16 +45,16 @@ partial class IciclesOfAnzhyr
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = IciclesOfAnzhyr.AbilityRange;
-        public int AbilityRadius { get; internal set; } = IciclesOfAnzhyr.AbilityRadius;
+        public double AbilityRange { get; internal set; } = IciclesOfAnzhyr.AbilityRange;
+        public double AbilityRadius { get; internal set; } = IciclesOfAnzhyr.AbilityRadius;
         public double AoeDamagePrimaryAttributeCoefficient { get; internal set; } = Constants.AoeDamagePrimaryAttributeCoefficient;
         public int AoeNumberOfVolleys { get; internal set; } = Constants.AoeNumberOfVolleys;
         public double AoeVolleyDamageDelay { get; internal set; } = Constants.AoeVolleyDamageDelay;
-        public int AoeVolleyInterval { get; internal set; } = Constants.AoeVolleyInterval;
+        public double AoeVolleyInterval { get; internal set; } = Constants.AoeVolleyInterval;
         public double DebuffPrimaryAttributeCoefficient { get; internal set; } = Constants.DebuffPrimaryAttributeCoefficient;
-        public int DebuffTickInterval { get; internal set; } = Constants.DebuffTickInterval;
-        public int RangeDown { get; internal set; } = Constants.RangeDown;
-        public int RangeUp { get; internal set; } = Constants.RangeUp;
+        public double DebuffTickInterval { get; internal set; } = Constants.DebuffTickInterval;
+        public double RangeDown { get; internal set; } = Constants.RangeDown;
+        public double RangeUp { get; internal set; } = Constants.RangeUp;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

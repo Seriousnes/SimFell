@@ -19,7 +19,7 @@ partial class LonesomeSong
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int SelfBuffCooldownRecoveryMultiplier { get; internal set; } = Constants.SelfBuffCooldownRecoveryMultiplier;
+        public double SelfBuffCooldownRecoveryMultiplier { get; internal set; } = Constants.SelfBuffCooldownRecoveryMultiplier;
         public double SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
     }
 

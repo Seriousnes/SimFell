@@ -19,8 +19,8 @@ partial class Flutterswift
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int PinkButterflySimpleTalentIncreasedTickSpeedDuration { get; internal set; } = Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration;
-        public int PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease { get; internal set; } = Constants.PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease;
+        public double PinkButterflySimpleTalentIncreasedTickSpeedDuration { get; internal set; } = Constants.PinkButterflySimpleTalentIncreasedTickSpeedDuration;
+        public double PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease { get; internal set; } = Constants.PinkButterflySimpleTalentIncreasedTickSpeedTickPeriodIncrease;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();
