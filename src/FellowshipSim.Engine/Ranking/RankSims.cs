@@ -1,5 +1,6 @@
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using Superpower;
 
 namespace FellowshipSim.Engine.Ranking;
@@ -36,15 +37,17 @@ public sealed class RankSims
     public IReadOnlyList<RankWorkResult> Run(IReadOnlyList<RankWork> batch, CancellationToken ct = default) =>
         batch.Select(work => new RankWorkResult(work.Index, work.FirstChunk, Run(work, ct))).ToList();
 
-    private IReadOnlyList<RankChunk> Run(RankWork work, CancellationToken ct)
+    private IReadOnlyList<RankChunk> Run(RankWork work, CancellationToken ct) => OverriddenSim.Run(_settings.Overrides, () => RunChunks(work, ct));
+
+    private IReadOnlyList<RankChunk> RunChunks(RankWork work, CancellationToken ct)
     {
         var (simulator, fight) = SimOf(work.Candidate);
         var seeds = _seeds with { Build = work.Index };
         var chunks = new List<RankChunk>(work.Chunks);
         for (var chunk = work.FirstChunk; chunk < work.FirstChunk + work.Chunks; chunk++)
         {
-            chunks.Add(ChunkOf(simulator.RunMeasures(chunk * ChunkFights, ChunkFights, SimTime.FromSeconds(_settings.DurationSeconds),
-                seeds, _settings.TargetCount, ct, fight), _options.Focus));
+            chunks.Add(OverriddenSim.Checked(ChunkOf(simulator.RunMeasures(chunk * ChunkFights, ChunkFights, SimTime.FromSeconds(_settings.DurationSeconds),
+                seeds, _settings.TargetCount, ct, fight), _options.Focus), _settings.Overrides));
         }
         return chunks;
     }
@@ -54,7 +57,8 @@ public sealed class RankSims
         try
         {
             var profile = ProfileOf(_base, candidate);
-            return new CandidateSim(new MonteCarloSimulator(profile.Build, _actions), _settings.FightFor(profile));
+            var settings = _settings.WithOverridesOf(profile.Build);
+            return new CandidateSim(new MonteCarloSimulator(profile.Build, _actions, EngineOverrides.Of(settings.Overrides)), settings.FightFor(profile));
         }
         catch (Exception exception) when (exception is ParseException or InvalidOperationException)
         {

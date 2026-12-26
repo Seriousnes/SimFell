@@ -384,6 +384,8 @@ A DPS hero ranks by DPS. A tank or a healer ranks by a [focus](#focus-of-a-tank-
 - **The total** is on each card before a run, and changes with the picks: the items of Droptimizer, the combinations of
   Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the card has a warning:
   the run takes long, and fewer picks give a faster result.
+- **[Overrides](#overrides)** apply to the current build and to every candidate. An override of a record a candidate lacks,
+  such as a Legendary it takes off, is left out for that candidate alone.
 
 ### Droptimizer
 
@@ -599,8 +601,8 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- --profile imported.simc
 
 ### Rank gear from the command line
 
-`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile. An
-option without its ranking is a usage error.
+`--rank <droptimizer|best-in-bag|customizations>` runs one of the [gear rankings](#gear-rankings) on one profile, from a
+file with no `copy=` lines. An option without its ranking is a usage error.
 
 | Ranking | Option | Value |
 | --- | --- | --- |

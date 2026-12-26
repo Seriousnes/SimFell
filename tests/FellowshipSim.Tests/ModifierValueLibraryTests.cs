@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Ranking;
 using FellowshipSim.Logs;
@@ -57,6 +58,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
         await Again(Measure(profile, Settings with { DurationSeconds = 30 }));
         await Again(Measure(profile, Settings with { TargetCount = 2 }));
         await Again(Measure(profile, Settings with { Seed = 5 }));
+        await Again(Measure(profile, Settings with { Overrides = [new EngineOverride(OverrideKind.Ability, "frost_bolt", "damage_multiplier", 3)] }));
         await Again(Measure(profile, Settings, new(RankMeasure.Dps, RankMeasure.Hps)));
         await Again(Measure(profile, Settings, new(RankMeasure.Hps, RankMeasure.Hps)));
         await Again(Measure(profile, Settings, new(RankMeasure.Balance, RankMeasure.Hps)));

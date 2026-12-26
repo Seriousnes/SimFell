@@ -323,9 +323,6 @@ public sealed class RankingView
 
     public string NumberText(double value) => value.ToString("N0", _culture);
 
-    public SimProfile ProfileOf(SimcProfile worn, RankingLine? line) =>
-        new(line == null ? worn : worn with { Build = line.Row.Change.ApplyTo(worn.Build) }, Ranking.Settings with { Seeds = null });
-
     private bool IsBalance => Focus.Measure == RankMeasure.Balance;
 
     private RankingLine PickOf(RankingLine first) => IsBag && _preferFewestChanges
@@ -369,6 +366,14 @@ public sealed class RankingView
     }
 
     private static MeasuredMean? MeanOf(RankRow row, RankMeasure measure) => measure == RankMeasure.Dps ? row.Dps : row.Survival;
+
+    public SimProfile ProfileOf(SimcProfile worn, RankingLine? line)
+    {
+        var profile = line == null ? worn : worn with { Build = line.Row.Change.ApplyTo(worn.Build) };
+        return new(profile, Ranking.Settings.WithOverridesOf(profile.Build) with { Seeds = null });
+    }
+
+    public IReadOnlyList<AppliedOverride> Overrides => Ranking.Result.Results.FirstOrDefault(r => r.CandidateId == null)?.Result.Overrides ?? [];
 
     private string DropTempersText => Ranking.Settings.DropTempers is { } tempers
         ? $"The drops have {RankingCount.Tempers(tempers, _culture)}, or their most."

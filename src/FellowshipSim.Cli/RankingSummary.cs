@@ -33,6 +33,7 @@ public static class RankingSummary
         text.AppendLine($"{RankingView.BaseLabel}: {view.BaseText} {view.BaseMarginText}");
         if (view.FocusText is { } focus) text.AppendLine(focus);
         if (ranking.Drops != null) text.AppendLine(view.DropsText);
+        foreach (var overridden in view.Overrides) text.AppendLine($"Override: {overridden.GameText()}");
         if (view.BagText is { } bag) text.AppendLine(bag);
         foreach (var note in ranking.Notes) text.AppendLine(note);
         text.AppendLine();

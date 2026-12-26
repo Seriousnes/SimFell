@@ -42,6 +42,7 @@ public static class CustomizationRun
         IModifierValueStore? store = null, RankFocus? focus = null)
     {
         if (ProblemOf(profile.Build, customizations) is { } problem) throw new SimEngineException(problem);
+        OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
         var first = profile with { Build = StartOf(profile.Build, customizations) };
         var ranked = options ?? RankOptions.For(RankingKind.Customizations, first.Build.Hero, settings, CandidatesOf(first.Build, customizations), focus);
         var kinds = customizations.ModifierKinds;

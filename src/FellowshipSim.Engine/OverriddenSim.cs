@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Overrides;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.Engine;
 
@@ -34,6 +35,13 @@ internal static class OverriddenSim
         {
             throw Problem(overrides, new BrokenFightException(BrokenFightException.NoResult));
         }
+    }
+
+    public static RankChunk Checked(RankChunk chunk, IReadOnlyList<EngineOverride>? overrides)
+    {
+        if (overrides is not { Count: > 0 }) return chunk;
+        if (!chunk.Dps.All(double.IsFinite)) throw Problem(overrides, new BrokenFightException(BrokenFightException.NoDps));
+        return chunk.Survival?.All(float.IsFinite) != false ? chunk : throw Problem(overrides, new BrokenFightException(BrokenFightException.NoResult));
     }
 
     private static SimEngineException Problem(IReadOnlyList<EngineOverride> overrides, Exception exception)

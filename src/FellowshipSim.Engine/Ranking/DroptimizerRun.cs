@@ -15,6 +15,7 @@ public static class DroptimizerRun
         IModifierValueStore? store = null, RankFocus? focus = null)
     {
         if (profile.Build.Gear.Count == 0) throw new SimEngineException(NoGearProblem);
+        OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var candidates = CandidatesWith(new Dictionary<Modifier, double>());
         if (candidates.Rows.Count == 0) throw new SimEngineException(run.DropsItsDungeonsItems ? NoCandidatesProblem : $"A {run.Title} run drops no item that changes the build.");

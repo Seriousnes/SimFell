@@ -235,7 +235,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse),
             Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)),
             Read<int?>(DropTempers, null, v => v == MostDropTempers ? null : Integer(v, min: 0)),
-            ReadOverrides(overrideLines));
+            Overrides: ReadOverrides(overrideLines));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (hasHeroLine && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);

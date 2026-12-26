@@ -38,6 +38,7 @@ public static class BestInBagRun
         var worn = profile with { Build = profile.Build.WearingWholeGear() };
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
         if (ProblemOf(profile.Build, selection) is { } problem) throw new SimEngineException(problem);
+        OverrideCheck.ThrowOnProblem(profile.Build, settings.Overrides);
 
         progress?.Report(new RankingProgress(RankingStep.Combinations, RankingStepProgress.PrecisionsOf(OptionsFor(candidateLimit).Stages), 0,
             Steps: [RankingStep.Combinations, RankingStep.Candidates, RankingStep.FullResults]));
