@@ -84,6 +84,17 @@ public class ExpectedFightsTests
         Assert.Equal(values + Plan(5) + 6_000, ExpectedFights.OfBag(build, settings, Selection(), 5));
     }
 
+    [Fact]
+    public void Droptimizer_For_Rimes_Offered_Dungeons_Expects_The_126_Seconds_Measured_On_4_Browser_Workers_Within_A_Fifth()
+    {
+        var build = RankingFixture.Profile("Rime").Build;
+        var settings = new SimSettings(1000, 300);
+        var drops = DropCandidates.For(build, DungeonRun.Default, DungeonRun.Default.OfferedTo("Rime"), null, 1, new Dictionary<Modifier, double>());
+        Assert.Equal(59, drops.Rows.Count);
+        var fights = ExpectedFights.OfDroptimizer(build, settings, drops);
+        Assert.InRange(CandidateLimits.Browser.Minutes("Rime", RankMeasure.Dps, fights, threads: 4, seconds: 300) * 60 / 126, 0.8, 1.2);
+    }
+
     [Theory]
     [InlineData("Sylvie", 40_012, 52.1)]
     [InlineData("Vigour", 39_712, 70.5)]

@@ -2,8 +2,10 @@ namespace FellowshipSim.Engine.Ranking;
 
 internal sealed class RankFights
 {
-    private readonly Dictionary<int, RankChunk> _chunks = [];
+    private readonly Dictionary<int, RankChunk> _unread = [];
     private double[] _values = [];
+    private TargetErrorMoments _taken;
+    private int _read;
 
     public int Count { get; private set; }
 
@@ -15,23 +17,22 @@ internal sealed class RankFights
 
     public ReadOnlySpan<double> Values => _values.AsSpan(0, Count);
 
-    public int Chunks => _chunks.Count;
+    public int Chunks => _read + _unread.Count;
 
-    public void Add(int chunk, RankChunk fights) => _chunks[chunk] = fights;
+    public void Add(int chunk, RankChunk fights) => _unread[chunk] = fights;
 
     public void Read()
     {
-        if (_chunks.Count * RankSims.ChunkFights == Count) return;
-        var moments = new TargetErrorMoments();
-        Array.Resize(ref _values, _chunks.Count * RankSims.ChunkFights);
-        for (var chunk = 0; chunk < _chunks.Count; chunk++)
+        if (_unread.Count == 0) return;
+        Array.Resize(ref _values, Chunks * RankSims.ChunkFights);
+        while (_unread.Remove(_read, out var chunk))
         {
-            var (fights, unmitigated, seconds) = _chunks[chunk];
-            fights.CopyTo(_values, chunk * RankSims.ChunkFights);
-            moments = moments.Merge(new TargetErrorMoments(new DpsMoments(), unmitigated, seconds));
+            chunk.Fights.CopyTo(_values, _read * RankSims.ChunkFights);
+            _taken = _taken.Merge(new TargetErrorMoments(new DpsMoments(), chunk.UnmitigatedDamage, chunk.Seconds));
+            _read++;
         }
         Count = _values.Length;
-        MarginFloor = moments.MarginFloor;
+        MarginFloor = _taken.MarginFloor;
         Mean = MeanOf(Values);
         Variance = CovarianceOf(Values, Mean, Values, Mean);
     }

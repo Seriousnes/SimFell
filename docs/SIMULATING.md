@@ -340,9 +340,9 @@ Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with 
 
   | App | DPS | EHRPS | HPS |
   | --- | --- | --- | --- |
-  | Desktop app, local app, command line | 18,000 | 1,180 | 2,490 |
-  | Web app | 18,000 | 1,120 | 2,160 |
-  | Browser app | 5,100 | 230 | 450 |
+  | Desktop app, local app, command line | 18,000 | 13,000 | 9,000 |
+  | Web app | 18,000 | 12,300 | 7,800 |
+  | Browser app | 3,900 | 2,400 | 2,400 |
 
 A screened run sims a sample of the bag, fits the measure to the stats, and ranks the candidates with the best fit. The
 result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
@@ -405,18 +405,21 @@ Each row is one build against the current build:
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
 
-A ranking has three stages. Every candidate has the first, and the ones that can still be the best go on to more fights
-and smaller margins. Droptimizer's first stage keeps each item that can still be a gain. A row far down the list
-therefore has a wider margin than the first rows. A stage sims a build until its margin of error is at most:
+A ranking has stages of growing accuracy. Every candidate has the first, and the ones that can still be the best go on to
+more fights and smaller margins. The number of candidates, the hero and the fight's length set the stages: a few candidates
+start with more fights each, and many start with 100. Droptimizer also keeps each item that can still be a gain until its
+gain has the margin of the first row:
 
-| Stage | DPS | EHRPS | HPS |
+| Largest margin of a gain | DPS | EHRPS | HPS |
 | --- | --- | --- | --- |
-| 1 | 1% | 1.5% | 1% |
-| 2 | 0.2% | 0.7% | 0.5% |
-| 3 | 0.05% | 0.4% | 0.25% |
+| Droptimizer: every item that can be a gain | 0.2% | 0.7% | 0.5% |
+| The last stage | 0.05% | 0.4% | 0.25% |
 
-Two rows of stage 3 are therefore told apart from a difference of about 0.07% DPS, 0.57% EHRPS or 0.35% HPS. A stage also
-has a limit of fights, so a hero whose fights differ more, such as Xavian, can have wider margins.
+- A ranking ends early when one candidate is left and it is clearly better than the current build. The row then has the
+  margin of its last stage.
+- A row clearly behind has fewer fights and a wider margin than the first rows.
+- A stage has a limit of fights, so a hero whose fights differ more, such as Xavian, can have wider margins.
+- The candidates fight with equal dice, so a gain's margin is smaller than the margin of either build's own number.
 
 **Load** puts a row's build in the Sim page. **View report** opens the full result of the current build or one of the 10
 best rows. A saved ranking has its best 500 rows.

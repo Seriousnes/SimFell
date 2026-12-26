@@ -33,7 +33,7 @@ public interface ISimEngine
         Task.Run(() => new ScreenedBag(bag, ct).Enumeration(), ct);
 
     Task<IReadOnlyList<BagCandidate>> SampleBagAsync(SampleRequest request, CancellationToken ct = default) =>
-        Task.Run(() => new ScreenedBag(request.Bag, ct).Sample(request.Count), ct);
+        Task.Run(() => new ScreenedBag(request.Bag, ct).Sample(request.Count, request.MostOfACombination), ct);
 
     Task<ScreenPicks> PickBagAsync(PickRequest request, CancellationToken ct = default) =>
         Task.Run(() => new ScreenedBag(request.Bag, ct).Pick(request), ct);

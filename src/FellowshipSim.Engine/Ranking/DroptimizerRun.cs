@@ -21,7 +21,7 @@ public static class DroptimizerRun
 
         var ranked = options ?? RankOptions.For(RankingKind.Droptimizer, profile.Build.Hero, settings, candidates.Rows.Count);
         var stagesBefore = candidates.ChangesCapacity ? 1 : 0;
-        var stages = stagesBefore + ranked.Stages.Count;
+        var stages = stagesBefore + ranked.Stages.Count + 1;
         if (candidates.ChangesCapacity)
         {
             candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, settings, ranked.Measure,

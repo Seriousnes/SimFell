@@ -29,7 +29,7 @@ public static class ExpectedFights
     {
         if (values == 0) return 0;
         var stage = ModifierValues.StageFor(measured.Measure);
-        return (values + 1L) * stage.FightsFor(measured.ValueDeviationPercentAt(seconds), RankSims.ChunkFights);
+        return (values + 1L) * stage.FightsFor(measured.GainDeviationPercentAt(seconds, RankingKind.Customizations), RankSims.ChunkFights);
     }
 
     private static long OfRanking(RankingKind kind, CharacterBuild build, SimSettings settings, int candidates, int values) =>

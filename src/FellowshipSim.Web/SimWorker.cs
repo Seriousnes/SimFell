@@ -60,7 +60,7 @@ public static partial class SimWorker
     public static string SampleBag(string requestJson)
     {
         var request = Read<SampleRequest>(requestJson);
-        return JsonSerializer.Serialize(new ScreenedBag(request.Bag).Sample(request.Count), SimChunks.Json);
+        return JsonSerializer.Serialize(new ScreenedBag(request.Bag).Sample(request.Count, request.MostOfACombination), SimChunks.Json);
     }
 
     [JSExport]

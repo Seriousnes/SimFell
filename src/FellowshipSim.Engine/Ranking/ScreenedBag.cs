@@ -45,9 +45,8 @@ public sealed class ScreenedBag
         return new BagEnumeration(_candidates.Count, BesidesWorn, changes, BesidesWorn <= _request.CandidateLimit ? [.. Places().Select(at => _candidates[at])] : null);
     }
 
-    public IReadOnlyList<BagCandidate> Sample(int most)
+    public IReadOnlyList<BagCandidate> Sample(int most, int mostOfACombination = int.MaxValue)
     {
-        var count = Math.Min(most, BesidesWorn);
         var shares = new IdentityTable<Share>(_reader, _ => new Share());
         var axes = Enumerable.Range(0, StatAxes.Count).Select(_ => new AxisRange()).ToList();
         foreach (var at in Places())
@@ -57,6 +56,7 @@ public sealed class ScreenedBag
             for (var axis = 0; axis < axes.Count; axis++) axes[axis].Add(at, values[axis]);
         }
 
+        var count = (int)Math.Min(Math.Min(most, BesidesWorn), (long)mostOfACombination * shares.Values.Count);
         var sample = axes.Where(a => a.Varies).SelectMany(a => new[] { a.LowestAt, a.HighestAt }).Distinct().Take(count).ToHashSet();
         foreach (var at in sample) shares.Of(_candidates[at]).Left--;
         GiveEvenly(shares.Values, count - sample.Count);

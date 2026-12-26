@@ -12,6 +12,8 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
 
     private const int MostSteps = 20;
 
+    private const double ErrorsPerStep = 2;
+
     private const double LeastUndecidedChance = 0.5;
 
     private const double LeastStepAboveGainError = 1.5;
@@ -36,9 +38,7 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
     public static RankPlan For(RankingKind kind, string hero, SimSettings settings, int candidates)
     {
         var measure = RankOptions.MeasureFor(hero, settings);
-        var measured = MeasuredFights.Of(hero, measure);
-        var seconds = settings.DurationSeconds;
-        return Of(kind, measure, kind == RankingKind.Customizations ? measured.ValueDeviationPercentAt(seconds) : measured.GainDeviationPercentAt(seconds), candidates);
+        return Of(kind, measure, MeasuredFights.Of(hero, measure).GainDeviationPercentAt(settings.DurationSeconds, kind), candidates);
     }
 
     public static RankPlan Of(RankingKind kind, RankMeasure measure, double gainDeviationPercent, int candidates)
@@ -46,7 +46,7 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
         var accuracy = RankAccuracy.Of(measure);
         var steps = StepsOf(accuracy, gainDeviationPercent, kind == RankingKind.Droptimizer);
         var paths = new Path[steps.Count];
-        for (var from = steps.Count - 2; from >= 0; from--) paths[from] = Cheapest(from);
+        foreach (var from in Enumerable.Range(0, steps.Count - 1).Reverse()) paths[from] = Cheapest(from);
         var first = Cheapest(-1);
 
         var stages = new List<RankStage>();
@@ -60,7 +60,8 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
 
         Path Cheapest(int from)
         {
-            var (before, left) = from < 0 ? (0, (double)candidates) : (steps[from].Fights, LeftAfter(steps[from].Error));
+            var before = from < 0 ? 0 : steps[from].Fights;
+            var left = from < 0 ? candidates : LeftAfter(steps[from].Error);
             var chance = from < 0 || ReachOf(steps[from].Error) == RankReach.Base ? 1 : Math.Max(LeastUndecidedChance, 1 - Math.Exp(-left));
             var best = new Path(double.PositiveInfinity, steps.Count - 1);
             for (var next = from + 1; next < steps.Count; next++)
@@ -93,7 +94,7 @@ public sealed record RankPlan(IReadOnlyList<RankStage> Stages, long ExpectedFigh
 
     private static IReadOnlyList<Step> StepsOf(RankAccuracy accuracy, double deviationPercent, bool needsGains)
     {
-        var errors = Enumerable.Range(0, MostSteps).Select(s => accuracy.FinalError * Math.Pow(2, s))
+        var errors = Enumerable.Range(0, MostSteps).Select(s => accuracy.FinalError * Math.Pow(ErrorsPerStep, s))
             .Where(e => e <= accuracy.GainError || e >= accuracy.GainError * LeastStepAboveGainError);
         var steps = errors.Append(accuracy.GainError).Distinct().Order().Select(e => new Step(e, FightsOf(e), needsGains && e == accuracy.GainError)).ToList();
         var coarsest = steps.FindIndex(s => s.Fights == RankSims.ChunkFights);

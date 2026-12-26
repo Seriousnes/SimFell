@@ -5,7 +5,7 @@ namespace FellowshipSim.Engine.Ranking;
 public sealed record RankingProgress(RankingStep Step, int StagesBefore, int Stages, RankProgress Rank, RankingRound? Round = null)
 {
     public double Fraction =>
-        (StagesBefore + Rank.Stage - 1 + (Rank.FightsExpected > 0 ? Math.Min(1, (double)Rank.FightsDone / Rank.FightsExpected) : 0)) / Stages;
+        ((Rank.IsFullResults ? Stages : StagesBefore + Rank.Stage) - 1 + (Rank.FightsExpected > 0 ? Math.Min(1, (double)Rank.FightsDone / Rank.FightsExpected) : 0)) / Stages;
 
     public string Text => Step == RankingStep.Combinations
         ? "Finding the combinations with different stats"
@@ -15,6 +15,7 @@ public sealed record RankingProgress(RankingStep Step, int StagesBefore, int Sta
 
     private string StepText => Step switch
     {
+        RankingStep.Candidates or RankingStep.WholeGain when Rank.IsFullResults => "Full results",
         RankingStep.ModifierValues => "Modifier values",
         RankingStep.Sample => "Sample",
         RankingStep.WholeGain => "Whole gain",

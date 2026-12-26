@@ -48,8 +48,8 @@ public sealed class RankRun
             lock (_lock)
             {
                 var stages = _request.Options.Stages.Count;
-                return StagesDone || Stage == stages
-                    ? new RankProgress(stages, stages, _fights + _fullFights, _expectedFights + _expectedFullFights, CandidatesLeft)
+                return StagesDone
+                    ? new RankProgress(stages + 1, stages, _fullFights, _expectedFullFights)
                     : new RankProgress(Stage, stages, _fights, _expectedFights, CandidatesLeft);
             }
         }

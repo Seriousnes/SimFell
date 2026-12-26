@@ -12,6 +12,8 @@ public static class CustomizationRun
 
     public const string NoCandidatesProblem = "The kinds checked have no change to try on this build.";
 
+    private const int StagesOfWholeGain = 2;
+
     private const int FinalSeedOffset = 2_000_000;
 
     public static int CandidatesOf(CharacterBuild start, CustomizationOptions options) =>
@@ -47,7 +49,7 @@ public static class CustomizationRun
         var kinds = customizations.ModifierKinds;
         var stagesOfValues = kinds.Count > 0 ? 1 : 0;
         var stagesOfRound = stagesOfValues + ranked.Stages.Count;
-        var stages = customizations.MostRounds * stagesOfRound + 1;
+        var stages = customizations.MostRounds * stagesOfRound + StagesOfWholeGain;
         var roundSettings = settings with { Iterations = 1, TargetError = 0 };
 
         var current = first;
@@ -75,7 +77,7 @@ public static class CustomizationRun
         var final = await engine.RankAsync(new RankRequest(first, settings with { FirstSeed = settings.FirstSeed + FinalSeedOffset },
                 steps.Count == 0 ? [] : [new RankCandidate(CustomizationResult.BestId, CustomizationDifference.ChangeOf(first.Build, current.Build))],
                 ranked with { Stages = [ranked.Stages[^1]], FullResults = 1 }),
-            progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, stages - 1, stages, progress), ct);
+            progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, stages - StagesOfWholeGain, stages, progress), ct);
         return new CustomizationResult(first, current.Build, settings, ranked.Measure,
             new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds), final,
             !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds));

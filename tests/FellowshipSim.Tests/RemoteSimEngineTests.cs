@@ -155,7 +155,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
 
         Assert.Equal(Json(await _local.RankAsync(request)), Json(result));
         var last = progress.Reports[^1];
-        Assert.Equal(new RankProgress(3, 3, last.FightsExpected, last.FightsExpected), last);
+        Assert.Equal(new RankProgress(4, 3, last.FightsExpected, last.FightsExpected), last);
     }
 
     [Fact]

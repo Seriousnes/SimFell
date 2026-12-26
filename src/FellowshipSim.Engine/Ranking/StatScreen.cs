@@ -11,6 +11,8 @@ public static class StatScreen
 
     private const int SampleShare = 4;
 
+    private const int MostSampledOfACombination = 50;
+
     private const int SampledPerCheck = 2;
 
     private const int SampleSeedOffset = 1_000_000;
@@ -26,7 +28,7 @@ public static class StatScreen
         var fights = (long)bag.CandidateLimit * fightsOfStageOne;
         var used = 0L;
 
-        var sample = await engine.SampleBagAsync(new SampleRequest(bag, (int)Math.Min(int.MaxValue, Math.Max(1, fights / SampleShare / FightsPerCandidate))), ct);
+        var sample = await engine.SampleBagAsync(new SampleRequest(bag, (int)Math.Min(int.MaxValue, Math.Max(1, fights / SampleShare / FightsPerCandidate)), MostSampledOfACombination), ct);
         var mostChecks = sample.Count / SampledPerCheck;
         var mostSimmed = sample.Count + mostChecks;
         var rows = await SimAsync(screening, sample, 0, mostSimmed, ct);

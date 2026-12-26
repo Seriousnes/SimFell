@@ -151,8 +151,9 @@ public class RankingTests
         Assert.Equal(progress.Reports.Select(r => r.Stage).Order(), progress.Reports.Select(r => r.Stage));
         Assert.All(progress.Reports, r => Assert.True(r.Stages == 3 && r.FightsDone <= r.FightsExpected));
         var last = progress.Reports[^1];
-        Assert.Equal(new RankProgress(3, 3, last.FightsExpected, last.FightsExpected), last);
-        Assert.Equal((result.Stages.Count == 3 ? result.Stages[2].Fights : last.FightsDone - 300) + 300, last.FightsDone);
+        Assert.Equal(new RankProgress(4, 3, 300, 300), last);
+        Assert.True(last.IsFullResults);
+        foreach (var (at, stage) in result.Stages.Index()) Assert.Equal(stage.Fights, progress.Reports.Last(r => r.Stage == at + 1).FightsDone);
     }
 
     [Fact]

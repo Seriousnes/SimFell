@@ -24,7 +24,7 @@ public sealed class ProgressLine(TextWriter writer, string? profileName = null, 
 
     public void Report(RankingProgress value)
     {
-        var left = value.Step == RankingStep.Combinations ? "" : $", {RankingCount.Candidates(value.Rank.CandidatesLeft, CultureInfo.CurrentCulture)} left";
+        var left = value.Step == RankingStep.Combinations || value.Rank.IsFullResults ? "" : $", {RankingCount.Candidates(value.Rank.CandidatesLeft, CultureInfo.CurrentCulture)} left";
         Write($"{value.Text}{left}, {_clock.Elapsed.ToString(@"h\:mm\:ss", CultureInfo.InvariantCulture)}");
     }
 

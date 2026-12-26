@@ -22,6 +22,8 @@ public sealed record MeasuredFights(string Hero, RankMeasure Measure, IReadOnlyL
 
     private const double ValueShare = 0.75;
 
+    private const double CombinationShare = 1.5;
+
     public readonly record struct PairedShares(double Short, double Long);
 
     private static readonly IReadOnlyList<double> DeviationSeconds = [30, 60, 120, 180, SpeedSeconds, 600];
@@ -43,9 +45,9 @@ public sealed record MeasuredFights(string Hero, RankMeasure Measure, IReadOnlyL
         HelenaEhrps,
         new(Meiko.HeroName, RankMeasure.Ehrps, [65.1, 49.4, 37.8, 33.8, 27.1, 19.5], 2_150, new(0.35, 0.5)),
         new(Xavian.HeroName, RankMeasure.Ehrps, [121.5, 93.3, 74.4, 63.9, 52.1, 38.1], 1_880, new(0.58, 0.75)),
-        new(Helena.HeroName, RankMeasure.Dps, [8.3, 6.6, 8.8, 5.5, 4.0, 2.7], 3_800, new(0.35, 0.45)),
-        new(Meiko.HeroName, RankMeasure.Dps, [6.8, 5.1, 4.3, 8.8, 5.1, 2.6], 3_600, new(0.35, 0.45)),
-        new(Xavian.HeroName, RankMeasure.Dps, [9.7, 8.1, 6.4, 5.5, 4.5, 3.4], 3_200, new(0.35, 0.45)),
+        new(Helena.HeroName, RankMeasure.Dps, [8.3, 6.6, 8.8, 5.5, 4.0, 2.7], 3_800, new(0.31, 0.41)),
+        new(Meiko.HeroName, RankMeasure.Dps, [6.8, 5.1, 4.3, 8.8, 5.1, 2.6], 3_600, new(0.30, 0.33)),
+        new(Xavian.HeroName, RankMeasure.Dps, [9.7, 8.1, 6.4, 5.5, 4.5, 3.4], 3_200, new(0.27, 0.40)),
         SylvieHps,
         new(Aeona.HeroName, RankMeasure.Hps, [22.2, 15.6, 11.6, 9.9, 8.3, 6.4], 1_960, new(0.43, 0.45)),
         new(Vigour.HeroName, RankMeasure.Hps, [28.0, 21.1, 15.9, 13.5, 11.2, 8.8], 875, new(0.18, 0.65)),
@@ -63,13 +65,18 @@ public sealed record MeasuredFights(string Hero, RankMeasure Measure, IReadOnlyL
         return DeviationPercents[^1];
     }
 
+    public double GainDeviationPercentAt(double seconds, RankingKind kind) => GainDeviationPercentAt(seconds) * kind switch
+    {
+        RankingKind.BestInBag => CombinationShare,
+        RankingKind.Customizations => ValueShare,
+        _ => 1,
+    };
+
     public double GainDeviationPercentAt(double seconds)
     {
         var share = (Math.Clamp(seconds, ShortSeconds, SpeedSeconds) - ShortSeconds) / (SpeedSeconds - ShortSeconds);
         return DeviationPercentAt(seconds) * double.Lerp(Paired.Short, Paired.Long, share);
     }
-
-    public double ValueDeviationPercentAt(double seconds) => ValueShare * GainDeviationPercentAt(seconds);
 
     public static MeasuredFights ReferenceOf(RankMeasure measure) => measure switch
     {
