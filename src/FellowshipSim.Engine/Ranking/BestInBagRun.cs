@@ -1,3 +1,4 @@
+using System.Globalization;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
@@ -21,8 +22,8 @@ public static class BestInBagRun
         if (build.Gear.Count == 0) return DroptimizerRun.NoGearProblem;
         if (build.Bag.Count == 0) return EmptyBagProblem;
         var combinations = BagCombinations.Count(selection);
-        if (combinations > BagCombinations.CombinationLimit)
-            return $"The bag has {combinations:N0} combinations, and the limit is {BagCombinations.CombinationLimit:N0}. {SlotsToReduce(selection)}";
+        var total = new RankingTotal(RankingKind.BestInBag, combinations, 0);
+        if (total.IsAboveTheMost) return $"{total.MostText(CultureInfo.InvariantCulture)} {SlotsToReduce(selection)}";
         if (selection.Options.Values.Any(o => o.Count > BagCandidate.MostOptions))
             return $"A slot has at most {BagCandidate.MostOptions} options. {SlotsToReduce(selection)}";
         return combinations == 0 || selection.Options.Values.SelectMany(o => o).All(p => selection.Worn.Any(w => w with { Slot = p.Slot } == p))
@@ -38,7 +39,8 @@ public static class BestInBagRun
         var selection = picks.SelectionOf(worn.Build, settings.MaxLegendaries);
         if (ProblemOf(profile.Build, selection) is { } problem) throw new SimEngineException(problem);
 
-        progress?.Report(new RankingProgress(RankingStep.Combinations, RankingStepProgress.PrecisionsOf(OptionsFor(candidateLimit).Stages), 0));
+        progress?.Report(new RankingProgress(RankingStep.Combinations, RankingStepProgress.PrecisionsOf(OptionsFor(candidateLimit).Stages), 0,
+            Steps: [RankingStep.Combinations, RankingStep.Candidates, RankingStep.FullResults]));
         var role = GameHeroData.ByName(worn.Build.Hero)?.Role ?? Role.Dps;
         var bag = new BagRequest(worn.Build, selection, role != Role.Dps || settings.IncomingDamageFor(role), candidateLimit);
         var enumeration = await engine.EnumerateBagAsync(bag, ct);
@@ -47,6 +49,13 @@ public static class BestInBagRun
         var seeded = settings.Seeded();
         var stepsOfValues = enumeration.ChangesCapacity ? 1 : 0;
         var stepsBefore = stepsOfValues + (enumeration.WithinLimit == null ? 1 : 0);
+        IReadOnlyList<RankingStep> steps =
+        [
+            RankingStep.Combinations,
+            .. enumeration.ChangesCapacity ? [RankingStep.ModifierValues] : Array.Empty<RankingStep>(),
+            .. enumeration.WithinLimit == null ? [RankingStep.Sample] : Array.Empty<RankingStep>(),
+            RankingStep.Candidates, RankingStep.FullResults,
+        ];
         var ranked = OptionsFor(enumeration.WithinLimit?.Count ?? candidateLimit);
         var values = enumeration.ChangesCapacity
             ? await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), ranked.Focus, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
@@ -67,7 +76,7 @@ public static class BestInBagRun
         RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count, focus);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
-            progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, stepsBefore + ranked.Stages.Count + 1, progress);
+            progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, stepsBefore + ranked.Stages.Count + 1, steps, progress);
     }
 
     private static string SlotsToReduce(BagSelection selection)

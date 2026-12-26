@@ -85,23 +85,11 @@
                     }
                 </select>
             </label>
-            <div class="count">
-                @if (State.Build.Gear.Count == 0)
-                {
-                    <span class="field-error">The build has no gear. Wear its items on the Hero tab.</span>
-                }
-                else
-                {
-                    var candidates = State.DropCandidates;
-                    <strong>@Candidates(candidates.Rows.Count)</strong>
-                    @if (candidates.Rows.Count > 0)
-                    {
-                        <span class="@(candidates.Rows.Count > Limits.For(State.RankFocus) ? "field-warning" : "meta")"
-                              data-tooltip="The modifier values, the stages and the full results, at this app's measured speed for one enemy. More enemies take longer">@ExpectedTime(candidates)</span>
-                    }
-                }
-            </div>
         </div>
+        <FocusChoice State="State" OnChanged="OnChanged" />
+        <RankingTotalText Total="State.TotalOf(RankingKind.Droptimizer, Limits)" Problem="@(State.Build.Gear.Count == 0 ? NoGearText : null)">
+            <span class="meta">An item counts once for each slot and item level it can have.</span>
+        </RankingTotalText>
     </div>
 </Card>
 
@@ -111,6 +99,8 @@
     [Parameter] public EventCallback OnChanged { get; set; }
 
     private bool On => State.Extra == SimExtra.Droptimizer;
+
+    private const string NoGearText = "The build has no gear. Wear its items on the Hero tab.";
 
     private const int MostSlotsNamed = 3;
 
@@ -152,12 +142,6 @@
     private int MostTempers => GearItem.Of(State.Build.Hero).Select(i => i.MaxTempers).DefaultIfEmpty().Max();
 
     private string TempersValue => State.DropTempers is { } tempers && tempers < MostTempers ? TextOf(tempers) : SimProfile.MostDropTempers;
-
-    public static string Candidates(int count) =>
-        RankingCount.Candidates(count, CultureInfo.CurrentCulture);
-
-    private string ExpectedTime(DropCandidates candidates) =>
-        Limits.DroptimizerTimeText(State.Build, State.FightSettings(State.Iterations, State.Threads), candidates, State.RankFocus, State.Threads, CultureInfo.CurrentCulture);
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
 

@@ -146,26 +146,6 @@
   line-height: 18px;
 }
 
-.count {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 14px;
-  min-height: 36px;
-  margin-top: 14px;
-}
-
-.count strong {
-  color: var(--heading);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-.count .field-warning,
-.count .field-error {
-  margin: 0;
-}
-
 @media (max-width: 600px) {
   .kinds {
     grid-template-columns: minmax(0, 1fr);

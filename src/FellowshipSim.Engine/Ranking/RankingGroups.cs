@@ -26,21 +26,26 @@ public static class RankingGroups
         return [.. groups.Where(g => g.Lines.Count > 0).Order(Comparer<RankingGroup>.Create(ComparePlaces))];
     }
 
-    public static IReadOnlyList<RankingGroup> OfBag(SavedRanking ranking, IReadOnlyList<RankingLine> lines)
+    public static IReadOnlyList<RankingGroup> OfBag(SavedRanking ranking, IReadOnlyList<RankingLine> lines, bool preferFewestChanges = true)
     {
         var worn = ranking.Result.Base;
         var better = lines.Count > 0 && RankComparison.Verdict(ranking.Measure, lines[0].Result, worn) > 0;
         var ties = lines.Where(l => better ? l.Place == 1 || l.TiesTheBest : RankComparison.Tie(l.Result, worn)).ToList();
         var title = !better ? "Ties of the gear worn" : ties.Count == 1 ? "The best" : "The best and its ties";
+        var order = preferFewestChanges ? " The row with the fewest changed pieces is first." : "";
+        var explanation = !better ? $"Chance could explain the difference between each of these rows and the gear worn.{order}"
+            : ties.Count == 1 ? null : $"Sidegrades: chance could explain the difference between each of these rows and the best.{order}";
         return
         [
             .. new RankingGroup[]
             {
-                new(title, [.. ties.OrderBy(l => l.Pieces.Count).ThenBy(l => l.Place)]),
+                new(title, [.. preferFewestChanges ? InOrderOfChanges(ties) : ties], Explanation: explanation),
                 new("Other combinations", [.. lines.Except(ties)]),
             }.Where(g => g.Lines.Count > 0),
         ];
     }
+
+    public static IEnumerable<RankingLine> InOrderOfChanges(IEnumerable<RankingLine> lines) => lines.OrderBy(l => l.Pieces.Count).ThenBy(l => l.Place);
 
     private static int ComparePlaces(RankingGroup first, RankingGroup second)
     {

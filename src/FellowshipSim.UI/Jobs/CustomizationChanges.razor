@@ -31,7 +31,11 @@
                     <th>#</th>
                     <th class="l">Removed</th>
                     <th class="l">Added</th>
-                    <th data-tooltip="Against the build before the change, with its margin of error at 95% confidence">Gain</th>
+                    <th data-tooltip="Against the build before the change, with its margin of error at 95% confidence">@View.GainTitle</th>
+                    @if (HasSides)
+                    {
+                        <th class="l">Side gains</th>
+                    }
                     <th class="l">Cost</th>
                 </tr>
             </thead>
@@ -46,6 +50,10 @@
                             <strong>@View.GainText(step)</strong>
                             <span>± @View.MarginText(step)</span>
                         </td>
+                        @if (HasSides)
+                        {
+                            <td class="l sides"><SideGains View="View" Gains="View.OtherGainsOf(step)" Loss="@View.LossText(step)" /></td>
+                        }
                         <td class="l cost">
                             @if (View.CostText(step) is { } cost)
                             {
@@ -71,6 +79,15 @@
                         <strong>@(View.Best == null ? "" : View.GainText(View.Best.Result))</strong>
                         <span>± @(View.Best == null ? "" : View.MarginText(View.Best.Result))</span>
                     </td>
+                    @if (HasSides)
+                    {
+                        <td class="l sides">
+                            @if (View.Best is { } whole)
+                            {
+                                <SideGains View="View" Gains="View.OtherGainsOf(whole.Result)" Loss="@View.LossText(whole.Result)" />
+                            }
+                        </td>
+                    }
                     <td class="l cost">
                         @if (_changes.Cost != default)
                         {
@@ -122,6 +139,8 @@
     [Parameter, EditorRequired] public string GainClass { get; set; } = "";
 
     [Parameter] public bool BestHasReport { get; set; }
+
+    private bool HasSides => View.Focus.OtherMeasures.Count > 0;
 
     private CharacterBuild Worn => View.Worn;
 

@@ -1,0 +1,48 @@
+@using FellowshipSim.Core.Domain
+@using FellowshipSim.Engine.Ranking
+@if (State.RankFocuses is { Count: > 1 } focuses)
+{
+    <fieldset class="focus">
+        <legend>Focus</legend>
+        <div class="choices">
+            @foreach (var focus in focuses)
+            {
+                var picked = focus == State.RankFocus;
+                <label @key="focus" class="choice @(picked ? "on" : "")">
+                    <input type="radio" name="@_group" checked="@picked" @onchange="() => Pick(focus.Measure)" />
+                    <span class="mark" aria-hidden="true"></span>
+                    <span class="texts">
+                        <strong>@focus.Name</strong>
+                        <span class="meta">@TextOf(focus)</span>
+                    </span>
+                </label>
+            }
+        </div>
+    </fieldset>
+}
+else if (State.HasIncomingDamageFields)
+{
+    <p class="hint">The ranking is by DPS. With Incoming damage on, a @(State.HeroRole == Role.Tank ? "tank" : "healer") has a choice of focus.</p>
+}
+
+@code {
+    [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
+
+    [Parameter] public EventCallback OnChanged { get; set; }
+
+    private readonly string _group = $"focus-{Guid.NewGuid():N}";
+
+    private Task Pick(RankMeasure measure)
+    {
+        State.PickedFocus = measure;
+        return OnChanged.InvokeAsync();
+    }
+
+    private static string TextOf(RankFocus focus) => focus.Measure switch
+    {
+        RankMeasure.Dps => "Ranks by damage done.",
+        RankMeasure.Ehrps => "Ranks by external healing required (EHRPS), lowest first.",
+        RankMeasure.Hps => "Ranks by healing and absorbs (HPS).",
+        _ => $"Ranks by the mean of the DPS gain and the {(focus.Survival == RankMeasure.Ehrps ? "fall of EHRPS" : "HPS gain")}.",
+    };
+}

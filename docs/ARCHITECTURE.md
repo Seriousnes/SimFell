@@ -158,12 +158,15 @@ beside Medium precision. Up to 5 candidates start at High where the deviation of
   each, at 8 threads or workers, for Rime (DPS), Helena (EHRPS) and Sylvie (HPS). The fights are the same for each focus, so
   a role's limit is too. The
   [benchmarks](../benchmarks/README.md#rankings) measure them.
-- `ExpectedFights` has the plan's fights, the modifier values and the full results, and `CandidateLimits.Minutes` their time
-  on a card. `MeasuredFights` has each hero's standard deviation by focus and fight length, and its
-  fights a second, against one enemy.
+- `MeasuredFights` has each hero's standard deviation by focus and fight length, against one enemy.
+- `RankingTotal` has a run's total before the start, for the cards and the CLI. It has the thresholds of the warning and
+  of the most combinations a run can have. The note about a sample reads the host's `CandidateLimits`.
 - `RankingProgress` has a run's step, the stages of the ranking, the current one with its share done, and its finished and
   total candidates. The values, the sample and the full results are steps of their own. `RankRow.Precision` is the stage a
   row ended in, and `RankStageReport.Precision` a stage's name. Older saved rankings have the stage's number alone.
+  Its `Parts` are every step and stage with its state, and `SimJob.Ranking` has the last one reported for the job's page.
+- `SavedRanking.Details` has the time taken and the engine version. `RankingView.Details` adds the fight, the counts and the
+  best row's margin. A ranking saved without details opens.
 - A ranking's fights record DPS and the survival measure alone (`MeasureRecorder`). The 10 best rows and the worn gear have full reports.
 
 ### Modifiers

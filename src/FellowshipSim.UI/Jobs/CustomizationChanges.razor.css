@@ -196,6 +196,7 @@ tfoot td {
     grid-template-areas:
       "place removed gain"
       "place added gain"
+      "place sides sides"
       "place cost cost";
     gap: 4px 8px;
     padding: 10px 0;
@@ -229,6 +230,10 @@ tfoot td {
 
   .changes .gain-cell {
     grid-area: gain;
+  }
+
+  .changes .sides {
+    grid-area: sides;
   }
 
   .changes .cost {

@@ -178,7 +178,7 @@ public class BestInBagRunTests
 
         foreach (var item in GearItem.Of("Rime")) profile.Build.AddToBag(new BagItem(item.Id, 8));
         var problem = BestInBagRun.ProblemOf(profile.Build, BagPicks.Every.SelectionOf(profile.Build, 1))!;
-        Assert.Contains("the limit is 10,000,000. The slots with the most options: Neck (", problem);
+        Assert.Contains("the most is 10,000,000. The slots with the most options: Neck (", problem);
     }
 
     [Fact]

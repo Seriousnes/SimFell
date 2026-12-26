@@ -4,7 +4,7 @@ namespace FellowshipSim.Engine.Ranking;
 
 public sealed record SavedRanking(RankingKind Kind, RankMeasure Measure, RankResult Result, IReadOnlyList<SavedRankingRow> Rows, SimSettings Settings,
     int LeftOutRows, IReadOnlyList<string> Notes, BagCounts? Bag = null, CustomizationSteps? Customizations = null, RunGains? Drops = null,
-    RankMeasure? Survival = null)
+    RankMeasure? Survival = null, RunDetails? Details = null)
 {
     public const int MostRows = 500;
 

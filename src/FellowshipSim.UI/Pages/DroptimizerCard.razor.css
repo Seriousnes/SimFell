@@ -111,17 +111,6 @@
   min-height: 36px;
 }
 
-.count strong {
-  color: var(--heading);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-.count .field-warning,
-.count .field-error {
-  margin: 0;
-}
-
 @media (max-width: 600px) {
   .dungeons {
     grid-template-columns: repeat(2, minmax(0, 1fr));

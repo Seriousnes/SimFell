@@ -258,12 +258,14 @@
         SimExtra.Finder => string.Format(CultureInfo.CurrentCulture, "{0} · {1} finder · {2} × {3} fights",
             Capital(TargetsText()), FinderCard.Title(State.Finder), CompareCard.Runs(FinderRuns()), FightsText()),
         SimExtra.Droptimizer => string.Format(CultureInfo.CurrentCulture, "{0} · Droptimizer · {1} · {2}",
-            Capital(TargetsText()), DropsText(), DroptimizerCard.Candidates(State.DropCandidateCount)),
-        SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {BestInBagCard.Combinations(State.BagCombinationCount)}",
+            Capital(TargetsText()), DropsText(), TotalText(RankingKind.Droptimizer)),
+        SimExtra.BestInBag => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.BestInBag)} · {TotalText(RankingKind.BestInBag)}",
         SimExtra.Customizations => $"{Capital(TargetsText())} · {RankingKinds.Title(RankingKind.Customizations)} · at most {CustomizationCard.Rounds(State.MostRounds)}",
         _ => string.Format(CultureInfo.CurrentCulture, "{0} ({1}) · {2} · {3} s · {4} fights · {5} APL",
             State.Build.Name, State.Build.Hero, TargetsText(), State.FightSeconds, FightsText(), ActionListName()),
     };
+
+    private string TotalText(RankingKind kind) => State.TotalOf(kind, Limits).Text(CultureInfo.CurrentCulture);
 
     private bool NothingToRun => BuildHeroes.IsBuildOnly(State.Build.Hero) || State.Extra switch
     {
@@ -500,7 +502,7 @@
     {
         var (engine, focus, picks, limit, values) = (Engine, State.RankFocus, State.BagPicks, Limits.For(State.RankFocus), ValueLibrary.For(Jobs.Visitor));
         var plan = Plan(SimRun.CurrentBuildLabel, State.Build.Name, State.Build, ActionListName(), State.ActionListValue, ActionListText());
-        EnqueueRanking($"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {BestInBagCard.Combinations(State.BagCombinationCount)}, {TargetsText()}", plan.ProfileText,
+        EnqueueRanking($"{RankingKinds.Title(RankingKind.BestInBag)}: {State.Build.Name} ({State.Build.Hero}), {TotalText(RankingKind.BestInBag)}, {TargetsText()}", plan.ProfileText,
             async (sim, progress, ct) =>
             {
                 var result = await BestInBagRun.RunAsync(engine, sim.Profile, sim.Settings, picks, limit, focus: focus, progress: progress, ct: ct, store: values);
@@ -527,7 +529,8 @@
         var job = Jobs.Enqueue(SimJobKind.Sim, title, async c =>
         {
             var sim = SimProfile.Parse(profileText);
-            var (worn, ranking) = await rank(sim, new RankingJobProgress(c), c.CancellationToken);
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var (worn, ranking) = (await rank(sim, c, c.CancellationToken)).WithDetails(clock.Elapsed);
             var saved = new SavedSim(c.Job.Id, title, worn.Build.Hero, worn.Build.Name, new SimProfile(worn, sim.Settings).Format(), sim.Settings.TargetCount,
                 ranking.Result.Results[0].Result, DateTime.UtcNow, Settings: sim.Settings, Ranking: ranking);
             await results.SaveAsync(visitor, saved, CancellationToken.None);
@@ -536,11 +539,6 @@
         }, SimProfile.Parse(profileText).Profile);
         State.Status = MessageState.None;
         Views.ShowJob(job);
-    }
-
-    private sealed class RankingJobProgress(SimJobContext job) : IProgress<RankingProgress>
-    {
-        public void Report(RankingProgress value) => job.Report(value.Fraction, value.Text);
     }
 
     private void Enqueue(string title, IReadOnlyList<PlannedRun> runs)

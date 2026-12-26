@@ -49,11 +49,14 @@ public static class CustomizationRun
         var stepsOfValues = kinds.Count > 0 ? 1 : 0;
         var stepsOfRound = stepsOfValues + ranked.Stages.Count;
         var allSteps = customizations.MostRounds * stepsOfRound + StepsOfWholeGain;
+        IReadOnlyList<RankingStep> stepsOfRun = [.. kinds.Count > 0 ? [RankingStep.ModifierValues] : Array.Empty<RankingStep>(), RankingStep.Candidates, RankingStep.WholeGain, RankingStep.FullResults];
         var seeded = settings.Seeded();
 
         var current = first;
         var steps = new List<CustomizationStep>();
         var rounds = 0;
+        var candidates = 0;
+        var fights = 0L;
         while (rounds < customizations.MostRounds)
         {
             var before = rounds * stepsOfRound;
@@ -65,6 +68,8 @@ public static class CustomizationRun
             if (changes.Count == 0) break;
             var result = await engine.RankAsync(new RankRequest(current, seeded.SeededFor(RunPart.Candidates, rounds) with { Iterations = 1, TargetError = 0 }, [.. changes.Select((c, i) => new RankCandidate(i, c))],
                 ranked with { FullResults = 0 }), ProgressOf(RankingStep.Candidates, before + stepsOfValues), ct);
+            candidates += changes.Count;
+            fights += result.Stages.Sum(s => s.Fights);
             var best = result.Rows[0];
             if (RankComparison.Verdict(ranked.Measure, best, result.Base) <= 0) break;
             var change = changes[best.CandidateId!.Value];
@@ -76,14 +81,14 @@ public static class CustomizationRun
         var final = await engine.RankAsync(new RankRequest(first, seeded.SeededFor(RunPart.WholeGain),
                 steps.Count == 0 ? [] : [new RankCandidate(CustomizationResult.BestId, CustomizationDifference.ChangeOf(first.Build, current.Build))],
                 ranked with { Stages = lastStage, FullResults = 1 }),
-            progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, lastStage, allSteps - StepsOfWholeGain, allSteps, progress), ct);
+            progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, ranked.Stages, allSteps - StepsOfWholeGain, allSteps, stepsOfRun, progress), ct);
         return new CustomizationResult(first, current.Build, seeded, ranked.Focus,
-            new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds), final,
+            new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds, candidates, fights), final,
             !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds));
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int stepsBefore) => progress == null
             ? null
-            : new RankingStepProgress(step, ranked.Stages, stepsBefore, allSteps, progress, new RankingRound(rounds, customizations.MostRounds));
+            : new RankingStepProgress(step, ranked.Stages, stepsBefore, allSteps, stepsOfRun, progress, new RankingRound(rounds, customizations.MostRounds));
     }
 
     private static CustomizationStep StepOf(CharacterBuild before, CharacterBuild after, BuildChange change, RankRow rowBefore, RankRow rowAfter)

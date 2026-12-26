@@ -21,7 +21,9 @@ public static class RankingReportWriter
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:20px}
 .tile{display:flex;flex-direction:column;gap:2px;min-width:0;padding:14px 16px;background:var(--surface);border:1px solid var(--border);border-radius:10px}
 .tile span{color:var(--muted);font-size:11px;letter-spacing:.1em;text-transform:uppercase}.tile strong{font-size:22px;font-variant-numeric:tabular-nums}
+.tile strong+strong{margin-top:-2px}.tile strong.two{font-size:17px}.tile strong small{display:inline;font-size:12px;font-weight:400}
 .tile em{color:var(--muted);font-size:12px;font-style:normal;overflow-wrap:anywhere}
+.details{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px 24px;margin:0;font-size:14px}.details dt{color:var(--muted);font-size:12px}.details dd{margin:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .gain{color:var(--heading)}.loss{color:var(--bad)}.same{color:var(--muted)}
 .note{margin:0 0 10px;color:var(--warn);font-size:14px}.hint{margin:10px 0 0;color:var(--muted);font-size:13px}
 summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;padding:12px 4px 8px;border-top:1px solid var(--border);color:var(--muted);font-size:13px;cursor:pointer}
@@ -29,10 +31,10 @@ summary::before{content:"\25b8";color:var(--muted)}details[open]>summary::before
 summary h3{margin:0;font-family:inherit;font-size:15px;letter-spacing:0}summary strong{color:var(--text);font-variant-numeric:tabular-nums}
 .pill{display:inline-block;padding:1px 9px;border:1px solid var(--border);border-radius:999px;color:var(--muted);font-size:12px;white-space:nowrap}
 .pill.gain{border-color:var(--accent);background:var(--selected);color:var(--text)}.pill.loss{border-color:rgb(248 113 145 / .5);color:var(--text)}
-.tie{display:block;margin-top:4px;color:var(--heading);font-size:11px;white-space:nowrap}
-@media (min-width:721px){.ranking{table-layout:fixed}.ranking .place{width:44px}.ranking .slot{width:90px}.ranking .mean{width:100px}.ranking .gain-cell{width:100px}.ranking .verdict{width:150px}.ranking .link{width:104px}}
+.tie,.loses{display:block;margin-top:4px;font-size:11px;white-space:nowrap}.tie{color:var(--heading)}.loses{color:var(--bad)}
+@media (min-width:721px){.ranking{table-layout:fixed}.ranking .place{width:44px}.ranking .slot{width:86px}.ranking .mean{width:104px}.ranking .gain-cell{width:88px}.ranking .verdict{width:140px}.ranking .link{width:92px}}
 section>.meta{margin-bottom:10px}
-.gain-cell strong,.gain-cell .margin{display:block}.gain-cell .margin{font-size:12px}
+.mean span,.gain-cell strong,.gain-cell .margin{display:block}.gain-cell .margin{font-size:12px}
 .piece{display:flex;align-items:center;gap:10px;min-width:0}.piece+.piece{margin-top:6px}
 .piece img{flex:none;width:32px;height:32px;border:1px solid var(--border);border-radius:6px;background:var(--bg)}
 .piece.legendary img{border-color:var(--legendary)}.piece.legendary b{color:var(--legendary)}
@@ -44,13 +46,13 @@ tr.base td{background:var(--selected)}
 @media (max-width:720px){
 .tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 table,tbody{display:block}thead{display:none}
-tr{display:grid;grid-template-columns:32px minmax(0,1fr) auto;gap:4px 8px;padding:10px 0;border-bottom:1px solid #1e1e22}
+tr{display:flex;flex-wrap:wrap;gap:6px 10px;padding:10px 0;border-bottom:1px solid #1e1e22}
 td{display:block;padding:0;border:0}
-td.place{grid-row:1/span 4;text-align:center}td.main{grid-column:2}td.gain-cell{grid-column:3;grid-row:1}
-td.slot,td.replaces,td.cost,td.added{grid-column:2;font-size:12px}td.verdict{grid-column:3;grid-row:2/span 3;text-align:right}td.link{grid-column:2}
-td.replaces::before{content:"Replaces "}td.main[data-label]::before,td.added::before{content:attr(data-label);color:var(--muted);font-size:12px}
-td.mean{display:none}tr.base td.mean{display:block;grid-column:3;grid-row:1}tr.base td{background:none}tr.base{background:var(--selected)}
-tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{display:none}
+td.place{flex:0 0 24px;text-align:center}td.main{flex:1 1 calc(100% - 60px)}td.added,td.cost{flex:1 1 100%;padding-left:38px;font-size:13px}
+td.replaces{flex:1 1 calc(100% - 140px);font-size:12px}td.slot{flex:0 0 auto;padding-left:38px;font-size:12px}
+td.replaces:not(:empty)::before{content:"Replaces "}td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:11px}
+td.num{text-align:left}td.mean{padding-left:34px}td.verdict{flex:1 1 calc(100% - 130px);padding-left:34px}td.num:empty,td.slot:empty,td.replaces:empty,td.verdict:empty{display:none}
+tr.base td{background:none}tr.base{background:var(--selected)}
 }
 }
 """;
@@ -68,10 +70,12 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         Tiles(html, view);
         html.Append("<section id=\"ranking\"><h2>").Append(view.IsCustomizations ? "Changes in order" : Encoded(title)).Append("</h2>\n");
         foreach (var note in ranked.Ranking.Notes) html.Append("<p class=\"note\">").Append(Encoded(note)).Append("</p>\n");
+        if (view.IsCustomizations && view.FocusText is { } focus) html.Append("<p class=\"meta\">").Append(Encoded(focus)).Append("</p>\n");
         if (ranked.Ranking.Customizations is { } changes) Changes(html, view, changes);
         else Rows(html, view);
-        if (!view.IsCustomizations) html.Append("<p class=\"hint\">").Append(Encoded(string.Join(" ", view.StageTexts))).Append("</p>\n");
-        html.Append("</section>\n</div>\n");
+        html.Append("</section>\n");
+        DetailsOfRun(html, view);
+        html.Append("</div>\n");
         return ReportHtml.End(html, ranked.Ranking.Result.Results.Select(r => ReportOf(ranked, view, r)), hidden: true);
     }
 
@@ -93,8 +97,16 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
     private static void Tiles(StringBuilder html, RankingView view)
     {
         html.Append("<div class=\"tiles\">");
-        Tile(RankingView.BaseLabel, view.BaseText, view.BaseMarginText);
-        Tile(view.IsCustomizations ? "Whole gain" : "Best", view.GainText(view.Best?.Result ?? view.Base), view.BestText, view.Best == null ? ClassOf(0) : ClassOf(view.Verdict(view.Best.Result)));
+        var values = view.ValuesOf(view.Base);
+        html.Append("<div class=\"tile\"><span>").Append(RankingView.BaseLabel).Append("</span>");
+        foreach (var value in values)
+        {
+            html.Append(values.Count > 1 ? "<strong class=\"two\">" : "<strong>").Append(Encoded($"{value.Mean} {value.Unit}")).Append(" <small>± ").Append(Encoded(value.Margin)).Append("</small></strong>");
+        }
+        html.Append("</div>");
+        Tile(view.IsCustomizations ? "Whole gain" : "Best", view.GainText(view.Best?.Result ?? view.Base),
+            view.Best is { } picked && view.OtherGainsOf(picked.Result) is { Count: > 0 } gains ? string.Join(" · ", new[] { view.BestText, view.GainsText(gains), view.LossText(picked.Result) }.OfType<string>()) : view.BestText,
+            view.Best == null ? ClassOf(0) : ClassOf(view.Verdict(view.Best.Result)));
         if (view.Ranking.Customizations is { } changes)
         {
             Tile("Changes", changes.Steps.Count.ToString(Inv), RankingCount.Rounds(changes.Rounds, Inv));
@@ -111,16 +123,21 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
             .Append("\">").Append(Encoded(value)).Append("</strong><em>").Append(Encoded(detail)).Append("</em></div>");
     }
 
+    private static void DetailsOfRun(StringBuilder html, RankingView view)
+    {
+        html.Append("<section id=\"details\"><h2>Run details</h2>\n<dl class=\"details\">");
+        foreach (var (label, value) in view.Details) html.Append("<div><dt>").Append(Encoded(label)).Append("</dt><dd>").Append(Encoded(value)).Append("</dd></div>");
+        html.Append("</dl>\n");
+        if (!view.IsCustomizations) html.Append("<p class=\"hint\">").Append(Encoded(string.Join(" ", view.StageTexts))).Append("</p>\n");
+        html.Append("</section>\n");
+    }
+
     private static void Rows(StringBuilder html, RankingView view)
     {
+        if (view.FocusText is { } focus) html.Append("<p class=\"meta\">").Append(Encoded(focus)).Append("</p>\n");
         if (view.Ranking.Drops != null) html.Append("<p class=\"meta\">").Append(Encoded(view.DropsText)).Append("</p>\n");
         if (view.BagText is { } bag) html.Append("<p class=\"meta\">").Append(Encoded(bag)).Append("</p>\n");
         if (view.IsBag && view.Best == null) html.Append("<p>").Append(Encoded(view.WornIsBestText)).Append("</p>\n");
-        TableStart(html, view);
-        html.Append("<tr class=\"base\"><td class=\"place\"></td><td class=\"main\"><b>").Append(RankingView.BaseLabel).Append("</b></td>");
-        if (!view.IsBag) html.Append("<td class=\"slot\"></td><td class=\"replaces\"></td>");
-        html.Append("<td class=\"num mean\">").Append(view.MeanText(view.Base.Mean)).Append("</td><td class=\"num gain-cell\"></td><td class=\"verdict\"></td><td class=\"link\">")
-            .Append(LinkTo(null)).Append("</td></tr>\n</tbody></table>\n");
         foreach (var group in view.Groups(RankingGrouping.Dungeon))
         {
             html.Append("<details open><summary><h3>").Append(Encoded(group.Title ?? "")).Append("</h3>");
@@ -133,8 +150,14 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
             html.Append("<span>").Append(Encoded(view.GroupText(group))).Append("</span></summary>\n");
             if (group.Lines.Count > 0)
             {
+                if (group.Explanation is { } explanation) html.Append("<p class=\"hint\">").Append(Encoded(explanation)).Append("</p>\n");
                 TableStart(html, view);
-                foreach (var line in group.Lines) Row(html, view, line);
+                foreach (var (index, line) in group.Lines.Index())
+                {
+                    if (index == group.CurrentBuildAt) CurrentBuild(html, view);
+                    Row(html, view, line);
+                }
+                if (group.CurrentBuildAt == group.Lines.Count) CurrentBuild(html, view);
                 html.Append("</tbody></table>");
             }
             html.Append("</details>\n");
@@ -143,11 +166,53 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         if (view.Ranking.Drops != null) html.Append("<p class=\"hint\">").Append(Encoded(RankingView.AssumptionsText)).Append("</p>\n");
     }
 
+    private static void CurrentBuild(StringBuilder html, RankingView view)
+    {
+        html.Append("<tr class=\"base\"><td class=\"place\"></td><td class=\"main\"><b>").Append(RankingView.BaseLabel).Append("</b></td>");
+        if (!view.IsBag) html.Append("<td class=\"slot\"></td><td class=\"replaces\"></td>");
+        Values(html, view, view.Base);
+        html.Append("<td class=\"num gain-cell\"></td>");
+        foreach (var _ in view.Focus.OtherMeasures) html.Append("<td class=\"num gain-cell\"></td>");
+        if (view.IsBag) FromBest(html, view, view.Base);
+        html.Append("<td class=\"verdict\"></td><td class=\"link\">").Append(LinkTo(null)).Append("</td></tr>\n");
+    }
+
+    private static void Values(StringBuilder html, RankingView view, RankRow row)
+    {
+        html.Append("<td class=\"num mean\">");
+        foreach (var value in view.ValuesOf(row)) html.Append("<span>").Append(Encoded($"{value.Mean} {value.Unit}")).Append("</span>");
+        html.Append("</td>");
+    }
+
+    private static void FromBest(StringBuilder html, RankingView view, RankRow row)
+    {
+        if (view.Best == null) return;
+        if (view.FromBest(row) is { } behind) Gain(html, view.GainText(behind), view.MarginText(behind), behind.Verdict, RankingView.FromBestTitle);
+        else html.Append("<td class=\"num gain-cell\"></td>");
+    }
+
+    private static void OtherGains(StringBuilder html, RankingView view, Func<RankMeasure, RankGain?> gainOf)
+    {
+        foreach (var measure in view.Focus.OtherMeasures)
+        {
+            if (gainOf(measure) is { } gain) Gain(html, view.GainText(gain), view.MarginText(gain), gain.Verdict, RankFocus.UnitOf(measure));
+            else html.Append("<td class=\"num gain-cell\"></td>");
+        }
+    }
+
+    private static void OtherGainHeads(StringBuilder html, RankingView view)
+    {
+        foreach (var measure in view.Focus.OtherMeasures) html.Append("<th class=\"num gain-cell\">").Append(RankFocus.UnitOf(measure)).Append(" gain</th>");
+    }
+
     private static void TableStart(StringBuilder html, RankingView view)
     {
         html.Append("<table class=\"ranking\"><thead><tr><th class=\"place\">#</th><th>").Append(view.IsBag ? "Changed pieces" : "Item").Append("</th>");
         if (!view.IsBag) html.Append("<th class=\"slot\">Slot</th><th>Replaces</th>");
-        html.Append("<th class=\"num mean\">").Append(view.Unit).Append("</th><th class=\"num gain-cell\">Gain</th><th class=\"verdict\">Verdict</th><th class=\"link\"></th></tr></thead><tbody>\n");
+        html.Append("<th class=\"num mean\">Mean</th><th class=\"num gain-cell\">").Append(view.GainTitle).Append("</th>");
+        OtherGainHeads(html, view);
+        if (view.IsBag && view.Best != null) html.Append("<th class=\"num gain-cell\">").Append(RankingView.FromBestTitle).Append("</th>");
+        html.Append("<th class=\"verdict\">Verdict</th><th class=\"link\"></th></tr></thead><tbody>\n");
     }
 
     private static void Row(StringBuilder html, RankingView view, RankingLine line)
@@ -168,11 +233,15 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
             html.Append("<td class=\"slot\">").Append(Encoded(view.SlotsText(line))).Append("</td><td class=\"replaces\">")
                 .Append(Encoded(string.Join("; ", line.Pieces.Select(view.ReplacedText)))).Append("</td>");
         }
-        html.Append("<td class=\"num mean\">").Append(view.MeanText(line.Result.Mean)).Append("</td>");
-        Gain(html, view.GainText(line.Result), view.MarginText(line.Result), view.Verdict(line.Result));
+        Values(html, view, line.Result);
+        Gain(html, view.GainText(line.Result), view.MarginText(line.Result), view.Verdict(line.Result), view.GainTitle);
+        OtherGains(html, view, m => view.GainOf(line.Result, m));
+        if (view.IsBag) FromBest(html, view, line.Result);
         html.Append("<td class=\"verdict\"><span class=\"pill ").Append(ClassOf(view.Verdict(line.Result))).Append("\" data-tooltip=\"").Append(Encoded(view.VerdictTip(line.Result))).Append("\">")
             .Append(view.VerdictText(line.Result)).Append("</span>");
         if (line.TiesTheBest && view.Best != null) html.Append("<span class=\"tie\">").Append(RankingView.TieText).Append("</span>");
+        if (view.LossText(line.Result) is { } loss) html.Append("<span class=\"loses\">").Append(Encoded(loss)).Append("</span>");
+        if (view.StageOf(line.Result) is { } stage) html.Append("<small data-tooltip=\"").Append(Encoded(stage.Tip)).Append("\">").Append(Encoded(stage.Name)).Append("</small>");
         html.Append("</td><td class=\"link\">").Append(line.HasReport ? LinkTo(line) : "").Append("</td></tr>\n");
     }
 
@@ -184,12 +253,15 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         }
         else
         {
-            html.Append("<table><thead><tr><th>#</th><th>Removed</th><th>Added</th><th class=\"num\">Gain</th><th>Cost</th></tr></thead><tbody>\n");
+            html.Append("<table><thead><tr><th>#</th><th>Removed</th><th>Added</th><th class=\"num\">").Append(view.GainTitle).Append("</th>");
+            OtherGainHeads(html, view);
+            html.Append("<th>Cost</th></tr></thead><tbody>\n");
             foreach (var (index, step) in changes.Steps.Index())
             {
                 html.Append("<tr class=\"step\"><td class=\"place\">").Append(view.NumberText(index + 1)).Append("</td><td class=\"main\" data-label=\"Removed: \">").Append(Encoded(NamesOf(view, step.Difference.Removed)))
                     .Append("</td><td class=\"added\" data-label=\"Added: \">").Append(Encoded(NamesOf(view, step.Difference.Added))).Append("</td>");
-                Gain(html, view.GainText(step), view.MarginText(step), 1);
+                Gain(html, view.GainText(step), view.MarginText(step), 1, view.GainTitle);
+                OtherGains(html, view, m => view.GainOf(step, m));
                 html.Append("<td class=\"cost\">").Append(Encoded(view.CostText(step) ?? $"{RankingView.RandomRerollText}, {RankingView.RerollText(step.Reroll)}")).Append("</td></tr>\n");
             }
             html.Append("</tbody></table>\n");
@@ -197,7 +269,7 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         if (view.Best is { } best)
         {
             html.Append("<p>Whole gain <strong class=\"").Append(ClassOf(view.Verdict(best.Result))).Append("\">").Append(Encoded(view.GainText(best.Result))).Append("</strong> <span class=\"margin\">± ")
-                .Append(Encoded(view.MarginText(best.Result))).Append("</span> · ").Append(LinkTo(null, "Report of the current build")).Append(best.HasReport ? $" · {LinkTo(best, "Report of the best build")}" : "").Append("</p>\n");
+                .Append(Encoded(view.MarginText(best.Result))).Append("</span> · ").Append(view.OtherGainsOf(best.Result) is { Count: > 0 } gains ? $"{Encoded(view.GainsText(gains))} · " : "").Append(LinkTo(null, "Report of the current build")).Append(best.HasReport ? $" · {LinkTo(best, "Report of the best build")}" : "").Append("</p>\n");
         }
         else
         {
@@ -223,8 +295,8 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         foreach (var detail in details) html.Append("<small>").Append(Encoded(detail)).Append("</small>");
     }
 
-    private static void Gain(StringBuilder html, string gain, string margin, int verdict) =>
-        html.Append("<td class=\"").Append(NumberClass).Append(" gain-cell\"><strong class=\"").Append(ClassOf(verdict)).Append("\">").Append(Encoded(gain)).Append("</strong><span class=\"margin\">± ")
+    private static void Gain(StringBuilder html, string gain, string margin, int verdict, string label) =>
+        html.Append("<td class=\"").Append(NumberClass).Append(" gain-cell\" data-label=\"").Append(Encoded(label)).Append("\"><strong class=\"").Append(ClassOf(verdict)).Append("\">").Append(Encoded(gain)).Append("</strong><span class=\"margin\">± ")
             .Append(Encoded(margin)).Append("</span></td>");
 
     private static string LinkTo(RankingLine? line, string text = "View report") => $"<a href=\"#{FragmentOf(line)}\">{Encoded(text)}</a>";

@@ -1,3 +1,5 @@
+using FellowshipSim.Engine.Ranking;
+
 namespace FellowshipSim.Engine.Jobs;
 
 public sealed class SimJob
@@ -19,6 +21,7 @@ public sealed class SimJob
     public SimJobStatus Status { get; internal set; } = SimJobStatus.Queued;
     public double? Progress { get; internal set; }
     public string? Message { get; internal set; }
+    public RankingProgress? Ranking { get; internal set; }
     public DateTime CreatedAt { get; } = DateTime.UtcNow;
     public DateTime? StartedAt { get; internal set; }
     public DateTime? FinishedAt { get; internal set; }

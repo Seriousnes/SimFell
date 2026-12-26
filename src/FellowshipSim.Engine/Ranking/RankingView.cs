@@ -22,15 +22,26 @@ public sealed class RankingView
 
     private const double MostChanceShown = 0.999;
 
+    public const string OrderText = "Rows that reached a later stage are first. The rows of one stage are in the order of their gain";
+
+    public const string FewestChangesText = "Prefer the fewest changed pieces among ties";
+
+    public const string StageTitle = "Stage";
+
+    public const string FromBestTitle = "From best";
+
     private readonly CultureInfo _culture;
 
-    public RankingView(SavedRanking ranking, CharacterBuild worn, CultureInfo culture)
+    private readonly bool _preferFewestChanges;
+
+    public RankingView(SavedRanking ranking, CharacterBuild worn, CultureInfo culture, bool preferFewestChanges = true)
     {
+        _preferFewestChanges = preferFewestChanges;
         Ranking = ranking;
         Worn = worn;
         _culture = culture;
         Lines = RankingGroups.Lines(ranking, worn);
-        Best = Lines.FirstOrDefault() is { } first && (IsCustomizations || Gain(first.Result) > 0) && (!IsBag || Verdict(first.Result) > 0) ? first : null;
+        Best = Lines.FirstOrDefault() is { } first && (IsCustomizations || Gain(first.Result) > 0) && (!IsBag || Verdict(first.Result) > 0) ? PickOf(first) : null;
         BestBuild = Best?.Row.Change.ApplyTo(worn);
         Ties = Best != null ? Lines.Count(l => l.TiesTheBest) : IsBag ? Lines.Count(l => RankComparison.Tie(l.Result, Base)) : 0;
         Better = Lines.Count(l => Verdict(l.Result) > 0);
@@ -60,6 +71,8 @@ public sealed class RankingView
 
     public string Unit => Focus.Measure == RankMeasure.Balance ? Focus.Name : RankFocus.UnitOf(Focus.Measure);
 
+    public string GainTitle => Focus.Survival == null ? "Gain" : $"{Unit} gain";
+
     public bool LowerIsBetter => RankFocus.LowerIsBetter(Focus.Measure);
 
     public string? UnitTip => Focus.Measure switch
@@ -76,13 +89,15 @@ public sealed class RankingView
 
     public string? FocusText => Focus.Survival == null ? null : $"Focus: {Focus.Name}.{(Focus.Measure == RankMeasure.Balance ? $" {BalanceText}" : "")}";
 
-    public string BaseText => IsBalance
-        ? string.Join(", ", Focus.OtherMeasures.Select(m => $"{NumberText(MeanOf(Base, m)!.Mean)} {RankFocus.UnitOf(m)}"))
-        : $"{MeanText(Base.Mean)} {Unit}";
+    public string BaseText => string.Join(", ", ValuesOf(Base).Select(v => $"{v.Mean} {v.Unit}"));
 
-    public string BaseMarginText => IsBalance
-        ? string.Join(", ", Focus.OtherMeasures.Select(m => $"± {NumberText(MeanOf(Base, m)!.Margin)}"))
-        : $"± {MeanText(Base.Margin)}";
+    public string BaseMarginText => string.Join(", ", ValuesOf(Base).Select(v => $"± {v.Margin}"));
+
+    public string GainsText(IReadOnlyList<RankGain> gains) => string.Join(" · ", gains.Select(g => $"{RankFocus.UnitOf(g.Measure)} {GainText(g)} ± {MarginText(g)}"));
+
+    public IReadOnlyList<RankValue> ValuesOf(RankRow row) => row is { Dps: { } dps, Survival: { } survival } && Focus.Survival is { } measure
+        ? [ValueOf(dps, RankMeasure.Dps), ValueOf(survival, measure)]
+        : [new RankValue(Unit, MeanText(row.Mean), MeanText(row.Margin))];
 
     public string MeanText(double mean) => mean.ToString(IsBalance ? "N2" : "N0", _culture);
 
@@ -94,16 +109,25 @@ public sealed class RankingView
 
     public string WornIsBestText => $"The gear worn is the best of the bag{(Ties > 0 ? $", with {Ties} {(Ties == 1 ? "tie" : "ties")} below" : "")}.";
 
+    public string? PreferredText => Best is { Place: > 1 } best && Lines[0].Pieces.Count is var most
+        ? $"This gear ties with row 1 and has {ChangedText(best.Pieces.Count)}. Row 1 has {ChangedText(most)}."
+        : null;
+
     public string? LeftOutText => Ranking.LeftOutRows > 0
         ? $"The best {NumberText(Lines.Count)} rows are here. {NumberText(Ranking.LeftOutRows)} more ranked below them."
         : null;
 
-    public IReadOnlyList<RankingGroup> Groups(RankingGrouping grouping) => Ranking.Kind switch
+    public IReadOnlyList<RankingGroup> Groups(RankingGrouping grouping)
     {
-        RankingKind.Droptimizer => RankingGroups.By(grouping, Lines, Ranking.Drops),
-        RankingKind.BestInBag => RankingGroups.OfBag(Ranking, Lines),
-        _ => [new RankingGroup(null, Lines)],
-    };
+        if (!IsBag)
+        {
+            return [.. (Ranking.Kind == RankingKind.Droptimizer ? RankingGroups.By(grouping, Lines, Ranking.Drops) : [new RankingGroup(null, Lines)])
+                .Select(g => g.Lines.Count == 0 ? g : g with { CurrentBuildAt = PlaceOfCurrentBuildIn(g.Lines) })];
+        }
+        var groups = RankingGroups.OfBag(Ranking, Lines, _preferFewestChanges);
+        var last = groups.Count - 1;
+        return [.. groups.Select((g, i) => i == (Best == null ? 0 : last) ? g with { CurrentBuildAt = Best == null ? 0 : i == 0 ? g.Lines.Count : PlaceOfCurrentBuildIn(g.Lines) } : g)];
+    }
 
     public double Gain(RankRow row) => RankComparison.Gain(Ranking.Measure, row, Base);
 
@@ -124,6 +148,62 @@ public sealed class RankingView
     public RankGain? GainOf(RankRow row, RankMeasure measure) => GainOf(row, Base, measure);
 
     public RankGain? GainOf(CustomizationStep step, RankMeasure measure) => GainOf(step.After, step.Before, measure);
+
+    public IReadOnlyList<RankGain> OtherGainsOf(RankRow row) => [.. Focus.OtherMeasures.Select(m => GainOf(row, m)).OfType<RankGain>()];
+
+    public IReadOnlyList<RankGain> OtherGainsOf(CustomizationStep step) => [.. Focus.OtherMeasures.Select(m => GainOf(step, m)).OfType<RankGain>()];
+
+    public string? LossText(RankRow row) => Verdict(row) > 0 ? LossText(OtherGainsOf(row)) : null;
+
+    public string? LossText(CustomizationStep step) => LossText(OtherGainsOf(step));
+
+    public RankGain? FromBest(RankRow row)
+    {
+        if (Best == null || row == Lines[0].Result) return null;
+        var leader = Lines[0].Result;
+        var margin = row == Base ? Margin(leader) : row.BestMargin ?? Math.Sqrt(row.Margin * row.Margin + leader.Margin * leader.Margin);
+        return new(Focus.Measure, Percent(Gain(row) - Gain(leader)), Percent(margin));
+    }
+
+    public RowStage? StageOf(RankRow row)
+    {
+        var report = Ranking.Result.Stages.ElementAtOrDefault(row.LastStage - 1);
+        if (row.Precision is not { } precision) return report == null ? null : new(row.LastStage, $"{StageTitle} {row.LastStage}", StageText(report, row.LastStage));
+        var percent = report?.TargetError is > 0 and var error ? error : RankPrecisions.PercentOf(Focus.PrecisionMeasure, precision);
+        return new(RankPrecisions.NumberOf(precision), RankPrecisions.NameOf(precision), $"{RankPrecisions.StageTextOf(precision)}: a margin of ±{percent.ToString("0.##", _culture)}% or less");
+    }
+
+    public IReadOnlyList<RankingDetail> Details
+    {
+        get
+        {
+            var settings = Ranking.Settings;
+            var details = new List<RankingDetail>();
+            if (settings.Dungeon == null)
+            {
+                details.Add(new("Fight length", $"{settings.DurationSeconds.ToString("0.###", _culture)} s"));
+                details.Add(new("Targets", SimProfileReportHead.FightOf(settings)[0]));
+            }
+            else
+            {
+                details.Add(new("Dungeon", string.Join(", ", SimProfileReportHead.FightOf(settings))));
+                if (Ranking.Result.Results.FirstOrDefault(r => r.CandidateId == null) is { } full) details.Add(new("Mean length", TimeText(full.Result.DurationSeconds)));
+            }
+            if (Focus.Survival != null) details.Add(new("Focus", Focus.Name));
+            if (Best != null) details.Add(new("Margin of the best row", $"± {MarginText(Best.Result)}"));
+            var candidates = Ranking.Customizations?.Candidates ?? Ranking.Bag?.Simmed ?? Ranking.Rows.Count + Ranking.LeftOutRows;
+            if (candidates > 0) details.Add(new(IsCustomizations ? "Changes simmed" : "Candidates", NumberText(candidates)));
+            var fights = Ranking.Result.Stages.Sum(s => s.Fights) + (Ranking.Customizations?.Fights ?? 0);
+            if (fights > 0) details.Add(new("Fights of the stages", NumberText(fights)));
+            if (Ranking.Details is { } run)
+            {
+                details.Add(new("Time taken", TimeText(run.Seconds)));
+                details.Add(new("Engine version", run.EngineVersion));
+            }
+            if (settings.Seeds is { } seeds) details.Add(new("Seed", seeds.Run.ToString()));
+            return details;
+        }
+    }
 
     public string GainText(RankGain gain) => Signed(gain.Percent);
 
@@ -214,6 +294,27 @@ public sealed class RankingView
         new(line == null ? worn : worn with { Build = line.Row.Change.ApplyTo(worn.Build) }, Ranking.Settings with { Seeds = null });
 
     private bool IsBalance => Focus.Measure == RankMeasure.Balance;
+
+    private RankingLine PickOf(RankingLine first) => IsBag && _preferFewestChanges
+        ? RankingGroups.InOrderOfChanges(Lines.Where(l => l == first || l.TiesTheBest && Verdict(l.Result) > 0)).First()
+        : first;
+
+    public int PlaceOfCurrentBuildIn(IReadOnlyList<RankingLine> lines) => lines.TakeWhile(l => Gain(l.Result) > 0).Count();
+
+    private string? LossText(IReadOnlyList<RankGain> gains) => gains.Where(g => g.Verdict < 0).Select(g => (RankGain?)g).FirstOrDefault() is { } loss
+        ? $"{Unsigned(-loss.Percent)} {(RankFocus.LowerIsBetter(loss.Measure) ? "more" : "less")} {RankFocus.UnitOf(loss.Measure)}"
+        : null;
+
+    private RankValue ValueOf(MeasuredMean value, RankMeasure measure) => new(RankFocus.UnitOf(measure), NumberText(value.Mean), NumberText(value.Margin));
+
+    private static string ChangedText(int pieces) => $"{pieces} changed {(pieces == 1 ? "piece" : "pieces")}";
+
+    public string TimeText(double seconds)
+    {
+        var time = TimeSpan.FromSeconds(Math.Round(seconds));
+        if (time.TotalHours >= 1) return $"{NumberText(Math.Floor(time.TotalHours))} h {time.Minutes} min";
+        return time.TotalMinutes >= 1 ? $"{time.Minutes} min{(time.Seconds > 0 ? $" {time.Seconds} s" : "")}" : $"{seconds.ToString("0.#", _culture)} s";
+    }
 
     private string OtherGainsText(RankRow row) => string.Concat(Focus.OtherMeasures.Select(m => GainOf(row, m) is { } gain
         ? $" {RankFocus.UnitOf(m)} gain {GainText(gain)} ± {MarginText(gain)}."

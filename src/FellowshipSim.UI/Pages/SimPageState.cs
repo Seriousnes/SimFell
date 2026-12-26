@@ -126,7 +126,19 @@ public sealed class SimPageState
         Tab = SimTab.Hero;
     }
 
-    public RankFocus RankFocus => RankFocus.DefaultOf(HeroRole, IncomingDamageOn);
+    public RankMeasure? PickedFocus { get; set; }
+
+    public IReadOnlyList<RankFocus> RankFocuses => RankFocus.AllOf(HeroRole, IncomingDamageOn);
+
+    public RankFocus RankFocus => RankFocuses.Where(f => f.Measure == PickedFocus).Append(RankFocus.DefaultOf(HeroRole, IncomingDamageOn)).First();
+
+    public RankingTotal TotalOf(RankingKind kind, CandidateLimits limits) => new(kind, kind switch
+    {
+        RankingKind.Droptimizer => DropCandidateCount,
+        RankingKind.BestInBag => BagCombinationCount,
+        _ when CustomizationProblem != null => 0,
+        _ => CustomizationRun.CandidatesOf(CustomizationRun.StartOf(Build, CustomizationOptions), CustomizationOptions),
+    }, limits.For(RankFocus));
 
     public bool BuildPlaced { get; private set; }
 

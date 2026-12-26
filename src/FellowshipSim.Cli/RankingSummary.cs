@@ -15,10 +15,10 @@ public static class RankingSummary
     private static readonly IReadOnlyList<Column> DungeonColumns = [new("Dungeon"), new("Expected gain", true), new("Chance of a gain", true), new("Rolls", true), new("")];
 
     private static readonly IReadOnlyList<Column> DropColumns =
-        [new("#", true), new("Item"), new("Slot"), new("Gain", true), new(MarginTitle, true), new("Verdict"), new("Drop"), new("Replaces")];
+        [new("#", true), new("Item"), new("Slot"), new("Gain", true), new(MarginTitle, true), new("Verdict"), new(RankingView.StageTitle), new("Drop"), new("Replaces")];
 
     private static readonly IReadOnlyList<Column> BagColumns =
-        [new("#", true), new("Changed pieces"), new("Gain", true), new(MarginTitle, true), new("Verdict"), new("Detail")];
+        [new("#", true), new("Changed pieces"), new("Gain", true), new(MarginTitle, true), new(RankingView.FromBestTitle, true), new("Verdict"), new(RankingView.StageTitle), new("Detail")];
 
     private static readonly IReadOnlyList<Column> StepColumns =
         [new("#", true), new("Removed"), new("Added"), new("Gain", true), new(MarginTitle, true), new("Cost")];
@@ -42,6 +42,7 @@ public static class RankingSummary
             text.AppendLine();
             foreach (var stage in view.StageTexts) text.AppendLine(stage);
         }
+        if (ranking.Details is { } run) text.AppendLine().AppendLine($"Time taken: {view.TimeText(run.Seconds)}. Engine version: {run.EngineVersion}.");
         if (ranking.Settings.Seeds is { } seeds) text.AppendLine().AppendLine(TextSummary.SeedLine(seeds.Run));
         return text.Replace(RankingView.MinusSign, AsciiMinus).Replace(CustomizationNames.TimesSign, AsciiTimes).ToString();
     }
@@ -55,13 +56,29 @@ public static class RankingSummary
             text.AppendLine();
         }
         if (view.IsBag && view.Best == null) text.AppendLine(view.WornIsBestText);
-        WriteTable(text, WithOtherGains(view, view.IsBag ? BagColumns : DropColumns), view.Lines.Select(l => view.IsBag ? BagCells(view, l) : DropCells(view, l)));
+        WriteTable(text, WithOtherGains(view, view.IsBag ? BagColumns : DropColumns), RowsOf(view));
         text.AppendLine();
         text.AppendLine($"Better: {view.BetterText}");
         text.AppendLine($"{view.TiesLabel}: {view.Ties}");
         if (view.LeftOutText is { } leftOut) text.AppendLine(leftOut);
         if (view.Ranking.Drops != null) text.AppendLine(RankingView.AssumptionsText);
     }
+
+    private static IReadOnlyList<IReadOnlyList<string>> RowsOf(RankingView view)
+    {
+        var at = view.Best == null && view.IsBag ? 0 : view.PlaceOfCurrentBuildIn(view.Lines);
+        IReadOnlyList<string> currentBuild = [.. WithOtherGains(view, view.IsBag ? BagColumns : DropColumns).Select((column, i) => i switch
+        {
+            0 => TextSummary.Empty,
+            1 => RankingView.BaseLabel,
+            _ => column.Title == RankingView.FromBestTitle && view.FromBest(view.Base) is { } behind ? view.GainText(behind) : "",
+        })];
+        var rows = view.Lines.Select(l => view.IsBag ? BagCells(view, l) : DropCells(view, l)).ToList();
+        rows.Insert(at, currentBuild);
+        return rows;
+    }
+
+    private static string StageOf(RankingView view, RankingLine line) => view.StageOf(line.Result)?.Name ?? "";
 
     private static IReadOnlyList<Column> WithOtherGains(RankingView view, IReadOnlyList<Column> columns)
     {
@@ -77,17 +94,22 @@ public static class RankingSummary
     private static IReadOnlyList<string> DropCells(RankingView view, RankingLine line) =>
     [
         view.NumberText(line.Place), line.Row.Label, view.SlotsText(line), view.GainText(line.Result), view.MarginText(line.Result),
-        .. OtherGains(view, m => view.GainOf(line.Result, m)), VerdictOf(view, line), DetailOf(view, line), string.Join("; ", line.Pieces.Select(view.ReplacedText)),
+        .. OtherGains(view, m => view.GainOf(line.Result, m)), VerdictOf(view, line), StageOf(view, line), DetailOf(view, line), string.Join("; ", line.Pieces.Select(view.ReplacedText)),
     ];
 
     private static IReadOnlyList<string> BagCells(RankingView view, RankingLine line) =>
     [
         view.NumberText(line.Place), string.Join("; ", line.Pieces.Select(p => $"{view.ItemOf(p)?.Name} ({view.PieceText(p)})")), view.GainText(line.Result),
-        view.MarginText(line.Result), .. OtherGains(view, m => view.GainOf(line.Result, m)), VerdictOf(view, line), DetailOf(view, line),
+        view.MarginText(line.Result), .. OtherGains(view, m => view.GainOf(line.Result, m)), view.FromBest(line.Result) is { } behind ? view.GainText(behind) : "",
+        VerdictOf(view, line), StageOf(view, line), DetailOf(view, line),
     ];
 
-    private static string VerdictOf(RankingView view, RankingLine line) =>
-        line.TiesTheBest && view.Best != null ? $"{view.VerdictText(line.Result)}, {RankingView.TieText.ToLowerInvariant()}" : view.VerdictText(line.Result);
+    private static string VerdictOf(RankingView view, RankingLine line) => string.Join(", ", new[]
+    {
+        view.VerdictText(line.Result),
+        line.TiesTheBest && view.Best != null ? RankingView.TieText.ToLowerInvariant() : null,
+        view.LossText(line.Result),
+    }.OfType<string>());
 
     private static string DetailOf(RankingView view, RankingLine line) => string.Join(". ", view.ChangeTexts(line.Row).Prepend(line.Row.Detail));
 

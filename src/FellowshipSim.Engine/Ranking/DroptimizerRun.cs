@@ -22,7 +22,8 @@ public static class DroptimizerRun
         var ranked = options ?? RankOptions.For(RankingKind.Droptimizer, profile.Build.Hero, settings, candidates.Rows.Count, focus);
         var seeded = settings.Seeded();
         var stepsOfValues = candidates.ChangesCapacity ? 1 : 0;
-        var steps = stepsOfValues + ranked.Stages.Count + 1;
+        var stepCount = stepsOfValues + ranked.Stages.Count + 1;
+        IReadOnlyList<RankingStep> steps = [.. candidates.ChangesCapacity ? [RankingStep.ModifierValues] : Array.Empty<RankingStep>(), RankingStep.Candidates, RankingStep.FullResults];
         if (candidates.ChangesCapacity)
         {
             candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), ranked.Focus,
@@ -34,7 +35,7 @@ public static class DroptimizerRun
         return new DroptimizerResult(worn, seeded, run, dungeons, ranked.Focus, candidates, result);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
-            progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, steps, progress);
+            progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, stepCount, steps, progress);
 
         DropCandidates CandidatesWith(IReadOnlyDictionary<Modifier, double> values) =>
             DropCandidates.For(worn.Build, run, dungeons, settings.DropTempers, settings.MaxLegendaries, values);

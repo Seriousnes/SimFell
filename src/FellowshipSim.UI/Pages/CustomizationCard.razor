@@ -54,17 +54,10 @@
                 <input type="number" min="1" step="1" @bind:get="State.MostRounds" @bind:set="SetRounds" />
             </label>
         </div>
-        <div class="count">
-            @if (State.CustomizationProblem is { } problem)
-            {
-                <span class="field-error">@problem</span>
-            }
-            else
-            {
-                <strong>At most @Rounds(State.MostRounds)</strong>
-                <span class="meta" data-tooltip="The modifier values and the stages of a round, at this app's measured speed for one enemy. More enemies take longer">Expected time: about @RoundMinutes a round</span>
-            }
-        </div>
+        <FocusChoice State="State" OnChanged="OnChanged" />
+        <RankingTotalText Total="State.TotalOf(RankingKind.Customizations, Limits)" Problem="@State.CustomizationProblem">
+            <span class="meta">At most @Rounds(State.MostRounds). The first round's gem and trait values can change the number by a few.</span>
+        </RankingTotalText>
     </div>
 </Card>
 
@@ -81,17 +74,6 @@
     private bool On => State.Extra == SimExtra.Customizations;
 
     public static string Rounds(int count) => RankingCount.Rounds(count, CultureInfo.CurrentCulture);
-
-    private string RoundMinutes
-    {
-        get
-        {
-            var settings = State.FightSettings(State.Iterations, State.Threads);
-            var fights = ExpectedFights.OfCustomizationRound(State.Build, settings, State.CustomizationOptions, State.RankFocus);
-            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankFocus, fights, State.Threads, State.FightSeconds));
-            return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
-        }
-    }
 
     private static string TextOf(int tier) => tier.ToString(CultureInfo.InvariantCulture);
 

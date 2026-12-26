@@ -1,6 +1,3 @@
-using System.Globalization;
-using FellowshipSim.Core.Import;
-
 namespace FellowshipSim.Engine.Ranking;
 
 public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
@@ -12,23 +9,6 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
     public static CandidateLimits Browser { get; } = new(3_900, 2_400, 2_400);
 
     public const int Smallest = 230;
-
-    private const double MeasuredMinutes = 10;
-
-    private const int MeasuredFightsPerCandidate = 100;
-
-    private const int MeasuredThreads = 8;
-
-    public double Minutes(string hero, RankFocus focus, long fights, int threads, double seconds) =>
-        MeasuredMinutes * fights / ((double)For(focus) * MeasuredFightsPerCandidate)
-            * MeasuredFights.ReferenceOf(focus).FightsPerSecond / MeasuredFights.Of(hero, focus).FightsPerSecond
-            * MeasuredThreads / threads * seconds / MeasuredFights.SpeedSeconds;
-
-    public string DroptimizerTimeText(CharacterBuild build, SimSettings settings, DropCandidates candidates, RankFocus focus, int threads, CultureInfo culture)
-    {
-        var minutes = Minutes(build.Hero, focus, ExpectedFights.OfDroptimizer(build, settings, candidates, focus), threads, settings.DurationSeconds);
-        return $"Expected time: about {RankingCount.Minutes(minutes, culture)}";
-    }
 
     public int For(RankFocus focus) => focus.Survival switch
     {

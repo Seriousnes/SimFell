@@ -1,13 +1,49 @@
 @using System.Globalization
 @using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
 <section class="card">
-    <h3>Best gear</h3>
+    <div class="card-head">
+        <h3>Best gear</h3>
+        @if (Best != null)
+        {
+            <div class="buttons">
+                <button type="button" class="secondary-button load" @onclick="LoadClicked">Load</button>
+            </div>
+        }
+    </div>
     @if (Best is not { } best)
     {
-        <p class="worn-best">@WornIsBestText</p>
+        <p class="worn-best"><Icon Shape="IconShape.Check" /><strong>@WornIsBestText</strong></p>
+        <table class="gear worn-only">
+            <thead>
+                <tr>
+                    <th>Slot</th>
+                    <th>Gear worn</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var slot in GearSlots.All)
+                {
+                    <tr @key="slot">
+                        <td class="slot">@GearSlots.Label(slot)</td>
+                        <td>@Piece(PieceOf(Worn, slot))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
     }
     else
     {
+        @if (HasTies)
+        {
+            <div class="preference">
+                <label class="fewest">
+                    <input type="checkbox" checked="@PreferFewestChanges" @onchange="c => PreferFewestChangesChanged.InvokeAsync(c.Value is true)" />
+                    <span>@RankingView.FewestChangesText</span>
+                </label>
+                <span class="meta" role="status">@PreferredText</span>
+            </div>
+        }
         <div class="columns">
             <table class="gear">
                 <thead>
@@ -22,8 +58,15 @@
                     {
                         var worn = PieceOf(Worn, slot);
                         var other = PieceOf(best, slot);
-                        <tr @key="slot" class="@(worn != other ? "changed" : "")">
-                            <td class="slot">@GearSlots.Label(slot)</td>
+                        var changed = worn != other;
+                        <tr @key="slot" class="@(changed ? "changed" : "")">
+                            <td class="slot">
+                                @GearSlots.Label(slot)
+                                @if (changed)
+                                {
+                                    <span class="mark"><Icon Shape="IconShape.Refresh" />Changed</span>
+                                }
+                            </td>
                             <td>@Piece(worn)</td>
                             <td>@Piece(other)</td>
                         </tr>
@@ -65,6 +108,16 @@
 
     [Parameter, EditorRequired] public string WornIsBestText { get; set; } = "";
 
+    [Parameter] public bool HasTies { get; set; }
+
+    [Parameter] public string? PreferredText { get; set; }
+
+    [Parameter] public bool PreferFewestChanges { get; set; } = true;
+
+    [Parameter] public EventCallback<bool> PreferFewestChangesChanged { get; set; }
+
+    [Parameter] public EventCallback LoadClicked { get; set; }
+
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private readonly record struct StatChange(string Name, double Worn, double Best);
@@ -84,13 +137,14 @@
                      @attributes="CodexTooltips.Item(Worn.Hero, item, piece.ToBagItem()).Attributes" />
                 <span class="piece-name">
                     <span class="@(item.Legendary ? "legendary-name" : "")">@item.Name</span>
-                    @if (!item.IsTopDrop(piece.ItemLevel, piece.Rarity))
+                    @if (item.WeaponPower is { } power)
                     {
-                        <span class="meta">@piece.Rarity, item level @piece.ItemLevel</span>
+                        <span class="meta">@power</span>
                     }
-                    @if (piece.Tempers < item.MaxTempersAt(piece.ItemLevel, piece.Rarity))
+                    <span class="meta">@piece.Rarity, item level @piece.ItemLevel</span>
+                    @if (item.MaxTempersAt(piece.ItemLevel, piece.Rarity) is > 0 and var most)
                     {
-                        <span class="meta">@piece.Tempers of @item.MaxTempersAt(piece.ItemLevel, piece.Rarity) tempers</span>
+                        <span class="meta">@piece.Tempers of @most tempers</span>
                     }
                 </span>
             </span>

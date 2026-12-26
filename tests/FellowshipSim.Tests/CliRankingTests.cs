@@ -132,7 +132,10 @@ public sealed class CliRankingTests : IDisposable
         var sim = Options("--iterations 2 --duration 5 --threads 4 --seed 3").Read(profile.Format());
         var expected = (await BestInBagRun.RunAsync(new LocalSimEngine(), sim.Profile, sim.Settings, new BagPicks(new HashSet<int>(), new HashSet<GearSlot> { GearSlot.Back }), CandidateLimits.Desktop.Dps)).ToSaved();
         Assert.Equal(2, expected.Rows.Count);
-        Assert.Equal(JsonSerializer.Serialize(expected, Web), File.ReadAllText(output).TrimEnd());
+        var written = JsonSerializer.Deserialize<SavedRanking>(File.ReadAllText(output), Web)!;
+        Assert.True(written.Details!.Seconds > 0);
+        Assert.Equal(EngineVersion.Text, written.Details.EngineVersion);
+        Assert.Equal(JsonSerializer.Serialize(expected, Web), JsonSerializer.Serialize(written with { Details = null }, Web));
     }
 
     [Fact]
@@ -217,21 +220,30 @@ public sealed class CliRankingTests : IDisposable
     }
 
     [Fact]
-    public void Droptimizer_Above_The_Limit_Has_The_Pages_Expected_Time_As_A_Warning()
+    public void Each_Ranking_Has_The_Total_Of_Its_Card()
     {
         var options = Options("--rank droptimizer --from Stormwatch --threads 4 --duration 60");
         var sim = options.Read(RankingFixture.Profile("Rime").Format());
         var page = PageOf(sim);
         page.LeftOutDungeons.Clear();
         page.LeftOutDungeons.UnionWith(page.DropDungeons.Except(["Stormwatch"]));
-        var limits = CandidateLimits.Desktop with { Dps = page.DropCandidateCount - 1 };
 
-        var warning = options.Ranking!.WarningFor(sim, limits)!;
+        Assert.Equal(page.TotalOf(RankingKind.Droptimizer, CandidateLimits.Desktop), options.Ranking!.TotalFor(sim));
+        Assert.Equal(page.TotalOf(RankingKind.Customizations, CandidateLimits.Desktop), Options("--rank customizations").Ranking!.TotalFor(sim));
+        Assert.Null(Options("--rank best-in-bag").Ranking!.TotalFor(sim));
+        var withBag = Options("--rank best-in-bag").Read(WithBag().Format());
+        Assert.Equal(PageOf(withBag).TotalOf(RankingKind.BestInBag, CandidateLimits.Desktop), Options("--rank best-in-bag").Ranking!.TotalFor(withBag));
+    }
 
-        Assert.StartsWith($"{page.DropCandidateCount} candidates, above the limit of {page.DropCandidateCount - 1}. Expected time: about ", warning);
-        Assert.Contains(limits.DroptimizerTimeText(page.Build, page.FightSettings(page.Iterations, 4), page.DropCandidates, page.RankFocus, 4, CultureInfo.InvariantCulture), warning);
-        Assert.Null(options.Ranking!.WarningFor(sim, limits with { Dps = page.DropCandidateCount }));
-        Assert.Null(Options("--rank customizations").Ranking!.WarningFor(sim, limits));
+    [Fact]
+    public void The_Lines_Of_A_Total_Have_The_Warning_And_The_Note_Of_The_Page()
+    {
+        Assert.Equal(["61 items to rank."], RankingOptions.LinesOf(new RankingTotal(RankingKind.Droptimizer, 61, 18_000)));
+        Assert.Collection(RankingOptions.LinesOf(new RankingTotal(RankingKind.BestInBag, 300_001, 18_000)),
+            line => Assert.Equal("300,001 combinations to rank.", line),
+            line => Assert.StartsWith("300,001 combinations take long to sim.", line),
+            line => Assert.StartsWith("Above 18,000 combinations", line));
+        Assert.Empty(RankingOptions.LinesOf(new RankingTotal(RankingKind.BestInBag, 10_000_001, 18_000)));
     }
 
     [Fact]

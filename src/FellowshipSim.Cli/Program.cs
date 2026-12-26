@@ -145,7 +145,10 @@ static async Task<int> RankAsync(CliOptions options, RankingOptions ranking, Loc
     RankedBuild ranked;
     try
     {
-        if (ranking.WarningFor(sim, RankingOptions.Limits) is { } warning) error.WriteLine($"simfell: {warning}");
+        if (ranking.TotalFor(sim) is { } total)
+        {
+            foreach (var line in RankingOptions.LinesOf(total)) error.WriteLine($"simfell: {line}");
+        }
         ranked = await ranking.RunAsync(engine, sim, progress, cancel);
     }
     catch (OperationCanceledException) when (cancel.IsCancellationRequested)

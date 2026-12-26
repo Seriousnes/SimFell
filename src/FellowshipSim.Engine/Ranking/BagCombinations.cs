@@ -4,8 +4,6 @@ namespace FellowshipSim.Engine.Ranking;
 
 public static class BagCombinations
 {
-    public const long CombinationLimit = 10_000_000;
-
     public static long Count(BagSelection selection)
     {
         var ways = new UInt128[Math.Clamp(selection.MaxLegendaries, 0, GearSlots.All.Count) + 1];
@@ -34,7 +32,7 @@ public static class BagCombinations
                 throw new SimEngineException($"{GearSlots.Key(slot)} has {pieces.Count} options, and a slot has at most {BagCandidate.MostOptions}");
         }
         var count = Count(selection);
-        if (count > CombinationLimit) throw new SimEngineException($"The bag has {count:N0} combinations, and the limit is {CombinationLimit:N0}");
+        if (count > RankingTotal.Most) throw new SimEngineException($"The bag has {count:N0} combinations, and the most is {RankingTotal.Most:N0}");
 
         var keys = new CombinationKeys(selection, armorCounts);
         var kinds = KindOptions.Of(selection, keys).ToLookup(k => k.EachPickHasItsOwnIdentity);

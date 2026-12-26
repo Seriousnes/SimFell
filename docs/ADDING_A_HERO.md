@@ -239,14 +239,12 @@ Add the `partial` class to its folder in the table above, deriving from `Aspect`
 ### A new hero in the gear rankings
 
 Add a row to `MeasuredFights.All` in `FellowshipSim.Engine/Ranking` for each measure the hero ranks by: DPS for a DPS
-hero, HPS for a healer, EHRPS and DPS for a tank. The cards' expected time reads it, and `ExpectedFightsTests` fails
-without it.
+hero, HPS for a healer, EHRPS and DPS for a tank. The stages of a ranking read it, and `MeasuredFightsTests`
+fails without it.
 
-- The deviations are the standard deviation of one fight, in percent of the mean, in fights of 30, 60, 120, 180, 300 and
-  600 seconds. Measure each in 2,000 fights of the hero's patch profile on one training dummy with
-  `length_variance=0.2`.
-- The fights a second are for 300-second fights. The expected time reads their ratio to the row of Rime (DPS), Helena
-  (EHRPS) or Sylvie (HPS), so measure that hero beside the new one and scale to its row.
+The deviations are the standard deviation of one fight, in percent of the mean, in fights of 30, 60, 120, 180, 300 and
+600 seconds. Measure each in 2,000 fights of the hero's patch profile on one training dummy with
+`length_variance=0.2`.
 
 ## 5. Checking against combat logs
 

@@ -247,7 +247,7 @@ public class BagCombinationsTests
 
         foreach (var item in GearItem.Of("Rime")) build.AddToBag(new BagItem(item.Id, 8));
         var all = BagSelection.For(build, NoneLeftOut, NoneLocked, 1);
-        Assert.True(BagCombinations.Count(all) > BagCombinations.CombinationLimit);
+        Assert.True(BagCombinations.Count(all) > RankingTotal.Most);
         Assert.Throws<SimEngineException>(() => BagCombinations.Distinct(all, false));
     }
 

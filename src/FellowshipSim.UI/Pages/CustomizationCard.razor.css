@@ -93,26 +93,6 @@
   font-size: 14px;
 }
 
-.count {
-  margin-top: 14px;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 14px;
-  min-height: 36px;
-}
-
-.count strong {
-  color: var(--heading);
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-}
-
-.count .field-warning,
-.count .field-error {
-  margin: 0;
-}
-
 @media (max-width: 600px) {
   .kinds {
     grid-template-columns: repeat(2, minmax(0, 1fr));

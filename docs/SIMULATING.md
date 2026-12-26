@@ -285,8 +285,9 @@ A DPS hero ranks by DPS. A tank or a healer ranks by a [focus](#focus-of-a-tank-
 - **The action list** stays the same for every candidate. A ranking shows the best gear for that list, and a large
   change of stats or another Legendary can need another list. Sim the best builds with a list written for them before a
   costly change.
-- **The expected time** on a card is for the hero, the fight's length and the threads, against one enemy. More enemies
-  take longer.
+- **The total** is on each card before a run, and changes with the picks: the items of Droptimizer, the combinations of
+  Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the card has a warning:
+  the run takes long, and fewer picks give a faster result.
 
 ### Droptimizer
 
@@ -333,7 +334,7 @@ the worn gear alone.
 Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with every item unchecked also keeps it.
 
 - **Combination limit.** A bag has at most 10,000,000 combinations and 16 items a slot. Its two rings are different
-  items, and so are its two relics. Above a limit, the run is off and the card names the slots with the most items.
+  items, and so are its two relics. Above a limit, the run cannot start and the card names the slots with the most items.
 - **Equal combinations.** Combinations with equal stats, modifier slots, weapon, relics and Legendary are one candidate.
   Armor counts too in a tank's or a healer's sim. The result has the combination with the fewest changed pieces.
 - **Candidate limit.** A bag with more candidates than the following limits is screened first:
@@ -348,8 +349,10 @@ A screened run sims a sample of the bag, fits the ranking's number to the stats,
 result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
 the result says that the limit cut the list, lock slots or uncheck items and run again.
 
-The result shows the best gear beside the gear worn, then the best combination and its ties, the fewest changed pieces
-first. When no combination is a gain, it says that the gear worn is the best of the bag.
+The result shows the best gear beside the gear worn, slot by slot, with a mark on each changed piece. Among the ties with
+the best it takes the one with the fewest changed pieces. Uncheck **Prefer the fewest changed pieces among ties** to take
+row 1. The best combination and its ties, the sidegrades, are a group of their own at the top. **From best** is a row's
+difference from row 1. When no combination is a gain, the result says that the gear worn is the best of the bag.
 
 ### Customization optimizer
 
@@ -405,6 +408,12 @@ Each row is one build against the current build:
 - **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
+- **Loss**: a Better row with a loss of DPS, HPS or EHRPS above its margin names it, such as `15.30% less HPS`.
+- **Stage** is the last stage of the row. Rows that reached a later stage are first, and the rows of one stage are in the
+  order of their gain.
+- **Current build** has its own place among the rows. **Go to current build** goes to it.
+
+**Run details** has the fight, the counts of fights and candidates, the time taken, the engine version and the seed.
 
 A ranking has up to three stages, and each has one precision, the margin of a gain in the ranking's focus:
 
@@ -432,7 +441,7 @@ best rows. A saved ranking has its best 500 rows.
 
 ### Focus of a tank or a healer
 
-The focus is the number a ranking compares. It orders the rows, picks the candidates that go on, values the gems and the
+The focus is the number a ranking compares, and each ranking's card has the choice. It orders the rows, picks the candidates that go on, values the gems and the
 modifiers, and has the stages' precision.
 
 | Focus | Hero | Order | Use |
@@ -509,8 +518,8 @@ option without its ranking is a usage error.
 | `customizations` | `--kinds <list>` | `gems`, `stat-enchants`, `gem-power`, `glyphs`, `sigils`, `aspects`, `protective-enchants`, separated by commas (every kind) |
 | | `--rounds <n>` | the most rounds (20) |
 
-The stages set the fights of a ranking, and `--iterations` the fights of the 10 best rows' full results. Droptimizer
-above the candidate limit writes its expected time to stderr and runs. In a customizations run each socket keeps its
+The stages set the fights of a ranking, and `--iterations` the fights of the 10 best rows' full results. The
+command writes the total of the run to stderr before it starts, with the warning and the note of the card. In a customizations run each socket keeps its
 gem's tier. `--format json` is the `SavedRanking` record, and
 `--format html` a page of the table with the full results.
 
@@ -524,25 +533,29 @@ The output starts with the current build and the dungeons, and then has the rows
 
 ```
 Droptimizer: winter-reset_rime (Rime)
-Current build: 23,390 DPS ± 8
+Current build: 23,396 DPS ± 8
 Drops of Eternal 7. The drops have their most tempers.
 
 Dungeon     Expected gain  Chance of a gain  Rolls
-Stormwatch         +0.49%             21.5%      2
+Stormwatch         +0.50%             21.5%      2
 
- #  Item                          Slot            Gain  Margin  Verdict            Drop                                                   Replaces
- 1  Void-touched Conduit          Weapon        +6.95%   0.05%  Better             Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
- 2  Orb of Gathering Storms       Relic         +1.70%   0.18%  Better             Item level 315, 8 tempers                              Orb of Awakened Gaze
- 3  Sandstride Bindings           Feet          +0.07%   0.16%  Too close to call  Item level 315, 8 tempers                              Elemental Footwraps
+ #  Item                          Slot            Gain  Margin  Verdict            Stage             Drop                                                   Replaces
+ 1  Void-touched Conduit          Weapon        +6.96%   0.05%  Better             High precision    Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
+ 2  Orb of Gathering Storms       Relic         +1.74%   0.18%  Better             Medium precision  Item level 315, 8 tempers                              Orb of Awakened Gaze
+ 3  Sandstride Bindings           Feet          +0.12%   0.17%  Too close to call  Medium precision  Item level 315, 8 tempers                              Elemental Footwraps
+ -  Current build
+ 4  Hourglass Gown                Chest         -0.29%   0.18%  Worse              Medium precision  Item level 315, 8 tempers                              Regalia of Hubris
 ...
 Better: 2 of 18
 Ties with the best: 0
 ...
 Stage 1, Low precision (±5%): 18 candidates, 1,150 fights.
-Stage 2, Medium precision (±0.2%): 13 candidates, 206,100 fights.
-Stage 3, High precision (±0.05%): 1 candidate, 487,700 fights.
+Stage 2, Medium precision (±0.2%): 14 candidates, 217,700 fights.
+Stage 3, High precision (±0.05%): 1 candidate, 490,500 fights.
 
-Seed: ee0441d0-34f6-4eb1-b7cf-30226f036efc
+Time taken: 1 min 51 s. Engine version: development f3d66d2c.
+
+Seed: e33158be-13c0-4174-b177-10fcca239a12
 ```
 
 Rank the bag of a profile with the bag lines of [Best in bag](#best-in-bag), without one of its items and with a slot

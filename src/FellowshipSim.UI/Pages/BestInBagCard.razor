@@ -1,4 +1,3 @@
-@using System.Globalization
 @using FellowshipSim.Core.Import
 @using FellowshipSim.Engine.Ranking
 @inject CandidateLimits Limits
@@ -66,21 +65,8 @@
                     </div>
                 }
             </div>
-            <div class="count">
-                <strong>@Combinations(State.BagCombinationCount)</strong>
-                @if (State.BagProblem is { } problem)
-                {
-                    <span class="field-error">@problem</span>
-                }
-                else
-                {
-                    <span class="meta">Expected time: at most about @Minutes</span>
-                    @if (State.BagCombinationCount > Limit)
-                    {
-                        <span class="meta">With more than @Limit.ToString("N0", CultureInfo.CurrentCulture) different stat totals, a fit of @MeasureText to the stats of a sample picks the ones to sim.</span>
-                    }
-                }
-            </div>
+            <FocusChoice State="State" OnChanged="OnChanged" />
+            <RankingTotalText Total="State.TotalOf(RankingKind.BestInBag, Limits)" Problem="@State.BagProblem" />
         }
     </div>
 </Card>
@@ -97,10 +83,6 @@
 
     private bool On => State.Extra == SimExtra.BestInBag;
 
-    private int Limit => Limits.For(State.RankFocus);
-
-    private string MeasureText => State.RankFocus.Measure == RankMeasure.Balance ? $"the {RankFocus.BalanceUnit}" : RankFocus.UnitOf(State.RankFocus.Measure);
-
     protected override void OnParametersSet()
     {
         var every = BagPicks.Every.SelectionOf(State.Build, State.MaxLegendaries);
@@ -113,20 +95,6 @@
                 ])).Where(k => k.Options.Count > 0),
         ];
         _shown = _kinds.SelectMany(k => k.Options).Select(o => o.Item.Id).ToHashSet();
-    }
-
-    public static string Combinations(long count) =>
-        RankingCount.Combinations(count, CultureInfo.CurrentCulture);
-
-    private string Minutes
-    {
-        get
-        {
-            var settings = State.FightSettings(State.Iterations, State.Threads);
-            var fights = ExpectedFights.OfBag(State.Build, settings, State.BagSelection, Limit, State.RankFocus);
-            var minutes = Math.Ceiling(Limits.Minutes(State.Build.Hero, State.RankFocus, fights, State.Threads, State.FightSeconds));
-            return string.Format(CultureInfo.CurrentCulture, "{0:N0} {1}", minutes, minutes <= 1 ? "minute" : "minutes");
-        }
     }
 
     private GearItem? Worn(GearSlot slot) => State.Editor.Item(slot);
