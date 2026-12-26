@@ -17,15 +17,6 @@
   color: var(--muted);
 }
 
-.gain {
-  color: var(--heading);
-}
-
-.loss,
-.loses {
-  color: var(--bad);
-}
-
 .loses {
   display: flex;
   align-items: center;

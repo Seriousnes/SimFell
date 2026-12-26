@@ -1,5 +1,6 @@
 @using System.Globalization
 @using FellowshipSim.Core.Import
+@using FellowshipSim.Engine.Ranking
 @inject SimPageState Sim
 @inject IAppViews Views
 @if (Report is { } shown)
@@ -21,7 +22,7 @@ else
         </div>
         <div class="tile">
             <span>Best change</span>
-            <strong class="@Class(Best)">@Signed(Change(Best))</strong>
+            <strong class="@(Verdict(Best) == 0 ? "same" : "")" style="@StyleOf(Best)">@Signed(Change(Best))</strong>
             <em>@(Best == Base ? "nothing beat it" : Best.Label)</em>
         </div>
         <div class="tile">
@@ -138,7 +139,7 @@ else
                                 }
                                 else
                                 {
-                                    <strong>@Signed(Change(run))</strong>
+                                    <strong style="@StyleOf(run)">@Signed(Change(run))</strong>
                                     <span>@SignedN(run.Result.MeanDps - Base.Result.MeanDps) DPS</span>
                                 }
                             </td>
@@ -150,7 +151,7 @@ else
                                     {
                                         var change = Change(run);
                                         var whisker = DifferenceMargin(run) / Base.Result.MeanDps * Core.Domain.Percentage.PerFraction;
-                                        <i class="bar @Class(run)" style="@Span(Math.Min(0, change), Math.Max(0, change))"></i>
+                                        <i class="bar @Class(run)" style="@StyleOf(run); @Span(Math.Min(0, change), Math.Max(0, change))"></i>
                                         <i class="whisker" style="@Span(change - whisker, change + whisker)"></i>
                                     }
                                 </div>
@@ -227,6 +228,11 @@ else
         var difference = run.Result.MeanDps - Base.Result.MeanDps;
         return Math.Abs(difference) <= DifferenceMargin(run) ? 0 : Math.Sign(difference);
     }
+
+    private RankGain GainOf(SimRun run) =>
+        new(RankMeasure.Dps, Change(run), Base.Result.MeanDps > 0 ? DifferenceMargin(run) / Base.Result.MeanDps * Core.Domain.Percentage.PerFraction : 0);
+
+    private string? StyleOf(SimRun run) => GainScale.Of(Others.Select(GainOf)).StyleOf(GainOf(run));
 
     private string VerdictText(SimRun run) => Verdict(run) switch { > 0 => "Better", < 0 => "Worse", _ => "Too close to call" };
 

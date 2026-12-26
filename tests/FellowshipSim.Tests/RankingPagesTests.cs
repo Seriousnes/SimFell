@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using FellowshipSim.Cli;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
@@ -170,6 +171,33 @@ public class RankingPagesTests
     {
         var build = RankingFixture.Profile("Rime").Build;
         Assert.Equal(text, new RankingView(BetterBag(build), build, Culture).TimeText(seconds));
+    }
+
+    [Theory]
+    [InlineData(10, "color: color-mix(in oklch, var(--better), var(--best) 100%)")]
+    [InlineData(2.5, "color: color-mix(in oklch, var(--better), var(--best) 25%)")]
+    [InlineData(0.5, null)]
+    [InlineData(-1, "color: color-mix(in oklch, var(--worse), var(--worst) 25%)")]
+    [InlineData(-4, "color: color-mix(in oklch, var(--worse), var(--worst) 100%)")]
+    public void A_Gain_Goes_From_Green_To_Blue_And_A_Loss_From_Yellow_To_Red(double percent, string? style)
+    {
+        RankGain Of(double gain) => new(RankMeasure.Ehrps, gain, 0.5);
+        Assert.Equal(style, GainScale.Of([Of(10), Of(2.5), Of(0.5), Of(-1), Of(-4)]).StyleOf(Of(percent)));
+    }
+
+    [Fact]
+    public async Task A_Tanks_Fall_Of_Ehrps_Has_A_Minus_Sign_And_The_Color_Of_A_Better_Result()
+    {
+        const string best = "style=\"color: color-mix\\(in oklch, var\\(--better\\), var\\(--best\\) 100%\\)\"[^>]*>−15.00%<";
+        var profile = RankingFixture.Profile("Helena");
+        var ranking = Sides(profile.Build, new(RankMeasure.Balance, RankMeasure.Ehrps), new(1200, 1, 5), new(1700, 2, 5));
+        var html = WebUtility.HtmlDecode(await RenderAsync<RankingResult>(null, With("Ranking", ranking), With("Profile", profile.Format()), With("Hero", "Helena")));
+        Assert.Matches(best, html);
+        Assert.Contains("EHRPS change", html);
+        var report = WebUtility.HtmlDecode(RankingReportWriter.Render(new RankedBuild(profile, ranking), GamePatch.Current, DateTime.UnixEpoch));
+        Assert.Matches(best, report);
+        Assert.Contains("--best:", report);
+        Assert.Contains("EHRPS change", RankingSummary.Format(new RankedBuild(profile, ranking)));
     }
 
     [Fact]

@@ -402,9 +402,12 @@ Slots empty on the current build stay empty.
 
 Each row is one build against the current build:
 
-- **Gain** is in percent of the current build. An EHRPS gain is a fall of EHRPS. A tank's or a healer's row has the gain of
+- **Gain** is in percent of the current build. An EHRPS change has the sign of the number itself, so a fall of EHRPS is
+  `−15.00%` and is better. A tank's or a healer's row has the gain of
   its focus, and the gains of DPS and of EHRPS or HPS, each with its margin.
 - **Margin** is the gain's margin of error at 95% confidence.
+- **Color**: a better result is green to blue, and a worse one is yellow to red. In each column the best result of the ranking is the bluest
+  and the worst is the reddest. A result within its margin is gray.
 - **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
@@ -462,7 +465,7 @@ The balance score is 100 for the current build, and a gain is the mean of two pe
   damage taken. Its gain is 2%.
 
 A tank's EHRPS can be a small number, where a small change is a large percentage. The share of the damage taken has an equal
-weight for a tank with a low EHRPS and one with a high EHRPS. A row still shows the EHRPS gain in percent of the EHRPS, 10%
+weight for a tank with a low EHRPS and one with a high EHRPS. A row still shows the EHRPS change in percent of the EHRPS, −10%
 for this gear.
 
 Read both gains of a Balance row before you choose. Two rows can tie with one ahead on DPS and the other on survival. The

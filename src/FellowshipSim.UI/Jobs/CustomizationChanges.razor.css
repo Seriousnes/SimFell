@@ -130,16 +130,11 @@ td.l {
 }
 
 .gain-cell {
-  color: var(--heading);
   white-space: nowrap;
 }
 
 .gain-cell.same {
   color: var(--muted);
-}
-
-.gain-cell.loss {
-  color: var(--bad);
 }
 
 .gain-cell strong {

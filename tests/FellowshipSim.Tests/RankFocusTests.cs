@@ -78,7 +78,7 @@ public class RankFocusTests
 
     [Theory]
     [InlineData(RankMeasure.Dps, new[] { 1, 3, 2 }, "+3.00%")]
-    [InlineData(RankMeasure.Ehrps, new[] { 2, 3, 1 }, "+40.00%")]
+    [InlineData(RankMeasure.Ehrps, new[] { 2, 3, 1 }, "−40.00%")]
     [InlineData(RankMeasure.Balance, new[] { 3, 2, 1 }, "+2.00%")]
     public async Task A_Tanks_Balance_Has_The_Fall_Of_Ehrps_As_A_Share_Of_The_Damage_Taken(RankMeasure measure, int[] order, string best)
     {
@@ -198,7 +198,7 @@ public class RankFocusTests
     }
 
     [Theory]
-    [InlineData(1, "EHRPS", "+10.00%")]
+    [InlineData(1, "EHRPS", "−10.00%")]
     [InlineData(2, "HPS", "−10.00%")]
     public void A_Ranking_Saved_Before_The_Focus_Opens_With_Its_Measure(int measure, string unit, string gain)
     {
@@ -228,7 +228,7 @@ public class RankFocusTests
         var tip = view.VerdictTip(view.Lines[0].Result);
         Assert.Contains("102.00 Balance against 100.00", tip);
         Assert.Contains("DPS gain +3.00%", tip);
-        Assert.Contains("EHRPS gain +10.00%", tip);
+        Assert.Contains("EHRPS change −10.00%", tip);
     }
 
     [Theory]

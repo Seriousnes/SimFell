@@ -24,12 +24,12 @@ else
             }
         </div>
         <div class="tile">
-            <span>@(_view.IsCustomizations ? "Whole gain" : "Best")</span>
-            <strong class="@(_view.Best == null ? "same" : Class(_view.Best.Result))">@_view.GainText(_view.Best?.Result ?? _view.Base)</strong>
+            <span>@(_view.IsCustomizations ? _view.WholeGainTitle : "Best")</span>
+            <strong class="@(_view.Best == null || _view.Verdict(_view.Best.Result) == 0 ? "same" : "")" style="@(_view.Best == null ? null : RowStyle(_view.Best.Result))">@_view.GainText(_view.Best?.Result ?? _view.Base)</strong>
             <em data-tooltip="@_view.BestText">@_view.BestText</em>
             @if (_view.Best is { } picked)
             {
-                <SideGains View="_view" Gains="_view.OtherGainsOf(picked.Result)" Loss="@_view.LossText(picked.Result)" />
+                <SideGains View="_view" Gains="_view.OtherGainsOf(picked.Result)" Loss="_view.LossOf(picked.Result)" StyleOf="_view.RowStyle" />
             }
         </div>
         @if (Ranking.Customizations is { } customizations)
@@ -123,7 +123,7 @@ else
                         <th data-tooltip="@GainTip">@_view.GainTitle</th>
                         @foreach (var measure in _view.Focus.OtherMeasures)
                         {
-                            <th @key="measure" data-tooltip="@SideTip(measure)">@RankFocus.UnitOf(measure) gain</th>
+                            <th @key="measure" data-tooltip="@SideTip(measure)">@RankingView.GainTitleOf(measure)</th>
                         }
                         @if (HasFromBest)
                         {
@@ -152,7 +152,7 @@ else
                                             {
                                                 <span class="not-offered">@notOffered</span>
                                             }
-                                            <span class="run-gain" data-tooltip="The mean gain of one drop, with 0 for each item whose gain is within its margin of error">Expected gain <strong>@_view.ExpectedGainText(gain)</strong></span>
+                                            <span class="run-gain" data-tooltip="The mean gain of one drop, with 0 for each item whose gain is within its margin of error">@_view.ExpectedGainTitle <strong style="@_view.ExpectedGainStyle(gain)">@_view.ExpectedGainText(gain)</strong></span>
                                             <span class="run-gain" data-tooltip="The chance that one run drops an item whose gain is above its margin">Chance of a gain <strong>@_view.ChanceText(gain)</strong></span>
                                             <span class="run-gain" data-tooltip="@($"Gear rolls of one run: {gain.Rolls.Low} Low and {gain.Rolls.High} High")"><strong>@gain.Rolls.Total</strong> rolls</span>
                                         }
@@ -224,21 +224,21 @@ else
                                     }
                                     @MeanCell(line.Result)
                                     <td class="gain-cell score @Class(line.Result)" data-label="@_view.GainTitle">
-                                        <strong>@_view.GainText(line.Result)</strong>
+                                        <strong style="@RowStyle(line.Result)">@_view.GainText(line.Result)</strong>
                                         <span>± @_view.MarginText(line.Result)</span>
                                     </td>
                                     @foreach (var measure in _view.Focus.OtherMeasures)
                                     {
-                                        @SideCell(_view.GainOf(line.Result, measure), $"{RankFocus.UnitOf(measure)} gain")
+                                        @SideCell(_view.GainOf(line.Result, measure), RankingView.GainTitleOf(measure), _view.RowStyle)
                                     }
                                     @if (HasFromBest)
                                     {
-                                        @SideCell(_view.FromBest(line.Result), RankingView.FromBestTitle)
+                                        @SideCell(_view.FromBest(line.Result), RankingView.FromBestTitle, _view.FromBestStyle)
                                     }
                                     <td class="change">
                                         <div class="track">
                                             <i class="zero" style="left: @FormatPosition(Position(0))%"></i>
-                                            <i class="bar @Class(line.Result)" style="@Span(Math.Min(0, Percent(Gain(line.Result))), Math.Max(0, Percent(Gain(line.Result))))"></i>
+                                            <i class="bar @Class(line.Result)" style="@RowStyle(line.Result); @Span(Math.Min(0, Percent(Gain(line.Result))), Math.Max(0, Percent(Gain(line.Result))))"></i>
                                             <i class="whisker" style="@Span(Percent(Gain(line.Result) - Margin(line.Result)), Percent(Gain(line.Result) + Margin(line.Result)))"></i>
                                         </div>
                                     </td>
@@ -248,9 +248,9 @@ else
                                         {
                                             <span class="tag" data-tooltip="The difference to the best row could be chance">@RankingView.TieText</span>
                                         }
-                                        @if (_view.LossText(line.Result) is { } loss)
+                                        @if (_view.LossOf(line.Result) is { } loss)
                                         {
-                                            <span class="loses"><Icon Shape="IconShape.Warning" />@loss</span>
+                                            <span class="loses" style="@_view.RowStyle(loss)"><Icon Shape="IconShape.Warning" />@_view.LossText(loss)</span>
                                         }
                                         @if (_view.StageOf(line.Result) is { } stage)
                                         {
@@ -361,7 +361,7 @@ else
     private string GainTip => $"{_view.UnitTip} Against the current build, with its margin of error at 95% confidence".TrimStart();
 
     private static string SideTip(RankMeasure measure) =>
-        $"Against the current build, with its margin of error at 95% confidence{(RankFocus.LowerIsBetter(measure) ? $". Lower {RankFocus.UnitOf(measure)} is a gain" : "")}";
+        $"Against the current build, with its margin of error at 95% confidence{(RankFocus.LowerIsBetter(measure) ? $". Lower {RankFocus.UnitOf(measure)} is better" : "")}";
 
     private void MakeView()
     {
@@ -391,12 +391,12 @@ else
         </td>
     };
 
-    private RenderFragment SideCell(RankGain? gain, string label) => __builder =>
+    private RenderFragment SideCell(RankGain? gain, string label, Func<RankGain, string?> styleOf) => __builder =>
     {
         if (gain is { } side)
         {
             <td class="gain-cell @SideClass(side.Verdict)" data-label="@label">
-                <strong>@_view.GainText(side)</strong>
+                <strong style="@styleOf(side)">@_view.GainText(side)</strong>
                 <span>± @_view.MarginText(side)</span>
             </td>
         }
@@ -423,7 +423,7 @@ else
             }
             @if (HasFromBest)
             {
-                @SideCell(_view.FromBest(_view.Base), RankingView.FromBestTitle)
+                @SideCell(_view.FromBest(_view.Base), RankingView.FromBestTitle, _view.FromBestStyle)
             }
             <td class="change"><div class="track"><i class="zero" style="left: @FormatPosition(Position(0))%"></i></div></td>
             <td class="l verdict-cell"></td>
@@ -467,6 +467,8 @@ else
     private double Margin(RankRow row) => _view.Margin(row);
 
     private double Percent(double amount) => _view.Percent(amount);
+
+    private string? RowStyle(RankRow row) => _view.RowStyle(_view.GainOf(row));
 
     private string Class(RankRow row) => SideClass(_view.Verdict(row));
 

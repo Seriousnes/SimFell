@@ -34,6 +34,14 @@ public sealed class RankingView
 
     private readonly bool _preferFewestChanges;
 
+    private readonly IReadOnlyDictionary<RankMeasure, GainScale> _rowScales;
+
+    private readonly IReadOnlyDictionary<RankMeasure, GainScale> _stepScales;
+
+    private readonly GainScale _fromBestScale;
+
+    private readonly GainScale _dungeonScale;
+
     public RankingView(SavedRanking ranking, CharacterBuild worn, CultureInfo culture, bool preferFewestChanges = true)
     {
         _preferFewestChanges = preferFewestChanges;
@@ -45,6 +53,11 @@ public sealed class RankingView
         BestBuild = Best?.Row.Change.ApplyTo(worn);
         Ties = Best != null ? Lines.Count(l => l.TiesTheBest) : IsBag ? Lines.Count(l => RankComparison.Tie(l.Result, Base)) : 0;
         Better = Lines.Count(l => Verdict(l.Result) > 0);
+        var measures = Focus.OtherMeasures.Prepend(Focus.Measure).ToList();
+        _rowScales = measures.ToDictionary(m => m, m => GainScale.Of(Lines.Select(l => GainOf(l.Result, m)).OfType<RankGain>()));
+        _stepScales = measures.ToDictionary(m => m, m => GainScale.Of((ranking.Customizations?.Steps ?? []).Select(s => GainOf(s, m)).OfType<RankGain>()));
+        _fromBestScale = GainScale.Of(Lines.Select(l => l.Result).Append(Base).Select(FromBest).OfType<RankGain>());
+        _dungeonScale = GainScale.Of((ranking.Drops?.Dungeons ?? []).Select(ExpectedGainOf));
     }
 
     public SavedRanking Ranking { get; }
@@ -71,7 +84,11 @@ public sealed class RankingView
 
     public string Unit => Focus.Measure == RankMeasure.Balance ? Focus.Name : RankFocus.UnitOf(Focus.Measure);
 
-    public string GainTitle => Focus.Survival == null ? "Gain" : $"{Unit} gain";
+    public string GainTitle => Focus.Survival == null ? "Gain" : GainTitleOf(Focus.Measure);
+
+    public string ExpectedGainTitle => $"Expected {GainWordOf(Focus.Measure)}";
+
+    public string WholeGainTitle => $"Whole {GainWordOf(Focus.Measure)}";
 
     public bool LowerIsBetter => RankFocus.LowerIsBetter(Focus.Measure);
 
@@ -92,8 +109,6 @@ public sealed class RankingView
     public string BaseText => string.Join(", ", ValuesOf(Base).Select(v => $"{v.Mean} {v.Unit}"));
 
     public string BaseMarginText => string.Join(", ", ValuesOf(Base).Select(v => $"± {v.Margin}"));
-
-    public string GainsText(IReadOnlyList<RankGain> gains) => string.Join(" · ", gains.Select(g => $"{RankFocus.UnitOf(g.Measure)} gain {GainText(g)} ± {MarginText(g)}"));
 
     public IReadOnlyList<RankValue> ValuesOf(RankRow row) => row is { Dps: { } dps, Survival: { } survival } && Focus.Survival is { } measure
         ? [ValueOf(dps, RankMeasure.Dps), ValueOf(survival, measure)]
@@ -138,13 +153,17 @@ public sealed class RankingView
 
     public double Percent(double amount) => PercentOf(amount, Base);
 
-    public string GainText(RankRow row) => Signed(Percent(Gain(row)));
+    public string GainText(RankRow row) => GainText(GainOf(row));
 
     public string MarginText(RankRow row) => Unsigned(Percent(Margin(row)));
 
-    public string GainText(CustomizationStep step) => Signed(PercentOf(RankComparison.Gain(Ranking.Measure, step.After, step.Before), step.Before));
+    public string GainText(CustomizationStep step) => GainText(GainOf(step));
 
     public string MarginText(CustomizationStep step) => Unsigned(PercentOf(RankComparison.Margin(step.After, step.Before), step.Before));
+
+    public RankGain GainOf(RankRow row) => GainOf(row, Base);
+
+    public RankGain GainOf(CustomizationStep step) => GainOf(step.After, step.Before);
 
     public RankGain? GainOf(RankRow row, RankMeasure measure) => GainOf(row, Base, measure);
 
@@ -154,9 +173,21 @@ public sealed class RankingView
 
     public IReadOnlyList<RankGain> OtherGainsOf(CustomizationStep step) => [.. Focus.OtherMeasures.Select(m => GainOf(step, m)).OfType<RankGain>()];
 
-    public string? LossText(RankRow row) => Verdict(row) > 0 ? LossText(OtherGainsOf(row)) : null;
+    public RankGain? LossOf(RankRow row) => Verdict(row) > 0 ? LossOf(OtherGainsOf(row)) : null;
 
-    public string? LossText(CustomizationStep step) => LossText(OtherGainsOf(step));
+    public RankGain? LossOf(CustomizationStep step) => LossOf(OtherGainsOf(step));
+
+    public string? LossText(RankRow row) => LossOf(row) is { } loss ? LossText(loss) : null;
+
+    public string LossText(RankGain loss) => $"{GainText(loss)} {RankFocus.UnitOf(loss.Measure)}";
+
+    public string? RowStyle(RankGain gain) => _rowScales[gain.Measure].StyleOf(gain);
+
+    public string? StepStyle(RankGain gain) => _stepScales[gain.Measure].StyleOf(gain);
+
+    public string? FromBestStyle(RankGain gain) => _fromBestScale.StyleOf(gain);
+
+    public string? ExpectedGainStyle(DungeonGain gain) => _dungeonScale.StyleOf(ExpectedGainOf(gain));
 
     public RankGain? FromBest(RankRow row)
     {
@@ -206,11 +237,11 @@ public sealed class RankingView
         }
     }
 
-    public string GainText(RankGain gain) => Signed(gain.Percent);
+    public string GainText(RankGain gain) => Signed(RankFocus.LowerIsBetter(gain.Measure) ? -gain.Percent : gain.Percent);
 
     public string MarginText(RankGain gain) => Unsigned(gain.MarginPercent);
 
-    public string ExpectedGainText(DungeonGain gain) => Signed(Percent(gain.ExpectedGain));
+    public string ExpectedGainText(DungeonGain gain) => GainText(ExpectedGainOf(gain));
 
     public string ChanceText(DungeonGain gain) =>
         (gain.Chance is > MostChanceShown and < 1 ? "> " : "") + (gain.Chance < 1 ? Math.Min(gain.Chance, MostChanceShown) : gain.Chance).ToString("0.#%", _culture);
@@ -303,9 +334,13 @@ public sealed class RankingView
 
     public int PlaceOfCurrentBuildIn(IReadOnlyList<RankingLine> lines) => lines.TakeWhile(l => Gain(l.Result) > 0).Count();
 
-    private string? LossText(IReadOnlyList<RankGain> gains) => gains.Where(g => g.Verdict < 0).Select(g => (RankGain?)g).FirstOrDefault() is { } loss
-        ? $"{Signed(RankFocus.LowerIsBetter(loss.Measure) ? -loss.Percent : loss.Percent)} {RankFocus.UnitOf(loss.Measure)}"
-        : null;
+    private static RankGain? LossOf(IReadOnlyList<RankGain> gains) => gains.Where(g => g.Verdict < 0).Select(g => (RankGain?)g).FirstOrDefault();
+
+    private RankGain ExpectedGainOf(DungeonGain gain) => new(Focus.Measure, Percent(gain.ExpectedGain), 0);
+
+    public static string GainTitleOf(RankMeasure measure) => $"{(measure == RankMeasure.Balance ? RankFocus.NameOf(measure) : RankFocus.UnitOf(measure))} {GainWordOf(measure)}";
+
+    private static string GainWordOf(RankMeasure measure) => RankFocus.LowerIsBetter(measure) ? "change" : "gain";
 
     private RankValue ValueOf(MeasuredMean value, RankMeasure measure) => new(RankFocus.UnitOf(measure), NumberText(value.Mean), NumberText(value.Margin));
 
@@ -319,12 +354,15 @@ public sealed class RankingView
     }
 
     private string OtherGainsText(RankRow row) => string.Concat(Focus.OtherMeasures.Select(m => GainOf(row, m) is { } gain
-        ? $" {RankFocus.UnitOf(m)} gain {GainText(gain)} ± {MarginText(gain)}."
+        ? $" {GainTitleOf(m)} {GainText(gain)} ± {MarginText(gain)}."
         : ""));
+
+    private RankGain GainOf(RankRow row, RankRow against) =>
+        new(Focus.Measure, PercentOf(RankComparison.Gain(Focus.Measure, row, against), against), PercentOf(RankComparison.Margin(row, against), against));
 
     private RankGain? GainOf(RankRow row, RankRow against, RankMeasure measure)
     {
-        if (measure == Focus.Measure) return new(measure, PercentOf(RankComparison.Gain(measure, row, against), against), PercentOf(RankComparison.Margin(row, against), against));
+        if (measure == Focus.Measure) return GainOf(row, against);
         if (MeanOf(row, measure) is not { GainMargin: { } margin } own || MeanOf(against, measure) is not { } worn) return null;
         var gain = RankFocus.LowerIsBetter(measure) ? worn.Mean - own.Mean : own.Mean - worn.Mean;
         return new(measure, PercentOf(gain, worn.Mean), PercentOf(margin, worn.Mean));

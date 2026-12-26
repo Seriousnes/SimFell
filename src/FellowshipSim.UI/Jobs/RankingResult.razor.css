@@ -220,8 +220,12 @@ tr.base .track .zero {
 }
 
 .bar.gain,
+.bar.loss {
+  background: currentColor;
+}
+
 .legend i.gain {
-  background: var(--heading);
+  background: linear-gradient(90deg in oklch, var(--better), var(--best));
 }
 
 .bar.same,
@@ -229,21 +233,15 @@ tr.base .track .zero {
   background: #52525b;
 }
 
-.bar.loss,
 .legend i.loss {
-  background: var(--bad);
+  background: linear-gradient(90deg in oklch, var(--worse), var(--worst));
 }
 
-td.gain,
 .tile strong.gain {
-  color: var(--heading);
+  color: var(--better);
 }
 
-td.loss,
-.tile strong.loss {
-  color: var(--bad);
-}
-
+.tile strong.same,
 td.same {
   color: var(--muted);
 }
@@ -479,7 +477,6 @@ td.item > * {
 }
 
 .loses {
-  color: var(--bad);
   font-weight: 600;
 }
 

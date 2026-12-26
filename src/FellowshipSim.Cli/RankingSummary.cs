@@ -9,19 +9,20 @@ public static class RankingSummary
     private const string AsciiMinus = "-", AsciiTimes = "x";
 
     private const string MarginTitle = "Margin";
+    private const string GainColumn = "Gain";
 
     private readonly record struct Column(string Title, bool Number = false);
 
-    private static readonly IReadOnlyList<Column> DungeonColumns = [new("Dungeon"), new("Expected gain", true), new("Chance of a gain", true), new("Rolls", true), new("")];
+    private static IReadOnlyList<Column> DungeonColumns(RankingView view) => [new("Dungeon"), new(view.ExpectedGainTitle, true), new("Chance of a gain", true), new("Rolls", true), new("")];
 
     private static readonly IReadOnlyList<Column> DropColumns =
-        [new("#", true), new("Item"), new("Slot"), new("Gain", true), new(MarginTitle, true), new("Verdict"), new(RankingView.StageTitle), new("Drop"), new("Replaces")];
+        [new("#", true), new("Item"), new("Slot"), new(GainColumn, true), new(MarginTitle, true), new("Verdict"), new(RankingView.StageTitle), new("Drop"), new("Replaces")];
 
     private static readonly IReadOnlyList<Column> BagColumns =
-        [new("#", true), new("Changed pieces"), new("Gain", true), new(MarginTitle, true), new(RankingView.FromBestTitle, true), new("Verdict"), new(RankingView.StageTitle), new("Detail")];
+        [new("#", true), new("Changed pieces"), new(GainColumn, true), new(MarginTitle, true), new(RankingView.FromBestTitle, true), new("Verdict"), new(RankingView.StageTitle), new("Detail")];
 
     private static readonly IReadOnlyList<Column> StepColumns =
-        [new("#", true), new("Removed"), new("Added"), new("Gain", true), new(MarginTitle, true), new("Cost")];
+        [new("#", true), new("Removed"), new("Added"), new(GainColumn, true), new(MarginTitle, true), new("Cost")];
 
     public static string Format(RankedBuild ranked)
     {
@@ -51,7 +52,7 @@ public static class RankingSummary
     {
         if (view.Ranking.Drops != null)
         {
-            WriteTable(text, DungeonColumns, view.Groups(RankingGrouping.Dungeon).Select(g => g.Gain).OfType<DungeonGain>()
+            WriteTable(text, DungeonColumns(view), view.Groups(RankingGrouping.Dungeon).Select(g => g.Gain).OfType<DungeonGain>()
                 .Select(IReadOnlyList<string> (g) => [g.Name, view.ExpectedGainText(g), view.ChanceText(g), view.NumberText(g.Rolls.Total), view.NotOfferedText(g) ?? ""]));
             text.AppendLine();
         }
@@ -83,10 +84,10 @@ public static class RankingSummary
     private static IReadOnlyList<Column> WithOtherGains(RankingView view, IReadOnlyList<Column> columns)
     {
         var after = columns.Index().Single(c => c.Item.Title == MarginTitle).Index + 1;
-        return [.. columns.Take(after), .. view.Focus.OtherMeasures.SelectMany(OtherColumns), .. columns.Skip(after)];
+        return [.. columns.Take(after).Select(c => c.Title == GainColumn ? c with { Title = view.GainTitle } : c), .. view.Focus.OtherMeasures.SelectMany(OtherColumns), .. columns.Skip(after)];
     }
 
-    private static IReadOnlyList<Column> OtherColumns(RankMeasure measure) => [new($"{RankFocus.UnitOf(measure)} gain", true), new(MarginTitle, true)];
+    private static IReadOnlyList<Column> OtherColumns(RankMeasure measure) => [new(RankingView.GainTitleOf(measure), true), new(MarginTitle, true)];
 
     private static IEnumerable<string> OtherGains(RankingView view, Func<RankMeasure, RankGain?> gainOf) =>
         view.Focus.OtherMeasures.SelectMany(IEnumerable<string> (m) => gainOf(m) is { } gain ? [view.GainText(gain), view.MarginText(gain)] : ["", ""]);
@@ -131,7 +132,7 @@ public static class RankingSummary
         }
         if (view.Best is { } best)
         {
-            text.AppendLine($"Whole gain: {view.GainText(best.Result)} ± {view.MarginText(best.Result)}, {view.VerdictText(best.Result)}{string.Concat(view.Focus.OtherMeasures.Select(m => view.GainOf(best.Result, m) is { } gain ? $", {RankFocus.UnitOf(m)} gain {view.GainText(gain)} ± {view.MarginText(gain)}" : ""))}");
+            text.AppendLine($"{view.WholeGainTitle}: {view.GainText(best.Result)} ± {view.MarginText(best.Result)}, {view.VerdictText(best.Result)}{string.Concat(view.Focus.OtherMeasures.Select(m => view.GainOf(best.Result, m) is { } gain ? $", {RankingView.GainTitleOf(m)} {view.GainText(gain)} ± {view.MarginText(gain)}" : ""))}");
             text.AppendLine($"Cost: {view.CostText(changes.Cost)}{(changes.Rerolls > 0 ? $", without {changes.Rerolls} random {(changes.Rerolls == 1 ? "reroll" : "rerolls")}" : "")}");
         }
         text.AppendLine(view.RoundsText);
