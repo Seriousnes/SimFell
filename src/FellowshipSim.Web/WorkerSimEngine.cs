@@ -51,6 +51,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
         CancellationToken ct = default)
     {
         SimChunks.NewSimulator(profile);
+        settings = settings.Seeded();
         var chunks = new SimChunkProgress(settings);
         var json = await workers.SimulateAsync(JsonSerializer.Serialize(profile, SimChunks.Json),
             JsonSerializer.Serialize(settings, SimChunks.Json), chunks.ResultChunks, settings.DegreeOfParallelism,
@@ -68,6 +69,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
 
     public async Task<RankResult> RankAsync(RankRequest request, IProgress<RankProgress>? progress = null, CancellationToken ct = default)
     {
+        request = request with { Settings = request.Settings.Seeded() };
         var run = new RankRun(request);
         SimChunks.CheckDungeon(request.Settings);
         SimChunks.NewSimulator(request.Base);
@@ -82,7 +84,7 @@ public sealed class WorkerSimEngine(SimWorkerPool workers) : ISimEngine
                 return reply.Results ?? throw new SimEngineException(reply.Error ?? "The worker gave no fights.");
             }, progress, ct);
         }
-        return await run.FinishAsync((profile, fights) => SimulateAsync(profile, request.Settings, fights, ct), progress);
+        return await run.FinishAsync((profile, settings, fights) => SimulateAsync(profile, settings, fights, ct), progress);
     }
 
     public Task<BagEnumeration> EnumerateBagAsync(BagRequest bag, CancellationToken ct = default) =>

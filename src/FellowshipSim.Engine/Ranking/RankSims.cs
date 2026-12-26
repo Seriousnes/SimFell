@@ -13,6 +13,7 @@ public sealed class RankSims
     private readonly SimcProfile _base;
     private readonly SimSettings _settings;
     private readonly RankOptions _options;
+    private readonly FightSeeds _seeds;
     private readonly AplActionLists _actions;
 
     public RankSims(SimcProfile baseProfile, SimSettings settings, RankOptions options)
@@ -29,6 +30,7 @@ public sealed class RankSims
         _base = baseProfile;
         _settings = settings;
         _options = options;
+        _seeds = settings.Seeds ?? throw new ArgumentException("The settings of a ranking have the seeds of its run.", nameof(settings));
     }
 
     public IReadOnlyList<RankWorkResult> Run(IReadOnlyList<RankWork> batch, CancellationToken ct = default) =>
@@ -37,11 +39,12 @@ public sealed class RankSims
     private IReadOnlyList<RankChunk> Run(RankWork work, CancellationToken ct)
     {
         var (simulator, fight) = SimOf(work.Candidate);
+        var seeds = _seeds with { Build = work.Index };
         var chunks = new List<RankChunk>(work.Chunks);
         for (var chunk = work.FirstChunk; chunk < work.FirstChunk + work.Chunks; chunk++)
         {
             chunks.Add(ChunkOf(simulator.RunMeasures(chunk * ChunkFights, ChunkFights, SimTime.FromSeconds(_settings.DurationSeconds),
-                _settings.TargetCount, _settings.FirstSeed, ct, fight), _options.Measure));
+                seeds, _settings.TargetCount, ct, fight), _options.Measure));
         }
         return chunks;
     }
@@ -62,11 +65,15 @@ public sealed class RankSims
     public static SimcProfile ProfileOf(SimcProfile baseProfile, RankCandidate? candidate) =>
         candidate == null ? baseProfile : baseProfile with { Build = candidate.Change.ApplyTo(baseProfile.Build) };
 
-    private static RankChunk ChunkOf(FightMeasures fights, RankMeasure measure) => measure switch
+    private static RankChunk ChunkOf(FightMeasures fights, RankMeasure measure)
     {
-        RankMeasure.Dps => new RankChunk(fights.Dps),
-        RankMeasure.Ehrps when fights.Ehrps is { } ehrps => new RankChunk(ehrps, fights.UnmitigatedDamage, fights.Seconds),
-        RankMeasure.Hps when fights.Hps is { } hps => new RankChunk(hps),
-        _ => throw new SimEngineException($"The sim has no {measure.ToString().ToUpperInvariant()} to rank by."),
-    };
+        var survival = measure switch
+        {
+            RankMeasure.Ehrps => fights.Ehrps,
+            RankMeasure.Hps => fights.Hps,
+            _ => fights.Ehrps ?? fights.Hps,
+        };
+        if (survival == null && measure != RankMeasure.Dps) throw new SimEngineException($"The sim has no {measure.ToString().ToUpperInvariant()} to rank by.");
+        return new RankChunk(fights.Dps, survival == null ? null : Array.ConvertAll(survival, value => (float)value), fights.UnmitigatedDamage, fights.Seconds);
+    }
 }

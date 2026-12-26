@@ -62,7 +62,7 @@ tr.base td.gain-cell,tr.base td.slot,tr.base td.replaces,tr.base td.verdict{disp
         var html = ReportHtml.Start($"{title} · {ranked.Base.Build.Name}", ReportHtml.OverviewStyle + Style);
         html.Append("<div id=\"overview\" data-back=\"Back to the ranking\">\n");
         html.Append("<header><h1>").Append(Encoded(title)).Append("</h1>\n");
-        Meta(html, [$"{ranked.Base.Build.Name} ({ranked.Base.Build.Hero})", .. SimProfileReportHead.FightOf(ranked.Ranking.Settings), $"seed {ranked.Ranking.Settings.FirstSeed.ToString(Inv)}"]);
+        Meta(html, [$"{ranked.Base.Build.Name} ({ranked.Base.Build.Hero})", .. SimProfileReportHead.FightOf(ranked.Ranking.Settings), .. ranked.Ranking.Settings.Seeds is { } seeds ? [$"seed {seeds.Run}"] : Array.Empty<string>()]);
         Meta(html, [$"Patch {patch.Name}", $"{createdAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv)} UTC"]);
         html.Append("</header>\n");
         Tiles(html, view);

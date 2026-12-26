@@ -2,6 +2,7 @@ namespace FellowshipSim.Core.Engine;
 
 public class MonteCarloResult
 {
+    public FightSeeds Seeds { get; init; }
     public double MeanDps { get; init; }
     public double MinDps { get; init; }
     public double MaxDps { get; init; }

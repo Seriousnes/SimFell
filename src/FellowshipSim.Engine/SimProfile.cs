@@ -67,6 +67,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
+    private const string OldDefaultSeed = "1";
+
+    private static readonly IReadOnlyList<string> LinesOfEachWrittenProfile =
+        [Iterations, Seed, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction];
+
     public SimProfile(SimcProfile profile, SimSettings settings) : this(profile, settings, AllKeys(settings))
     {
     }
@@ -96,6 +101,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         Array.Fill(dungeon, "");
         var keys = new HashSet<string>();
         var values = new Dictionary<string, SettingLine>();
+        var written = new List<string>();
         var party = new List<PartyBlock>();
         var hits = new List<SettingLine>();
         var comments = new List<int>();
@@ -151,6 +157,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             else if (IsSettingKey(key))
             {
                 keys.Add(key);
+                written.Add(key);
                 values[key] = new SettingLine(i + 1, line, line[(assignAt + 1)..].Trim());
                 comments.Clear();
                 continue;
@@ -185,7 +192,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(Iterations, targetError > 0 ? DefaultTargetErrorIterations : DefaultIterations, v => Integer(v, min: 1)),
             fight?.TimeLimitSeconds ?? Read(Duration, DefaultDurationSeconds, Seconds),
             fight != null ? 1 : Read(Targets, 1, v => Integer(v, min: 1)),
-            Read(Seed, 1, v => Integer(v, min: int.MinValue)),
+            HasOldDefaultSeed(written, values) ? null : Read(Seed, (RunSeed?)null, SeedOf),
             Read<int?>(Threads, null, v => Integer(v, min: 1)),
             Read(LengthVariance, 0.0, NonNegative),
             Read(HealthFollowsTime, true, Bool),
@@ -219,6 +226,14 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             throw Error(at + 1, character[at].Trim(), $"{TooManyLegendariesProblem}: the build has {worn}, and {MaxLegendaries} is {settings.MaxLegendaries}");
         }
         return new SimProfile(profile, settings, keys);
+    }
+
+    private static bool HasOldDefaultSeed(List<string> written, Dictionary<string, SettingLine> values)
+    {
+        if (!values.TryGetValue(Seed, out var seed) || seed.Value != OldDefaultSeed || written.Count(k => k == Seed) > 1) return false;
+        if (!LinesOfEachWrittenProfile.All(written.Contains)) return false;
+        var place = written.IndexOf(Seed);
+        return place > 0 && place < written.Count - 1 && written[place - 1] is Iterations or TargetError or Threads && written[place + 1] is Duration or LengthVariance;
     }
 
     public const string TooManyLegendariesProblem = "too many Legendaries";
@@ -311,10 +326,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         var text = new StringBuilder(new SimcProfile(Profile.Build, "").Format());
         text.AppendLine();
+        text.AppendLine($"{Seed}={Settings.Seed}");
         text.AppendLine($"{Iterations}={Text(Settings.Iterations)}");
         if (Settings.TargetError > 0) text.AppendLine($"{TargetError}={Text(Settings.TargetError)}");
         if (Settings.DegreeOfParallelism is { } threads) text.AppendLine($"{Threads}={Text(threads)}");
-        text.AppendLine($"{Seed}={Text(Settings.FirstSeed)}");
         if (Settings.Dungeon == null)
         {
             text.AppendLine($"{Duration}={Text(Settings.DurationSeconds)}");
@@ -428,7 +443,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     private static HashSet<string> AllKeys(SimSettings settings)
     {
-        HashSet<string> keys = [Iterations, Seed, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction];
+        HashSet<string> keys = [.. LinesOfEachWrittenProfile];
         if (settings.DegreeOfParallelism != null) keys.Add(Threads);
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) keys.Add(MaxLegendaries);
@@ -451,7 +466,10 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     private static int Integer(string value, int min) =>
         int.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var integer) && integer >= min
             ? integer
-            : throw new FormatException(min == int.MinValue ? $"'{value}' is not a whole number" : $"'{value}' is not a whole number of at least {min}");
+            : throw new FormatException($"'{value}' is not a whole number of at least {min}");
+
+    private static RunSeed? SeedOf(string value) =>
+        value.Length == 0 ? null : RunSeed.Parse(value) ?? throw new FormatException($"'{value}' is not a whole number or a UUID");
 
     private static double Number(string value) =>
         double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number)

@@ -84,11 +84,7 @@ public class RandomOutcomeSource : IOutcomeSource
         _rng = rng;
     }
 
-    protected virtual SimulationRng Rolls(RollKind kind, long id) => _rng;
-
-    protected virtual SimulationRng PartyRolls(RollKind kind, long id, SimulationContext ctx) => ctx.PartyRng;
-
-    public virtual bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
+    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 
@@ -96,7 +92,7 @@ public class RandomOutcomeSource : IOutcomeSource
         candidates;
 
     public virtual EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null) =>
-        preferred ?? (candidates.Count == 0 ? null : candidates[(int)(Rolls(RollKind.Target, damageLogId).NextDouble() * candidates.Count) % candidates.Count]);
+        preferred ?? (candidates.Count == 0 ? null : candidates[(int)(_rng.NextDouble() * candidates.Count) % candidates.Count]);
 
     public virtual HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx)
     {
@@ -107,9 +103,8 @@ public class RandomOutcomeSource : IOutcomeSource
             return new HitOutcome(false, Missed: true);
         }
         if (hit.ForcedCrit is { } forced) return new HitOutcome(forced);
-        var rolls = Rolls(RollKind.Hit, hit.AbilityId);
-        var isCrit = hit.CanCrit && rolls.Roll(hit.CritChance);
-        var spread = (1.0 - DamageSpread) + (rolls.NextDouble() * 2.0 * DamageSpread);
+        var isCrit = hit.CanCrit && _rng.Roll(hit.CritChance);
+        var spread = (1.0 - DamageSpread) + (_rng.NextDouble() * 2.0 * DamageSpread);
         return new HitOutcome(isCrit, SimTime.Zero, spread);
     }
 
@@ -122,36 +117,33 @@ public class RandomOutcomeSource : IOutcomeSource
     public SimTime TickAt(in TickRequest tick, SimulationContext ctx) => tick.Scheduled;
 
     public double RollDuration(in EffectDurationRequest application, SimulationContext ctx) =>
-        application.MinSeconds + (Rolls(RollKind.Duration, application.EffectLogId).NextDouble() * (application.MaxSeconds - application.MinSeconds));
+        application.MinSeconds + (_rng.NextDouble() * (application.MaxSeconds - application.MinSeconds));
 
-    public double RollDelay(double maxSeconds, SimulationContext ctx) => Rolls(RollKind.Delay, 0).NextDouble() * maxSeconds;
+    public double RollDelay(double maxSeconds, SimulationContext ctx) => _rng.NextDouble() * maxSeconds;
 
     public void HitFinished(SimulationContext ctx) { }
 
-    public SimTime ReactionDelay(ReactionHold hold, ReactionDelays reactions, SimulationContext ctx)
-    {
-        var rolls = Rolls(RollKind.Reaction, (int)hold);
-        return reactions.Delay(hold, rolls.NextDouble(), rolls.NextDouble());
-    }
+    public SimTime ReactionDelay(ReactionHold hold, ReactionDelays reactions, SimulationContext ctx) =>
+        reactions.Delay(hold, _rng.NextDouble(), _rng.NextDouble());
 
     public virtual double LoggedHitAmount(int damageLogId, EnemyTarget target, SimulationContext ctx) => 0.0;
 
     public IncomingHitOutcome ResolveIncomingHit(in IncomingHit hit, PartyMember member, in IncomingHitChances chances, SimulationContext ctx) =>
-        IncomingRolls.Outcome(PartyRolls(RollKind.IncomingHit, 0, ctx), chances);
+        IncomingRolls.Outcome(ctx.PartyRng, chances);
 
-    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(PartyRolls(RollKind.IncomingSpread, 0, ctx), spread);
+    public double RollIncomingSpread(double spread, SimulationContext ctx) => IncomingRolls.Spread(ctx.PartyRng, spread);
 
-    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(PartyRolls(RollKind.Heal, heal.AbilityId, ctx), heal);
+    public HealOutcome ResolveHeal(in HealRequest heal, SimulationContext ctx) => HealRolls.Resolve(ctx.PartyRng, heal);
 
-    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && PartyRolls(RollKind.AbsorbCrit, absorb.EffectId, ctx).Roll(chance);
+    public bool RollAbsorbCrit(Absorb absorb, double chance, SimulationContext ctx) => chance > 0 && ctx.PartyRng.Roll(chance);
 
     public virtual IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx) =>
-        MemberRolls.Select(PartyRolls(RollKind.Member, healLogId, ctx), candidates, members);
+        MemberRolls.Select(ctx.PartyRng, candidates, members);
 }
 
 public sealed class SimulationRng
 {
-    public const int DefaultSeed = 42;
+    public const ulong DefaultSeed = 42;
 
     public const int DoubleShift = 11;
 
@@ -183,17 +175,24 @@ public sealed class SimulationRng
 
     private ulong _state0, _state1, _state2, _state3;
 
-    public SimulationRng(int seed = DefaultSeed)
+    public SimulationRng(ulong seed = DefaultSeed)
     {
         Seed(seed);
     }
 
-    public SimulationRng(ulong seed)
+    public SimulationRng(FightSeed seed)
     {
         Seed(seed);
     }
 
-    public void Seed(int seed) => Seed((ulong)seed);
+    public void Seed(FightSeed seed)
+    {
+        var (high, low) = seed;
+        _state0 = SplitMix64(ref low);
+        _state1 = SplitMix64(ref high) ^ SplitMix64(ref low);
+        _state2 = SplitMix64(ref low);
+        _state3 = SplitMix64(ref high);
+    }
 
     public void Seed(ulong seed)
     {
@@ -221,23 +220,10 @@ public sealed class SimulationRng
         return result;
     }
 
-    public static ulong SeedHash(int seed)
-    {
-        var hash = unchecked((ulong)seed * SplitMixIncrement + SplitMixIncrement);
-        hash = unchecked((hash ^ (hash >> SplitMixFirstShift)) * SplitMixFirstMultiplier);
-        hash = unchecked((hash ^ (hash >> SplitMixSecondShift)) * SplitMixSecondMultiplier);
-        return hash ^ (hash >> SplitMixFinalShift);
-    }
+    private static ulong SplitMix64(ref ulong state) => Mix(state += SplitMixIncrement);
 
-    public static ulong StreamHash(ulong seed, ulong stream)
+    public static ulong Mix(ulong mixed)
     {
-        var state = seed ^ unchecked(stream * SplitMixIncrement);
-        return SplitMix64(ref state);
-    }
-
-    private static ulong SplitMix64(ref ulong state)
-    {
-        var mixed = state += SplitMixIncrement;
         mixed = (mixed ^ (mixed >> SplitMixFirstShift)) * SplitMixFirstMultiplier;
         mixed = (mixed ^ (mixed >> SplitMixSecondShift)) * SplitMixSecondMultiplier;
         return mixed ^ (mixed >> SplitMixFinalShift);

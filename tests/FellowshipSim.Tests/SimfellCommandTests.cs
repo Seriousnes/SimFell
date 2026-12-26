@@ -84,7 +84,7 @@ public class SimfellCommandTests
     [InlineData("--iterations 0", "--iterations is a whole number of at least 1, not '0'.")]
     [InlineData("--targets 0", "--targets is a whole number of at least 1, not '0'.")]
     [InlineData("--threads two", "--threads is a whole number of at least 1, not 'two'.")]
-    [InlineData("--seed 1.5", "--seed is a whole number, not '1.5'.")]
+    [InlineData("--seed 1.5", "--seed is a whole number or a UUID, not '1.5'.")]
     [InlineData("--duration 0", "--duration is a number of seconds above 0, not '0'.")]
     [InlineData("--duration Infinity", "--duration is a number of seconds above 0, not 'Infinity'.")]
     [InlineData("--target-error -2", "--target-error is a percent of at least 0, not '-2'.")]

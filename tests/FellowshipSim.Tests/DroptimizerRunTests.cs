@@ -13,7 +13,7 @@ namespace FellowshipSim.Tests;
 public sealed class DroptimizerRunTests : IDisposable
 {
     private static readonly JsonSerializerOptions Web = JsonSerializerOptions.Web;
-    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4);
+    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4, Seed: 1);
     private static readonly IReadOnlyList<RankStage> Stages =
         [new(5, 100, 6, Precision: RankPrecision.Medium), new(2, 200, int.MaxValue, Precision: RankPrecision.High)];
 
@@ -43,7 +43,7 @@ public sealed class DroptimizerRunTests : IDisposable
         var result = await Run("Rime", Settings, dungeons, progress);
 
         Assert.True(result.Candidates.ChangesCapacity);
-        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds)], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds, _engine.Requests[0].Candidates.Count)], _engine.Requests[0].Options.Stages);
         Assert.Equal(Stages, _engine.Requests[1].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         Assert.Equal(result.Candidates.Rows.Count, result.Result.Rows.Count);

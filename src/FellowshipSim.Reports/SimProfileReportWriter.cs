@@ -97,7 +97,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
         var shared = new List<string>(head.Fight);
         if (head.Iterations is { } iterations) shared.Add($"{iterations.ToString("N0", Inv)} iterations");
         if (head.TargetError is > 0 and var error) shared.Add($"target error {error.ToString("0.###", Inv)}%");
-        if (head.Seed is { } seed) shared.Add($"seed {seed.ToString(Inv)}");
+        if (head.Seed is { } seed) shared.Add($"seed {seed}");
         return shared;
     }
 

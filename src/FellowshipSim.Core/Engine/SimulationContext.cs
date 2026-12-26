@@ -82,16 +82,14 @@ public class SimulationContext
     public event Action<EnemyTarget>? EnemySpawned;
     public SimulationRng Rng { get; } = new();
 
-    public SimulationRng PartyRng { get; } = new(SimulationRng.SeedHash(DefaultSeed));
+    public SimulationRng PartyRng { get; } = new(SimulationRng.Mix(unchecked((DefaultSeed + 1) * SimulationRng.SplitMixIncrement)));
 
-    public SimulationRng PatternRng { get => field ?? PartyRng; set; }
+    private const ulong DefaultSeed = SimulationRng.DefaultSeed;
 
-    private const int DefaultSeed = 42;
-
-    public void SeedRolls(int seed)
+    public void SeedRolls(FightSeed seed)
     {
         Rng.Seed(seed);
-        PartyRng.Seed(SimulationRng.SeedHash(seed));
+        PartyRng.Seed(seed.ForParty());
     }
 
     public IOutcomeSource Outcomes { get; set; }

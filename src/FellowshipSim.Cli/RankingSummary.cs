@@ -39,6 +39,7 @@ public static class RankingSummary
             text.AppendLine();
             foreach (var stage in view.StageTexts) text.AppendLine(stage);
         }
+        if (ranking.Settings.Seeds is { } seeds) text.AppendLine().AppendLine(TextSummary.SeedLine(seeds.Run));
         return text.Replace(RankingView.MinusSign, AsciiMinus).Replace(CustomizationNames.TimesSign, AsciiTimes).ToString();
     }
 

@@ -1,5 +1,6 @@
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Debugging;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Ranking;
@@ -13,6 +14,10 @@ public sealed class RankingEngine : ISimEngine
 
     public List<RankRequest> Requests { get; } = [];
 
+    public List<SimmedFight>? Fights { get; init; }
+
+    public readonly record struct SimmedFight(FightSeeds Seeds, FightSeed Seed);
+
     public Func<CharacterBuild, double>? ScoreOf { get; set; }
 
     public Func<RankCandidate?, double> MeanOf { get; set; } = c => 1000 + (c?.Id ?? 0);
@@ -21,12 +26,35 @@ public sealed class RankingEngine : ISimEngine
     {
         ct.ThrowIfCancellationRequested();
         Requests.Add(request);
+        if (Fights != null) return RecordedAsync(request, progress, ct);
         if (ScoreOf is { } score) return ScoredAsync(request, score, progress, ct);
         if (request.Options.Stages is not [{ Precision: RankPrecision.Medium }]) return _engine.RankAsync(request, progress, ct);
         progress?.Report(new RankProgress(1, 1, 1, 2));
         return Task.FromResult(new RankResult(new RankRow(null, MeanOf(null), 1, 100, 1),
             [.. request.Candidates.Select(c => new RankRow(c.Id, MeanOf(c), 1, 100, 1))], [], []));
     }
+
+    private async Task<RankResult> RecordedAsync(RankRequest request, IProgress<RankProgress>? progress, CancellationToken ct)
+    {
+        var run = new RankRun(request);
+        await run.RunStagesAsync(1, (_, batch, _) => Task.FromResult<IReadOnlyList<RankWorkResult>>([.. batch.Select(work =>
+        {
+            var seeds = request.Settings.Seeds!.Value with { Build = work.Index };
+            Record(seeds, work.FirstChunk * RankSims.ChunkFights, work.Chunks * RankSims.ChunkFights);
+            return new RankWorkResult(work.Index, work.FirstChunk, [.. Enumerable.Range(work.FirstChunk, work.Chunks).Select(chunk => new RankChunk(
+                [.. Enumerable.Range(chunk * RankSims.ChunkFights, RankSims.ChunkFights).Select(f => 1000 + 100 * new SimulationRng(seeds[f]).NextDouble())]))]);
+        })]), progress, ct);
+        return await run.FinishAsync(async (profile, settings, fights) =>
+        {
+            var result = await _engine.SimulateAsync(profile, settings, fights, ct);
+            Assert.Equal(settings.Seeds, result.Seeds);
+            Record(result.Seeds!.Value, 0, result.Iterations);
+            return result;
+        }, progress);
+    }
+
+    private void Record(FightSeeds seeds, int first, int fights) =>
+        Fights!.AddRange(Enumerable.Range(first, fights).Select(f => new SimmedFight(seeds, seeds[f])));
 
     private async Task<RankResult> ScoredAsync(RankRequest request, Func<CharacterBuild, double> score, IProgress<RankProgress>? progress, CancellationToken ct)
     {

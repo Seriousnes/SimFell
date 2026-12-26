@@ -60,6 +60,7 @@ export interface SimResult {
   tank?: TankReport
   dtps?: DtpsReport
   healingDeficit?: HealingDeficitReport
+  seeds?: FightSeeds
 }
 
 export interface SimReportIcons {
@@ -288,6 +289,14 @@ export interface HealingDeficitReport {
   heroPerSecond: number
   members: MemberHealingDeficitReport[]
   timeline: number[]
+}
+
+export interface FightSeeds {
+  run: string
+  part: 'Sims' | 'Candidates' | 'ModifierValues' | 'Sample' | 'SampleChecks' | 'WholeGain' | 'FullResults'
+  round: number
+  build: number
+  firstFight: number
 }
 
 export interface DeathCauseReport {

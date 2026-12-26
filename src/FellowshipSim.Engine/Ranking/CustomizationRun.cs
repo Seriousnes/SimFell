@@ -14,8 +14,6 @@ public static class CustomizationRun
 
     private const int StepsOfWholeGain = 2;
 
-    private const int FinalSeedOffset = 2_000_000;
-
     public static int CandidatesOf(CharacterBuild start, CustomizationOptions options) =>
         CustomizationCandidates.Of(start, options, new Dictionary<Modifier, double>()).Count;
 
@@ -51,7 +49,7 @@ public static class CustomizationRun
         var stepsOfValues = kinds.Count > 0 ? 1 : 0;
         var stepsOfRound = stepsOfValues + ranked.Stages.Count;
         var allSteps = customizations.MostRounds * stepsOfRound + StepsOfWholeGain;
-        var roundSettings = settings with { Iterations = 1, TargetError = 0 };
+        var seeded = settings.Seeded();
 
         var current = first;
         var steps = new List<CustomizationStep>();
@@ -61,11 +59,11 @@ public static class CustomizationRun
             var before = rounds * stepsOfRound;
             rounds++;
             var values = kinds.Count > 0
-                ? await ModifierValues.MeasureAsync(engine, current, settings, ranked.Measure, ProgressOf(RankingStep.ModifierValues, before), ct, kinds, store)
+                ? await ModifierValues.MeasureAsync(engine, current, seeded.SeededFor(RunPart.ModifierValues, rounds), ranked.Measure, ProgressOf(RankingStep.ModifierValues, before), ct, kinds, store)
                 : new Dictionary<Modifier, double>();
             var changes = CustomizationCandidates.Of(current.Build, customizations, values);
             if (changes.Count == 0) break;
-            var result = await engine.RankAsync(new RankRequest(current, roundSettings, [.. changes.Select((c, i) => new RankCandidate(i, c))],
+            var result = await engine.RankAsync(new RankRequest(current, seeded.SeededFor(RunPart.Candidates, rounds) with { Iterations = 1, TargetError = 0 }, [.. changes.Select((c, i) => new RankCandidate(i, c))],
                 ranked with { FullResults = 0 }), ProgressOf(RankingStep.Candidates, before + stepsOfValues), ct);
             var best = result.Rows[0];
             if (RankComparison.Verdict(ranked.Measure, best, result.Base) <= 0) break;
@@ -75,11 +73,11 @@ public static class CustomizationRun
             current = current with { Build = next };
         }
 
-        var final = await engine.RankAsync(new RankRequest(first, settings with { FirstSeed = settings.FirstSeed + FinalSeedOffset },
+        var final = await engine.RankAsync(new RankRequest(first, seeded.SeededFor(RunPart.WholeGain),
                 steps.Count == 0 ? [] : [new RankCandidate(CustomizationResult.BestId, CustomizationDifference.ChangeOf(first.Build, current.Build))],
                 ranked with { Stages = lastStage, FullResults = 1 }),
             progress == null ? null : new RankingStepProgress(RankingStep.WholeGain, lastStage, allSteps - StepsOfWholeGain, allSteps, progress), ct);
-        return new CustomizationResult(first, current.Build, settings, ranked.Measure,
+        return new CustomizationResult(first, current.Build, seeded, ranked.Measure,
             new CustomizationSteps(steps, rounds, steps.Count == customizations.MostRounds), final,
             !first.Build.SocketedGemIds.SequenceEqual(profile.Build.SocketedGemIds));
 

@@ -51,7 +51,8 @@ public sealed record SimResult(
     HealingByTarget? HealingByTarget = null,
     TankReport? Tank = null,
     DtpsReport? Dtps = null,
-    HealingDeficitReport? HealingDeficit = null)
+    HealingDeficitReport? HealingDeficit = null,
+    FightSeeds? Seeds = null)
 {
     [System.Text.Json.Serialization.JsonIgnore]
     public double Margin => DpsMoments.MarginOf(StandardDeviation, Iterations);
@@ -77,5 +78,5 @@ public sealed record SimResult(
         result.PartyDamageTaken, result.MeanPartyDtps, result.HealthTimeline, result.HitsTaken, result.Heals, result.DeathEvents,
         result.MeanExternalHealingRequired, result.MeanExternalHealingRequiredShare, result.ExternalHealingRequiredStandardDeviation,
         result.ExternalHealingRequiredShareStandardDeviation, result.ExternalHealingTimeline,
-        result.HeroSeries, result.HpsDistribution, result.HealingByTarget, result.Tank, result.Dtps, result.HealingDeficit);
+        result.HeroSeries, result.HpsDistribution, result.HealingByTarget, result.Tank, result.Dtps, result.HealingDeficit, result.Seeds);
 }

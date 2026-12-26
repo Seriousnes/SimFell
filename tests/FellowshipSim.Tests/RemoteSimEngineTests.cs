@@ -104,7 +104,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     public async Task An_Import_Is_The_Engines_And_A_Fight_It_Cannot_Read_Has_Its_Problem()
     {
         var profile = SimcProfile.Parse(Profile);
-        var settings = new SimSettings(5, 60);
+        var settings = new SimSettings(5, 60, Seed: 1);
         using var empty = new MemoryStream("{}"u8.ToArray());
         var problem = await _engine.ImportFightAsync(empty, 1, profile, settings);
         Assert.Null(problem.Text);
@@ -125,7 +125,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
         http.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", Key);
         var content = new MultipartFormDataContent
         {
-            { new StringContent(JsonSerializer.Serialize(new SimRequest(SimcProfile.Parse(Profile), new SimSettings(5, 60)), JsonSerializerOptions.Web)), "request" },
+            { new StringContent(JsonSerializer.Serialize(new SimRequest(SimcProfile.Parse(Profile), new SimSettings(5, 60, Seed: 1)), JsonSerializerOptions.Web)), "request" },
         };
         using var response = await http.PostAsync("imports?playerId=1", content);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
@@ -136,12 +136,16 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     public async Task A_Sim_Has_The_Engines_Result_And_Its_Progress()
     {
         var profile = SimcProfile.Parse(Profile);
-        var settings = new SimSettings(Iterations: 20, DurationSeconds: 60, TargetCount: 2, DegreeOfParallelism: 1);
+        var settings = new SimSettings(Iterations: 20, DurationSeconds: 60, TargetCount: 2, DegreeOfParallelism: 1, Seed: 1);
         var progress = new Collected();
 
         var result = await _engine.SimulateAsync(profile, settings, progress);
 
         Assert.Equal(Json(await _local.SimulateAsync(profile, settings)), Json(result));
+
+        var unseeded = await _engine.SimulateAsync(profile, settings with { Seed = null });
+        Assert.NotEqual(result.MeanDps, unseeded.MeanDps);
+        Assert.Equal(Json(await _local.SimulateAsync(profile, settings with { Seed = unseeded.Seeds!.Value.Run })), Json(unseeded));
         Assert.Equal(new SimProgress(20, 20), progress.Reports[^1]);
     }
 
@@ -194,23 +198,23 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
     [Fact]
     public async Task A_Sim_With_No_Fights_Is_Refused()
     {
-        await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(0, 60)));
+        await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(0, 60, Seed: 1)));
     }
 
     [Fact]
     public async Task An_Action_List_Naming_No_Ability_Of_The_Hero_Is_Refused()
     {
         var profile = SimcProfile.Parse(Profile) with { ActionList = "actions+=/not_an_ability\n" };
-        var exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(profile, new SimSettings(1, 10)));
+        var exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.SimulateAsync(profile, new SimSettings(1, 10, Seed: 1)));
         Assert.Contains("not_an_ability", exception.Message);
-        exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, new SimSettings(1, 10)));
+        exception = await Assert.ThrowsAsync<SimEngineException>(() => _engine.TraceFightAsync(profile, new SimSettings(1, 10, Seed: 1)));
         Assert.Contains("not_an_ability", exception.Message);
     }
 
     [Fact]
     public async Task A_Traced_Fight_Is_The_Engines()
     {
-        var settings = new SimSettings(Iterations: 1, DurationSeconds: 30, TargetCount: 2);
+        var settings = new SimSettings(Iterations: 1, DurationSeconds: 30, TargetCount: 2, Seed: 1);
         var local = await _local.TraceFightAsync(SimcProfile.Parse(Profile), settings);
         var remote = await _engine.TraceFightAsync(SimcProfile.Parse(Profile), settings);
 
@@ -223,7 +227,7 @@ public sealed class RemoteSimEngineTests : IAsyncLifetime
         using var cancel = new CancellationTokenSource();
         var progress = new Collected(cancel.Cancel);
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(100_000, 60, DegreeOfParallelism: 2), progress, cancel.Token));
+            _engine.SimulateAsync(SimcProfile.Parse(Profile), new SimSettings(100_000, 60, DegreeOfParallelism: 2, Seed: 1), progress, cancel.Token));
     }
 
     [Fact]

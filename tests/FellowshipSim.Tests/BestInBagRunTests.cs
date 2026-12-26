@@ -12,7 +12,7 @@ namespace FellowshipSim.Tests;
 public class BestInBagRunTests
 {
     private static readonly JsonSerializerOptions Web = JsonSerializerOptions.Web;
-    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4);
+    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4, Seed: 1);
     private static readonly IReadOnlyList<RankStage> Stages = [new(5, 100, 6), new(2, 200, int.MaxValue)];
 
     private readonly RankingEngine _engine = new();
@@ -40,7 +40,7 @@ public class BestInBagRunTests
     public async Task The_Best_Of_200_Combinations_Simmed_In_Full_Or_A_Tie_Of_It_Is_The_Best_Row()
     {
         var profile = WithBag("Rime", new BagItems(GearKind.Neck, 4), new BagItems(GearKind.Back, 4), new BagItems(GearKind.Weapon, 1), new BagItems(GearKind.Hands, 1), new BagItems(GearKind.Feet, 1));
-        var settings = new SimSettings(300, 30, DegreeOfParallelism: 8);
+        var settings = new SimSettings(300, 30, DegreeOfParallelism: 8, Seed: 1);
         var result = await BestInBagRun.RunAsync(_engine, profile, settings, BagPicks.Every, 1000,
             new RankOptions([new(3, 300, 50), new(1, 1500, 10), new(0.5, 3000, int.MaxValue)], RankMeasure.Dps, 1));
         Assert.Equal(200, result.Counts.Combinations);
@@ -147,7 +147,7 @@ public class BestInBagRunTests
         var legendary = RankingFixture.Profile("Rime").Build.Gear.Single(p => GearItem.Find("Rime", p.ItemId)!.Legendary);
         var profile = WithBag("Rime", new BagItems(GearSlots.Kind(legendary.Slot), 1));
         var result = await BestInBagRun.RunAsync(_engine, profile, Settings, BagPicks.Every, 1000, Options(profile, Settings), progress);
-        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds)], _engine.Requests[0].Options.Stages);
+        Assert.Equal([ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds, _engine.Requests[0].Candidates.Count)], _engine.Requests[0].Options.Stages);
         Assert.Equal(2, _engine.Requests.Count);
         var candidate = Assert.Single(result.Candidates);
         Assert.Equal(3, candidate.Change.Modifiers!.Sum(m => m.Count));

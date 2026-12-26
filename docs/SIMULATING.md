@@ -25,7 +25,8 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 | --- | --- |
 | `iterations` | the fights (1000); with `target_error`, the most fights (1,000,000) |
 | `target_error` | ends the sim once the 95% margin of error of the mean DPS is below this percent of the mean, checked from 100 fights on. A tank's sim with incoming damage reads EHRPS |
-| `threads`, `seed` | the threads, and the first fight's seed; fight i has seed + i |
+| `threads` | the threads |
+| `seed` | empty (the default): each run has a new UUID, and each of its fights a seed of its own from it. A whole number, or a result's UUID, repeats a run exactly at any number of threads. Its fights still have different seeds |
 | `duration`, `targets`, `boss` | training dummies: seconds (300), count (1), and whether they are bosses (`true`) |
 | `length_variance` | the variance of the fight's length, a fraction (0) |
 | `health_follows_time`, `starting_spirit` | whether a dummy's health falls with the fight's time (`true`), and the hero's Spirit Points at the start (0) |
@@ -364,7 +365,7 @@ The run ends when no change has a gain above its margin of error, or at the most
 - **Rounds.** A run that ends at its most rounds says so. Load the best build and run again to find more.
 
 The result has the changes in order, each with its gain and cost, and the build before and after. The whole gain is from
-a separate sim of the first and the last build with other seeds.
+a separate sim of the first and the last build, with fights of its own.
 
 - **Cost.** A modifier is 1,000 gold and 1 Eternal currency: Souldust for a stat enchant or a glyph, Godstone for a
   sigil or an aspect, Aether for a gem power bonus. A gem's color is 100 gold and 1 Eternal Aether.
@@ -422,7 +423,9 @@ also has Medium precision for each item that can still be a gain.
   so a margin at Low precision is mostly below 5%.
 - The first row has High precision, unless each candidate was clearly behind before it.
 - A hero whose fights differ more, such as Xavian, needs more fights for a precision, so the ranking takes longer.
-- The candidates fight with equal dice, so a gain's margin is smaller than the margin of either build's own number.
+- Every fight of every candidate has its own seed. A gain's margin has the error of both builds: the current build has more
+  fights than a candidate, because every gain is against it.
+- A run with an empty seed has other fights each time, so close rows can change places between two runs.
 
 **Load** puts a row's build in the Sim page. **View report** opens the full result of the current build or one of the 10
 best rows. A saved ranking has its best 500 rows.
@@ -492,23 +495,25 @@ The output starts with the current build and the dungeons, and then has the rows
 
 ```
 Droptimizer: winter-reset_rime (Rime)
-Current build: 23,413 DPS ± 55
+Current build: 23,390 DPS ± 8
 Drops of Eternal 7. The drops have their most tempers.
 
 Dungeon     Expected gain  Chance of a gain  Rolls
 Stormwatch         +0.49%             21.5%      2
 
  #  Item                          Slot            Gain  Margin  Verdict            Drop                                                   Replaces
- 1  Void-touched Conduit          Weapon        +6.92%   0.04%  Better             Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
- 2  Orb of Gathering Storms       Relic         +1.70%   0.20%  Better             Item level 315, 8 tempers                              Orb of Awakened Gaze
- 3  Sandstride Bindings           Feet          -0.03%   0.12%  Too close to call  Item level 315, 8 tempers                              Elemental Footwraps
+ 1  Void-touched Conduit          Weapon        +6.95%   0.05%  Better             Item level 315, 8 tempers, Voidbringer's Touch         Void-touched Conduit, Icicles of An'zhyr
+ 2  Orb of Gathering Storms       Relic         +1.70%   0.18%  Better             Item level 315, 8 tempers                              Orb of Awakened Gaze
+ 3  Sandstride Bindings           Feet          +0.07%   0.16%  Too close to call  Item level 315, 8 tempers                              Elemental Footwraps
 ...
 Better: 2 of 18
 Ties with the best: 0
 ...
-Stage 1, Low precision (±5%): 18 candidates, 950 fights.
-Stage 2, Medium precision (±0.2%): 13 candidates, 18,300 fights.
-Stage 3, High precision (±0.05%): 1 candidate, 7,150 fights.
+Stage 1, Low precision (±5%): 18 candidates, 1,150 fights.
+Stage 2, Medium precision (±0.2%): 13 candidates, 206,100 fights.
+Stage 3, High precision (±0.05%): 1 candidate, 487,700 fights.
+
+Seed: ee0441d0-34f6-4eb1-b7cf-30226f036efc
 ```
 
 Rank the bag of a profile with the bag lines of [Best in bag](#best-in-bag), without one of its items and with a slot

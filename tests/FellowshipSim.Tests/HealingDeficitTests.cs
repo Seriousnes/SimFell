@@ -183,7 +183,7 @@ public class HealingDeficitTests
     {
         var profile = RankingFixture.Profile("Aeona");
         var result = SimResult.From(new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList))
-            .Run(SimTime.FromSeconds(120), iterations: 20, degreeOfParallelism: 4, fight: new SimSettings(20, 120).FightFor(profile)));
+            .Run(SimTime.FromSeconds(120), iterations: 100, degreeOfParallelism: 4, fight: new SimSettings(100, 120, Seed: 1).FightFor(profile), seeds: FightSeeds.Of(1)));
         var causes = result.PartyDeaths!.Members.SelectMany(m => m.ByAbility!).Concat(result.Deaths!.ByAbility).ToList();
 
         Assert.Contains(causes, c => c is { Name: "Aura of Deferred Fate", Id: 1_002_696 });
@@ -217,7 +217,7 @@ public class HealingDeficitTests
     public void A_Healer_Has_No_External_Healing_And_No_Enemy_On_The_Hero_And_Its_Margin_Is_Of_Its_Dps()
     {
         var profile = RankingFixture.Profile("Vigour");
-        var settings = new SimSettings(8, 60);
+        var settings = new SimSettings(8, 60, Seed: 1);
         var targetsHero = new List<bool>();
         var simulator = new MonteCarloSimulator(() =>
         {
@@ -226,7 +226,7 @@ public class HealingDeficitTests
             hero.FightBegun += ctx => At(ctx, 30, c => targetsHero.Add(condition.Evaluate(c)));
             return hero;
         }, AplParser.ParseScript(profile.ActionList));
-        var result = SimResult.From(simulator.Run(SimTime.FromSeconds(60), 8, degreeOfParallelism: 1, fight: settings.FightFor(profile)));
+        var result = SimResult.From(simulator.Run(SimTime.FromSeconds(60), 8, degreeOfParallelism: 1, fight: settings.FightFor(profile), seeds: FightSeeds.Of(1)));
 
         Assert.Equal(Enumerable.Repeat(false, 8), targetsHero);
         Assert.NotNull(result.HealingDeficit);
@@ -242,15 +242,15 @@ public class HealingDeficitTests
     public async Task A_Healers_Chunks_Combine_To_The_Runs_Deaths_And_Deficit_Through_Json(string hero)
     {
         var profile = RankingFixture.Profile(hero);
-        var settings = new SimSettings(6, 60, DegreeOfParallelism: 4);
+        var settings = new SimSettings(6, 60, DegreeOfParallelism: 4, Seed: 1);
         var whole = await new LocalSimEngine().SimulateAsync(profile, settings);
         var duration = SimTime.FromSeconds(60);
         var simulator = new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList));
         var chunks = Enumerable.Range(0, MonteCarloSimulator.ChunkCount(6))
-            .Select(i => simulator.RunChunk(i, duration, 6, fight: settings.FightFor(profile)))
+            .Select(i => simulator.RunChunk(i, duration, 6, FightSeeds.Of(1), fight: settings.FightFor(profile)))
             .Select(c => JsonSerializer.Deserialize<MonteCarloChunk>(JsonSerializer.Serialize(c, SimChunks.Json), SimChunks.Json)!)
             .ToList();
-        var combined = SimResult.From(MonteCarloSimulator.Combine(chunks, duration, 6));
+        var combined = SimResult.From(MonteCarloSimulator.Combine(chunks, duration, 6, FightSeeds.Of(1)));
 
         Assert.True(whole.HealingDeficit!.PerSecond > 0);
         Assert.True(whole.PartyDeathsAFight > 0);

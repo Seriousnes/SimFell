@@ -26,6 +26,8 @@ public static class Fight
 
     public static readonly SimTime Duration = SimTime.FromSeconds(300);
 
+    public static readonly FightSeeds Seeds = FightSeeds.Of(1);
+
     public static readonly SimTime MidFight = SimTime.FromSeconds(60);
 
     public static CharacterBuild Build { get; } =

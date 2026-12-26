@@ -26,6 +26,17 @@
   iterations.
 - Every random outcome, each hit's damage and each logged periodic tick's time go through `IOutcomeSource`:
   `RandomOutcomeSource` (dice), `LogOutcomeSource` (exact replay) and `FreeDiceOutcomeSource` (free dice).
+- `FightSeeds` has each fight's seed. A run has a `RunSeed`: a new UUID, or the number or UUID the player gave. A fight's
+  128-bit `FightSeed` is a one-to-one mix of the run's seed, the part of the run (`RunPart`), the round, the build and the
+  fight's number, so no two fights of a run have equal seeds. The fight's length, its dungeon's variance, the party's
+  dice and the hero's dice come from it alone. A run therefore repeats at any thread count, in any process and on web
+  workers.
+- `SimSettings.Seed` is the player's seed, empty by default. The engine sets `SimSettings.Seeds` once at the start of a run
+  (`Seeded`), before the fights go to threads or workers. `SimResult.Seeds` has them, and the APL Debugger fights the
+  typical fight again from them.
+- Several profiles in one result are one run, and each is a build of it. A profile written before seeds were optional has a
+  `seed=1` line the app wrote for every sim: between `iterations`, `target_error` or `threads` and `duration` or
+  `length_variance`. `SimProfile.Parse` reads that one as an empty seed. The app now writes `seed=` above `iterations=`.
 - `Catalog` has every hero, talent and piece of content from class lists written at build time. A new class with its ID
   constant and a public parameterless constructor needs no registration.
 - Talents attach to the hero in `Bind`. Abilities never check for talents.
@@ -65,25 +76,15 @@ equal.
 `ISimEngine.RankAsync` ranks the candidates of one `RankRequest`. `RankRun` has the stage logic for every engine, and
 `RankSims` runs its batches of 50-fight chunks. `RankPlan` makes the stages of all three rankings.
 
-**Paired fights.** Fight N has equal dice for every candidate, and a gain is the mean of the differences fight by fight.
+**Independent fights.** Every fight of every build has its own seed, and a gain is the difference of two independent means.
 
-- `PairedOutcomeSource` rolls separate dice for each proc, each ability's hits, each heal and the enemies' damage. With
-  one stream of dice the first roll more or less would shift every later one.
-- A proc comes when the sum of its rolls' chances passes an exponential draw. Its chance at each roll is unchanged, and a
-  build that rolls more often has its procs at nearly the same times.
-- `PairedDifference` has a gain's mean and margin over the fights both builds have. Its variance has one more fight, one
-  deviation of the worn gear apart, so a change that shows in few fights has a margin above 0.
-- A full report and every ordinary sim have `RandomOutcomeSource`'s dice. The means of both agree within their errors.
-
-The correlation of fight N between the worn gear and a changed build, in 300-second fights:
-
-| Change | Rime, DPS | Helena, EHRPS | Sylvie, HPS |
-| --- | --- | --- | --- |
-| Stats | 0.92 | 0.96 | 0.86 |
-| Gem | 0.91 | 0.93 | 0.76 |
-| Weapon | 0.95 | 0.91 | 0.72 |
-| Legendary | 0.87 | 0.95 | 0.72 |
-| Stats, with one stream of dice | 0.07 | 0.28 | 0.08 |
+- `FightSample` has a build's mean, variance and number of fights, and `SampleDifference` the difference of two with
+  Welch's standard error and degrees of freedom. A margin is Student's t for them (`StudentT`), so few fights have a
+  wider one.
+- A chunk has each fight's DPS and, for a tank or a healer, its EHRPS or HPS (`RankChunk`).
+- `RankStatisticsTests` ranks builds with known means. A gain's margin has the true gain in 95.0% of rows for fights with
+  a normal spread, and in 93.7% for 50 to 100 fights with a skew of 1. The measured skews are 0.9 or less at so few
+  fights.
 
 **Three stages.** A ranking has at most three stages, and each has one precision for its measure: the 95% margin of a
 candidate's gain against the worn gear. `RankPrecisions` has the one table of them. The precisions are equal for every hero,
@@ -98,32 +99,33 @@ number of candidates and fight length:
 **Start.** The number of candidates sets the first stage. `RankPlan` compares the three plans, from Low, from Medium and from
 High, and takes the one with the fewest expected fights: those of the candidates expected to stay, 0.3 times as
 many again for the top-ups of a first stage above the least block, and 800 fights for the workers that wait at a stage's end.
-Its inputs are the ranking, the measure, the number of candidates, and the deviation of a paired gain for the hero and the
-fight's length (`MeasuredFights`). A combination of several pieces has 1.5 times the deviation of one drop, and a
-customization 0.75 times. A stage keeps its number and name when an earlier one is skipped.
+Its inputs are the ranking, the measure, the number of candidates, and the standard deviation of the hero's fights at
+the fight's length (`MeasuredFights`). A stage keeps its number and name when an earlier one is skipped.
 
-| Candidates of Droptimizer, 300-second fights | Rime | Helena | Sylvie |
-| --- | --- | --- | --- |
-| 1 to 3 | Low | Medium | Low |
-| 4 and more | Low | Low | Low |
+Every hero starts at Low for every number of candidates in 300-second fights, because the first 50 fights cost little
+beside Medium precision. Up to 5 candidates start at High where the deviation of an EHRPS fight is 2% of the mean.
 
-A handful starts at High where the deviation of an EHRPS gain is at most 3.4%. Each hero's measured one is higher.
-
-- **Fights.** A candidate has one block of fights in a stage, sized for the precision from its own deviation in the last
-  stage, or from the hero's in the first (`RankStage.Block`). When its margin is still above the precision, it has one top-up
-  (`RankStage.WithTopUp`), with room for the error of the measured deviation. A block has at least 50 fights
-  (`RankPrecisions.LeastFights`). A candidate has at most 300,000 fights.
+- **Fights.** The worn gear has √k times the fights of each of the k candidates in the stage, because every gain is against
+  it. That is the least total for the precision (`RankStage.WornFightsPerCandidatesFight`). Each side has its share of the
+  margin's square: `1 / (1 + √k)` for the worn gear and the rest for the candidate.
+- **Blocks.** A build has a block of fights in a stage, sized for its share from its own deviation in the last stage, or from
+  the hero's in the first (`RankStage.Block`). It has top-ups (`RankStage.WithTopUp`) until its margin is within its share,
+  with room for the error of the measured deviation. A block has at least 50 fights (`RankPrecisions.LeastFights`). A
+  candidate has at most 1,000,000 fights, above the highest measured need: 708,000 for Xavian alone at High precision in
+  30-second fights.
 - **Survivors.** A candidate leaves at a stage's end when it is clearly behind the leader. In Droptimizer it stays until
   Medium precision unless it is clearly behind the worn gear (`RankReach.Base`), since a dungeon's expected gain reads each
   possible gain. At most 500 candidates go on from Low and at most 40 from Medium, or 5 in a round of the customization
   optimizer. The base is in every stage.
 - **Clearly behind.** The difference is above `RankRun.ClearErrors` standard errors: 4.3 for 60 candidates and 3 stages, and
-  4.7 after 50 fights, because the deviation of few fights has an error of its own (Student's t). The bound is a 1% chance for
-  a whole ranking that a candidate leaves by chance, over its candidates and stages.
+  4.7 with 50 degrees of freedom. The error is that of the candidate and the leader together. The bound is a 1% chance for a
+  whole ranking that the best candidate leaves by chance, summed over its candidates and stages, so it holds although every
+  comparison with one build shares that build's error. In `RankStatisticsTests` the best of equal candidates leaves in at
+  most 0.5% of rankings.
 - **End.** High precision runs for each candidate that reaches it, one alone included, so the first row has its margin. The
   stages end early when no candidate is left.
-- **Equal rows.** A top-up depends on the candidate's own fights and as many of the worn gear, never on their order of
-  arrival. A row is therefore equal in every engine and at any thread count.
+- **Equal rows.** A top-up depends on the build's own fights and on the worn gear's mean at its first block of the stage,
+  never on their order of arrival. A row is therefore equal in every engine and at any thread count.
 - **Ties.** `RankComparison` has the one rule: a row ties another when their difference is within its margin. `RankRow` has the
   margin of the gain and the margin of the difference from the best row. Older saved rankings have the root of the sum of the
   squared margins.
@@ -140,8 +142,7 @@ A handful starts at High where the deviation of an EHRPS gain is at most 3.4%. E
   each, at 8 threads or workers, for Rime (DPS), Helena (EHRPS) and Sylvie (HPS). The
   [benchmarks](../benchmarks/README.md#rankings) measure them.
 - `ExpectedFights` has the plan's fights, the modifier values and the full results, and `CandidateLimits.Minutes` their time
-  on a card. `MeasuredFights` has each hero's standard deviation by fight length, the share of it in a paired gain, and its
-  fights a second, against one enemy.
+  on a card. `MeasuredFights` has each hero's standard deviation by fight length and its fights a second, against one enemy.
 - `RankingProgress` has a run's step, the stages of the ranking, the current one with its share done, and its finished and
   total candidates. The values, the sample and the full results are steps of their own. `RankRow.Precision` is the stage a
   row ended in, and `RankStageReport.Precision` a stage's name. Older saved rankings have the stage's number alone.
@@ -157,8 +158,8 @@ A handful starts at High where the deviation of an EHRPS gain is at most 3.4%. E
   one stage at Medium precision, a step before the ranking's stages. The errors are near the difference between two
   modifiers. It runs when a candidate changes the capacity, and in each round of `CustomizationRun`.
 - `ModifierValueLibrary` keeps the values of the latest 40 measures in `modifier-values.json` of the visitor's data
-  folder. The key is a hash of the build, the action list, the fight's settings, the measure and the engine's version
-  (`ModifierValueKey`), so a change of any of them is measured again. The CLI measures each time.
+  folder. The key is a hash of the build, the action list, the fight's settings with the player's seed, the measure and the
+  engine's version (`ModifierValueKey`), so a change of any of them is measured again. Runs with an empty seed share values. The CLI measures each time.
 - A change of capacity adds at most the slots it gains, so a row has no gain from slots the player left empty.
 
 ### Droptimizer's rewards
@@ -197,7 +198,7 @@ dungeon. `ExpectedGains` works out a dungeon's two numbers over the Low and the 
   to 4 gem power bonuses that reach a color's next threshold, and every gem and protective enchant change. A swap's
   estimate is the added modifier's value less the removed one's.
 - At most 5 candidates go on from Medium precision, because many changes tie near the end.
-- Every round has equal seeds. The whole gain is from a sim with other seeds, without the chance that picked the changes.
+- Every round has fights of its own. The whole gain is from a separate sim, without the chance that picked the changes.
 - `TreeRerolls` marks a change as a weapon tree reroll when no choice of the tree's modifiers, kept through the change,
   leaves the others within the gear's slots of both builds.
 

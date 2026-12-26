@@ -165,7 +165,7 @@ public sealed class RankingView
     }
 
     public string? RoundsText => Ranking.Customizations is { } changes
-        ? $"{RankingCount.Rounds(changes.Rounds, _culture)}. The gain of the whole change is from {NumberText(Base.Fights)} fights of the current build and other seeds than the rounds."
+        ? $"{RankingCount.Rounds(changes.Rounds, _culture)}. The gain of the whole change is from {NumberText(Base.Fights)} fights of the current build, apart from the fights of the rounds."
         : null;
 
     public string? CostText(CustomizationStep step) => step.Cost is { } cost ? CostText(cost) : null;
@@ -184,7 +184,7 @@ public sealed class RankingView
     public string NumberText(double value) => value.ToString("N0", _culture);
 
     public SimProfile ProfileOf(SimcProfile worn, RankingLine? line) =>
-        new(line == null ? worn : worn with { Build = line.Row.Change.ApplyTo(worn.Build) }, Ranking.Settings);
+        new(line == null ? worn : worn with { Build = line.Row.Change.ApplyTo(worn.Build) }, Ranking.Settings with { Seeds = null });
 
     private string DropTempersText => Ranking.Settings.DropTempers is { } tempers
         ? $"The drops have {RankingCount.Tempers(tempers, _culture)}, or their most."

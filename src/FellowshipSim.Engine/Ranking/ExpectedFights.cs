@@ -28,7 +28,8 @@ public static class ExpectedFights
     public static long OfValues(MeasuredFights measured, double seconds, int values)
     {
         if (values == 0) return 0;
-        return (values + 1L) * ModifierValues.StageFor(measured.Hero, measured.Measure, seconds).Block();
+        var stage = ModifierValues.StageFor(measured.Hero, measured.Measure, seconds, values);
+        return (long)values * stage.Block() + stage.WornBlock(values);
     }
 
     private static long OfRanking(RankingKind kind, CharacterBuild build, SimSettings settings, int candidates, int values) =>

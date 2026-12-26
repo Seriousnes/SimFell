@@ -106,7 +106,7 @@ public sealed class BagTests : IDisposable
         Assert.Contains("bag=", Job(bagged));
 
         IReadOnlyList<double> Damage(string profile) => new MonteCarloSimulator(SimProfile.Parse(profile).Profile.Build, AplParser.ParseScript(list))
-            .Run(SimTime.FromSeconds(60), 4, 2, firstSeed: 7, degreeOfParallelism: 1, keepFightDamage: true).IterationDamage!;
+            .Run(SimTime.FromSeconds(60), 4, 2, seeds: FightSeeds.Of(7), degreeOfParallelism: 1, keepFightDamage: true).IterationDamage!;
         Assert.Equal(Damage(Job(plain)), Damage(Job(bagged)));
     }
 

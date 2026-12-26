@@ -15,7 +15,7 @@ public class RankingTypesTests
     {
         var profile = SimcProfile.Load(Path.Combine(TestPaths.RepositoryRoot, "profiles", "winter-reset", "winter-reset_rime.simc"));
         var change = new BuildChange(profile.Build.Gear, [new(new(ModifierKind.Aspect, 31), -1)], [41], [52]);
-        var settings = new SimSettings(10, 20);
+        var settings = new SimSettings(10, 20, Seed: 1);
         AssertRoundTrip(new RankRequest(profile, settings, [new(3, change), new(4, new BuildChange())], RankOptions.For(RankingKind.Droptimizer, "Rime", settings, 60)));
 
         var result = await new LocalSimEngine().SimulateAsync(profile with { ActionList = "actions+=/frost_bolt\n" }, settings);

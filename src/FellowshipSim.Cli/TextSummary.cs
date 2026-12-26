@@ -132,8 +132,11 @@ public static class TextSummary
             builder.AppendLine("DTPS by enemy ability");
             foreach (var (label, value) in taken) builder.AppendLine($"{label.PadRight(labelWidth)}  {value.PadLeft(valueWidth)}");
         }
+        if (result.Seeds is { } seeds) builder.AppendLine().AppendLine(SeedLine(seeds.Run));
         return builder.ToString();
     }
+
+    public static string SeedLine(RunSeed seed) => $"Seed: {seed}";
 
     private static string Percent(double share, CultureInfo culture) => (share * Percentage.PerFraction).ToString("N1", culture) + "%";
 
@@ -165,6 +168,7 @@ public static class TextSummary
             for (var c = FirstNumberColumn; c < ColumnCount; c++) text.Append("  ").Append(row[c].PadLeft(widths[c]));
             text.AppendLine();
         }
+        if (SimProfileReportHead.Of(report).Seed is { } seed) text.AppendLine().AppendLine(SeedLine(seed));
         return text.ToString();
     }
 }

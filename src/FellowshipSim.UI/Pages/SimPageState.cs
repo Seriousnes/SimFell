@@ -222,7 +222,7 @@ public sealed class SimPageState
         }
         if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.MaxLegendaries)) MaxLegendaries = settings.MaxLegendaries;
         if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.DropTempers)) DropTempers = settings.DropTempers;
-        if (keys.Contains(SimProfile.Seed)) FirstSeed = settings.FirstSeed;
+        if (keys.Contains(SimProfile.Seed)) Seed = settings.Seed;
         if (keys.Contains(SimProfile.Dungeon))
         {
             var dungeon = settings.Dungeon!;
@@ -283,7 +283,7 @@ public sealed class SimPageState
     }
 
     public string SimProfileText(CharacterBuild build, string actionList) =>
-        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), FirstSeed, RoleOf(build.Hero))).Format();
+        new SimProfile(new SimcProfile(build, actionList), FightSettings(Iterations, Math.Clamp(Threads, 1, SimThreads.Available), Seed, RoleOf(build.Hero))).Format();
 
     public static Role RoleOf(string hero) => GameHeroData.ByName(hero)?.Role ?? Role.Dps;
 
@@ -439,7 +439,7 @@ public sealed class SimPageState
     {
         if (keys.Contains(SimProfile.Party)) return SimProfile.FormatParty(PartyMembers).TrimEnd('\n');
         if (keys.Contains(SimProfile.Composition)) return $"{SimProfile.Composition}={PartyCompositionLine.Format(CompositionFromParty ? Others : Composition)}";
-        var settings = FightSettings(Iterations, 1, FirstSeed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
+        var settings = FightSettings(Iterations, 1, Seed) with { IncomingDamage = IncomingDamage, Party = PartyMembers };
         var lines = new SimProfile(new SimcProfile(Build, ""), settings).Format().Split('\n')
             .Select(l => l.TrimEnd('\r'))
             .Where(l => keys.Contains(SimProfile.KeyOf(l.Trim())));
@@ -478,7 +478,7 @@ public sealed class SimPageState
         TargetError = targetError;
     }
 
-    public int FirstSeed { get; set; } = 1;
+    public RunSeed? Seed { get; set; }
 
     public bool HealthFollowsTime { get; set; } = true;
 
@@ -516,7 +516,7 @@ public sealed class SimPageState
 
     public double ProcReactionMilliseconds { get; set; } = SimSettings.DefaultProcReactionSeconds * Core.Engine.SimTime.MillisecondsPerSecond;
 
-    public SimSettings FightSettings(int iterations, int threads, int firstSeed = 1, Role? role = null) => new(iterations, FightSeconds, Targets, firstSeed,
+    public SimSettings FightSettings(int iterations, int threads, RunSeed? seed = null, Role? role = null) => new(iterations, FightSeconds, Targets, seed,
         DegreeOfParallelism: threads,
         LengthVariance: VaryLength ? LengthVariancePercent / Core.Domain.Percentage.PerFraction : 0,
         HealthFollowsTime: HealthFollowsTime,

@@ -6,9 +6,9 @@ namespace FellowshipSim.Tests;
 
 public class RankPlanTests
 {
-    private const double GainDeviation = 2;
+    private const double Deviation = 5;
 
-    private static RankPlan Plan(RankingKind kind, int candidates, RankMeasure measure = RankMeasure.Dps) => RankPlan.Of(kind, measure, GainDeviation, candidates);
+    private static RankPlan Plan(RankingKind kind, int candidates, RankMeasure measure = RankMeasure.Dps) => RankPlan.Of(kind, measure, Deviation, candidates);
 
     [Theory]
     [InlineData(RankMeasure.Dps, 5, 0.2, 0.05)]
@@ -40,15 +40,15 @@ public class RankPlanTests
     [Fact]
     public void A_Few_Candidates_Start_At_High_A_Middle_Count_At_Medium_And_Many_At_Low()
     {
-        RankPrecision First(int candidates) => RankPlan.Of(RankingKind.Droptimizer, RankMeasure.Ehrps, 2.8, candidates).Stages[0].Precision!.Value;
-        Assert.Equal(RankPrecision.High, First(2));
+        RankPrecision First(int candidates) => RankPlan.Of(RankingKind.Droptimizer, RankMeasure.Ehrps, 3, candidates).Stages[0].Precision!.Value;
+        Assert.Equal(RankPrecision.High, RankPlan.Of(RankingKind.Droptimizer, RankMeasure.Ehrps, 2, 2).Stages[0].Precision);
         Assert.Equal(RankPrecision.Medium, First(10));
         Assert.Equal(RankPrecision.Low, First(5000));
     }
 
     [Theory]
     [InlineData("Rime", 60, RankPrecision.Low)]
-    [InlineData("Helena", 3, RankPrecision.Medium)]
+    [InlineData("Helena", 3, RankPrecision.Low)]
     [InlineData("Helena", 5000, RankPrecision.Low)]
     [InlineData("Helena", 60, RankPrecision.Low)]
     [InlineData("Sylvie", 5, RankPrecision.Low)]
@@ -61,7 +61,7 @@ public class RankPlanTests
     public void Low_Precision_Has_The_Least_Fights_For_Most_Heroes_And_Those_Of_Its_Error_For_Xavian()
     {
         Assert.Equal(50, RankPlan.For(RankingKind.BestInBag, "Rime", new SimSettings(1000, 300), 5000).Stages[0].FirstFights);
-        Assert.Equal(550, RankPlan.For(RankingKind.BestInBag, "Xavian", new SimSettings(1000, 300), 5000).Stages[0].FirstFights);
+        Assert.Equal(450, RankPlan.For(RankingKind.BestInBag, "Xavian", new SimSettings(1000, 300), 5000).Stages[0].FirstFights);
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class RankPlanTests
         foreach (var candidates in new[] { 1, 5, 60, 500, 5000 })
         {
             var plan = Plan(RankingKind.BestInBag, candidates);
-            Assert.InRange(plan.ExpectedFights, 1, (candidates + 1L) * plan.Stages[^1].FirstFights + RankPlan.FightsLostAtAStagesEnd);
+            Assert.InRange(plan.ExpectedFights, 1, candidates * (long)plan.Stages[^1].FirstFights + plan.Stages[^1].WornBlock(candidates) + RankPlan.FightsLostAtAStagesEnd);
         }
     }
 
@@ -98,6 +98,6 @@ public class RankPlanTests
         RankPlan Of(string hero, double seconds) => RankPlan.For(RankingKind.Droptimizer, hero, new SimSettings(1000, seconds), 60);
         Assert.True(Of("Ardeos", 300).ExpectedFights > Of("Rime", 300).ExpectedFights);
         Assert.True(Of("Rime", 60).ExpectedFights > Of("Rime", 300).ExpectedFights);
-        Assert.Equal(12_000, Of("Xavian", 300).Stages.Single(s => s.Precision == RankPrecision.Medium).FirstFights);
+        Assert.Equal(24_050, Of("Xavian", 300).Stages.Single(s => s.Precision == RankPrecision.Medium).FirstFights);
     }
 }

@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using System.Text.Json;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
@@ -110,7 +111,7 @@ public class StatScreenTests(ITestOutputHelper output)
     {
         var bag = Bag("Rime", 1);
         var profile = RankingFixture.Profile("Rime") with { Build = bag.Worn };
-        var settings = new SimSettings(20, 10, DegreeOfParallelism: 4);
+        var settings = new SimSettings(20, 10, DegreeOfParallelism: 4, Seed: 1);
         var options = new RankOptions([new(5, 100, 6), new(2, 200, int.MaxValue)], RankMeasure.Dps, FullResults: 1);
         var engine = new RankingEngine();
         var steps = new List<RankingProgress>();
@@ -125,7 +126,7 @@ public class StatScreenTests(ITestOutputHelper output)
         Assert.Equal("Finding the combinations with different stats", steps[0].Text);
         Assert.Contains(steps, s => s.Text.StartsWith("Sample: "));
         Assert.Equal(steps.Select(s => s.Fraction).Order(), steps.Select(s => s.Fraction));
-        Assert.All(engine.Requests.Where(r => r.Options.Stages is [{ TargetError: 0 }]), r => Assert.NotEqual(settings.FirstSeed, r.Settings.FirstSeed));
+        Assert.All(engine.Requests.Where(r => r.Options.Stages is [{ TargetError: 0 }]), r => Assert.Contains(r.Settings.Seeds!.Value.Part, new[] { RunPart.Sample, RunPart.SampleChecks }));
 
         engine.Requests.Clear();
         var whole = await BestInBagRun.RunAsync(engine, profile, settings, BagPicks.Every, result.Counts.Distinct, options);

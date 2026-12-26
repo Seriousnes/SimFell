@@ -16,7 +16,7 @@ public static class ModifierValueKey
         var build = profile.Build.Copy();
         (build.Name, build.LogSource) = ("", "");
         build.Bag.Clear();
-        var fight = settings with { Iterations = 1, TargetError = 0, DegreeOfParallelism = null, MaxLegendaries = SimSettings.DefaultMaxLegendaries, DropTempers = null };
+        var fight = settings with { Seeds = null, Iterations = 1, TargetError = 0, DegreeOfParallelism = null, MaxLegendaries = SimSettings.DefaultMaxLegendaries, DropTempers = null };
         var measured = new Measured(engine, build, profile.ActionList, fight, measure, stage, changes);
         return Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(measured, SimChunks.Json)));
     }

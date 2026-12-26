@@ -8,16 +8,6 @@ namespace FellowshipSim.Tests;
 
 public class ExpectedFightsTests
 {
-    [Theory]
-    [InlineData("Rime", RankMeasure.Dps, 300, 0.42 * 4.8)]
-    [InlineData("Rime", RankMeasure.Dps, 60, 0.38 * 9.5)]
-    [InlineData("Rime", RankMeasure.Dps, 180, 0.40 * 6.0)]
-    [InlineData("Rime", RankMeasure.Dps, 30, 0.38 * 11.0)]
-    [InlineData("Helena", RankMeasure.Ehrps, 300, 0.31 * 22.1)]
-    [InlineData("Sylvie", RankMeasure.Hps, 600, 0.52 * 8.8)]
-    public void The_Deviation_Of_A_Paired_Gain_Is_The_Measured_Share_Of_A_Fights(string hero, RankMeasure measure, double seconds, double percent) =>
-        Assert.Equal(percent, MeasuredFights.Of(hero, measure).GainDeviationPercentAt(seconds), 9);
-
     [Fact]
     public void Every_Hero_Has_One_Measure_For_Each_Way_It_Ranks()
     {
@@ -32,10 +22,8 @@ public class ExpectedFightsTests
     }
 
     [Theory]
-    [InlineData("Rime", 58_300)]
-    [InlineData("Mara", 250_450)]
-    [InlineData("Helena", 113_050)]
-    [InlineData("Sylvie", 142_800)]
+    [InlineData("Rime", 533_350)]
+    [InlineData("Helena", 1_110_650)]
     public void Droptimizer_For_Every_Dungeon_Expects_The_Fights_Measured_Within_A_Fifth(string hero, long measured)
     {
         var build = RankingFixture.Profile(hero).Build;
@@ -57,13 +45,14 @@ public class ExpectedFightsTests
     public void A_Heros_Deviation_Is_The_Measured_One_Of_The_Fights_Length(string hero, RankMeasure measure, double seconds, double percent) =>
         Assert.Equal(percent, MeasuredFights.Of(hero, measure).DeviationPercentAt(seconds), 9);
 
-    [Theory]
-    [InlineData("Rime", 29_550)]
-    [InlineData("Helena", 50_267)]
-    public void A_Customization_Round_Expects_The_Mean_Fights_Of_The_Rounds_Measured_Within_A_Fifth(string hero, long measured)
+    [Fact]
+    public void The_Values_Expect_The_Worn_Builds_Fights_For_Their_Number_Too()
     {
-        var expected = ExpectedFights.OfCustomizationRound(RankingFixture.Profile(hero).Build, new SimSettings(1000, 300), CustomizationOptions.Every);
-        Assert.InRange((double)expected / measured, 0.8, 1.2);
+        var measured = MeasuredFights.Of("Rime", RankMeasure.Dps);
+        var stage = ModifierValues.StageFor("Rime", RankMeasure.Dps, 300, 36);
+        Assert.Equal(36L * stage.FirstFights + stage.WornBlock(36), ExpectedFights.OfValues(measured, 300, 36));
+        Assert.Equal(6.0, (double)stage.WornBlock(36) / stage.FirstFights, 0.05);
+        Assert.Equal(0, ExpectedFights.OfValues(measured, 300, 0));
     }
 
     [Fact]

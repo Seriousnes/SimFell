@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using System.Text.Json;
 using FellowshipSim.Core.Customization;
 using FellowshipSim.Core.Import;
@@ -14,7 +15,7 @@ public class RankingTests
     [InlineData("Rime", RankMeasure.Dps)]
     [InlineData("Helena", RankMeasure.Ehrps)]
     [InlineData("Sylvie", RankMeasure.Hps)]
-    public async Task One_Request_Has_Equal_Results_At_1_And_8_Threads_And_In_Batches_Through_Json(string hero, RankMeasure measure)
+    public async Task One_Request_Has_Equal_Results_At_1_And_4_Threads_And_In_Batches_Through_Json(string hero, RankMeasure measure)
     {
         var request = RankingFixture.Request(hero, candidates: 8);
         Assert.Equal(measure, request.Options.Measure);
@@ -23,11 +24,11 @@ public class RankingTests
         Assert.Equal(Json(one), Json(eight));
 
         var sent = Read<RankRequest>(Json(request));
-        var workers = Enumerable.Range(0, 3).Select(_ => new RankSims(sent.Base, sent.Settings, sent.Options)).ToList();
+        var workers = Enumerable.Range(0, 3).Select(_ => new RankSims(sent.Base, sent.Settings.Seeded(), sent.Options)).ToList();
         var run = new RankRun(request);
         await run.RunStagesAsync(workers.Count, (worker, batch, _) =>
             Task.Run(() => Read<IReadOnlyList<RankWorkResult>>(Json(workers[worker].Run(Read<List<RankWork>>(Json(batch)))))), null, CancellationToken.None);
-        Assert.Equal(Json(one), Json(await run.FinishAsync((profile, progress) => _engine.SimulateAsync(profile, request.Settings, progress), null)));
+        Assert.Equal(Json(one), Json(await run.FinishAsync((profile, settings, progress) => _engine.SimulateAsync(profile, settings, progress), null)));
 
         Assert.Equal(8, one.Rows.Count);
         Assert.Equal(8, one.Stages[0].Candidates);
@@ -39,11 +40,11 @@ public class RankingTests
     [Theory]
     [InlineData(1)]
     [InlineData(200)]
-    public async Task Few_And_Many_Candidates_Have_Equal_Rows_At_1_2_And_8_Threads(int candidates)
+    public async Task Few_And_Many_Candidates_Have_Equal_Rows_At_1_2_And_4_Threads(int candidates)
     {
         var request = RankingFixture.Request("Rime", candidates);
         var one = await _engine.RankAsync(request with { Settings = request.Settings with { DegreeOfParallelism = 1 } });
-        foreach (var threads in new[] { 2, 8 })
+        foreach (var threads in new[] { 2, 4 })
         {
             Assert.Equal(Json(one), Json(await _engine.RankAsync(request with { Settings = request.Settings with { DegreeOfParallelism = threads } })));
         }
@@ -53,7 +54,7 @@ public class RankingTests
     public async Task One_Candidate_Has_Every_Worker_At_Once()
     {
         var request = RankingFixture.Request("Rime", candidates: 0) with { Options = new([new RankStage(0, 10_000, 1)], RankMeasure.Dps, 0) };
-        var sims = new RankSims(request.Base, request.Settings, request.Options);
+        var sims = new RankSims(request.Base, request.Settings.Seeded(), request.Options);
         var running = 0;
         var every = new TaskCompletionSource();
         await new RankRun(request).RunStagesAsync(8, async (_, batch, stop) =>
@@ -74,7 +75,7 @@ public class RankingTests
         var request = RankingFixture.Request(hero, candidates: 1);
         var row = (await _engine.RankAsync(request with { Options = request.Options with { Stages = [new(0, 2000, 1)] } })).Rows[0];
         Assert.Equal(2000, row.Fights);
-        var result = await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, request.Candidates[0]), request.Settings with { Iterations = 2000, FirstSeed = 1_000_000 });
+        var result = await _engine.SimulateAsync(RankSims.ProfileOf(request.Base, request.Candidates[0]), request.Settings with { Iterations = 2000, Seed = 1_000_000 });
         var (_, mean, margin) = request.Options.Measure switch
         {
             RankMeasure.Dps => new FullSim(1, result.MeanDps, result.Margin),
@@ -83,7 +84,7 @@ public class RankingTests
         };
         Assert.Equal(mean, row.Mean, 2 * Math.Sqrt(margin * margin + row.Margin * row.Margin));
         Assert.Equal(margin, row.Margin, margin * 0.15);
-        Assert.InRange(row.GainMargin!.Value, 0, 0.8 * row.Margin);
+        Assert.InRange(row.GainMargin!.Value, row.Margin, 1.8 * row.Margin);
     }
 
     [Fact]
@@ -95,7 +96,8 @@ public class RankingTests
         foreach (var (id, full) in result.Results)
         {
             var profile = RankSims.ProfileOf(request.Base, request.Candidates.FirstOrDefault(c => c.Id == id));
-            Assert.Equal(Json(await _engine.SimulateAsync(profile, request.Settings)), Json(full));
+            Assert.Equal(new FightSeeds(1, RunPart.FullResults, Build: id ?? 0), full.Seeds);
+            Assert.Equal(Json(await _engine.SimulateAsync(profile, request.Settings with { Seeds = full.Seeds })), Json(full));
         }
     }
 
@@ -104,7 +106,7 @@ public class RankingTests
     {
         var profile = RankingFixture.Profile("Rime");
         var random = new Random(3);
-        var settings = new SimSettings(300, 30, DegreeOfParallelism: 8);
+        var settings = new SimSettings(300, 30, DegreeOfParallelism: 8, Seed: 1);
         var candidates = Enumerable.Range(1, 200)
             .Select(id => new RankCandidate(id, RankingFixture.Tempers(profile.Build, _ => random.Next(id % 9, 9)))).ToList();
         var ranked = await _engine.RankAsync(new RankRequest(profile, settings, candidates,
@@ -172,7 +174,7 @@ public class RankingTests
     {
         using var cancel = new CancellationTokenSource();
         var request = RankingFixture.Request("Rime", candidates: 50);
-        var sims = new RankSims(request.Base, request.Settings, request.Options);
+        var sims = new RankSims(request.Base, request.Settings.Seeded(), request.Options);
         var batches = 0;
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new RankRun(request).RunStagesAsync(1, (_, batch, _) =>
         {

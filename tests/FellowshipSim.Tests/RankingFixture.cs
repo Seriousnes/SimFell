@@ -23,7 +23,7 @@ public static class RankingFixture
         var profile = Profile(hero);
         var random = new Random(7);
         IReadOnlyList<RankStage> stages = [new(3, 300, 4), new(1, 1000, 2), new(0.5, 1500, int.MaxValue)];
-        return new RankRequest(profile, new SimSettings(100, seconds, DegreeOfParallelism: threads),
+        return new RankRequest(profile, new SimSettings(100, seconds, DegreeOfParallelism: threads, Seed: 1),
             [.. Enumerable.Range(1, candidates).Select(id => new RankCandidate(id, Tempers(profile.Build, _ => random.Next(9))))],
             new RankOptions(stages, RankOptions.MeasureFor(GameHeroData.ByName(hero)!.Role, incomingDamage: true), FullResults: 2));
     }

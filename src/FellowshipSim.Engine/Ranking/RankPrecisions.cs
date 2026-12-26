@@ -4,7 +4,7 @@ public static class RankPrecisions
 {
     public const int LeastFights = RankSims.ChunkFights;
 
-    public const int MostFights = 300_000;
+    public const int MostFights = 1_000_000;
 
     private readonly record struct Percents(double Low, double Medium, double High);
 

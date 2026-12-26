@@ -3,6 +3,7 @@ using System.CommandLine.Help;
 using System.CommandLine.Invocation;
 using System.Text.Json;
 using FellowshipSim.Cli;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Ranking;
@@ -96,12 +97,13 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
 
     var results = new List<SimResult>(sims.Count);
     var rows = new List<SimProfileReportRow>(sims.Count);
+    var run = RunSeed.New();
     foreach (var (text, sim) in sims)
     {
         var progress = new ProgressLine(error, sim.Profile.Build.Name, results.Count, sims.Count);
         try
         {
-            var result = await engine.SimulateAsync(sim.Profile, sim.Settings, progress, cancel);
+            var result = await engine.SimulateAsync(sim.Profile, sim.Settings with { Seeds = new FightSeeds(sim.Settings.Seed ?? run, Build: results.Count) }, progress, cancel);
             rows.Add(SimProfileReportRow.Of(text, sim, result));
             results.Add(result);
         }

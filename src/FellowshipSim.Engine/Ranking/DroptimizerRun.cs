@@ -20,17 +20,18 @@ public static class DroptimizerRun
         if (candidates.Rows.Count == 0) throw new SimEngineException(run.DropsItsDungeonsItems ? NoCandidatesProblem : $"A {run.Title} run drops no item that changes the build.");
 
         var ranked = options ?? RankOptions.For(RankingKind.Droptimizer, profile.Build.Hero, settings, candidates.Rows.Count);
+        var seeded = settings.Seeded();
         var stepsOfValues = candidates.ChangesCapacity ? 1 : 0;
         var steps = stepsOfValues + ranked.Stages.Count + 1;
         if (candidates.ChangesCapacity)
         {
-            candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, settings, ranked.Measure,
+            candidates = CandidatesWith(await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), ranked.Measure,
                 ProgressOf(RankingStep.ModifierValues, 0), ct, store: store));
         }
         var result = await engine.RankAsync(
-            new RankRequest(worn, settings, [.. candidates.Rows.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
+            new RankRequest(worn, seeded.SeededFor(RunPart.Candidates), [.. candidates.Rows.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             ProgressOf(RankingStep.Candidates, stepsOfValues), ct);
-        return new DroptimizerResult(worn, settings, run, dungeons, ranked.Measure, candidates, result);
+        return new DroptimizerResult(worn, seeded, run, dungeons, ranked.Measure, candidates, result);
 
         IProgress<RankProgress>? ProgressOf(RankingStep step, int before) =>
             progress == null ? null : new RankingStepProgress(step, ranked.Stages, before, steps, progress);

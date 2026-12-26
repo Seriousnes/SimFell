@@ -44,24 +44,25 @@ public static class BestInBagRun
         var enumeration = await engine.EnumerateBagAsync(bag, ct);
         if (enumeration.BesidesWorn == 0) throw new SimEngineException(NoCandidatesProblem);
 
+        var seeded = settings.Seeded();
         var measure = RankOptions.MeasureFor(worn.Build.Hero, settings);
         var stepsOfValues = enumeration.ChangesCapacity ? 1 : 0;
         var stepsBefore = stepsOfValues + (enumeration.WithinLimit == null ? 1 : 0);
         var ranked = OptionsFor(enumeration.WithinLimit?.Count ?? candidateLimit);
         var values = enumeration.ChangesCapacity
-            ? await ModifierValues.MeasureAsync(engine, worn, settings, measure, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
+            ? await ModifierValues.MeasureAsync(engine, worn, seeded.SeededFor(RunPart.ModifierValues), measure, ProgressOf(RankingStep.ModifierValues, 0), ct, store: store)
             : new Dictionary<Modifier, double>();
         var screened = enumeration.WithinLimit == null
-            ? await StatScreen.RunAsync(engine, worn, settings, ranked, bag, values, ProgressOf(RankingStep.Sample, stepsOfValues), ct)
+            ? await StatScreen.RunAsync(engine, worn, seeded, ranked, bag, values, ProgressOf(RankingStep.Sample, stepsOfValues), ct)
             : null;
         var simmed = enumeration.WithinLimit ?? screened!.Picked;
         ranked = OptionsFor(simmed.Count);
         var changes = await BagChanges.OfAsync(simmed, selection, worn.Build, values, ct);
         var candidates = simmed.Select((c, i) => new BestInBagCandidate(i + 1, c.Combinations, changes[i])).ToList();
         var result = await engine.RankAsync(
-            new RankRequest(worn, settings, [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
+            new RankRequest(worn, seeded.SeededFor(RunPart.Candidates), [.. candidates.Select(c => new RankCandidate(c.Id, c.Change))], ranked),
             ProgressOf(RankingStep.Candidates, stepsBefore), ct);
-        return new BestInBagResult(worn, settings, measure,
+        return new BestInBagResult(worn, seeded, measure,
             new BagCounts(BagCombinations.Count(selection), enumeration.Distinct, candidates.Count, screened?.Counts), candidates, result);
 
         RankOptions OptionsFor(int count) => options ?? RankOptions.For(RankingKind.BestInBag, worn.Build.Hero, settings, count);

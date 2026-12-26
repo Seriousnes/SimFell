@@ -46,8 +46,8 @@ public sealed class DamagePatternRun
 
     private SimTime RolledInterval(IncomingHitKind kind) =>
         SimTime.FromSeconds(kind.Interval * (kind.IntervalSigma is { } sigma
-            ? IncomingRolls.LogNormal(_ctx.PatternRng, sigma)
-            : IncomingRolls.Spread(_ctx.PatternRng, kind.IntervalSpread ?? _pattern.IntervalSpread)) / SwingRate(kind));
+            ? IncomingRolls.LogNormal(_ctx.PartyRng, sigma)
+            : IncomingRolls.Spread(_ctx.PartyRng, kind.IntervalSpread ?? _pattern.IntervalSpread)) / SwingRate(kind));
 
     private double SwingRate(IncomingHitKind kind)
     {
@@ -113,7 +113,7 @@ public sealed class DamagePatternRun
                 }
                 for (var i = 0; i < kind.Count && pool.Count > 0; i++)
                 {
-                    var pick = Math.Min(pool.Count - 1, (int)(_ctx.PatternRng.NextDouble() * pool.Count));
+                    var pick = Math.Min(pool.Count - 1, (int)(_ctx.PartyRng.NextDouble() * pool.Count));
                     picked.Add(pool[pick]);
                     pool.RemoveAt(pick);
                 }

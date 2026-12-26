@@ -9,7 +9,7 @@ namespace FellowshipSim.Tests;
 
 public sealed class ModifierValueLibraryTests : IDisposable
 {
-    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4);
+    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4, Seed: 1);
 
     private static readonly Visitor Owner = Visitor.DataFolderOwner;
 
@@ -56,7 +56,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
         await Again(Measure(profile with { Build = RankingFixture.Tempers(profile.Build, _ => 3).ApplyTo(profile.Build) }, Settings));
         await Again(Measure(profile, Settings with { DurationSeconds = 30 }));
         await Again(Measure(profile, Settings with { TargetCount = 2 }));
-        await Again(Measure(profile, Settings with { FirstSeed = 5 }));
+        await Again(Measure(profile, Settings with { Seed = 5 }));
         await Again(Measure(profile, Settings, RankMeasure.Hps));
         await Again(Measure(profile, Settings, kinds: new HashSet<ModifierKind> { ModifierKind.Glyph }));
         await Again(Measure(profile, Settings, visitor: new Visitor("a1b2", OwnsDataFolder: false)));
@@ -68,7 +68,7 @@ public sealed class ModifierValueLibraryTests : IDisposable
     public void Another_Engine_Version_Is_Another_Key()
     {
         var profile = RankingFixture.Profile("Rime");
-        string Key(string engine) => ModifierValueKey.Of(engine, profile, Settings, RankMeasure.Dps, ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds), []);
+        string Key(string engine) => ModifierValueKey.Of(engine, profile, Settings, RankMeasure.Dps, ModifierValues.StageFor("Rime", RankMeasure.Dps, Settings.DurationSeconds, 1), []);
         Assert.Equal(Key("1"), Key("1"));
         Assert.NotEqual(Key("1"), Key("2"));
         Assert.Contains(typeof(ModifierValueKey).Module.ModuleVersionId.ToString(), ModifierValueKey.EngineVersion);

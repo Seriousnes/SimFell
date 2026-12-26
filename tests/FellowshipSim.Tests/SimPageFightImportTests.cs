@@ -59,7 +59,7 @@ public sealed class SimPageFightImportTests : IDisposable
         File.WriteAllText(Path.Combine(_library.FightsDirectory, $"{ReplayLibrary.PartyFightId(Report, Fight)}.raw.json"), text);
 
     private Task<ImportedProfile> ImportAsync(SimPageState page, string link = Link) =>
-        _import.ImportAsync(link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.FirstSeed));
+        _import.ImportAsync(link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.Seed));
 
     [Fact]
     public async Task The_Import_Loads_The_Fights_Dungeon_Party_And_Pattern_And_Keeps_The_Build_And_Tab()
@@ -71,7 +71,7 @@ public sealed class SimPageFightImportTests : IDisposable
         PartyFile();
         var progress = new List<string>();
 
-        var imported = await _import.ImportAsync(Link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.FirstSeed),
+        var imported = await _import.ImportAsync(Link, new SimcProfile(page.Build, ""), page.FightSettings(page.Iterations, 1, page.Seed),
             new SyncProgress(progress));
         var status = page.UseImportedFight(imported);
 

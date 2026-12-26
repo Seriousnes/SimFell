@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 using System.Text.Json;
 using FellowshipSim.Core;
 using FellowshipSim.Core.Customization;
@@ -16,7 +17,7 @@ public class CustomizationRunTests
     private const int FlawlessRuby = 41, FlawlessTopaz = 51, SmallTopaz = 48;
 
     private static readonly JsonSerializerOptions Web = JsonSerializerOptions.Web;
-    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4);
+    private static readonly SimSettings Settings = new(20, 20, DegreeOfParallelism: 4, Seed: 1);
     private static readonly Dictionary<Modifier, double> NoValues = [];
 
     private readonly RankingEngine _engine = new();
@@ -242,14 +243,14 @@ public class CustomizationRunTests
     }
 
     [Fact]
-    public async Task The_Whole_Gain_Is_From_A_Sim_Of_The_First_And_Last_Build_At_The_Last_Stages_Error_And_Other_Seeds()
+    public async Task The_Whole_Gain_Is_From_A_Sim_Of_The_First_And_Last_Build_At_The_Last_Stages_Error_And_Its_Own_Fights()
     {
         var values = SomeValues("Rime", 6);
         _engine.ScoreOf = b => Score(b, values);
         var result = await Run(RankingFixture.Profile("Rime"), CustomizationOptions.Every with { MostRounds = 3 });
         var final = _engine.Requests[^1];
         Assert.Equal(0.05, Assert.Single(final.Options.Stages).TargetError);
-        Assert.NotEqual(Settings.FirstSeed, final.Settings.FirstSeed);
+        Assert.Equal(RunPart.WholeGain, final.Settings.Seeds!.Value.Part);
         Assert.Equal(CustomizationDifference.All(result.Best), CustomizationDifference.All(Assert.Single(final.Candidates).Change.ApplyTo(final.Base.Build)));
         Assert.Equal(Score(result.Best, values), Assert.Single(result.Result.Rows).Mean, 6);
         Assert.Equal(result.Best.GemPower, final.Candidates[0].Change.ApplyTo(final.Base.Build).GemPower);

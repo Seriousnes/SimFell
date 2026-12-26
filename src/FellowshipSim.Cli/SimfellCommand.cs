@@ -82,11 +82,11 @@ public sealed class SimfellCommand : RootCommand
         AllowMultipleArgumentsPerToken = true,
     };
 
-    public Option<int?> Seed { get; } = new("--seed")
+    public Option<RunSeed?> Seed { get; } = new("--seed")
     {
-        Description = $"Seed of the first fight; fight i has seed + i (default {CliOptions.DefaultSettings.FirstSeed}).",
-        HelpName = CountHelpName,
-        CustomParser = Whole(min: int.MinValue),
+        Description = "Repeats a run: a whole number, or the UUID a result has as its seed (default: a new UUID for each run). Each fight has its own seed from it.",
+        HelpName = "n|uuid",
+        CustomParser = ReadSeed,
         AllowMultipleArgumentsPerToken = true,
     };
 
@@ -273,7 +273,7 @@ public sealed class SimfellCommand : RootCommand
         if (parse.GetValue(Duration) is { } duration) yield return CliOptions.Line(SimProfile.Duration, duration);
         if (parse.GetValue(Dungeon) is { } dungeon) yield return dungeon.Format();
         if (parse.GetValue(Targets) is { } targets) yield return CliOptions.Line(SimProfile.Targets, targets);
-        if (parse.GetValue(Seed) is { } seed) yield return CliOptions.Line(SimProfile.Seed, seed);
+        if (parse.GetValue(Seed) is { } seed) yield return $"{SimProfile.Seed}={seed}";
         if (parse.GetValue(Threads) is { } threads) yield return CliOptions.Line(SimProfile.Threads, threads);
         if (parse.GetValue(Reactions) is { } reactions) yield return $"{SimProfile.ReactionDelays}={(reactions == On ? "true" : "false")}";
         if (parse.GetValue(ProcReaction) is { } milliseconds) yield return CliOptions.Line(SimProfile.ProcReaction, milliseconds / SimTime.MillisecondsPerSecond);
@@ -313,10 +313,12 @@ public sealed class SimfellCommand : RootCommand
         return null;
     }
 
+    private static RunSeed? ReadSeed(ArgumentResult result) => RunSeed.Parse(Value(result)) ?? Refused<RunSeed>(result, "a whole number or a UUID");
+
     private static Func<ArgumentResult, int?> Whole(int min) => result =>
         int.TryParse(Value(result), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) && number >= min
             ? number
-            : Refused<int>(result, min == int.MinValue ? "a whole number" : $"a whole number of at least {min}");
+            : Refused<int>(result, $"a whole number of at least {min}");
 
     private static Func<ArgumentResult, double?> Number(Func<double, bool> allowed, string rule) => result =>
         double.TryParse(Value(result), NumberStyles.Float, CultureInfo.InvariantCulture, out var number) && double.IsFinite(number) && allowed(number)

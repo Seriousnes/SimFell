@@ -137,7 +137,7 @@ public class HealerPartyTests
             return hero;
         }, AplParser.ParseScript("actions=variable,name=idle,value=1"));
         var options = new FightOptions(Dungeon: dungeon) { Party = party, IncomingDamage = true, Pattern = DamagePattern.None };
-        return sim.Run(SimTime.FromSeconds(600), iterations: iterations, degreeOfParallelism: 1, fight: options);
+        return sim.Run(SimTime.FromSeconds(600), iterations: iterations, degreeOfParallelism: 1, fight: options, seeds: FightSeeds.Of(1));
     }
 
     private static readonly PartyMemberSpec[] Party =

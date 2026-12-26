@@ -120,7 +120,7 @@ public class RelicPowerAndEnchantTests
         var actions = AplParser.ParseScript(
             "actions=obsidian_skin\nactions+=/sanctuary\nactions+=/rejuvenate\nactions+=/frost_bolt");
         var rolled = new MonteCarloSimulator(() => HeroImporter.Import(new CharacterBuild { Hero = "Rime", PrimaryStat = 200, Stamina = 500 }), actions)
-            .RollFight(0, SimTime.FromSeconds(30));
+            .RollFight(0, SimTime.FromSeconds(30), FightSeeds.Of(1));
 
         var names = rolled.Casts.Select(c => c.Name).ToHashSet();
         Assert.Contains("Obsidian Skin", names);

@@ -32,7 +32,7 @@ public class CheckBagWriter(ITestOutputHelper output)
         var data = GameHeroData.ByName(name.Split('-')[0])!;
         var profile = RankingFixture.Profile(data.Name);
         CheckBag.Fill(profile.Build, randomTempers: data.Name is "Mara" or "Vigour", armorCounts: data.Role != Role.Dps, LeastCandidates, MostCandidates);
-        var settings = new SimSettings(1, 300, DegreeOfParallelism: 4, Dungeon: dungeon ? DefaultDungeons.Default : null);
+        var settings = new SimSettings(1, 300, DegreeOfParallelism: 4, Dungeon: dungeon ? DefaultDungeons.Default : null, Seed: 1);
         profile = SimProfile.Parse(new SimProfile(profile, settings).Format()).Profile;
         var measure = RankOptions.MeasureFor(data.Name, settings);
         var engine = new LocalSimEngine();
@@ -41,15 +41,15 @@ public class CheckBagWriter(ITestOutputHelper output)
         var values = await ModifierValues.MeasureAsync(engine, profile, settings, measure);
         var changes = candidates.Select((c, i) => new RankCandidate(i, c.ToChange(bag.Selection, profile.Build, values))).ToList();
 
-        Task<RankResult> Rank(int firstSeed, IReadOnlyList<RankCandidate> rows, IReadOnlyList<RankStage> stages) =>
-            engine.RankAsync(new RankRequest(profile, settings with { FirstSeed = firstSeed }, rows, new RankOptions(stages, measure, FullResults: 0)));
+        Task<RankResult> Rank(int seed, IReadOnlyList<RankCandidate> rows, IReadOnlyList<RankStage> stages) =>
+            engine.RankAsync(new RankRequest(profile, settings with { Seed = seed }, rows, new RankOptions(stages, measure, FullResults: 0)));
 
         var clock = Stopwatch.StartNew();
         output.WriteLine($"{name}: {candidates.Count} candidates");
         var samples = new List<Dictionary<int, RankRow>>();
         for (var sample = 0; sample < Samples; sample++)
         {
-            var ranked = await Rank(FirstSampleSeed + sample * StatScreen.FightsPerCandidate, changes, [new(0, StatScreen.FightsPerCandidate, int.MaxValue)]);
+            var ranked = await Rank(FirstSampleSeed + sample, changes, [new(0, StatScreen.FightsPerCandidate, int.MaxValue)]);
             samples.Add(ranked.Rows.ToDictionary(r => r.CandidateId!.Value));
         }
         var full = await Rank(1, changes, data.Role switch { Role.Healer => HealerStages, Role.Tank => TankStages, _ => DpsStages });

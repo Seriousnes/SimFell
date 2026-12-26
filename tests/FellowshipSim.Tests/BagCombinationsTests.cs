@@ -150,7 +150,7 @@ public class BagCombinationsTests
         Assert.NotEqual(same[0], same[1]);
 
         var list = DefaultActionLists.Read(hero, DefaultActionLists.DefaultName)!;
-        var settings = new SimSettings(3, 60, FirstSeed: 7, DegreeOfParallelism: 1);
+        var settings = new SimSettings(3, 60, Seed: 7, DegreeOfParallelism: 1);
         async Task<string> Sim(IReadOnlyList<GearPiece> gear) => System.Text.Json.JsonSerializer.Serialize(
             await new LocalSimEngine().SimulateAsync(new SimcProfile(new BuildChange(Gear: gear).ApplyTo(build), list), settings), SimChunks.Json);
         Assert.Equal(await Sim(same[0]), await Sim(same[1]));

@@ -75,7 +75,7 @@ bin/Release/net10.0/FellowshipSim.Benchmarks sequence 8
 ```
 
 This runs twelve fights one after another on one hero at 8 targets (or the number given), with each fight's time,
-damage, casts, hits, events and hasted timers. Each fight has the same seed, so each one has the damage, casts, hits and events of the first.
+damage, casts, hits, events and hasted timers. Each fight has the first seed of manual seed 1, so each one has the damage, casts, hits and events of the first.
 
 ```
 bin/Release/net10.0/FellowshipSim.Benchmarks hero
