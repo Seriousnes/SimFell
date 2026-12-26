@@ -3,6 +3,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 
 namespace FellowshipSim.Tests;
 
@@ -57,6 +58,29 @@ public class PairedOutcomeSourceTests
         }
         Assert.Equal(SecondsWith(0), SecondsWith(3));
         Assert.Contains(true, SecondsWith(0));
+    }
+
+    [Theory]
+    [InlineData("Rime", RankMeasure.Dps)]
+    [InlineData("Helena", RankMeasure.Ehrps)]
+    [InlineData("Xavian", RankMeasure.Ehrps)]
+    [InlineData("Sylvie", RankMeasure.Hps)]
+    [InlineData("Aeona", RankMeasure.Hps)]
+    public void The_Measures_Alone_Are_Equal_To_The_Last_Bit_To_Those_Of_A_Sim_With_Its_Whole_Report(string hero, RankMeasure measure)
+    {
+        var simulator = Simulator(hero, out var fight);
+        var duration = SimTime.FromSeconds(60);
+        var measures = simulator.RunMeasures(0, 100, duration, fight: fight);
+        var whole = simulator.RunChunk(0, duration, int.MaxValue, fight: fight with { PairedRolls = true }, targetError: 1);
+        Assert.Equal(100, whole.Count);
+        Assert.Equal(whole.FightDps, measures.Dps);
+        Assert.Equal(whole.LengthSum, measures.Seconds);
+        Assert.Equal(measure == RankMeasure.Ehrps, measures.Ehrps != null);
+        Assert.Equal(measure == RankMeasure.Hps, measures.Hps != null);
+        if (measure == RankMeasure.Hps) Assert.Equal(whole.Report.Health!.Series!.FightHps, measures.Hps);
+        if (measure != RankMeasure.Ehrps) return;
+        Assert.Equal(whole.ErrorMoments.Fights, measures.Ehrps!.Aggregate(new DpsMoments(), (moments, value) => moments.Merge(new DpsMoments(1, value, 0))));
+        Assert.Equal(whole.ErrorMoments.UnmitigatedDamage, measures.UnmitigatedDamage, whole.ErrorMoments.UnmitigatedDamage * 1e-12);
     }
 
     [Theory]

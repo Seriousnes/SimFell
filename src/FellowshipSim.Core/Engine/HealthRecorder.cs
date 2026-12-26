@@ -18,8 +18,7 @@ internal sealed class HealthRecorder
     private readonly Action<PartyMember, double, double, SimulationContext> _onSelfDamage;
 
     private double? _lastHitSeconds;
-    private double _fightAmount, _fightOthersAbsorbed, _fightDeduction;
-    private readonly UnhealedDamagePool _unhealed = new();
+    private readonly RequiredHealing _required = new();
     private bool _heroHitThisFight;
 
     private int _lastId = -1;
@@ -65,7 +64,7 @@ internal sealed class HealthRecorder
         _onExternalHealed = (member, amount, ctx) =>
         {
             AddPrevented(ctx.CurrentTime, amount);
-            if (_tally != null) Pay(_unhealed.Heal(amount, own: false, full: member.Health.Share >= 1.0));
+            if (_tally != null) Pay(_required.Heal(amount, own: false, full: member.Health.Share >= 1.0));
             HealthChanged(member, ctx.CurrentTime);
         };
         _onRescued = OnRescued;
@@ -122,8 +121,7 @@ internal sealed class HealthRecorder
         _deaths = keep ? new() : null;
         _seriesUsed = false;
         _lastHitSeconds = null;
-        _fightAmount = _fightOthersAbsorbed = _fightDeduction = 0.0;
-        _unhealed.Clear();
+        _required.Begin();
         _heroHitThisFight = false;
         Clear(ref _healingSeconds);
         Clear(ref _takenSeconds);
@@ -183,10 +181,6 @@ internal sealed class HealthRecorder
         _preventedSeconds[Math.Clamp((int)now.TotalSeconds, 0, _preventedSeconds.Length - 1)] += amount;
     }
 
-    public double? FightEhrps { get; private set; }
-
-    public double? FightHps { get; private set; }
-
     public double[]? End(SimTime duration)
     {
         var tally = _tally!;
@@ -195,18 +189,14 @@ internal sealed class HealthRecorder
         if (_heroDeadSince is { } since) tally.DeadSeconds += duration.TotalSeconds - since;
         if (_healthChanged) tally.HealthChangedFights++;
         if (_tank && tally.Taken.Count > 0) tally.TankFights++;
-        var ehrps = (_fightAmount + _fightOthersAbsorbed - _fightDeduction) / lengthSeconds;
-        if (_heroHitThisFight || _external != null) tally.AddEhr(ehrps);
-        FightEhrps = _external != null ? ehrps : null;
+        if (_heroHitThisFight || _external != null) tally.AddEhr(_required.PerSecond(lengthSeconds));
         var preventedSeconds = Math.Min(_preventedSeconds.Length, (int)Math.Ceiling(duration.TotalSeconds));
         if (_external != null) tally.AddExternal(_preventedSeconds, preventedSeconds, lengthSeconds, _externalTaken);
         if (_deficit != null) tally.Deficit.Add(_preventedSeconds, preventedSeconds);
-        FightHps = null;
         if (_seriesUsed)
         {
             var fightSeconds = Math.Min(_seconds, (int)Math.Ceiling(duration.TotalSeconds));
             tally.AddSeries(_healingSeconds, _takenSeconds, _mitigatedSeconds, _selfSeconds, fightSeconds, lengthSeconds);
-            if (tally.Healing.Count > 0) FightHps = tally.FightHps[^1];
         }
         _tally = null;
         if (_health == null) return null;
@@ -237,9 +227,7 @@ internal sealed class HealthRecorder
                 taken.Mitigated, taken.Absorbed, taken.Amount, taken.Outcome));
             if (_external != null) _externalTaken += taken.Amount;
             _heroHitThisFight = true;
-            _fightAmount += taken.Amount;
-            _unhealed.Lose(taken.Amount);
-            _fightOthersAbsorbed += taken.OthersAbsorbed;
+            _required.Take(taken.Amount, taken.OthersAbsorbed);
             AddActive(tally, ctx.CurrentTime);
             AddSeries(_takenSeconds, ctx.CurrentTime, taken.Amount);
             AddSeries(_mitigatedSeconds, ctx.CurrentTime, taken.Mitigated + taken.Avoided + taken.Debuffed);
@@ -269,15 +257,11 @@ internal sealed class HealthRecorder
 
     private void OnHeroHealed(PartyMember member, HealingDone heal, Hero source, Ability? ability, SimulationContext ctx)
     {
-        if (_tally != null) Pay(_unhealed.Heal(heal.Amount, ReferenceEquals(source, member.Actor), member.Health.Share >= 1.0));
+        if (_tally != null) Pay(_required.Heal(heal.Amount, ReferenceEquals(source, member.Actor), member.Health.Share >= 1.0));
         HealthChanged(member, ctx.CurrentTime);
     }
 
-    private void Pay(double deduction)
-    {
-        _fightDeduction += deduction;
-        _tally!.HealingDeduction += deduction;
-    }
+    private void Pay(double deduction) => _tally!.HealingDeduction += deduction;
 
     private void OnSelfDamage(PartyMember member, double lost, double absorbed, SimulationContext ctx)
     {
@@ -286,8 +270,7 @@ internal sealed class HealthRecorder
         tally.SelfDamageAmount += lost;
         tally.SelfDamageAbsorbed += absorbed;
         _heroHitThisFight = true;
-        _fightAmount += lost;
-        _unhealed.Lose(lost);
+        _required.Take(lost);
         AddActive(tally, ctx.CurrentTime);
     }
 
@@ -301,7 +284,7 @@ internal sealed class HealthRecorder
         if (member.IsHero)
         {
             _heroDeadSince = now;
-            _unhealed.Clear();
+            _required.Clear();
             HealthChanged(member, ctx.CurrentTime);
         }
         _pendingDeath = member;
@@ -321,7 +304,7 @@ internal sealed class HealthRecorder
         else
         {
             tally.HeroDeficit += healing;
-            Pay(_unhealed.Heal(healing, own: false, full: member.Health.Share >= 1.0));
+            Pay(_required.Heal(healing, own: false, full: member.Health.Share >= 1.0));
             HealthChanged(member, ctx.CurrentTime);
         }
         if (!ctx.Deaths) return;
@@ -358,7 +341,7 @@ internal sealed class HealthRecorder
         if (!member.IsHero) return;
         if (_heroDeadSince is { } since) _tally.DeadSeconds += ctx.CurrentTime.TotalSeconds - since;
         _heroDeadSince = null;
-        _unhealed.Clear();
+        _required.Clear();
         HealthChanged(member, ctx.CurrentTime);
     }
 

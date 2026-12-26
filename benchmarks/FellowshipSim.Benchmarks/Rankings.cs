@@ -127,8 +127,7 @@ public static class Rankings
     {
         var profile = Profile(hero);
         var settings = Settings(threads);
-        var role = GameHeroData.ByName(hero)!.Role;
-        var options = RankOptions.For(role, incomingDamage: true) with { FullResults = 0 };
+        var options = RankOptions.For(RankingKind.BestInBag, hero, settings, candidates) with { FullResults = 0 };
         options = stages switch
         {
             FixedFights => options with { Stages = [new RankStage(TargetError: 0, MostFights: RankSims.ChunkFights, MostSurvivors: int.MaxValue)] },

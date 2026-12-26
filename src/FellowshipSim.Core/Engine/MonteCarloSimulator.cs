@@ -24,6 +24,8 @@ public class MonteCarloSimulator
 
     private readonly record struct FightOutcome(double Damage, SimTime End);
 
+    private readonly record struct FoughtFight(SimulationContext Context, SimTime End);
+
     private readonly Func<Hero> _newHero;
     private readonly AplActionLists _actions;
     private readonly ConcurrentBag<Worker> _idle = [];
@@ -147,24 +149,20 @@ public class MonteCarloSimulator
         try
         {
             var longest = (int)Math.Ceiling(Math.Max(1.0, fight.LongestLength(duration).TotalSeconds));
-            var totals = new Totals();
+            var recorder = worker.Measures;
+            recorder.BeginChunk();
             var (dps, ehrps, hps) = (new double[fights], new double[fights], new double[fights]);
-            var (hasEhrps, hasHps) = (false, false);
             var seconds = 0.0;
             for (var i = 0; i < fights; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var seed = firstSeed + firstFight + i;
-                var (damage, end) = Fight(worker, fight.Length(duration, seed), targetCount, seed, firstFight + i, longest, fight, totals);
+                var (ctx, end) = Fight(worker, recorder, fight.Length(duration, seed), targetCount, seed, firstFight + i, longest, fight);
                 var length = Math.Max(1.0, end.TotalSeconds);
                 seconds += length;
-                dps[i] = damage / length;
-                ehrps[i] = worker.Recorder.FightEhrps ?? 0;
-                hps[i] = worker.Recorder.FightHps ?? 0;
-                hasEhrps |= worker.Recorder.FightEhrps != null;
-                hasHps |= worker.Recorder.FightHps != null;
+                (dps[i], ehrps[i], hps[i]) = (ctx.TotalDamage / length, recorder.Ehrps, recorder.Hps);
             }
-            return new FightMeasures(dps, hasEhrps ? ehrps : null, hasHps ? hps : null, totals.Report.Health.UnmitigatedDamage, seconds);
+            return new FightMeasures(dps, recorder.HasEhrps ? ehrps : null, recorder.HasHealing ? hps : null, recorder.UnmitigatedDamage, seconds);
         }
         finally
         {
@@ -182,7 +180,7 @@ public class MonteCarloSimulator
         {
             cancellationToken.ThrowIfCancellationRequested();
             var length = fight.Length(duration, firstSeed + i);
-            var (damage, fightEnd) = Fight(worker, length, targetCount, firstSeed + i, i, seconds, fight, totals);
+            var (damage, fightEnd) = Record(worker, length, targetCount, firstSeed + i, i, seconds, fight, totals);
             var lengthSeconds = Math.Max(1.0, fightEnd.TotalSeconds);
             totals.Add(damage / lengthSeconds, damage, lengthSeconds);
             fightDps[i - offset] = damage / lengthSeconds;
@@ -199,7 +197,7 @@ public class MonteCarloSimulator
         {
             var seconds = (int)Math.Ceiling(Math.Max(1.0, options.LongestLength(duration).TotalSeconds));
             worker.Recorder.KeepFight = true;
-            Fight(worker, options.Length(duration, firstSeed + fight), targetCount, firstSeed + fight, fight, seconds, options, new Totals());
+            Record(worker, options.Length(duration, firstSeed + fight), targetCount, firstSeed + fight, fight, seconds, options, new Totals());
             return worker.Recorder.Fight;
         }
         finally
@@ -214,9 +212,9 @@ public class MonteCarloSimulator
         options ??= FightOptions.Default;
         var hero = _newHero();
         var program = AplProgram.BindTraced(_actions, hero);
-        var worker = new Worker(hero, program, new FightRecorder(hero)) { Recorder = { KeepFight = true } };
+        var worker = new Worker(hero, program) { Recorder = { KeepFight = true } };
         var seconds = (int)Math.Ceiling(Math.Max(1.0, options.LongestLength(duration).TotalSeconds));
-        var (_, end) = Fight(worker, options.Length(duration, firstSeed + fight), targetCount, firstSeed + fight, fight, seconds, options, new Totals());
+        var (_, end) = Record(worker, options.Length(duration, firstSeed + fight), targetCount, firstSeed + fight, fight, seconds, options, new Totals());
         return program.Log!.Trace(end.TotalSeconds, worker.Recorder.Fight.Casts);
     }
 
@@ -294,11 +292,20 @@ public class MonteCarloSimulator
     private Worker NewWorker()
     {
         var hero = _newHero();
-        return new Worker(hero, _actions.Bind(hero), new FightRecorder(hero));
+        return new Worker(hero, _actions.Bind(hero));
     }
 
-    private static FightOutcome Fight(Worker worker, SimTime duration, int targetCount, int seed, int fight, int seconds,
+    private static FightOutcome Record(Worker worker, SimTime duration, int targetCount, int seed, int fight, int seconds,
         FightOptions options, Totals totals)
+    {
+        worker.Recorder.Into = totals.Report;
+        var (ctx, end) = Fight(worker, worker.Recorder, duration, targetCount, seed, fight, seconds, options);
+        foreach (var (source, damage) in ctx.AbilityDamage) totals.AddAbilityDamage(source, damage);
+        return new FightOutcome(ctx.TotalDamage, end);
+    }
+
+    private static FoughtFight Fight(Worker worker, IFightRecorder recorder, SimTime duration, int targetCount, int seed, int fight, int seconds,
+        FightOptions options)
     {
         var hero = worker.Hero;
         var ctx = new SimulationContext(hero)
@@ -310,7 +317,7 @@ public class MonteCarloSimulator
         ctx.SeedRolls(seed);
         if (options.PairedRolls) worker.PairedRolls.Begin(ctx, seed);
         hero.ResetForIteration();
-        worker.Recorder.Begin(fight, seconds, totals.Report);
+        recorder.Begin(fight, seconds);
         hero.BeginFight(ctx);
         if (options.StartingSpirit > 0) hero.GainResource(Hero.SpiritPoints, options.StartingSpirit, ctx);
         ctx.MakeParty(options.Party, options.PartyRecords);
@@ -325,7 +332,7 @@ public class MonteCarloSimulator
         var end = duration;
         if (options.Dungeon is { } dungeon)
         {
-            worker.Recorder.WatchTargets(ctx);
+            recorder.WatchTargets(ctx);
             (end, targetSeconds, bossSeconds, party) = new DungeonFight(hero, ctx, dungeon, options.VarianceScale(seed),
                 (until, stop) => RunUntil(worker, ctx, until, stop), options.IncomingDamage, options.Pattern).Run();
         }
@@ -342,7 +349,7 @@ public class MonteCarloSimulator
                 if (options.HealthFollowsTime) enemy.FollowTime(ctx, SimTime.Zero, duration);
             }
             ctx.Player.CurrentTarget = ctx.AllEnemies.First();
-            worker.Recorder.WatchTargets(ctx);
+            recorder.WatchTargets(ctx);
             if (options.IncomingDamage && hero.Record.Role is Role.Tank or Role.Healer && DifficultyScaling.WithDifficulty(options.EnemyDifficulty) is { } difficulty)
                 DamagePatternHits.BeginTraining(ctx, options.Pattern, ctx.AllEnemies[0], difficulty);
             RunUntil(worker, ctx, duration);
@@ -351,10 +358,8 @@ public class MonteCarloSimulator
         }
 
         hero.Auras.FinalizeUptimes(end);
-        worker.Recorder.End(end, targetSeconds, bossSeconds, party);
-
-        foreach (var (source, damage) in ctx.AbilityDamage) totals.AddAbilityDamage(source, damage);
-        return new FightOutcome(ctx.TotalDamage, end);
+        recorder.End(end, targetSeconds, bossSeconds, party);
+        return new FoughtFight(ctx, end);
     }
 
     private const double TrainingDummyHealth = 100_000_000;
@@ -422,8 +427,12 @@ public class MonteCarloSimulator
 
     public const int MaxProgressBatch = 1000;
 
-    private sealed record Worker(Hero Hero, AplProgram Program, FightRecorder Recorder)
+    private sealed record Worker(Hero Hero, AplProgram Program)
     {
+        public FightRecorder Recorder => field ??= new FightRecorder(Hero);
+
+        public MeasureRecorder Measures => field ??= new MeasureRecorder(Hero);
+
         public PairedOutcomeSource PairedRolls => field ??= new PairedOutcomeSource();
     }
 
