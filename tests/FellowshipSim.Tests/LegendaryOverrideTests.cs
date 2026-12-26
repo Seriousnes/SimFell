@@ -471,7 +471,13 @@ public class LegendaryOverrideTests
         profile.Build.LegendaryItemIds.Add(legendary.ItemIds[0]);
         return profile with
         {
-            ActionList = legendary.HeroName == "Meiko" ? MeikoOverrideTests.EveryAbility : DefaultActionLists.Read(legendary.HeroName, DefaultActionLists.DefaultName)!,
+            ActionList = legendary switch
+            {
+                CarrionOnslaught => DefaultActionLists.Read(legendary.HeroName, DefaultActionLists.DefaultName)!
+                    .Replace("actions+=/reign_in_blood", "actions+=/owed_in_blood,if=buff.owed_in_blood.stack>=30\nactions+=/reign_in_blood", StringComparison.Ordinal),
+                { HeroName: "Meiko" } => MeikoOverrideTests.EveryAbility,
+                _ => DefaultActionLists.Read(legendary.HeroName, DefaultActionLists.DefaultName)!,
+            },
         };
     }
 
