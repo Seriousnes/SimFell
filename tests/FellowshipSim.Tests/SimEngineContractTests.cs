@@ -341,7 +341,7 @@ public class SimEngineContractTests
     [Fact]
     public async Task A_Request_And_A_Result_With_Overrides_Read_Back_From_Their_Json()
     {
-        var request = new SimRequest(SimcProfile.Parse(Profile), new SimSettings(5, 60, DegreeOfParallelism: 1, Overrides: FrostBoltOverrides));
+        var request = new SimRequest(SimcProfile.Parse(Profile), new SimSettings(5, 60, Seed: 1, DegreeOfParallelism: 1, Overrides: FrostBoltOverrides));
         AssertRoundTrip(request);
         AssertRoundTrip(request, SimChunks.Json);
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;
@@ -363,7 +363,7 @@ public class SimEngineContractTests
     [Fact]
     public async Task A_Profile_Text_With_Overrides_Has_The_Result_Of_The_Same_Settings()
     {
-        var plain = new SimSettings(20, 60, DegreeOfParallelism: 2);
+        var plain = new SimSettings(20, 60, Seed: 1, DegreeOfParallelism: 2);
         var read = SimProfile.Parse(new SimProfile(SimcProfile.Parse(Profile), plain).Format()
             + "override.ability.frost_bolt.coefficient=3\noverride.ability.bursting_ice.cooldown=12.5\noverride.ability.frostbolt.coefficient=2.2\n");
         var profile = read.Profile;
@@ -377,7 +377,7 @@ public class SimEngineContractTests
     public async Task Two_Sims_At_Once_With_Different_Overrides_Each_Have_Their_Result_Alone()
     {
         var profile = SimcProfile.Parse(Profile);
-        var one = new SimSettings(40, 60, DegreeOfParallelism: 2, Overrides: FrostBoltOverrides);
+        var one = new SimSettings(40, 60, Seed: 1, DegreeOfParallelism: 2, Overrides: FrostBoltOverrides);
         var other = one with { Overrides = [new(OverrideKind.Ability, "frost_bolt", "damage_multiplier", 3)] };
         var alone = await _engine.SimulateAsync(profile, one);
         var otherAlone = await _engine.SimulateAsync(profile, other);
@@ -408,7 +408,7 @@ public class SimEngineContractTests
             new(OverrideKind.Talent, "avalanche", "multi_strike_chance_to_strike_twice", 0.3),
         ];
         var profile = SimcProfile.Parse("rime=\"x\"\nprimary_stat=1000\nstamina=500\ntalents=avalanche\nactions=/ice_comet\nactions+=/frost_bolt\n");
-        var request = new SimRequest(profile, new SimSettings(5, 60, DegreeOfParallelism: 1, Overrides: overrides));
+        var request = new SimRequest(profile, new SimSettings(5, 60, Seed: 1, DegreeOfParallelism: 1, Overrides: overrides));
         AssertRoundTrip(request);
         AssertRoundTrip(request, SimChunks.Json);
         var sent = JsonSerializer.Deserialize<SimRequest>(JsonSerializer.Serialize(request, Web), Web)!;

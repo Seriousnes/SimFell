@@ -115,7 +115,7 @@ public class TuningsTests
     }
 
     private static double Dps(Func<Hero> newHero) =>
-        new MonteCarloSimulator(newHero, AplParser.ParseScript("actions=/frost_bolt")).Run(SimTime.FromSeconds(30), 16, degreeOfParallelism: 4).MeanDps;
+        new MonteCarloSimulator(newHero, AplParser.ParseScript("actions=/frost_bolt")).Run(SimTime.FromSeconds(30), 16, degreeOfParallelism: 4, seeds: FightSeeds.Of(1)).MeanDps;
 
     private static void AssertCompiled()
     {

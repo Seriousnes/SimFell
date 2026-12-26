@@ -73,7 +73,7 @@ public class TariqOverrideTests
     {
         var hero = HeroImporter.Import(Build(talents), EngineOverrides.Of(lines));
         return new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility))
-            .Run(SimTime.FromSeconds(30), 1, enemies, degreeOfParallelism: 1, fight: FullSpirit);
+            .Run(SimTime.FromSeconds(30), 1, enemies, degreeOfParallelism: 1, seeds: FightSeeds.Of(1), fight: FullSpirit);
     }
 
     private static void AssertAura(StepDriver fight, AuraDef aura, double seconds, int maxStacks)

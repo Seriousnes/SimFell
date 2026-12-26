@@ -297,7 +297,7 @@ public class HelenaOverrideTests
         Assert.NotSame(Tunings.Default, hero.Tunings);
         foreach (var enemies in new[] { 1, 9 })
         {
-            var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility)).Run(SimTime.FromSeconds(30), 1, enemies, degreeOfParallelism: 1,
+            var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility)).Run(SimTime.FromSeconds(30), 1, enemies, degreeOfParallelism: 1, seeds: FightSeeds.Of(1),
                 fight: new FightOptions { IncomingDamage = true, Deaths = false, StartingSpirit = 100 });
             Assert.True(double.IsFinite(result.MeanDps) && result.MeanDps > 0);
             Assert.True(double.IsFinite(result.MeanDtps!.Value) && result.MeanDtps > 0);

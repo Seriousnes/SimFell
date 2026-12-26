@@ -1,5 +1,6 @@
 using System.Text.Json;
 using FellowshipSim.Cli;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
@@ -113,10 +114,10 @@ public class SimPageOverridesTests
             Assert.Equal(report.Rows.Count, page.CompareRows.Count);
             Assert.Contains(report.Rows, r => r.Overrides > 0);
             var engine = new LocalSimEngine();
-            foreach (var (expected, row) in report.Rows.Zip(page.CompareRows))
+            foreach (var (at, (expected, row)) in report.Rows.Zip(page.CompareRows).Index())
             {
                 var sim = SimProfile.Parse(RunText(page, row));
-                var result = await engine.SimulateAsync(sim.Profile, sim.Settings);
+                var result = await engine.SimulateAsync(sim.Profile, sim.Settings with { Seeds = new FightSeeds(sim.Settings.Seed!.Value, Build: at) });
                 Assert.Equal(expected.ProfileName, sim.Profile.Build.Name);
                 Assert.Equal(expected.Dps, result.MeanDps);
                 Assert.Equal(expected.Overrides, result.Overrides?.Count ?? 0);

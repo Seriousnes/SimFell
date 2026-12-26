@@ -45,7 +45,7 @@ public class OverrideExtremesTests(ITestOutputHelper output)
             return hero;
         }
         return OverriddenSim.Checked(OverriddenSim.Run(overrides, () => SimResult.From(new MonteCarloSimulator(Guarded, actions)
-            .Run(SimTime.FromSeconds(30), 1, targetCount: 3, degreeOfParallelism: 1, fight: fight))), overrides);
+            .Run(SimTime.FromSeconds(30), 1, targetCount: 3, degreeOfParallelism: 1, seeds: FightSeeds.Of(1), fight: fight))), overrides);
     }
 
     [Theory]

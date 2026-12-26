@@ -111,7 +111,7 @@ public class SimProfileFileTests
     [InlineData("rime=\"Base\"\ncrit_rating=1\ncopy=One\ncrit_rating+=1", 4, "crit_rating has one value, and crit_rating=<value> replaces it")]
     [InlineData("rime=\"Base\"\ntalents=nothing\ncopy=One\ncopy=Two", 2, "no talent 'nothing'")]
     [InlineData("rime=\"Base\"\ncopy=One\ntalents=nothing\ncopy=Two\ntalents=avalanche", 3, "no talent 'nothing'")]
-    [InlineData("rime=\"Base\"\ncopy=One\nseed=many\ncopy=Two", 3, "'many' is not a whole number")]
+    [InlineData("rime=\"Base\"\ncopy=One\nseed=many\ncopy=Two", 3, "'many' is not a whole number or a UUID")]
     [InlineData("rime=\"Base\"\ncopy=One\nrole=tank", 3, SimProfile.MemberKeyProblem)]
     [InlineData("rime=\"Base\"\ncopy=One\nparty_member=A\nparty_member=B\nparty_member=C\ntalents=avalanche", 6, SimProfile.HeroLineAfterPartyProblem)]
     public void A_Problem_Is_Once_On_Its_Line_Of_The_File(string text, int line, string problem)
@@ -182,7 +182,7 @@ public class SimProfileFileTests
     [Fact]
     public async Task The_Profiles_Result_Is_Its_Result_Alone()
     {
-        const string settings = "\niterations=3\nduration=30\nthreads=1\n";
+        const string settings = "\niterations=3\nduration=30\nseed=1\nthreads=1\n";
         var alone = SimProfile.Parse(Example[..Example.IndexOf("copy=", StringComparison.Ordinal)] + settings);
         var inFile = Read(Example + settings)[0];
         var engine = new LocalSimEngine();

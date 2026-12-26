@@ -482,7 +482,7 @@ public class LegendaryOverrideTests
     }
 
     private static Task<SimResult> Sim(SimcProfile profile, params EngineOverride[] lines) =>
-        new LocalSimEngine().SimulateAsync(profile, new SimSettings(6, 45, TargetCount: 4, DegreeOfParallelism: 1, StartingSpirit: 100, Overrides: lines));
+        new LocalSimEngine().SimulateAsync(profile, new SimSettings(6, 45, TargetCount: 4, Seed: 1, DegreeOfParallelism: 1, StartingSpirit: 100, Overrides: lines));
 
     private static TunedValue ValueOf(string record, string slug) => Assert.Single(LegendaryValues, found => found.Record.Name == record && found.Slug == slug);
 

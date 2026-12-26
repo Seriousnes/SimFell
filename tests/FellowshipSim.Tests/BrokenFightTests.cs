@@ -44,7 +44,7 @@ public sealed class BrokenFightTests : IDisposable
     };
 
     private static string Profile(string talents) =>
-        $"rime=\"x\"\nprimary_stat=1000\nstamina=500\ncrit_rating=200\nhaste_rating=200\nduration=240\n{talents}{Actions}";
+        $"rime=\"x\"\nprimary_stat=1000\nstamina=500\ncrit_rating=200\nhaste_rating=200\nduration=240\nseed=1\n{talents}{Actions}";
 
     private static SimProfile Read(string talents, string line) => SimProfile.Parse($"{Profile(talents)}override.{line}\n");
 
@@ -60,7 +60,7 @@ public sealed class BrokenFightTests : IDisposable
 
         var sim = await Assert.ThrowsAsync<SimEngineException>(() => engine.SimulateAsync(broken.Profile, broken.Settings with { Iterations = 200, DegreeOfParallelism = 4 }));
         Assert.Equal(expected, sim.Message);
-        var chunks = new SimChunks(broken.Profile, broken.Settings);
+        var chunks = new SimChunks(broken.Profile, broken.Settings.Seeded());
         Assert.Equal(expected, Assert.Throws<SimEngineException>(() => chunks.Run(0)).Message);
         Assert.Equal(expected, (await Assert.ThrowsAsync<SimEngineException>(() => engine.TraceFightAsync(broken.Profile, broken.Settings))).Message);
 

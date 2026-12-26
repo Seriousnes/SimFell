@@ -72,7 +72,7 @@ public class UniqueSeedsTests
         var settings = request.Settings.SeededFor(RunPart.Candidates, round: 3);
         var chunk = new RankSims(request.Base, settings, request.Options).Run([new RankWork(2, request.Candidates[1], 1, 4, 1)])[0].Chunks[0];
         var profile = RankSims.ProfileOf(request.Base, request.Candidates[1]);
-        var expected = SimChunks.NewSimulator(profile).RunMeasures(4 * RankSims.ChunkFights, RankSims.ChunkFights, SimTime.FromSeconds(settings.DurationSeconds),
+        var expected = SimChunks.NewSimulator(profile, settings).RunMeasures(4 * RankSims.ChunkFights, RankSims.ChunkFights, SimTime.FromSeconds(settings.DurationSeconds),
             new FightSeeds(1, RunPart.Candidates, Round: 3, Build: 2), fight: settings.FightFor(profile));
         Assert.Equal(expected.Dps, chunk.Dps);
         Assert.Equal(expected.Ehrps!.Select(v => (float)v), chunk.Survival!);

@@ -349,7 +349,7 @@ public class GemOverrideTests
         var actions = AplParser.ParseScript(string.Join('\n', slugs.Select((slug, at) => $"actions{(at == 0 ? "" : "+")}=/{slug}")));
         var fight = new SimSettings(1, 30, StartingSpirit: 100, Dungeon: dungeon).FightFor(new SimcProfile(build, ""));
         var result = new MonteCarloSimulator(() => HeroImporter.Import(build, EngineOverrides.Of(overrides)), actions)
-            .Run(SimTime.FromSeconds(30), 1, degreeOfParallelism: 1, fight: fight);
+            .Run(SimTime.FromSeconds(30), 1, degreeOfParallelism: 1, seeds: FightSeeds.Of(1), fight: fight);
         return JsonSerializer.Serialize(SimResult.From(result), JsonSerializerOptions.Web);
     }
 

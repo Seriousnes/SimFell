@@ -266,7 +266,7 @@ public class EngineOverrideTests
     {
         static double Dps(int threads, EngineOverrides? overrides) =>
             new MonteCarloSimulator(Build("Rime"), AplParser.ParseScript(FrostBoltActions), overrides)
-                .Run(SimTime.FromSeconds(30), 32, degreeOfParallelism: threads).AbilityDpsBreakdown[FrostBolt.AbilityName];
+                .Run(SimTime.FromSeconds(30), 32, degreeOfParallelism: threads, seeds: FightSeeds.Of(1)).AbilityDpsBreakdown[FrostBolt.AbilityName];
         var doubled = EngineOverrides.Of([Line("frost_bolt", "damage_multiplier", 2)]);
         Assert.Equal(2.0, Dps(8, doubled) / Dps(8, null), 9);
         Assert.Equal(Dps(1, doubled), Dps(8, doubled), 9);

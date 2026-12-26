@@ -747,7 +747,7 @@ public class SylvieOverrideTests
     }
 
     private static MonteCarloResult Sim(Hero hero, int enemies) =>
-        new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility)).Run(SimTime.FromSeconds(30), 1, enemies, degreeOfParallelism: 1,
+        new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility)).Run(SimTime.FromSeconds(30), 1, enemies, degreeOfParallelism: 1, seeds: FightSeeds.Of(1),
             fight: new FightOptions { IncomingDamage = true, Deaths = false, StartingSpirit = 100, Party = Others });
 
     [Theory]

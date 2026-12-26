@@ -178,8 +178,8 @@ public class MonteCarloChunkTests
         var build = JsonSerializer.Deserialize<CharacterBuild>(
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "rime_character.json")))!;
         var profile = new SimcProfile(build, Apl);
-        var settings = new Engine.SimSettings(120, 60, DegreeOfParallelism: 4,
-            Overrides: [new EngineOverride(OverrideKind.Ability, "frost_bolt", "coefficient", 4)]);
+        var settings = new Engine.SimSettings(120, 60, Seed: 1, DegreeOfParallelism: 4,
+            Overrides: [new EngineOverride(OverrideKind.Ability, "frost_bolt", "coefficient", 4)]).Seeded();
         var whole = await new Engine.LocalSimEngine().SimulateAsync(profile, settings);
 
         var workers = new[] { new Engine.SimChunks(profile, settings), new Engine.SimChunks(profile, settings) };

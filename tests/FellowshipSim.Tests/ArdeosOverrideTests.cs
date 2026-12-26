@@ -59,7 +59,7 @@ public class ArdeosOverrideTests
     {
         var hero = HeroImporter.Import(Build(talents), EngineOverrides.Of(lines));
         return new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility))
-            .Run(SimTime.FromSeconds(30), 1, SweepEnemies, degreeOfParallelism: 1, fight: FullSpirit);
+            .Run(SimTime.FromSeconds(30), 1, SweepEnemies, degreeOfParallelism: 1, seeds: FightSeeds.Of(1), fight: FullSpirit);
     }
 
     [Fact]

@@ -198,7 +198,7 @@ public class RimeOverrideTests
             foreach (var actions in new[] { EveryAbility(Blasts, Comets), EveryAbility(Comets, Blasts) })
             {
                 var result = new MonteCarloSimulator(() => hero, AplParser.ParseScript(actions))
-                    .Run(SimTime.FromSeconds(30), 1, 3, degreeOfParallelism: 1);
+                    .Run(SimTime.FromSeconds(30), 1, 3, degreeOfParallelism: 1, seeds: FightSeeds.Of(1));
                 Assert.True(double.IsFinite(result.MeanDps) && result.MeanDps > 0);
             }
         }

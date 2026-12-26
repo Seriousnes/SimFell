@@ -503,7 +503,7 @@ public class GearOverrideTests
     {
         var build = WithWeapon(weaponAbilityId);
         async Task<SimResult> Sim(double hits) => await new LocalSimEngine().SimulateAsync(new SimcProfile(build, $"actions=/{record}"),
-            new SimSettings(1, 30, DegreeOfParallelism: 1, Overrides: [Ability(record, value, hits)]));
+            new SimSettings(1, 30, Seed: 1, DegreeOfParallelism: 1, Overrides: [Ability(record, value, hits)]));
         Assert.True(double.IsFinite((await Sim(10_000)).MeanDps));
         var problem = await Assert.ThrowsAsync<SimEngineException>(() => Sim(10_001));
         Assert.Contains("'10001' is not a whole number from 0 to 10000", problem.Message);
@@ -543,7 +543,7 @@ public class GearOverrideTests
         };
         var slugs = hero.Abilities.OrderByDescending(Priority).Select(ability => AplNames.Slug(ability.Name)).Distinct();
         var actions = string.Join('\n', slugs.Select((slug, at) => $"actions{(at == 0 ? "" : "+")}=/{slug}"));
-        return new MonteCarloSimulator(() => hero, AplParser.ParseScript(actions)).Run(SimTime.FromSeconds(30), 1, 6, degreeOfParallelism: 1,
+        return new MonteCarloSimulator(() => hero, AplParser.ParseScript(actions)).Run(SimTime.FromSeconds(30), 1, 6, degreeOfParallelism: 1, seeds: FightSeeds.Of(1),
             fight: new FightOptions { IncomingDamage = true, Deaths = false, StartingSpirit = 100, HealthFollowsTime = true });
     }
 
