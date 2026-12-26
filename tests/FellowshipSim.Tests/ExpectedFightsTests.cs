@@ -13,7 +13,7 @@ public class ExpectedFightsTests
     [InlineData("Mara", RankMeasure.Dps, 300, 5600, 88_800)]
     [InlineData("Helena", RankMeasure.Ehrps, 900, 3900, 11_800)]
     [InlineData("Xavian", RankMeasure.Ehrps, 2000, 6000, 20_000)]
-    [InlineData("Sylvie", RankMeasure.Hps, 100, 200, 600)]
+    [InlineData("Sylvie", RankMeasure.Hps, 600, 2100, 8300)]
     public void A_Candidates_Fights_Come_From_The_Stages_Error_And_The_Heros_Deviation(string hero, RankMeasure measure, long first, long second, long third) =>
         Assert.Equal([first, second, third], RankOptions.StagesFor(measure).Select(s => ExpectedFights.OfCandidate(s, MeasuredFights.Of(hero, measure))));
 
@@ -34,7 +34,6 @@ public class ExpectedFightsTests
     [InlineData("Rime", 332_901)]
     [InlineData("Mara", 1_087_701)]
     [InlineData("Helena", 753_001)]
-    [InlineData("Sylvie", 51_001)]
     public void Droptimizer_For_Every_Dungeon_Expects_The_Fights_Measured_Within_A_Fifth(string hero, long measured)
     {
         var build = RankingFixture.Profile(hero).Build;

@@ -340,9 +340,9 @@ Uncheck an item to leave it out. Lock a slot to keep the item worn. A slot with 
 
   | App | DPS | EHRPS | HPS |
   | --- | --- | --- | --- |
-  | Desktop app, local app, command line | 18,000 | 1,180 | 1,660 |
-  | Web app | 18,000 | 1,120 | 1,440 |
-  | Browser app | 5,100 | 230 | 300 |
+  | Desktop app, local app, command line | 18,000 | 1,180 | 2,490 |
+  | Web app | 18,000 | 1,120 | 2,160 |
+  | Browser app | 5,100 | 230 | 450 |
 
 A screened run sims a sample of the bag, fits the measure to the stats, and ranks the candidates with the best fit. The
 result shows the size of the sample and the fit's error. The picks can miss the best combination by a small amount. When
@@ -411,11 +411,11 @@ therefore has a wider margin than the first rows. A stage sims a build until its
 
 | Stage | DPS | EHRPS | HPS |
 | --- | --- | --- | --- |
-| 1 | 1% | 1.5% | 4% |
-| 2 | 0.2% | 0.7% | 2% |
-| 3 | 0.05% | 0.4% | 1% |
+| 1 | 1% | 1.5% | 1% |
+| 2 | 0.2% | 0.7% | 0.5% |
+| 3 | 0.05% | 0.4% | 0.25% |
 
-Two rows of stage 3 are therefore told apart from a difference of about 0.07% DPS, 0.57% EHRPS or 1.4% HPS. A stage also
+Two rows of stage 3 are therefore told apart from a difference of about 0.07% DPS, 0.57% EHRPS or 0.35% HPS. A stage also
 has a limit of fights, so a hero whose fights differ more, such as Xavian, can have wider margins.
 
 **Load** puts a row's build in the Sim page. **View report** opens the full result of the current build or one of the 10

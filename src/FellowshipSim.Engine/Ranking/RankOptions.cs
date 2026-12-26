@@ -22,9 +22,9 @@ public sealed record RankOptions(IReadOnlyList<RankStage> Stages, RankMeasure Me
 
     public static IReadOnlyList<RankStage> HpsStages { get; } =
     [
-        new(TargetError: 4, MostFights: 2_000, MostSurvivors: 500),
-        new(TargetError: 2, MostFights: 6_000, MostSurvivors: 15),
-        new(TargetError: 1, MostFights: 20_000, MostSurvivors: int.MaxValue),
+        new(TargetError: 1, MostFights: 3_500, MostSurvivors: 500),
+        new(TargetError: 0.5, MostFights: 14_000, MostSurvivors: 15),
+        new(TargetError: 0.25, MostFights: 50_000, MostSurvivors: int.MaxValue),
     ];
 
     public static IReadOnlyList<RankStage> StagesFor(RankMeasure measure) => measure switch

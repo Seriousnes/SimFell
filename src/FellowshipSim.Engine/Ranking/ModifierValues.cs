@@ -9,7 +9,7 @@ public static class ModifierValues
 
     private static readonly RankStage EhrpsStage = new(TargetError: 0.7, MostFights: 6_000, MostSurvivors: int.MaxValue);
 
-    private static readonly RankStage HpsStage = new(TargetError: 1.5, MostFights: 10_000, MostSurvivors: int.MaxValue);
+    private static readonly RankStage HpsStage = new(TargetError: 0.5, MostFights: 14_000, MostSurvivors: int.MaxValue);
 
     public static RankStage StageFor(RankMeasure measure) => measure switch
     {

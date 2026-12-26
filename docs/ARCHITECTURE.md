@@ -73,9 +73,9 @@ equal.
 | EHRPS | 1 | 1.5% | 2,000 | 500 |
 | | 2 | 0.7% | 6,000 | 20 |
 | | 3 | 0.4% | 20,000 | |
-| HPS | 1 | 4% | 2,000 | 500 |
-| | 2 | 2% | 6,000 | 15 |
-| | 3 | 1% | 20,000 | |
+| HPS | 1 | 1% | 3,500 | 500 |
+| | 2 | 0.5% | 14,000 | 15 |
+| | 3 | 0.25% | 50,000 | |
 
 - **Survivors.** A candidate stays when its mean plus its margin reaches the leader's mean less the leader's margin. The
   best of them stay, up to the most survivors. Droptimizer's stage 1 takes the base in place of the leader
@@ -85,7 +85,7 @@ equal.
   the seeds of `SimSettings.FirstSeed`.
 - **Ties.** `RankComparison` has the one rule: two rows tie when their difference is at most the root of the sum of
   their squared margins.
-- **Errors by measure.** One fight's standard deviation is 5% of the mean for Rime's DPS, 22% for Helena's EHRPS and 61%
+- **Errors by measure.** One fight's standard deviation is 5% of the mean for Rime's DPS, 22% for Helena's EHRPS and 12%
   for Sylvie's HPS, and the fights of an error grow with its square.
 
 ### Hosts
@@ -98,7 +98,7 @@ equal.
 
 - `CandidateLimits` has each host's most candidates by measure: the candidates of 10 minutes in stage 1 at 8 threads or
   workers, for Rime (DPS), Helena (EHRPS) and Sylvie (HPS). The [benchmarks](../benchmarks/README.md#rankings) measure
-  them. The HPS limits are from Sylvie's fights of 900 a candidate and 1,870 a second.
+  them. The HPS limits are from Sylvie's fights of 600 a candidate and 1,870 a second.
 - `ExpectedFights` and `CandidateLimits.Minutes` give the cards' expected time. `MeasuredFights` has each hero's
   standard deviation by fight length and its fights a second, against one enemy.
 
@@ -109,7 +109,7 @@ equal.
   build with no gear lines has 6 armor pieces, as with one Legendary worn. `GearFit` checks a set of modifiers against
   it, and `BuildModifiers` has a build's modifiers and `ToFit`. The hero panel's limits read the same types.
 - `ModifierValues` measures the build less one of each modifier worn, and the build plus one of each other modifier, in
-  one stage: at 0.2% for DPS, 0.7% for EHRPS and 1.5% for HPS. The errors are near the difference between two modifiers.
+  one stage: at 0.2% for DPS, 0.7% for EHRPS and 0.5% for HPS. The errors are near the difference between two modifiers.
   It runs when a candidate changes the capacity, and in each round of `CustomizationRun`.
 - A change of capacity adds at most the slots it gains, so a row has no gain from slots the player left empty.
 

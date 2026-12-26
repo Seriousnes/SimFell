@@ -5,11 +5,11 @@ namespace FellowshipSim.Engine.Ranking;
 
 public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 {
-    public static CandidateLimits Desktop { get; } = new(18_000, 1_180, 1_660);
+    public static CandidateLimits Desktop { get; } = new(18_000, 1_180, 2_490);
 
-    public static CandidateLimits Server { get; } = new(18_000, 1_120, 1_440);
+    public static CandidateLimits Server { get; } = new(18_000, 1_120, 2_160);
 
-    public static CandidateLimits Browser { get; } = new(5_100, 230, 300);
+    public static CandidateLimits Browser { get; } = new(5_100, 230, 450);
 
     public static int Smallest { get; } = Enum.GetValues<RankMeasure>().Min(Browser.For);
 
@@ -17,7 +17,7 @@ public sealed record CandidateLimits(int Dps, int Ehrps, int Hps)
 
     public const int MeasuredThreads = 8;
 
-    private const long HpsLimitFightsOfCandidate = 900;
+    private const long HpsLimitFightsOfCandidate = 600;
 
     private const double HpsLimitFightsPerSecond = 1_870;
 
