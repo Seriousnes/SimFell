@@ -158,7 +158,8 @@ public class SimProfileTests
     [InlineData("Rime", "override.hero.rime.max_winter_orbs=2.5", "'2.5' is not a whole number")]
     [InlineData("Rime", "override.hero.rime.max_winter_orbs=-1", "'-1' is not a whole number from 0 to 10000")]
     [InlineData("Rime", "override.hero.rime.max_winter_orbs=10001", "'10001' is not a whole number from 0 to 10000")]
-    [InlineData("Rime", "override.hero.rime.base_health=17111", "'17111' is not a whole number from 0 to 17110")]
+    [InlineData("Rime", "override.hero.rime.base_health=-1", "'-1' is not a number of at least 0")]
+    [InlineData("Ardeos", "override.ability.incinerate.target_count_damage_scaling_threshold=2.5", "'2.5' is not a whole number")]
     [InlineData("Rime", "override.ability.bursting_ice.charges=10001", "'10001' is not a whole number from 1 to 10000")]
     [InlineData("Rime", "override.hero.rime.anima_per_winter_orb=-1", "'-1' is not a number of at least 0")]
     public void A_Bad_Override_Has_A_Problem_On_Its_Line(string hero, string line, string problem)
@@ -258,13 +259,14 @@ public class SimProfileTests
     }
 
     [Fact]
-    public void A_Whole_Number_Takes_At_Most_10000_Or_10_Times_Its_Default()
+    public void A_Count_Takes_At_Most_10000_And_Every_Other_Number_Has_No_Most()
     {
         const string rime = "rime=\"x\"\nprimary_stat=500\n";
-        Assert.Empty(SimProfile.Problems(rime + "override.hero.rime.max_winter_orbs=10000\noverride.hero.rime.base_health=17110\noverride.ability.bursting_ice.charges=10000\noverride.hero.rime.anima_per_winter_orb=10001\n"));
+        Assert.Empty(SimProfile.Problems(rime + "override.hero.rime.max_winter_orbs=10000\noverride.hero.rime.base_health=17111.5\noverride.ability.bursting_ice.charges=10000\noverride.hero.rime.anima_per_winter_orb=10001\n"));
         var values = OverrideNames.Of(SimProfile.Parse(rime).Profile.Build);
-        Assert.Equal(new OverrideValueName("base_health", 1711, 0, 17110), values.Values(OverrideKind.Hero, "rime").Single(v => v.Name == "base_health"));
+        Assert.Equal(new OverrideValueName("base_health", 1711), values.Values(OverrideKind.Hero, "rime").Single(v => v.Name == "base_health"));
+        Assert.Equal(new OverrideValueName("max_winter_orbs", 5, 0, 10000, IsWhole: true), values.Values(OverrideKind.Hero, "rime").Single(v => v.Name == "max_winter_orbs"));
         Assert.Equal(new OverrideValueName("anima_per_winter_orb", 9), values.Values(OverrideKind.Hero, "rime").Single(v => v.Name == "anima_per_winter_orb"));
-        Assert.Equal(new OverrideValueName("charges", 1, 0, 10000), values.Values(OverrideKind.Ability, "bursting_ice").Single(v => v.Name == "charges"));
+        Assert.Equal(new OverrideValueName("charges", 1, 0, 10000, IsWhole: true), values.Values(OverrideKind.Ability, "bursting_ice").Single(v => v.Name == "charges"));
     }
 }

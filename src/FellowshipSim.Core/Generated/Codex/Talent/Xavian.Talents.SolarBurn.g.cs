@@ -23,8 +23,8 @@ partial class SolarBurn
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AtTargetInstantAoeTalentAddsDotDotDamageScaler { get; internal set; } = Constants.AtTargetInstantAoeTalentAddsDotDotDamageScaler;
-        public int AtTargetInstantAoeTalentAddsDotDotDuration { get; internal set; } = Constants.AtTargetInstantAoeTalentAddsDotDotDuration;
+        public double AtTargetInstantAoeTalentAddsDotDotDamageScaler { get; internal set; } = Constants.AtTargetInstantAoeTalentAddsDotDotDamageScaler;
+        public double AtTargetInstantAoeTalentAddsDotDotDuration { get; internal set; } = Constants.AtTargetInstantAoeTalentAddsDotDotDuration;
         public double AtTargetInstantAoeTalentAddsDotDotOutgoingDamageMultiplier { get; internal set; } = Constants.AtTargetInstantAoeTalentAddsDotDotOutgoingDamageMultiplier;
         public double AtTargetInstantAoeTalentAddsDotDotPeriod { get; internal set; } = Constants.AtTargetInstantAoeTalentAddsDotDotPeriod;
     }

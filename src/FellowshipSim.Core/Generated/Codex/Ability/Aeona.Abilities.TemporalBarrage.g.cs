@@ -64,23 +64,23 @@ partial class TemporalBarrage
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = TemporalBarrage.AbilityGlobalCooldown;
-        public int AbilityChannelTime { get; internal set; } = TemporalBarrage.AbilityChannelTime;
+        public double AbilityChannelTime { get; internal set; } = TemporalBarrage.AbilityChannelTime;
         public double AbilityChannelTick { get; internal set; } = TemporalBarrage.AbilityChannelTick;
-        public int AbilityCost { get; internal set; } = TemporalBarrage.AbilityCost;
-        public int AbilityRange { get; internal set; } = TemporalBarrage.AbilityRange;
+        public double AbilityCost { get; internal set; } = TemporalBarrage.AbilityCost;
+        public double AbilityRange { get; internal set; } = TemporalBarrage.AbilityRange;
         public double CooldownReductionDurationIncreaseSeconds { get; internal set; } = Constants.CooldownReductionDurationIncreaseSeconds;
         public double CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
         public double EmpoweredCleaveDamageMultiplier { get; internal set; } = Constants.EmpoweredCleaveDamageMultiplier;
         public double EmpoweredCleaveProjectileSizeMultiplier { get; internal set; } = Constants.EmpoweredCleaveProjectileSizeMultiplier;
-        public int EmpoweredCleaveRadius { get; internal set; } = Constants.EmpoweredCleaveRadius;
-        public int EmpoweredCleaveResourceGainPerAdditionalTarget { get; internal set; } = Constants.EmpoweredCleaveResourceGainPerAdditionalTarget;
+        public double EmpoweredCleaveRadius { get; internal set; } = Constants.EmpoweredCleaveRadius;
+        public double EmpoweredCleaveResourceGainPerAdditionalTarget { get; internal set; } = Constants.EmpoweredCleaveResourceGainPerAdditionalTarget;
         public double EmpoweredDamageMultiplier { get; internal set; } = Constants.EmpoweredDamageMultiplier;
         public double EmpoweredStaggerRemovalInPercentage { get; internal set; } = Constants.EmpoweredStaggerRemovalInPercentage;
         public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
-        public int ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double ResourceGainCrit { get; internal set; } = Constants.ResourceGainCrit;
         public double ResourceToEmpowerCleaveDamageMultiplier { get; internal set; } = Constants.ResourceToEmpowerCleaveDamageMultiplier;
     }
 

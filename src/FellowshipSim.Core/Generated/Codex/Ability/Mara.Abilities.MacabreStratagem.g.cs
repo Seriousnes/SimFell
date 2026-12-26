@@ -27,8 +27,8 @@ partial class MacabreStratagem
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = MacabreStratagem.AbilityDuration;
-        public int AdditionalDuration { get; internal set; } = Constants.AdditionalDuration;
+        public double AbilityDuration { get; internal set; } = MacabreStratagem.AbilityDuration;
+        public double AdditionalDuration { get; internal set; } = Constants.AdditionalDuration;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
     }
 

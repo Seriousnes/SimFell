@@ -26,7 +26,7 @@ partial class TheTrickster
         public int GlyphMaxRank { get; internal set; } = TheTrickster.GlyphMaxRank;
         public int GlyphAbilityRank { get; internal set; } = TheTrickster.GlyphAbilityRank;
         public global::System.Collections.Generic.IReadOnlyList<double> AdditionalCritChanceByRank { get; internal set; } = Constants.AdditionalCritChanceByRank;
-        public int Duration { get; internal set; } = Constants.Duration;
+        public double Duration { get; internal set; } = Constants.Duration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

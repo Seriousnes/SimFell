@@ -24,7 +24,7 @@ partial class WillfulMomentum
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = WillfulMomentum.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = WillfulMomentum.SigilRandomChance;
+        public double SigilRandomChance { get; internal set; } = WillfulMomentum.SigilRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> AdditionalSpiritRatingByRank { get; internal set; } = Constants.AdditionalSpiritRatingByRank;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffMainStatAddByRank { get; internal set; } = Constants.BuffMainStatAddByRank;
     }

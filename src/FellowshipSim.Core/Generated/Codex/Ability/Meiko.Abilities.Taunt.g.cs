@@ -35,10 +35,10 @@ partial class Taunt
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = Taunt.AbilityDuration;
-        public int AbilityRange { get; internal set; } = Taunt.AbilityRange;
-        public int AbilityRadius { get; internal set; } = Taunt.AbilityRadius;
-        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public double AbilityDuration { get; internal set; } = Taunt.AbilityDuration;
+        public double AbilityRange { get; internal set; } = Taunt.AbilityRange;
+        public double AbilityRadius { get; internal set; } = Taunt.AbilityRadius;
+        public double GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
         public int TauntCharges { get; internal set; } = Constants.TauntCharges;
         public int NumOfAdditionalTargets { get; internal set; } = Constants.NumOfAdditionalTargets;
     }

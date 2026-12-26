@@ -20,7 +20,7 @@ partial class DebilitatingVortex
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double ReducedAttackSpeedAttackSpeedMultiplier { get; internal set; } = Constants.ReducedAttackSpeedAttackSpeedMultiplier;
-        public int ReducedAttackSpeedDuration { get; internal set; } = Constants.ReducedAttackSpeedDuration;
+        public double ReducedAttackSpeedDuration { get; internal set; } = Constants.ReducedAttackSpeedDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

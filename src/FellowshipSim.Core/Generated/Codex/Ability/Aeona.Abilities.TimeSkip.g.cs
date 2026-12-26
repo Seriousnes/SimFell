@@ -29,9 +29,9 @@ partial class TimeSkip
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public double BuffMoveSpeedMultiplier { get; internal set; } = Constants.BuffMoveSpeedMultiplier;
-        public int Distance { get; internal set; } = Constants.Distance;
+        public double Distance { get; internal set; } = Constants.Distance;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
     }
 

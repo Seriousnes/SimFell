@@ -21,7 +21,7 @@ partial class HallowedShield
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ParryBoostDuration { get; internal set; } = Constants.ParryBoostDuration;
+        public double ParryBoostDuration { get; internal set; } = Constants.ParryBoostDuration;
         public int ParryBoostStackCap { get; internal set; } = Constants.ParryBoostStackCap;
         public double SingleTargetAbsorbTalentParryBoostExtraAbsorbPerStack { get; internal set; } = Constants.SingleTargetAbsorbTalentParryBoostExtraAbsorbPerStack;
     }

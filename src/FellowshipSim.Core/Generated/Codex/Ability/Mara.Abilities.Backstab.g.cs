@@ -43,16 +43,16 @@ partial class Backstab
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = Backstab.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Backstab.AbilityCost;
-        public int AbilityRange { get; internal set; } = Backstab.AbilityRange;
+        public double AbilityGlobalCooldown { get; internal set; } = Backstab.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = Backstab.AbilityCost;
+        public double AbilityRange { get; internal set; } = Backstab.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
-        public int ComboPointGain { get; internal set; } = Constants.ComboPointGain;
-        public int ComboPointGainAtCrit { get; internal set; } = Constants.ComboPointGainAtCrit;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double ComboPointGain { get; internal set; } = Constants.ComboPointGain;
+        public double ComboPointGainAtCrit { get; internal set; } = Constants.ComboPointGainAtCrit;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double DamageMultiplierBehind { get; internal set; } = Constants.DamageMultiplierBehind;
-        public int DamageMultiplierInStealth { get; internal set; } = Constants.DamageMultiplierInStealth;
-        public int PoisonComboPointGainMultiplier { get; internal set; } = Constants.PoisonComboPointGainMultiplier;
+        public double DamageMultiplierInStealth { get; internal set; } = Constants.DamageMultiplierInStealth;
+        public double PoisonComboPointGainMultiplier { get; internal set; } = Constants.PoisonComboPointGainMultiplier;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

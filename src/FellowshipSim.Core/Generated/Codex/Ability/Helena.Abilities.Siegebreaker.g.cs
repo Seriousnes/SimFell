@@ -29,11 +29,11 @@ partial class Siegebreaker
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = Siegebreaker.AbilityCost;
-        public int AbilityDuration { get; internal set; } = Siegebreaker.AbilityDuration;
+        public double AbilityCost { get; internal set; } = Siegebreaker.AbilityCost;
+        public double AbilityDuration { get; internal set; } = Siegebreaker.AbilityDuration;
         public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
         public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
-        public int SpiritCost { get; internal set; } = Constants.SpiritCost;
+        public double SpiritCost { get; internal set; } = Constants.SpiritCost;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

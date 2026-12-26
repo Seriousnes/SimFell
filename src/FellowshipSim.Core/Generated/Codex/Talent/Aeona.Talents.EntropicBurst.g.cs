@@ -28,9 +28,9 @@ partial class EntropicBurst
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DotAoeAoeIntellectCoefficient { get; internal set; } = Constants.DotAoeAoeIntellectCoefficient;
-        public int DotAoeAoeRadius { get; internal set; } = Constants.DotAoeAoeRadius;
+        public double DotAoeAoeRadius { get; internal set; } = Constants.DotAoeAoeRadius;
         public int DotAoeAoeTargetCountDamageThreshold { get; internal set; } = Constants.DotAoeAoeTargetCountDamageThreshold;
-        public int DotAoeDotDuration { get; internal set; } = Constants.DotAoeDotDuration;
+        public double DotAoeDotDuration { get; internal set; } = Constants.DotAoeDotDuration;
         public double DotAoeDotIntellectCoefficient { get; internal set; } = Constants.DotAoeDotIntellectCoefficient;
         public double DotAoeDotTickInterval { get; internal set; } = Constants.DotAoeDotTickInterval;
     }

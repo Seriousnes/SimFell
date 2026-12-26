@@ -55,24 +55,24 @@ partial class EarthfistBarrage
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityChannelTime { get; internal set; } = EarthfistBarrage.AbilityChannelTime;
+        public double AbilityChannelTime { get; internal set; } = EarthfistBarrage.AbilityChannelTime;
         public double AbilityChannelTick { get; internal set; } = EarthfistBarrage.AbilityChannelTick;
-        public int AbilityRange { get; internal set; } = EarthfistBarrage.AbilityRange;
+        public double AbilityRange { get; internal set; } = EarthfistBarrage.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double FinalHitAgilityCoefficient { get; internal set; } = Constants.FinalHitAgilityCoefficient;
         public double FinalHitSpendChargeDamageMultiplier { get; internal set; } = Constants.FinalHitSpendChargeDamageMultiplier;
-        public int GreenEnergyCost { get; internal set; } = Constants.GreenEnergyCost;
+        public double GreenEnergyCost { get; internal set; } = Constants.GreenEnergyCost;
         public double HeroSpiritProcRefundResourceDelay { get; internal set; } = Constants.HeroSpiritProcRefundResourceDelay;
-        public int LastStrikeDamageIncrease { get; internal set; } = Constants.LastStrikeDamageIncrease;
+        public double LastStrikeDamageIncrease { get; internal set; } = Constants.LastStrikeDamageIncrease;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double EarthTalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.EarthTalentIncreasedDamageDamageMultiplier;
         public double FinishersTalentIncreasedDamageScaler { get; internal set; } = Constants.FinishersTalentIncreasedDamageScaler;
-        public int MeleeDamageLowHealthSelfBuffBuffDamageIncrease { get; internal set; } = Constants.MeleeDamageLowHealthSelfBuffBuffDamageIncrease;
-        public int SpiritProcResourceRefundFlatSpiritPointGain { get; internal set; } = Constants.SpiritProcResourceRefundFlatSpiritPointGain;
-        public int Spread { get; internal set; } = Constants.Spread;
-        public int TalentFinalHitCritChance { get; internal set; } = Constants.TalentFinalHitCritChance;
+        public double MeleeDamageLowHealthSelfBuffBuffDamageIncrease { get; internal set; } = Constants.MeleeDamageLowHealthSelfBuffBuffDamageIncrease;
+        public double SpiritProcResourceRefundFlatSpiritPointGain { get; internal set; } = Constants.SpiritProcResourceRefundFlatSpiritPointGain;
+        public double Spread { get; internal set; } = Constants.Spread;
+        public double TalentFinalHitCritChance { get; internal set; } = Constants.TalentFinalHitCritChance;
         public double TalentIncreasedDamage { get; internal set; } = Constants.TalentIncreasedDamage;
-        public int YellowEnergyCost { get; internal set; } = Constants.YellowEnergyCost;
+        public double YellowEnergyCost { get; internal set; } = Constants.YellowEnergyCost;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

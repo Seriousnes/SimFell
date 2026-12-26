@@ -34,7 +34,7 @@ partial class FireFrogs
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FireFrogs.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = FireFrogs.AbilityRange;
+        public double AbilityRange { get; internal set; } = FireFrogs.AbilityRange;
         public double AbilityTalentDirectDamageIncreaseDamageScale { get; internal set; } = Constants.AbilityTalentDirectDamageIncreaseDamageScale;
         public double FireFrogDirectDamageDamageIntellectCoefficient { get; internal set; } = Constants.FireFrogDirectDamageDamageIntellectCoefficient;
         public int ExtraFrogsNumExtraFrogs { get; internal set; } = Constants.ExtraFrogsNumExtraFrogs;

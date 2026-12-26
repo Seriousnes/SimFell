@@ -39,14 +39,14 @@ partial class CarrionOnslaught
     {
         public double DotTransferTalentInstantAoeWithBuffDamageAndOrbsAdditionalDamagePerStack { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsAdditionalDamagePerStack;
         public double DotTransferTalentInstantAoeWithBuffDamageAndOrbsDamageMultiplier { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsDamageMultiplier;
-        public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsDuration { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsDuration;
+        public double DotTransferTalentInstantAoeWithBuffDamageAndOrbsDuration { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsDuration;
         public int InstantAoeWithBuffDamageAndOrbsNewMaxStackLimit { get; internal set; } = Constants.InstantAoeWithBuffDamageAndOrbsNewMaxStackLimit;
         public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsOrbsPerPeriod;
-        public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod;
+        public double DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsPeriod;
         public int DotTransferTalentInstantAoeWithBuffDamageAndOrbsStacksPerOrb { get; internal set; } = Constants.DotTransferTalentInstantAoeWithBuffDamageAndOrbsStacksPerOrb;
         public int MaxStacks { get; internal set; } = Constants.MaxStacks;
         public double PercentageOfStacksToRemoveOnDeath { get; internal set; } = Constants.PercentageOfStacksToRemoveOnDeath;
-        public int SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
+        public double SelfBuffDuration { get; internal set; } = Constants.SelfBuffDuration;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }
 

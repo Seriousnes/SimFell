@@ -28,7 +28,7 @@ partial class TheMystic
         public int GlyphMaxRank { get; internal set; } = TheMystic.GlyphMaxRank;
         public int GlyphAbilityRank { get; internal set; } = TheMystic.GlyphAbilityRank;
         public global::System.Collections.Generic.IReadOnlyList<double> PowerValuesPerSpiritAmountInPercentageByRank { get; internal set; } = Constants.PowerValuesPerSpiritAmountInPercentageByRank;
-        public int SpiritAmountPerPowerInPercentage { get; internal set; } = Constants.SpiritAmountPerPowerInPercentage;
+        public double SpiritAmountPerPowerInPercentage { get; internal set; } = Constants.SpiritAmountPerPowerInPercentage;
         public double SpiritThreshold { get; internal set; } = Constants.SpiritThreshold;
     }
 

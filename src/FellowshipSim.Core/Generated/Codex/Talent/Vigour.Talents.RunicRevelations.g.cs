@@ -24,9 +24,9 @@ partial class RunicRevelations
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double RunesTalentIncreasedDurationDurationMultiplier { get; internal set; } = Constants.RunesTalentIncreasedDurationDurationMultiplier;
-        public int SingleTargetAbsorbDuration { get; internal set; } = Constants.SingleTargetAbsorbDuration;
-        public int SingleTargetChargedHotDuration { get; internal set; } = Constants.SingleTargetChargedHotDuration;
-        public int SingleTargetDotDuration { get; internal set; } = Constants.SingleTargetDotDuration;
+        public double SingleTargetAbsorbDuration { get; internal set; } = Constants.SingleTargetAbsorbDuration;
+        public double SingleTargetChargedHotDuration { get; internal set; } = Constants.SingleTargetChargedHotDuration;
+        public double SingleTargetDotDuration { get; internal set; } = Constants.SingleTargetDotDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

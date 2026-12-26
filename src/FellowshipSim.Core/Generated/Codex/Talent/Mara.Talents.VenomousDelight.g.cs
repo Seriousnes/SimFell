@@ -20,7 +20,7 @@ partial class VenomousDelight
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double Chance { get; internal set; } = Constants.Chance;
-        public int EnergyAdded { get; internal set; } = Constants.EnergyAdded;
+        public double EnergyAdded { get; internal set; } = Constants.EnergyAdded;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

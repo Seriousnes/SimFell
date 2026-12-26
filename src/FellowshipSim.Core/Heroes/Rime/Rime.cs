@@ -36,9 +36,11 @@ public sealed partial class Rime : Hero
 
     public int WinterOrbs
     {
-        get => (int)ResourceAmount(WinterOrbsResource);
+        get => (int)(ResourceAmount(WinterOrbsResource) + Tolerance.CountRounding);
         set => Resources.Get(WinterOrbsResource).Current = value;
     }
+
+    public bool HasWinterOrbs(double cost) => ResourceAmount(WinterOrbsResource) + Tolerance.Comparison >= cost;
 
     public int GlacialAssaultStacks => Auras.GetStacks(GlacialAssault.Buff);
 
@@ -75,7 +77,7 @@ public sealed partial class Rime : Hero
     private FlightOfTheNavir? _flightOfTheNavir;
     private FrostSwallows? _frostSwallows;
 
-    public void SpendWinterOrbs(int count, SimulationContext? ctx = null) => SpendResource(WinterOrbsResource, count, ctx);
+    public void SpendWinterOrbs(double amount, SimulationContext? ctx = null) => SpendResource(WinterOrbsResource, amount, ctx);
 
     public void GenerateWinterOrbs(int count, SimulationContext? ctx = null, EnemyTarget? target = null)
     {

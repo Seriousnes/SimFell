@@ -28,10 +28,10 @@ partial class Bloodcraze
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double TalentDuration { get; internal set; } = Bloodcraze.TalentDuration;
-        public int TalentRadius { get; internal set; } = Bloodcraze.TalentRadius;
+        public double TalentRadius { get; internal set; } = Bloodcraze.TalentRadius;
         public double BaseStrengthCoefficient { get; internal set; } = Constants.BaseStrengthCoefficient;
         public double DamageIncreasePerStack { get; internal set; } = Constants.DamageIncreasePerStack;
-        public int Period { get; internal set; } = Constants.Period;
+        public double Period { get; internal set; } = Constants.Period;
         public int TargetThresholdScaling { get; internal set; } = Constants.TargetThresholdScaling;
     }
 

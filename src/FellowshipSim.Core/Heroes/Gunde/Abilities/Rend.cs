@@ -15,7 +15,7 @@ public sealed partial class Rend : GundeAbility
 
     private double TickSeconds => Tuned.AbilityPeriod;
 
-    private int TicksPerApplication => Tuned.AbilityDuration / Tuned.AbilityPeriod;
+    private int TicksPerApplication => (int)Math.Floor((Tuned.AbilityDuration + Tolerance.Rounding) / Tuned.AbilityPeriod);
 
     private int Ticks => (int)Math.Round(TicksPerApplication * TickRate);
 

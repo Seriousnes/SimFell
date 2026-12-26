@@ -23,10 +23,10 @@ partial class AstronomersHail
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TargetedAoeDamageTalentIncreasedDamage { get; internal set; } = Constants.TargetedAoeDamageTalentIncreasedDamage;
+        public double TargetedAoeDamageTalentIncreasedDamage { get; internal set; } = Constants.TargetedAoeDamageTalentIncreasedDamage;
         public double DurationExtensionPerUse { get; internal set; } = Constants.DurationExtensionPerUse;
-        public int IncreasedDurationAndExtensionDurationIncreaseInSeconds { get; internal set; } = Constants.IncreasedDurationAndExtensionDurationIncreaseInSeconds;
-        public int IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler { get; internal set; } = Constants.IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
+        public double IncreasedDurationAndExtensionDurationIncreaseInSeconds { get; internal set; } = Constants.IncreasedDurationAndExtensionDurationIncreaseInSeconds;
+        public double IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler { get; internal set; } = Constants.IncreasedDurationAndExtensionMainTargetDamageBonusDamageScaler;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -17,7 +17,7 @@ partial class SkandisDecree
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int IncreasedDurationDurationInSeconds { get; internal set; } = Constants.IncreasedDurationDurationInSeconds;
+        public double IncreasedDurationDurationInSeconds { get; internal set; } = Constants.IncreasedDurationDurationInSeconds;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

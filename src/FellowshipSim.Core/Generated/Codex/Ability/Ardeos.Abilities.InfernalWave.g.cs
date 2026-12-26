@@ -48,17 +48,17 @@ partial class InfernalWave
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = InfernalWave.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = InfernalWave.AbilityRange;
-        public int CastedDotBoostProjectileBonusBuffBuffDuration { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffBuffDuration;
-        public int CastedDotBoostProjectileBonusBuffDamageScaler { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffDamageScaler;
+        public double AbilityRange { get; internal set; } = InfernalWave.AbilityRange;
+        public double CastedDotBoostProjectileBonusBuffBuffDuration { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffBuffDuration;
+        public double CastedDotBoostProjectileBonusBuffDamageScaler { get; internal set; } = Constants.CastedDotBoostProjectileBonusBuffDamageScaler;
         public double DamageIncreaseFromDotsDamageIncreaseMax { get; internal set; } = Constants.DamageIncreaseFromDotsDamageIncreaseMax;
         public double DamageIncreaseFromDotsDamageIncreasePerDot { get; internal set; } = Constants.DamageIncreaseFromDotsDamageIncreasePerDot;
-        public int DirectDamageIntellectCoefficient { get; internal set; } = Constants.DirectDamageIntellectCoefficient;
-        public int DotDurationIncrease { get; internal set; } = Constants.DotDurationIncrease;
+        public double DirectDamageIntellectCoefficient { get; internal set; } = Constants.DirectDamageIntellectCoefficient;
+        public double DotDurationIncrease { get; internal set; } = Constants.DotDurationIncrease;
         public double ReducedCastTimeReduction { get; internal set; } = Constants.ReducedCastTimeReduction;
         public double ResourceRewardFractionOfBomb { get; internal set; } = Constants.ResourceRewardFractionOfBomb;
         public double TalentIncreasedCritChance { get; internal set; } = Constants.TalentIncreasedCritChance;
-        public int TalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentIncreasedCritChanceAdditionalCritChance;
+        public double TalentIncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.TalentIncreasedCritChanceAdditionalCritChance;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

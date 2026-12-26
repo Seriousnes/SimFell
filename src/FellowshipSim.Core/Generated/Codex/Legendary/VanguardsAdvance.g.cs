@@ -19,7 +19,7 @@ partial class VanguardsAdvance
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration { get; internal set; } = Constants.MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration;
+        public double MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration { get; internal set; } = Constants.MeleeAoeSlowTalentReducedIncomingDamageFromTargetDuration;
         public double MeleeAoeSlowTalentReducedIncomingDamageFromTargetIncomingDamageDivider { get; internal set; } = Constants.MeleeAoeSlowTalentReducedIncomingDamageFromTargetIncomingDamageDivider;
     }
 

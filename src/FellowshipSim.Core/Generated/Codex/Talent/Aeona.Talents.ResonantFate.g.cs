@@ -25,9 +25,9 @@ partial class ResonantFate
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentCooldown { get; internal set; } = ResonantFate.TalentCooldown;
+        public double TalentCooldown { get; internal set; } = ResonantFate.TalentCooldown;
         public double HealthThresholdPercentage { get; internal set; } = Constants.HealthThresholdPercentage;
-        public int OverhealToDamageReductionDuration { get; internal set; } = Constants.OverhealToDamageReductionDuration;
+        public double OverhealToDamageReductionDuration { get; internal set; } = Constants.OverhealToDamageReductionDuration;
         public double OverhealToDamageReductionIncomingDamageMultiplier { get; internal set; } = Constants.OverhealToDamageReductionIncomingDamageMultiplier;
         public double MaxIntellectCoefficient { get; internal set; } = Constants.MaxIntellectCoefficient;
     }

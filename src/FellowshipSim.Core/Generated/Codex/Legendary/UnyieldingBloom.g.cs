@@ -25,9 +25,9 @@ partial class UnyieldingBloom
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbsorbBuffDuration { get; internal set; } = Constants.AbsorbBuffDuration;
+        public double AbsorbBuffDuration { get; internal set; } = Constants.AbsorbBuffDuration;
         public double DamageScaler { get; internal set; } = Constants.DamageScaler;
-        public int MaxAbsorbMainStatFraction { get; internal set; } = Constants.MaxAbsorbMainStatFraction;
+        public double MaxAbsorbMainStatFraction { get; internal set; } = Constants.MaxAbsorbMainStatFraction;
         public double OverhealScaler { get; internal set; } = Constants.OverhealScaler;
     }
 

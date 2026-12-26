@@ -25,7 +25,7 @@ partial class Oathshatter
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRadius { get; internal set; } = Oathshatter.TalentRadius;
+        public double TalentRadius { get; internal set; } = Oathshatter.TalentRadius;
         public int AdditionalTargets { get; internal set; } = Constants.AdditionalTargets;
         public double AoeDamageScaler { get; internal set; } = Constants.AoeDamageScaler;
         public int TargetThresholdScaling { get; internal set; } = Constants.TargetThresholdScaling;

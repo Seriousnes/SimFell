@@ -21,8 +21,8 @@ partial class DeadlyFocus
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CastedProjectileDamageFocusGain { get; internal set; } = Constants.CastedProjectileDamageFocusGain;
-        public int EnhancedDamageScaler { get; internal set; } = Constants.EnhancedDamageScaler;
+        public double CastedProjectileDamageFocusGain { get; internal set; } = Constants.CastedProjectileDamageFocusGain;
+        public double EnhancedDamageScaler { get; internal set; } = Constants.EnhancedDamageScaler;
         public double EnhancedResourceGenerationScaler { get; internal set; } = Constants.EnhancedResourceGenerationScaler;
     }
 

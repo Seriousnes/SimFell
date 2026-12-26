@@ -48,6 +48,7 @@ An `override.<kind>.<record>.<value>=<number>` line replaces one game value for 
 ```
 override.ability.frost_bolt.coefficient=2.2
 override.ability.frost_bolt.resource_gain=4
+override.ability.frost_ward.duration=6.5
 override.talent.avalanche.multi_strike_chance_to_strike_twice=0.3
 ```
 
@@ -66,8 +67,9 @@ override.talent.avalanche.multi_strike_chance_to_strike_twice=0.3
 | `gem` | a gem node the hero's gem power activates | `override.gem.might_of_the_minotaur.primary_stat_increase=0.05` |
 
 The record is the game's name in snake case. The value names are the game's tuning names in snake case, and the editor
-completes them. A value is a number of at least 0, or any number where the game's own is below 0. A count takes a whole
-number of at most 10,000, or 10 times its default where that is more. An ability has five more values:
+completes them. A value is a number of at least 0, or any number where the game's own is below 0. It takes a fraction
+unless it is a count, such as stacks, charges, targets, hits or ticks. A count takes a whole number of at most 10,000. An
+ability has five more values:
 
 | Value | Unit | Range |
 | --- | --- | --- |

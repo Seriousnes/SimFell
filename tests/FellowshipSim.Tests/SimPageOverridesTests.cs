@@ -424,7 +424,9 @@ public class SimPageOverridesTests
         Assert.Contains(">Game 9<", fields);
         Assert.Contains("min=\"0\"", fields);
         var whole = await RenderAsync<OverrideFields>(new() { ["Build"] = build, ["Overrides"] = (IReadOnlyList<EngineOverride>)[Entry("override.hero.rime.max_winter_orbs=6")] });
-        Assert.Contains("max=\"10000\"", whole);
+        Assert.Contains("max=\"10000\" step=\"1\"", whole);
+        Assert.DoesNotContain("step=\"1\"", fields);
+        Assert.Contains("step=\"any\"", fields);
         Assert.DoesNotContain("max=\"10000\"", fields);
         Assert.Null(new OverrideValueName("x", -1, null).Least);
     }

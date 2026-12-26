@@ -25,7 +25,7 @@ partial class OblivionsEmbrace
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = OblivionsEmbrace.TalentDuration;
+        public double TalentDuration { get; internal set; } = OblivionsEmbrace.TalentDuration;
         public double AbsorbConsumptionScaler { get; internal set; } = Constants.AbsorbConsumptionScaler;
         public double CritPowerBonusAdditiveMultiplier { get; internal set; } = Constants.CritPowerBonusAdditiveMultiplier;
         public double MaxHealthBasedAbsorbLimit { get; internal set; } = Constants.MaxHealthBasedAbsorbLimit;

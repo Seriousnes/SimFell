@@ -22,7 +22,7 @@ partial class Massacre
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double StacksToHasteAdditionalHastePerStack { get; internal set; } = Constants.StacksToHasteAdditionalHastePerStack;
-        public int StacksToHasteDuration { get; internal set; } = Constants.StacksToHasteDuration;
+        public double StacksToHasteDuration { get; internal set; } = Constants.StacksToHasteDuration;
         public int StacksToHasteMaxStacks { get; internal set; } = Constants.StacksToHasteMaxStacks;
     }
 

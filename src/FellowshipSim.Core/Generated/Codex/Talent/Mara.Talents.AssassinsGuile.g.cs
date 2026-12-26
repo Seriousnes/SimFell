@@ -20,7 +20,7 @@ partial class AssassinsGuile
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double StealthTalentSpenderIncreasedDamageDamageMultiplier { get; internal set; } = Constants.StealthTalentSpenderIncreasedDamageDamageMultiplier;
-        public int SpenderIncreasedDamageDuration { get; internal set; } = Constants.SpenderIncreasedDamageDuration;
+        public double SpenderIncreasedDamageDuration { get; internal set; } = Constants.SpenderIncreasedDamageDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

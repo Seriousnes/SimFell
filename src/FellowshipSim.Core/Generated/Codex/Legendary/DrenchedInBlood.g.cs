@@ -22,8 +22,8 @@ partial class DrenchedInBlood
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double BuffAdditionalExpertise { get; internal set; } = Constants.BuffAdditionalExpertise;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
-        public int TalentSpiritProcToExpertiseCooldown { get; internal set; } = Constants.TalentSpiritProcToExpertiseCooldown;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double TalentSpiritProcToExpertiseCooldown { get; internal set; } = Constants.TalentSpiritProcToExpertiseCooldown;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -11,7 +11,7 @@ public partial class EnlightenedSoul : Talent
     {
         var vigour = (Vigour)hero;
         vigour.LuminousBarrier.PowerMultipliers.Add(_ => Tuned.DotHotExtensionDoTHotCoefficientScaler);
-        double seconds = vigour.RadiantBlast.Tuned.HotExtensionDurationIncrease;
+        var seconds = vigour.RadiantBlast.Tuned.HotExtensionDurationIncrease;
         vigour.RadiantBlast.Blasted += ctx =>
         {
             vigour.RuneOfRenewal.Extend(ctx, seconds);

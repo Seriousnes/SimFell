@@ -38,8 +38,8 @@ partial class BroodingShadows
         public double AoeAttackBuilderPoisonAgilityCoefficient { get; internal set; } = Constants.AoeAttackBuilderPoisonAgilityCoefficient;
         public double AoeAttackBuilderPoisonAoeAgilityCoefficient { get; internal set; } = Constants.AoeAttackBuilderPoisonAoeAgilityCoefficient;
         public double ChargedDoubleAttackBuilderPoisonAgilityCoefficient { get; internal set; } = Constants.ChargedDoubleAttackBuilderPoisonAgilityCoefficient;
-        public int ChargedDoubleAttackBuilderPoisonTickInterval { get; internal set; } = Constants.ChargedDoubleAttackBuilderPoisonTickInterval;
-        public int StrongerBehindAttackBuilderPoisonAddedCritChance { get; internal set; } = Constants.StrongerBehindAttackBuilderPoisonAddedCritChance;
+        public double ChargedDoubleAttackBuilderPoisonTickInterval { get; internal set; } = Constants.ChargedDoubleAttackBuilderPoisonTickInterval;
+        public double StrongerBehindAttackBuilderPoisonAddedCritChance { get; internal set; } = Constants.StrongerBehindAttackBuilderPoisonAddedCritChance;
         public double StrongerBehindAttackBuilderPoisonAgilityCoefficient { get; internal set; } = Constants.StrongerBehindAttackBuilderPoisonAgilityCoefficient;
         public double PaddingCooldown { get; internal set; } = Constants.PaddingCooldown;
     }

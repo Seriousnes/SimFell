@@ -17,7 +17,7 @@ partial class GreaterRenewal
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int SingleTargetChargedHotDirectHealBonusWhenBuffed { get; internal set; } = Constants.SingleTargetChargedHotDirectHealBonusWhenBuffed;
+        public double SingleTargetChargedHotDirectHealBonusWhenBuffed { get; internal set; } = Constants.SingleTargetChargedHotDirectHealBonusWhenBuffed;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -19,7 +19,7 @@ partial class MouthForWar
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CostReductionBuffDuration { get; internal set; } = Constants.CostReductionBuffDuration;
+        public double CostReductionBuffDuration { get; internal set; } = Constants.CostReductionBuffDuration;
         public int CostReductionBuffMaxStacksLimit { get; internal set; } = Constants.CostReductionBuffMaxStacksLimit;
     }
 

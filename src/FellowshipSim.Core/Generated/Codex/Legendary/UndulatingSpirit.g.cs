@@ -17,7 +17,7 @@ partial class UndulatingSpirit
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AdditionalSpiritRefundChance { get; internal set; } = Constants.AdditionalSpiritRefundChance;
+        public double AdditionalSpiritRefundChance { get; internal set; } = Constants.AdditionalSpiritRefundChance;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

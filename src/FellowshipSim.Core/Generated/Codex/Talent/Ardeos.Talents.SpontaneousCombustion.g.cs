@@ -24,9 +24,9 @@ partial class SpontaneousCombustion
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double Chance { get; internal set; } = Constants.Chance;
-        public int CritChanceAdded { get; internal set; } = Constants.CritChanceAdded;
+        public double CritChanceAdded { get; internal set; } = Constants.CritChanceAdded;
         public double ExtraPerCritPercentage { get; internal set; } = Constants.ExtraPerCritPercentage;
-        public int HealTargetingRadius { get; internal set; } = Constants.HealTargetingRadius;
+        public double HealTargetingRadius { get; internal set; } = Constants.HealTargetingRadius;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

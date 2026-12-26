@@ -29,7 +29,7 @@ partial class ReignInBlood
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = ReignInBlood.AbilityDuration;
+        public double AbilityDuration { get; internal set; } = ReignInBlood.AbilityDuration;
         public double AddedBonusAddedTransfer { get; internal set; } = Constants.AddedBonusAddedTransfer;
         public double BonusDotDamage { get; internal set; } = Constants.BonusDotDamage;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;

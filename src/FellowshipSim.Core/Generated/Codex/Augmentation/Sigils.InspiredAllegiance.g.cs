@@ -28,7 +28,7 @@ partial class InspiredAllegiance
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = InspiredAllegiance.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = InspiredAllegiance.SigilRandomChance;
+        public double SigilRandomChance { get; internal set; } = InspiredAllegiance.SigilRandomChance;
         public double SigilProcsPerMinute { get; internal set; } = InspiredAllegiance.SigilProcsPerMinute;
         public global::System.Collections.Generic.IReadOnlyList<double> WeaponAbilityCooldownReductionInSecondsByRank { get; internal set; } = Constants.WeaponAbilityCooldownReductionInSecondsByRank;
         public global::System.Collections.Generic.IReadOnlyList<double> AdditionalAlliesByRank { get; internal set; } = Constants.AdditionalAlliesByRank;

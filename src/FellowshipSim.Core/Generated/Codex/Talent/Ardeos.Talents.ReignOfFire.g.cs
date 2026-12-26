@@ -23,8 +23,8 @@ partial class ReignOfFire
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration;
-        public int PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcCritChanceIncrease;
         public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM;
         public int PlacedProjectileAoeHasChargesNumCharges { get; internal set; } = Constants.PlacedProjectileAoeHasChargesNumCharges;
     }

@@ -42,12 +42,12 @@ partial class Shroomsplosion
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Shroomsplosion.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = Shroomsplosion.AbilityRange;
-        public int AbilityRadius { get; internal set; } = Shroomsplosion.AbilityRadius;
-        public int GrowthDuration { get; internal set; } = Constants.GrowthDuration;
+        public double AbilityRange { get; internal set; } = Shroomsplosion.AbilityRange;
+        public double AbilityRadius { get; internal set; } = Shroomsplosion.AbilityRadius;
+        public double GrowthDuration { get; internal set; } = Constants.GrowthDuration;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int LifeTime { get; internal set; } = Constants.LifeTime;
-        public int MaxDistanceFromMosse { get; internal set; } = Constants.MaxDistanceFromMosse;
+        public double LifeTime { get; internal set; } = Constants.LifeTime;
+        public double MaxDistanceFromMosse { get; internal set; } = Constants.MaxDistanceFromMosse;
         public double SendOutDelayBetweenMinion { get; internal set; } = Constants.SendOutDelayBetweenMinion;
         public double TalentIncreasedDamageDamageMultiplier { get; internal set; } = Constants.TalentIncreasedDamageDamageMultiplier;
         public int TargetCountDamageScalingThreshold { get; internal set; } = Constants.TargetCountDamageScalingThreshold;

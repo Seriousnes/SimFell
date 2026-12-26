@@ -21,7 +21,7 @@ partial class FarBeyondDriven
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentAutoAttackBuffDurationalStatBonusDuration { get; internal set; } = Constants.TalentAutoAttackBuffDurationalStatBonusDuration;
+        public double TalentAutoAttackBuffDurationalStatBonusDuration { get; internal set; } = Constants.TalentAutoAttackBuffDurationalStatBonusDuration;
         public int TalentAutoAttackBuffDurationalStatBonusMaxStacks { get; internal set; } = Constants.TalentAutoAttackBuffDurationalStatBonusMaxStacks;
         public double TalentAutoAttackBuffDurationalStatBonusStatIncrease { get; internal set; } = Constants.TalentAutoAttackBuffDurationalStatBonusStatIncrease;
     }

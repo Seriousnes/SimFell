@@ -28,7 +28,7 @@ partial class SeethingBurst
         public double AoeDamageAgilityCoefficient { get; internal set; } = Constants.AoeDamageAgilityCoefficient;
         public int AoeDamageNumTargetsDamageFalloffThreshold { get; internal set; } = Constants.AoeDamageNumTargetsDamageFalloffThreshold;
         public double AoeDamageProcChance { get; internal set; } = Constants.AoeDamageProcChance;
-        public int AoeDamageRadius { get; internal set; } = Constants.AoeDamageRadius;
+        public double AoeDamageRadius { get; internal set; } = Constants.AoeDamageRadius;
         public double HasteToPoisonAndBleedDamageBonusScaler { get; internal set; } = Constants.HasteToPoisonAndBleedDamageBonusScaler;
     }
 

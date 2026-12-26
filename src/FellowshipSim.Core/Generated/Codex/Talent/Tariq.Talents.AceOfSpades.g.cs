@@ -25,7 +25,7 @@ partial class AceOfSpades
     {
         public double ActivationToLightningDelay { get; internal set; } = Constants.ActivationToLightningDelay;
         public int ChargedMaxCharges { get; internal set; } = Constants.ChargedMaxCharges;
-        public int PPMChance { get; internal set; } = Constants.PPMChance;
+        public double PPMChance { get; internal set; } = Constants.PPMChance;
         public double VFXDuration { get; internal set; } = Constants.VFXDuration;
     }
 

@@ -32,8 +32,8 @@ partial class ParadoxicalTwist
         public double EmpoweredCleaveDamageMultiplier { get; internal set; } = Constants.EmpoweredCleaveDamageMultiplier;
         public int EmpoweredCleaveMaxAdditionalTargets { get; internal set; } = Constants.EmpoweredCleaveMaxAdditionalTargets;
         public double EmpoweredCleaveProjectileSizeMultiplier { get; internal set; } = Constants.EmpoweredCleaveProjectileSizeMultiplier;
-        public int EmpoweredCleaveRadius { get; internal set; } = Constants.EmpoweredCleaveRadius;
-        public int EmpoweredCleaveResourceGainPerAdditionalTarget { get; internal set; } = Constants.EmpoweredCleaveResourceGainPerAdditionalTarget;
+        public double EmpoweredCleaveRadius { get; internal set; } = Constants.EmpoweredCleaveRadius;
+        public double EmpoweredCleaveResourceGainPerAdditionalTarget { get; internal set; } = Constants.EmpoweredCleaveResourceGainPerAdditionalTarget;
         public double EmpoweredDamageMultiplier { get; internal set; } = Constants.EmpoweredDamageMultiplier;
         public double EmpoweredStaggerRemovalInPercentage { get; internal set; } = Constants.EmpoweredStaggerRemovalInPercentage;
     }

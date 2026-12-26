@@ -20,7 +20,7 @@ partial class IronWall
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = IronWall.AbilityDuration;
+        public double AbilityDuration { get; internal set; } = IronWall.AbilityDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -20,7 +20,7 @@ partial class RepeatingStars
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double CooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionInSeconds;
-        public int CooldownReductionEmpoweredCooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionEmpoweredCooldownReductionInSeconds;
+        public double CooldownReductionEmpoweredCooldownReductionInSeconds { get; internal set; } = Constants.CooldownReductionEmpoweredCooldownReductionInSeconds;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

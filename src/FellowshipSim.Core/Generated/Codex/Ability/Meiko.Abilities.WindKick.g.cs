@@ -39,14 +39,14 @@ partial class WindKick
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = WindKick.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = WindKick.AbilityCost;
-        public int AbilityRange { get; internal set; } = WindKick.AbilityRange;
-        public int AbilityRadius { get; internal set; } = WindKick.AbilityRadius;
+        public double AbilityGlobalCooldown { get; internal set; } = WindKick.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = WindKick.AbilityCost;
+        public double AbilityRange { get; internal set; } = WindKick.AbilityRange;
+        public double AbilityRadius { get; internal set; } = WindKick.AbilityRadius;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedWindDamageIncrease;
-        public int NumOfTargetsToCleave { get; internal set; } = Constants.NumOfTargetsToCleave;
+        public double NumOfTargetsToCleave { get; internal set; } = Constants.NumOfTargetsToCleave;
         public double Spread { get; internal set; } = Constants.Spread;
         public int TargetThresholdForDamageScale { get; internal set; } = Constants.TargetThresholdForDamageScale;
     }

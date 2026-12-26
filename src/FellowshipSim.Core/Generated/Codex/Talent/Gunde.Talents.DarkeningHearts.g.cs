@@ -20,7 +20,7 @@ partial class DarkeningHearts
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double IncreasedDirectDamageDamageScale { get; internal set; } = Constants.IncreasedDirectDamageDamageScale;
-        public int LowHealthTargetAddedCriticalStrikeChance { get; internal set; } = Constants.LowHealthTargetAddedCriticalStrikeChance;
+        public double LowHealthTargetAddedCriticalStrikeChance { get; internal set; } = Constants.LowHealthTargetAddedCriticalStrikeChance;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

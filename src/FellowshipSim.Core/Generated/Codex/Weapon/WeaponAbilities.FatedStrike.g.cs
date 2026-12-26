@@ -60,17 +60,17 @@ partial class FatedStrike
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FatedStrike.AbilityGlobalCooldown;
-        public int BuffAddedExpertise { get; internal set; } = Constants.BuffAddedExpertise;
-        public int BuffCooldownRecoveryMultiplier { get; internal set; } = Constants.BuffCooldownRecoveryMultiplier;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
-        public int ChargeArrivalRange { get; internal set; } = Constants.ChargeArrivalRange;
-        public int ChargeMaxRange { get; internal set; } = Constants.ChargeMaxRange;
-        public int ChargeSpeed { get; internal set; } = Constants.ChargeSpeed;
-        public int CleaveAngleCutoff { get; internal set; } = Constants.CleaveAngleCutoff;
+        public double BuffAddedExpertise { get; internal set; } = Constants.BuffAddedExpertise;
+        public double BuffCooldownRecoveryMultiplier { get; internal set; } = Constants.BuffCooldownRecoveryMultiplier;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double ChargeArrivalRange { get; internal set; } = Constants.ChargeArrivalRange;
+        public double ChargeMaxRange { get; internal set; } = Constants.ChargeMaxRange;
+        public double ChargeSpeed { get; internal set; } = Constants.ChargeSpeed;
+        public double CleaveAngleCutoff { get; internal set; } = Constants.CleaveAngleCutoff;
         public int CleaveDamageFalloffTargetCountThreshold { get; internal set; } = Constants.CleaveDamageFalloffTargetCountThreshold;
         public double CleavePrimaryAttributeCoefficient { get; internal set; } = Constants.CleavePrimaryAttributeCoefficient;
-        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
-        public int MeleeRange { get; internal set; } = Constants.MeleeRange;
+        public double CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public double MeleeRange { get; internal set; } = Constants.MeleeRange;
         public double PostChargeDelay { get; internal set; } = Constants.PostChargeDelay;
         public double PrimaryAttributeCoefficient { get; internal set; } = Constants.PrimaryAttributeCoefficient;
     }

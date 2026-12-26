@@ -55,20 +55,20 @@ partial class Detonate
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = Detonate.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Detonate.AbilityCost;
+        public double AbilityGlobalCooldown { get; internal set; } = Detonate.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = Detonate.AbilityCost;
         public double BetweenHitDelay { get; internal set; } = Constants.BetweenHitDelay;
         public double BoostsIncomingDamageDamageMultiplier { get; internal set; } = Constants.BoostsIncomingDamageDamageMultiplier;
-        public int CustomGlobalCooldownDuration { get; internal set; } = Constants.CustomGlobalCooldownDuration;
+        public double CustomGlobalCooldownDuration { get; internal set; } = Constants.CustomGlobalCooldownDuration;
         public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
-        public int DotDamageSampleDuration { get; internal set; } = Constants.DotDamageSampleDuration;
+        public double DotDamageSampleDuration { get; internal set; } = Constants.DotDamageSampleDuration;
         public double ExtendsInstantSingleTargetDotDurationExtension { get; internal set; } = Constants.ExtendsInstantSingleTargetDotDurationExtension;
-        public int CastedPlacedAoeCooldownReductionFromCastedDotDetonate { get; internal set; } = Constants.CastedPlacedAoeCooldownReductionFromCastedDotDetonate;
-        public int FireBombsResourcePerOrb { get; internal set; } = Constants.FireBombsResourcePerOrb;
+        public double CastedPlacedAoeCooldownReductionFromCastedDotDetonate { get; internal set; } = Constants.CastedPlacedAoeCooldownReductionFromCastedDotDetonate;
+        public double FireBombsResourcePerOrb { get; internal set; } = Constants.FireBombsResourcePerOrb;
         public double InitialDelay { get; internal set; } = Constants.InitialDelay;
         public int NumHitsPerTarget { get; internal set; } = Constants.NumHitsPerTarget;
         public double PerTargetHitDelay { get; internal set; } = Constants.PerTargetHitDelay;
-        public int PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration;
+        public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcBuffDuration;
         public double PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM { get; internal set; } = Constants.PlacedProjectileAoeHasChargesCastedDotDetonateChargeRecoveryProcPPM;
     }
 

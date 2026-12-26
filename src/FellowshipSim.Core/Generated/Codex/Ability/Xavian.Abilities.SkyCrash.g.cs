@@ -53,21 +53,21 @@ partial class SkyCrash
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRadius { get; internal set; } = SkyCrash.AbilityRadius;
+        public double AbilityRadius { get; internal set; } = SkyCrash.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = SkyCrash.AbilityMaxTargets;
         public int AoeDamageScalingTargetCountThreshold { get; internal set; } = Constants.AoeDamageScalingTargetCountThreshold;
         public double AoeDamageStrengthCoefficient { get; internal set; } = Constants.AoeDamageStrengthCoefficient;
-        public int AoeHeight { get; internal set; } = Constants.AoeHeight;
+        public double AoeHeight { get; internal set; } = Constants.AoeHeight;
         public double HeroAbilitySpamProtectionCooldownDefaultDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownDefaultDuration;
         public double LeapDuration { get; internal set; } = Constants.LeapDuration;
-        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
-        public int MaxRangeHorizontal { get; internal set; } = Constants.MaxRangeHorizontal;
-        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeHorizontal { get; internal set; } = Constants.MaxRangeHorizontal;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
         public double MoveSpeedAndArmorBuffArmorScaler { get; internal set; } = Constants.MoveSpeedAndArmorBuffArmorScaler;
         public double MoveSpeedAndArmorBuffMoveSpeedScaler { get; internal set; } = Constants.MoveSpeedAndArmorBuffMoveSpeedScaler;
-        public int MoveSpeedAndArmorBuffProcDuration { get; internal set; } = Constants.MoveSpeedAndArmorBuffProcDuration;
+        public double MoveSpeedAndArmorBuffProcDuration { get; internal set; } = Constants.MoveSpeedAndArmorBuffProcDuration;
         public int NumCharges { get; internal set; } = Constants.NumCharges;
-        public int TargetedLeapAoeReplacesPulseAoeDurationExtension { get; internal set; } = Constants.TargetedLeapAoeReplacesPulseAoeDurationExtension;
+        public double TargetedLeapAoeReplacesPulseAoeDurationExtension { get; internal set; } = Constants.TargetedLeapAoeReplacesPulseAoeDurationExtension;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

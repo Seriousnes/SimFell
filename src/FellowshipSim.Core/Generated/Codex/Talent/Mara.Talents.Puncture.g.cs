@@ -17,7 +17,7 @@ partial class Puncture
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
+        public double IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

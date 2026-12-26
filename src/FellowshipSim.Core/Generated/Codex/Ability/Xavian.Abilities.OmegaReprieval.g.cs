@@ -27,7 +27,7 @@ partial class OmegaReprieval
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public int Stacks { get; internal set; } = Constants.Stacks;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }

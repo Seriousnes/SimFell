@@ -54,19 +54,19 @@ partial class Apocalypse
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Apocalypse.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = Apocalypse.AbilityRange;
-        public int AbilityRadius { get; internal set; } = Apocalypse.AbilityRadius;
+        public double AbilityRange { get; internal set; } = Apocalypse.AbilityRange;
+        public double AbilityRadius { get; internal set; } = Apocalypse.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = Apocalypse.AbilityMaxTargets;
         public int AddedChargesMaxCharges { get; internal set; } = Constants.AddedChargesMaxCharges;
-        public int CooldownReductionFromCastedDotDetonate { get; internal set; } = Constants.CooldownReductionFromCastedDotDetonate;
+        public double CooldownReductionFromCastedDotDetonate { get; internal set; } = Constants.CooldownReductionFromCastedDotDetonate;
         public int DamageDamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageDamageScalingTargetCountThreshold;
         public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
-        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
-        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
         public double ReducedCastTimeCastTimeReductionInSeconds { get; internal set; } = Constants.ReducedCastTimeCastTimeReductionInSeconds;
-        public int StunAndCooldownReductionMaxCooldownReduction { get; internal set; } = Constants.StunAndCooldownReductionMaxCooldownReduction;
-        public int StunAndCooldownReductionPerHitCooldownReduction { get; internal set; } = Constants.StunAndCooldownReductionPerHitCooldownReduction;
-        public int StunAndCooldownReductionStunDuration { get; internal set; } = Constants.StunAndCooldownReductionStunDuration;
+        public double StunAndCooldownReductionMaxCooldownReduction { get; internal set; } = Constants.StunAndCooldownReductionMaxCooldownReduction;
+        public double StunAndCooldownReductionPerHitCooldownReduction { get; internal set; } = Constants.StunAndCooldownReductionPerHitCooldownReduction;
+        public double StunAndCooldownReductionStunDuration { get; internal set; } = Constants.StunAndCooldownReductionStunDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

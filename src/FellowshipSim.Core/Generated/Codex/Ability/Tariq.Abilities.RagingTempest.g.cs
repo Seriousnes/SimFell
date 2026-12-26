@@ -67,29 +67,29 @@ partial class RagingTempest
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = RagingTempest.AbilityCost;
-        public int AoeImpactDamageRadius { get; internal set; } = Constants.AoeImpactDamageRadius;
+        public double AbilityCost { get; internal set; } = RagingTempest.AbilityCost;
+        public double AoeImpactDamageRadius { get; internal set; } = Constants.AoeImpactDamageRadius;
         public double AoeImpactStrengthCoefficient { get; internal set; } = Constants.AoeImpactStrengthCoefficient;
         public int AoeImpactTargetThresholdForDamageScale { get; internal set; } = Constants.AoeImpactTargetThresholdForDamageScale;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
-        public int LifestealAndStatboostDuration { get; internal set; } = Constants.LifestealAndStatboostDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double LifestealAndStatboostDuration { get; internal set; } = Constants.LifestealAndStatboostDuration;
         public double LifestealAndStatboostIncomingDamageMultiplier { get; internal set; } = Constants.LifestealAndStatboostIncomingDamageMultiplier;
-        public int MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
-        public int MaxRangeHorizontal { get; internal set; } = Constants.MaxRangeHorizontal;
-        public int MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
+        public double MaxRangeDown { get; internal set; } = Constants.MaxRangeDown;
+        public double MaxRangeHorizontal { get; internal set; } = Constants.MaxRangeHorizontal;
+        public double MaxRangeUp { get; internal set; } = Constants.MaxRangeUp;
         public double MoveDuration { get; internal set; } = Constants.MoveDuration;
         public double PulsatingSingleDamageDamageSpread { get; internal set; } = Constants.PulsatingSingleDamageDamageSpread;
         public double PulsatingSingleDamageDamageStrengthCoefficient { get; internal set; } = Constants.PulsatingSingleDamageDamageStrengthCoefficient;
-        public int PulsatingSingleDamagePulsePeriod { get; internal set; } = Constants.PulsatingSingleDamagePulsePeriod;
+        public double PulsatingSingleDamagePulsePeriod { get; internal set; } = Constants.PulsatingSingleDamagePulsePeriod;
         public double PulsatingSingleDamageSelfBuffCritChanceIncreasePerStack { get; internal set; } = Constants.PulsatingSingleDamageSelfBuffCritChanceIncreasePerStack;
-        public int PulsatingSingleDamageSelfBuffDuration { get; internal set; } = Constants.PulsatingSingleDamageSelfBuffDuration;
-        public int PulsatingSingleDamageTargetingRange { get; internal set; } = Constants.PulsatingSingleDamageTargetingRange;
+        public double PulsatingSingleDamageSelfBuffDuration { get; internal set; } = Constants.PulsatingSingleDamageSelfBuffDuration;
+        public double PulsatingSingleDamageTargetingRange { get; internal set; } = Constants.PulsatingSingleDamageTargetingRange;
         public double PulsatingSingleDamageVisualDelay { get; internal set; } = Constants.PulsatingSingleDamageVisualDelay;
-        public int RageIncreaseDuration { get; internal set; } = Constants.RageIncreaseDuration;
+        public double RageIncreaseDuration { get; internal set; } = Constants.RageIncreaseDuration;
         public double RageIncreaseRagePerTick { get; internal set; } = Constants.RageIncreaseRagePerTick;
         public double RageIncreaseTickInterval { get; internal set; } = Constants.RageIncreaseTickInterval;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
-        public int SpiritPointCost { get; internal set; } = Constants.SpiritPointCost;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double SpiritPointCost { get; internal set; } = Constants.SpiritPointCost;
         public double TalentPassiveLightningCritChanceIncrease { get; internal set; } = Constants.TalentPassiveLightningCritChanceIncrease;
         public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;
     }

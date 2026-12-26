@@ -5,8 +5,6 @@ namespace FellowshipSim.Core.Overrides;
 
 public sealed class TunedValue
 {
-    private const double WholeNumberScale = 10;
-
     private const string RankSeparator = " - ";
 
     private readonly Func<Tunings, IReadOnlyList<double>> _read;
@@ -46,7 +44,7 @@ public sealed class TunedValue
 
     public double? Least => Defaults.All(value => value >= 0) ? 0 : IsWhole ? -Most : null;
 
-    public double? Most => IsWhole ? Math.Max(AbilityFields.MostWholeNumber, WholeNumberScale * Defaults.Max(Math.Abs)) : null;
+    public double? Most => IsWhole ? AbilityFields.MostWholeNumber : null;
 
     public bool InRange(double amount) => double.IsFinite(amount) && (!IsWhole || double.IsInteger(amount)) && !(amount < Least) && !(amount > Most);
 
@@ -56,7 +54,7 @@ public sealed class TunedValue
 
     internal static TunedValue OfGemNode(Type gem, GemNode node, GemValue value) =>
         new(OverrideKind.Gem, gem, node.Name.Replace(RankSeparator, " "), Snake(value.ToString()), tunings => [tunings.Of<GemTuning>().NodeOf(node).Value(value)],
-            (copies, amount) => copies.Of<GemTuning>().Set(node, value, amount), isWhole: value == GemValue.MaxStacks) { Node = node };
+            (copies, amount) => copies.Of<GemTuning>().Set(node, value, amount), isWhole: CountNames.IsCount(gem.Name, value.ToString())) { Node = node };
 
     private static string Snake(string name) =>
         string.Concat(name.Select((letter, at) => at > 0 && char.IsUpper(letter) ? $"_{letter}" : letter.ToString())).ToLowerInvariant();

@@ -27,8 +27,8 @@ partial class FrostWard
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = FrostWard.AbilityDuration;
-        public int GMMCRimeSelfDefenceBuffDurationC { get; internal set; } = Constants.GMMCRimeSelfDefenceBuffDurationC;
+        public double AbilityDuration { get; internal set; } = FrostWard.AbilityDuration;
+        public double GMMCRimeSelfDefenceBuffDurationC { get; internal set; } = Constants.GMMCRimeSelfDefenceBuffDurationC;
         public double IncomingDamageScaler { get; internal set; } = Constants.IncomingDamageScaler;
     }
 

@@ -31,10 +31,10 @@ partial class FleetingHour
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = FleetingHour.AbilityCost;
-        public int AbilityDuration { get; internal set; } = FleetingHour.AbilityDuration;
+        public double AbilityCost { get; internal set; } = FleetingHour.AbilityCost;
+        public double AbilityDuration { get; internal set; } = FleetingHour.AbilityDuration;
         public double AdditionalCooldownRecovery { get; internal set; } = Constants.AdditionalCooldownRecovery;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double Cost { get; internal set; } = Constants.Cost;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -34,7 +34,7 @@ partial class Rupture
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Rupture.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = Rupture.AbilityRange;
+        public double AbilityRange { get; internal set; } = Rupture.AbilityRange;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
         public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
         public double VisualHitDelay { get; internal set; } = Constants.VisualHitDelay;

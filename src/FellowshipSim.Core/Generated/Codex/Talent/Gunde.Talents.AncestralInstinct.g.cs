@@ -21,7 +21,7 @@ partial class AncestralInstinct
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = AncestralInstinct.TalentDuration;
+        public double TalentDuration { get; internal set; } = AncestralInstinct.TalentDuration;
         public double ProcChance { get; internal set; } = Constants.ProcChance;
         public double StrengthMultiplier { get; internal set; } = Constants.StrengthMultiplier;
     }

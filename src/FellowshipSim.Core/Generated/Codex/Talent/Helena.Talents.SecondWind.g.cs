@@ -49,17 +49,17 @@ partial class SecondWind
         public double LowerThresholdLevel2 { get; internal set; } = Constants.LowerThresholdLevel2;
         public double LowerThresholdLevel3 { get; internal set; } = Constants.LowerThresholdLevel3;
         public double LowerThresholdLevel4 { get; internal set; } = Constants.LowerThresholdLevel4;
-        public int MaxToughnessFlatBonus { get; internal set; } = Constants.MaxToughnessFlatBonus;
+        public double MaxToughnessFlatBonus { get; internal set; } = Constants.MaxToughnessFlatBonus;
         public double MaxToughnessStrengthScaler { get; internal set; } = Constants.MaxToughnessStrengthScaler;
-        public int MaxToughnessTotalSecondaryStatModifier { get; internal set; } = Constants.MaxToughnessTotalSecondaryStatModifier;
+        public double MaxToughnessTotalSecondaryStatModifier { get; internal set; } = Constants.MaxToughnessTotalSecondaryStatModifier;
         public double PhysicalDamageReductionLevel1 { get; internal set; } = Constants.PhysicalDamageReductionLevel1;
         public double PhysicalDamageReductionLevel2 { get; internal set; } = Constants.PhysicalDamageReductionLevel2;
         public double PhysicalDamageReductionLevel3 { get; internal set; } = Constants.PhysicalDamageReductionLevel3;
         public double PhysicalDamageReductionLevel4 { get; internal set; } = Constants.PhysicalDamageReductionLevel4;
-        public int ToughnessBuffDuration { get; internal set; } = Constants.ToughnessBuffDuration;
+        public double ToughnessBuffDuration { get; internal set; } = Constants.ToughnessBuffDuration;
         public double ToughnessBuffStrengthMultiplier { get; internal set; } = Constants.ToughnessBuffStrengthMultiplier;
         public double ToughnessDecayFactor { get; internal set; } = Constants.ToughnessDecayFactor;
-        public int ToughnessDecayPeriod { get; internal set; } = Constants.ToughnessDecayPeriod;
+        public double ToughnessDecayPeriod { get; internal set; } = Constants.ToughnessDecayPeriod;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

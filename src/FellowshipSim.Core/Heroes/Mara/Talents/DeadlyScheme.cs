@@ -66,11 +66,13 @@ public partial class DeadlyScheme : Talent
 
     private bool _spentWhileActive;
 
-    private int HeldStacks => _spentWhileActive ? Math.Min(Tuned.MaxStack, (int)(_energy / Tuned.ResourcePerStack)) : Tuned.MaxStack;
+    private int HeldStacks => _spentWhileActive ? Math.Min(Tuned.MaxStack, EnergyStacks) : Tuned.MaxStack;
+
+    private int EnergyStacks => (int)(_energy / Tuned.ResourcePerStack + Tolerance.CountRounding);
 
     private void Show(Hero hero, SimTime now)
     {
-        var stacks = (int)(_energy / Tuned.ResourcePerStack);
+        var stacks = EnergyStacks;
         if (stacks >= Tuned.MaxStack)
         {
             _energy -= Tuned.MaxStack * Tuned.ResourcePerStack;

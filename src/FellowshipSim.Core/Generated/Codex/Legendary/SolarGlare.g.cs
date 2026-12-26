@@ -23,9 +23,9 @@ partial class SolarGlare
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int DamageReductionDuration { get; internal set; } = Constants.DamageReductionDuration;
+        public double DamageReductionDuration { get; internal set; } = Constants.DamageReductionDuration;
         public double DamageReductionIncomingDamageMultiplier { get; internal set; } = Constants.DamageReductionIncomingDamageMultiplier;
-        public int GrievousCritChanceCritChanceIncrease { get; internal set; } = Constants.GrievousCritChanceCritChanceIncrease;
+        public double GrievousCritChanceCritChanceIncrease { get; internal set; } = Constants.GrievousCritChanceCritChanceIncrease;
         public double GrievousCritChanceProcChance { get; internal set; } = Constants.GrievousCritChanceProcChance;
     }
 

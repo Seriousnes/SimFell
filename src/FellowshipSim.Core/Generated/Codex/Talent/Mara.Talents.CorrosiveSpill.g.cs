@@ -27,11 +27,11 @@ partial class CorrosiveSpill
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = CorrosiveSpill.TalentDuration;
-        public int TalentRadius { get; internal set; } = CorrosiveSpill.TalentRadius;
+        public double TalentDuration { get; internal set; } = CorrosiveSpill.TalentDuration;
+        public double TalentRadius { get; internal set; } = CorrosiveSpill.TalentRadius;
         public double Chance { get; internal set; } = Constants.Chance;
         public double DebuffAgilityCoefficient { get; internal set; } = Constants.DebuffAgilityCoefficient;
-        public int DebuffDuration { get; internal set; } = Constants.DebuffDuration;
+        public double DebuffDuration { get; internal set; } = Constants.DebuffDuration;
         public double DebuffTickInterval { get; internal set; } = Constants.DebuffTickInterval;
     }
 

@@ -27,7 +27,7 @@ partial class RecklessAbandon
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = RecklessAbandon.AbilityDuration;
+        public double AbilityDuration { get; internal set; } = RecklessAbandon.AbilityDuration;
         public double IncomingDamageMultiplier { get; internal set; } = Constants.IncomingDamageMultiplier;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }

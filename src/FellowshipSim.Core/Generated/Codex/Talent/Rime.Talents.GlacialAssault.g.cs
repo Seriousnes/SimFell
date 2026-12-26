@@ -29,7 +29,7 @@ partial class GlacialAssault
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRadius { get; internal set; } = GlacialAssault.TalentRadius;
+        public double TalentRadius { get; internal set; } = GlacialAssault.TalentRadius;
         public double DamageScaler { get; internal set; } = Constants.DamageScaler;
         public double InstantAndBonusDamageDamageMultiplier { get; internal set; } = Constants.InstantAndBonusDamageDamageMultiplier;
         public int MaxNumTargets { get; internal set; } = Constants.MaxNumTargets;

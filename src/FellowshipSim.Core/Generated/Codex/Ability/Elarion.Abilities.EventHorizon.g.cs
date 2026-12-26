@@ -35,11 +35,11 @@ partial class EventHorizon
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityCost { get; internal set; } = EventHorizon.AbilityCost;
-        public int AbilityDuration { get; internal set; } = EventHorizon.AbilityDuration;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double AbilityCost { get; internal set; } = EventHorizon.AbilityCost;
+        public double AbilityDuration { get; internal set; } = EventHorizon.AbilityDuration;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
-        public int HasteToCooldownRecovery { get; internal set; } = Constants.HasteToCooldownRecovery;
+        public double HasteToCooldownRecovery { get; internal set; } = Constants.HasteToCooldownRecovery;
         public double ResourceCostMultiplier { get; internal set; } = Constants.ResourceCostMultiplier;
     }
 

@@ -42,13 +42,13 @@ partial class EpochBreak
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = EpochBreak.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = EpochBreak.AbilityCost;
-        public int AbilityDuration { get; internal set; } = EpochBreak.AbilityDuration;
-        public int CooldownRecoveryMultiplier { get; internal set; } = Constants.CooldownRecoveryMultiplier;
-        public int CooldownReductionMultiplier { get; internal set; } = Constants.CooldownReductionMultiplier;
-        public int Cost { get; internal set; } = Constants.Cost;
-        public int GatheredHealingToOutgoingHealingMultiplier { get; internal set; } = Constants.GatheredHealingToOutgoingHealingMultiplier;
-        public int OutgoingHealingRadius { get; internal set; } = Constants.OutgoingHealingRadius;
+        public double AbilityCost { get; internal set; } = EpochBreak.AbilityCost;
+        public double AbilityDuration { get; internal set; } = EpochBreak.AbilityDuration;
+        public double CooldownRecoveryMultiplier { get; internal set; } = Constants.CooldownRecoveryMultiplier;
+        public double CooldownReductionMultiplier { get; internal set; } = Constants.CooldownReductionMultiplier;
+        public double Cost { get; internal set; } = Constants.Cost;
+        public double GatheredHealingToOutgoingHealingMultiplier { get; internal set; } = Constants.GatheredHealingToOutgoingHealingMultiplier;
+        public double OutgoingHealingRadius { get; internal set; } = Constants.OutgoingHealingRadius;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

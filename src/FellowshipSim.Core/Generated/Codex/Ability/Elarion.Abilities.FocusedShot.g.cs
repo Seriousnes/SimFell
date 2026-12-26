@@ -40,13 +40,13 @@ partial class FocusedShot
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FocusedShot.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = FocusedShot.AbilityRange;
+        public double AbilityRange { get; internal set; } = FocusedShot.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double ChargedMoveWithDirectionAdditionalCastDelayAtEnd { get; internal set; } = Constants.ChargedMoveWithDirectionAdditionalCastDelayAtEnd;
-        public int RangedAutoAttackProcChance { get; internal set; } = Constants.RangedAutoAttackProcChance;
+        public double RangedAutoAttackProcChance { get; internal set; } = Constants.RangedAutoAttackProcChance;
         public double EnhancedResourceGenerationScaler { get; internal set; } = Constants.EnhancedResourceGenerationScaler;
-        public int FocusGain { get; internal set; } = Constants.FocusGain;
-        public int TalentEnhancedDamageScaler { get; internal set; } = Constants.TalentEnhancedDamageScaler;
+        public double FocusGain { get; internal set; } = Constants.FocusGain;
+        public double TalentEnhancedDamageScaler { get; internal set; } = Constants.TalentEnhancedDamageScaler;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

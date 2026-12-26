@@ -24,7 +24,7 @@ partial class SapphireAurastone
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int AspectMaxRank { get; internal set; } = SapphireAurastone.AspectMaxRank;
-        public int AspectRandomChance { get; internal set; } = SapphireAurastone.AspectRandomChance;
+        public double AspectRandomChance { get; internal set; } = SapphireAurastone.AspectRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> DamageAccumulationPercentageByRank { get; internal set; } = Constants.DamageAccumulationPercentageByRank;
         public global::System.Collections.Generic.IReadOnlyList<double> HealAccumulationPercentageByRank { get; internal set; } = Constants.HealAccumulationPercentageByRank;
     }

@@ -17,7 +17,7 @@ partial class CelestialFavor
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ActiveCooldownReductionCooldownReduction { get; internal set; } = Constants.ActiveCooldownReductionCooldownReduction;
+        public double ActiveCooldownReductionCooldownReduction { get; internal set; } = Constants.ActiveCooldownReductionCooldownReduction;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

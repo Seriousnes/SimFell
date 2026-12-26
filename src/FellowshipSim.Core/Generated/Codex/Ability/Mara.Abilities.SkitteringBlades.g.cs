@@ -41,14 +41,14 @@ partial class SkitteringBlades
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityGlobalCooldown { get; internal set; } = SkitteringBlades.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = SkitteringBlades.AbilityCost;
-        public int AbilityRange { get; internal set; } = SkitteringBlades.AbilityRange;
-        public int AbilityRadius { get; internal set; } = SkitteringBlades.AbilityRadius;
+        public double AbilityGlobalCooldown { get; internal set; } = SkitteringBlades.AbilityGlobalCooldown;
+        public double AbilityCost { get; internal set; } = SkitteringBlades.AbilityCost;
+        public double AbilityRange { get; internal set; } = SkitteringBlades.AbilityRange;
+        public double AbilityRadius { get; internal set; } = SkitteringBlades.AbilityRadius;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
-        public int ComboPointGainAtCrit { get; internal set; } = Constants.ComboPointGainAtCrit;
-        public int ComboPointGainPerHit { get; internal set; } = Constants.ComboPointGainPerHit;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double ComboPointGainAtCrit { get; internal set; } = Constants.ComboPointGainAtCrit;
+        public double ComboPointGainPerHit { get; internal set; } = Constants.ComboPointGainPerHit;
+        public double Cost { get; internal set; } = Constants.Cost;
         public int NumTargetsDamageFalloffThreshold { get; internal set; } = Constants.NumTargetsDamageFalloffThreshold;
     }
 

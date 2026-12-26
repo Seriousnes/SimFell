@@ -19,7 +19,7 @@ partial class EveryOtherFlutter
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ManaCostReduceBuffOnOtherAbilityCommitBuffDuration { get; internal set; } = Constants.ManaCostReduceBuffOnOtherAbilityCommitBuffDuration;
+        public double ManaCostReduceBuffOnOtherAbilityCommitBuffDuration { get; internal set; } = Constants.ManaCostReduceBuffOnOtherAbilityCommitBuffDuration;
         public double PinkButterflyDoubleTalentManaCostReduceBuffOnOtherAbilityCommitManaCostScaler { get; internal set; } = Constants.PinkButterflyDoubleTalentManaCostReduceBuffOnOtherAbilityCommitManaCostScaler;
     }
 

@@ -29,9 +29,9 @@ partial class Interrupt
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityDuration { get; internal set; } = Interrupt.AbilityDuration;
-        public int AbilityRange { get; internal set; } = Interrupt.AbilityRange;
-        public int GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
+        public double AbilityDuration { get; internal set; } = Interrupt.AbilityDuration;
+        public double AbilityRange { get; internal set; } = Interrupt.AbilityRange;
+        public double GECCooldownStaticC { get; internal set; } = Constants.GECCooldownStaticC;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }
 

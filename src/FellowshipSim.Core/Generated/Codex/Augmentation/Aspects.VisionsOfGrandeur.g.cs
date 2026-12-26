@@ -22,7 +22,7 @@ partial class VisionsOfGrandeur
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int AspectMaxRank { get; internal set; } = VisionsOfGrandeur.AspectMaxRank;
-        public int AspectRandomChance { get; internal set; } = VisionsOfGrandeur.AspectRandomChance;
+        public double AspectRandomChance { get; internal set; } = VisionsOfGrandeur.AspectRandomChance;
         public global::System.Collections.Generic.IReadOnlyList<double> SpiritPointsGainWeaponCooldownFractionByRank { get; internal set; } = Constants.SpiritPointsGainWeaponCooldownFractionByRank;
     }
 

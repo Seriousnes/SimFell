@@ -19,7 +19,7 @@ partial class HarmonizingRefractions
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
         public double TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
     }
 

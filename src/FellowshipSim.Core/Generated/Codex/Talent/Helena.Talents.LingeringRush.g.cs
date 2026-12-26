@@ -19,7 +19,7 @@ partial class LingeringRush
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ImprovedHealDuration { get; internal set; } = Constants.ImprovedHealDuration;
+        public double ImprovedHealDuration { get; internal set; } = Constants.ImprovedHealDuration;
         public double ImprovedHealPercentOfMaxHealth { get; internal set; } = Constants.ImprovedHealPercentOfMaxHealth;
     }
 

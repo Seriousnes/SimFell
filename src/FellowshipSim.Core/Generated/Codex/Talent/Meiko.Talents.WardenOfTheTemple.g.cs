@@ -32,12 +32,12 @@ partial class WardenOfTheTemple
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ConsumedBuffsToDefensiveBuffMaxStacksForActivation { get; internal set; } = Constants.ConsumedBuffsToDefensiveBuffMaxStacksForActivation;
-        public int ArdeosSelfDefenceBuffDuration { get; internal set; } = Constants.ArdeosSelfDefenceBuffDuration;
+        public double ArdeosSelfDefenceBuffDuration { get; internal set; } = Constants.ArdeosSelfDefenceBuffDuration;
         public double DurationalAoeDamageBuffDodgeChanceIncrease { get; internal set; } = Constants.DurationalAoeDamageBuffDodgeChanceIncrease;
         public int InstantSelfDefensiveHealMaxStacks { get; internal set; } = Constants.InstantSelfDefensiveHealMaxStacks;
         public double TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDamageMultiplier;
-        public int TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
-        public int TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier;
+        public double TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffDurationalAoeDamageBuffDodgeChanceMultiplier;
+        public double TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier { get; internal set; } = Constants.TalentConsumedBuffsToDefensiveBuffMeleeDamageImmediateSelfBuffDamageMultiplier;
         public int NumOfStacks { get; internal set; } = Constants.NumOfStacks;
     }
 

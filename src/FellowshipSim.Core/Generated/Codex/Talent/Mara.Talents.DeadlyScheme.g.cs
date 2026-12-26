@@ -23,10 +23,10 @@ partial class DeadlyScheme
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AdditionalCritChance { get; internal set; } = Constants.AdditionalCritChance;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double AdditionalCritChance { get; internal set; } = Constants.AdditionalCritChance;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
         public int MaxStack { get; internal set; } = Constants.MaxStack;
-        public int ResourcePerStack { get; internal set; } = Constants.ResourcePerStack;
+        public double ResourcePerStack { get; internal set; } = Constants.ResourcePerStack;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

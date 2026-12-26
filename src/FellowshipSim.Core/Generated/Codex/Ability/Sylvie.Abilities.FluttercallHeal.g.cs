@@ -52,15 +52,15 @@ partial class FluttercallHeal
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FluttercallHeal.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = FluttercallHeal.AbilityCost;
-        public int AbilityRange { get; internal set; } = FluttercallHeal.AbilityRange;
-        public int ButterflyHealLowHealthBuffHotScaler { get; internal set; } = Constants.ButterflyHealLowHealthBuffHotScaler;
-        public int CastedMultiManaMultiplier { get; internal set; } = Constants.CastedMultiManaMultiplier;
-        public int CastedMultiRadius { get; internal set; } = Constants.CastedMultiRadius;
+        public double AbilityCost { get; internal set; } = FluttercallHeal.AbilityCost;
+        public double AbilityRange { get; internal set; } = FluttercallHeal.AbilityRange;
+        public double ButterflyHealLowHealthBuffHotScaler { get; internal set; } = Constants.ButterflyHealLowHealthBuffHotScaler;
+        public double CastedMultiManaMultiplier { get; internal set; } = Constants.CastedMultiManaMultiplier;
+        public double CastedMultiRadius { get; internal set; } = Constants.CastedMultiRadius;
         public double HotIntellectCoefficientPerTick { get; internal set; } = Constants.HotIntellectCoefficientPerTick;
-        public int HotTickPeriod { get; internal set; } = Constants.HotTickPeriod;
+        public double HotTickPeriod { get; internal set; } = Constants.HotTickPeriod;
         public double IncreasedHealOnLowHealthTargetHealMultiplier { get; internal set; } = Constants.IncreasedHealOnLowHealthTargetHealMultiplier;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
         public double MoveToLowestHealthIncreasedCriticalChance { get; internal set; } = Constants.MoveToLowestHealthIncreasedCriticalChance;
         public double Spread { get; internal set; } = Constants.Spread;
         public double TalentHealingBonusToPinkSimple { get; internal set; } = Constants.TalentHealingBonusToPinkSimple;

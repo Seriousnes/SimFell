@@ -32,7 +32,7 @@ partial class ShatteringObelisk
         public int IncomingDamageToDamageTargetCountDamageScalingThreshold { get; internal set; } = Constants.IncomingDamageToDamageTargetCountDamageScalingThreshold;
         public double TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier { get; internal set; } = Constants.TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier;
         public double TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier { get; internal set; } = Constants.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier;
-        public int TauntTotemWindModeDuration { get; internal set; } = Constants.TauntTotemWindModeDuration;
+        public double TauntTotemWindModeDuration { get; internal set; } = Constants.TauntTotemWindModeDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

@@ -22,7 +22,7 @@ partial class NaturalProtector
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double TargetAbsorbAbsorbDamageMitigation { get; internal set; } = Constants.TargetAbsorbAbsorbDamageMitigation;
-        public int TargetAbsorbDuration { get; internal set; } = Constants.TargetAbsorbDuration;
+        public double TargetAbsorbDuration { get; internal set; } = Constants.TargetAbsorbDuration;
         public double TargetAbsorbIntellectCoefficient { get; internal set; } = Constants.TargetAbsorbIntellectCoefficient;
     }
 

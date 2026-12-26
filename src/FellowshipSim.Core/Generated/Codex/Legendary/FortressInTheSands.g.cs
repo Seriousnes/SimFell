@@ -17,7 +17,7 @@ partial class FortressInTheSands
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int DeathPreventionCooldown { get; internal set; } = Constants.DeathPreventionCooldown;
+        public double DeathPreventionCooldown { get; internal set; } = Constants.DeathPreventionCooldown;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

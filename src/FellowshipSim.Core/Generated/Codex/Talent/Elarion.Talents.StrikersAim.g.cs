@@ -21,7 +21,7 @@ partial class StrikersAim
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int NoBounceBuffBuffDuration { get; internal set; } = Constants.NoBounceBuffBuffDuration;
+        public double NoBounceBuffBuffDuration { get; internal set; } = Constants.NoBounceBuffBuffDuration;
         public double NoBounceBuffExpertiseAdded { get; internal set; } = Constants.NoBounceBuffExpertiseAdded;
         public int NoBounceBuffMaxStacks { get; internal set; } = Constants.NoBounceBuffMaxStacks;
     }

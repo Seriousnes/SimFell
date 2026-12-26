@@ -41,12 +41,12 @@ partial class Gust
     {
         public double AbilityChannelTime { get; internal set; } = Gust.AbilityChannelTime;
         public double AbilityChannelTick { get; internal set; } = Gust.AbilityChannelTick;
-        public int DashAirExitSpeed { get; internal set; } = Constants.DashAirExitSpeed;
-        public int DashSpeed { get; internal set; } = Constants.DashSpeed;
-        public int Distance { get; internal set; } = Constants.Distance;
+        public double DashAirExitSpeed { get; internal set; } = Constants.DashAirExitSpeed;
+        public double DashSpeed { get; internal set; } = Constants.DashSpeed;
+        public double Distance { get; internal set; } = Constants.Distance;
         public double HeroAbilitySpamProtectionCooldownShortAbilityDuration { get; internal set; } = Constants.HeroAbilitySpamProtectionCooldownShortAbilityDuration;
         public int MaxCharges { get; internal set; } = Constants.MaxCharges;
-        public int MoveSpeedIncreaseDuration { get; internal set; } = Constants.MoveSpeedIncreaseDuration;
+        public double MoveSpeedIncreaseDuration { get; internal set; } = Constants.MoveSpeedIncreaseDuration;
         public double MoveSpeedIncreaseSpeedIncrease { get; internal set; } = Constants.MoveSpeedIncreaseSpeedIncrease;
     }
 

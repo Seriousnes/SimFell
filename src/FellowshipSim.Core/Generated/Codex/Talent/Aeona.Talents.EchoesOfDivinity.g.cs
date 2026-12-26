@@ -21,9 +21,9 @@ partial class EchoesOfDivinity
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int StaggerRemovalOverTimeDuration { get; internal set; } = Constants.StaggerRemovalOverTimeDuration;
+        public double StaggerRemovalOverTimeDuration { get; internal set; } = Constants.StaggerRemovalOverTimeDuration;
         public double StaggerRemovalOverTimePercentageOfMaxHealth { get; internal set; } = Constants.StaggerRemovalOverTimePercentageOfMaxHealth;
-        public int StaggerRemovalOverTimeTickInterval { get; internal set; } = Constants.StaggerRemovalOverTimeTickInterval;
+        public double StaggerRemovalOverTimeTickInterval { get; internal set; } = Constants.StaggerRemovalOverTimeTickInterval;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

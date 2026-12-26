@@ -27,6 +27,6 @@ public partial class QueensFang : Finisher
         });
     }
 
-    public void CloneStrike(SimulationContext ctx, EnemyTarget target, int points, double power) =>
+    public void CloneStrike(SimulationContext ctx, EnemyTarget target, double points, double power) =>
         DealDamage(ctx, target, damageMultiplier: ComboPointMultiplier(Tuned.DamageMultiplierPerComboPoint, points) * power, overrideName: CloneTallyName);
 }

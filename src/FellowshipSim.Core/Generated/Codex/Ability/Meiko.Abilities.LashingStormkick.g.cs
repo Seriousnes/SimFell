@@ -51,20 +51,20 @@ partial class LashingStormkick
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = LashingStormkick.AbilityRange;
+        public double AbilityRange { get; internal set; } = LashingStormkick.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double Chance { get; internal set; } = Constants.Chance;
-        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
-        public int DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
         public double DelayBetweenStrikes { get; internal set; } = Constants.DelayBetweenStrikes;
         public double HeroSpiritProcRefundResourceDelay { get; internal set; } = Constants.HeroSpiritProcRefundResourceDelay;
         public int InstantSelfDefensiveMaxStacks { get; internal set; } = Constants.InstantSelfDefensiveMaxStacks;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double FinishersTalentIncreasedDamageScaler { get; internal set; } = Constants.FinishersTalentIncreasedDamageScaler;
         public double Spread { get; internal set; } = Constants.Spread;
-        public int SpiritProcResourceRefundFlatSpiritPointGain { get; internal set; } = Constants.SpiritProcResourceRefundFlatSpiritPointGain;
+        public double SpiritProcResourceRefundFlatSpiritPointGain { get; internal set; } = Constants.SpiritProcResourceRefundFlatSpiritPointGain;
         public double TauntTotemTalentBuffAfterDestroyedWindDamageIncrease { get; internal set; } = Constants.TauntTotemTalentBuffAfterDestroyedWindDamageIncrease;
-        public int NumOfTargetsToCleave { get; internal set; } = Constants.NumOfTargetsToCleave;
+        public double NumOfTargetsToCleave { get; internal set; } = Constants.NumOfTargetsToCleave;
         public double TalentIncreasedCriticalChanceChanceMultiplier { get; internal set; } = Constants.TalentIncreasedCriticalChanceChanceMultiplier;
         public int TargetThresholdForDamageScale { get; internal set; } = Constants.TargetThresholdForDamageScale;
     }

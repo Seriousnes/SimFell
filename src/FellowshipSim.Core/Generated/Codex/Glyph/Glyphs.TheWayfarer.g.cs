@@ -28,8 +28,8 @@ partial class TheWayfarer
         public int GlyphMaxRank { get; internal set; } = TheWayfarer.GlyphMaxRank;
         public int GlyphAbilityRank { get; internal set; } = TheWayfarer.GlyphAbilityRank;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalHasteByRank { get; internal set; } = Constants.BuffAdditionalHasteByRank;
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
-        public int Cooldown { get; internal set; } = Constants.Cooldown;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double Cooldown { get; internal set; } = Constants.Cooldown;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

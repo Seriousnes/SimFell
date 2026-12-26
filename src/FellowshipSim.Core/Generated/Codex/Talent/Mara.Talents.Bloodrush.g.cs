@@ -25,8 +25,8 @@ partial class Bloodrush
     {
         public double IncreasedDamageOnSoloTargetDamageMultiplier { get; internal set; } = Constants.IncreasedDamageOnSoloTargetDamageMultiplier;
         public double IncreasedTickRateWhileSingleTickRateIncrease { get; internal set; } = Constants.IncreasedTickRateWhileSingleTickRateIncrease;
-        public int BleedAttackSpenderBaseDuration { get; internal set; } = Constants.BleedAttackSpenderBaseDuration;
-        public int BleedAttackSpenderDurationIncreasePerComboPoint { get; internal set; } = Constants.BleedAttackSpenderDurationIncreasePerComboPoint;
+        public double BleedAttackSpenderBaseDuration { get; internal set; } = Constants.BleedAttackSpenderBaseDuration;
+        public double BleedAttackSpenderDurationIncreasePerComboPoint { get; internal set; } = Constants.BleedAttackSpenderDurationIncreasePerComboPoint;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

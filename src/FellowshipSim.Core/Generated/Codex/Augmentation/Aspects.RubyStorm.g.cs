@@ -24,7 +24,7 @@ partial class RubyStorm
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int AspectMaxRank { get; internal set; } = RubyStorm.AspectMaxRank;
-        public int AspectRandomChance { get; internal set; } = RubyStorm.AspectRandomChance;
+        public double AspectRandomChance { get; internal set; } = RubyStorm.AspectRandomChance;
         public double AspectProcsPerMinute { get; internal set; } = RubyStorm.AspectProcsPerMinute;
         public global::System.Collections.Generic.IReadOnlyList<double> HealthPercentageAsDamageByRank { get; internal set; } = Constants.HealthPercentageAsDamageByRank;
     }

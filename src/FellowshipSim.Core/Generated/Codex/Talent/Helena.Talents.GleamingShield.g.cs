@@ -23,7 +23,7 @@ partial class GleamingShield
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentDuration { get; internal set; } = GleamingShield.TalentDuration;
+        public double TalentDuration { get; internal set; } = GleamingShield.TalentDuration;
         public double AdditionalArmorPerStack { get; internal set; } = Constants.AdditionalArmorPerStack;
         public int MaxStacks { get; internal set; } = Constants.MaxStacks;
         public double IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor { get; internal set; } = Constants.IncreasedArmorFromAbilitiesMeleeCleaveAdditionalDamageBasedOnArmor;

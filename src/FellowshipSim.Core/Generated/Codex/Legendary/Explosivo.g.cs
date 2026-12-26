@@ -30,10 +30,10 @@ partial class Explosivo
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DirectDamageScale { get; internal set; } = Constants.DirectDamageScale;
-        public int Duration { get; internal set; } = Constants.Duration;
+        public double Duration { get; internal set; } = Constants.Duration;
         public int CastedPlacedAoeTalentAddedChargesMaxCharges { get; internal set; } = Constants.CastedPlacedAoeTalentAddedChargesMaxCharges;
-        public int Period { get; internal set; } = Constants.Period;
-        public int PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds { get; internal set; } = Constants.PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds;
+        public double Period { get; internal set; } = Constants.Period;
+        public double PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds { get; internal set; } = Constants.PlacedProjectileAoeTalentCooldownReductionToApocalypseReductionInSeconds;
         public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
     }
 

@@ -52,16 +52,16 @@ partial class EntropysClaim
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = EntropysClaim.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = EntropysClaim.AbilityCost;
-        public int AbilityDuration { get; internal set; } = EntropysClaim.AbilityDuration;
+        public double AbilityCost { get; internal set; } = EntropysClaim.AbilityCost;
+        public double AbilityDuration { get; internal set; } = EntropysClaim.AbilityDuration;
         public double AbilityPeriod { get; internal set; } = EntropysClaim.AbilityPeriod;
-        public int AbilityRange { get; internal set; } = EntropysClaim.AbilityRange;
-        public int ChargedAdditionalDuration { get; internal set; } = Constants.ChargedAdditionalDuration;
+        public double AbilityRange { get; internal set; } = EntropysClaim.AbilityRange;
+        public double ChargedAdditionalDuration { get; internal set; } = Constants.ChargedAdditionalDuration;
         public int ChargedMaxCharges { get; internal set; } = Constants.ChargedMaxCharges;
-        public int Cost { get; internal set; } = Constants.Cost;
+        public double Cost { get; internal set; } = Constants.Cost;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ResourceGainCritPerTick { get; internal set; } = Constants.ResourceGainCritPerTick;
-        public int ResourceGainPerTick { get; internal set; } = Constants.ResourceGainPerTick;
+        public double ResourceGainCritPerTick { get; internal set; } = Constants.ResourceGainCritPerTick;
+        public double ResourceGainPerTick { get; internal set; } = Constants.ResourceGainPerTick;
         public double TalentStunAndDamageIncreaseDamageScaler { get; internal set; } = Constants.TalentStunAndDamageIncreaseDamageScaler;
     }
 

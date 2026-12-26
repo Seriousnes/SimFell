@@ -21,7 +21,7 @@ partial class ChronaTap
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int SpendersToManaRegenDuration { get; internal set; } = Constants.SpendersToManaRegenDuration;
+        public double SpendersToManaRegenDuration { get; internal set; } = Constants.SpendersToManaRegenDuration;
         public double TalentSpendersToManaRegenManaRegenMultiplier { get; internal set; } = Constants.TalentSpendersToManaRegenManaRegenMultiplier;
         public int SpendersToManaRegenMaxStacks { get; internal set; } = Constants.SpendersToManaRegenMaxStacks;
     }

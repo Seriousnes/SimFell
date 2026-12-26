@@ -39,15 +39,15 @@ partial class ButchersHook
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = ButchersHook.AbilityRange;
+        public double AbilityRange { get; internal set; } = ButchersHook.AbilityRange;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
         public double PerTargetAccumulatedBleedDamageToDotScaler { get; internal set; } = Constants.PerTargetAccumulatedBleedDamageToDotScaler;
-        public int MaxPullHeight { get; internal set; } = Constants.MaxPullHeight;
-        public int MultiTargetsAdditionalCooldown { get; internal set; } = Constants.MultiTargetsAdditionalCooldown;
-        public int MultiTargetsRadius { get; internal set; } = Constants.MultiTargetsRadius;
+        public double MaxPullHeight { get; internal set; } = Constants.MaxPullHeight;
+        public double MultiTargetsAdditionalCooldown { get; internal set; } = Constants.MultiTargetsAdditionalCooldown;
+        public double MultiTargetsRadius { get; internal set; } = Constants.MultiTargetsRadius;
         public double PullDelay { get; internal set; } = Constants.PullDelay;
         public double PullDuration { get; internal set; } = Constants.PullDuration;
-        public int StopDistance { get; internal set; } = Constants.StopDistance;
+        public double StopDistance { get; internal set; } = Constants.StopDistance;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

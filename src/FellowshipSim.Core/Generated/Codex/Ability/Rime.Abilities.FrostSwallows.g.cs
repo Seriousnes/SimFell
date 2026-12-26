@@ -29,9 +29,9 @@ partial class FrostSwallows
     {
         public double BonusDamageFromSpiritCoefficient { get; internal set; } = Constants.BonusDamageFromSpiritCoefficient;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int MaxSpreadRange { get; internal set; } = Constants.MaxSpreadRange;
+        public double MaxSpreadRange { get; internal set; } = Constants.MaxSpreadRange;
         public int NumProjectiles { get; internal set; } = Constants.NumProjectiles;
-        public int OrbReward { get; internal set; } = Constants.OrbReward;
+        public double OrbReward { get; internal set; } = Constants.OrbReward;
         public double ProcChance { get; internal set; } = Constants.ProcChance;
     }
 

@@ -32,7 +32,7 @@ public partial class VexirasVenom : Legendary
 
     private sealed class Venom(Mara owner, Tuning tuned)
     {
-        private readonly double _ticksPerVenom = (double)tuned.Duration / tuned.TickInterval;
+        private readonly double _ticksPerVenom = tuned.Duration / tuned.TickInterval;
 
         private sealed class Instance
         {

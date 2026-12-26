@@ -26,15 +26,15 @@ public partial class Erasure : Talent
 
     public double FreshTick(double added)
     {
-        double duration = Tuned.TalentDuration;
-        double tickInterval = Tuned.TickInterval;
+        var duration = Tuned.TalentDuration;
+        var tickInterval = Tuned.TickInterval;
         return added / (Math.Floor(duration / tickInterval) + duration % tickInterval / tickInterval);
     }
 
     public double RefreshedTick(double perTick, double added, double secondsLeft, double periodLeft, double periodElapsed)
     {
-        double duration = Tuned.TalentDuration;
-        double tickInterval = Tuned.TickInterval;
+        var duration = Tuned.TalentDuration;
+        var tickInterval = Tuned.TickInterval;
         var secondsAfterPeriod = Math.Clamp(secondsLeft - periodLeft, 0.0, MostSecondsLeft);
         var share = secondsLeft >= periodLeft ? secondsAfterPeriod % tickInterval / tickInterval : (periodElapsed + secondsLeft) / tickInterval;
         var ticksLeft = Math.Ceiling(secondsAfterPeriod / tickInterval) + share + (share == 0 ? 1 : 0);

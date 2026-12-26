@@ -22,7 +22,7 @@ partial class LightsReverence
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double PingPongAtPivotWaitTime { get; internal set; } = Constants.PingPongAtPivotWaitTime;
-        public int PingPongMaxDistance { get; internal set; } = Constants.PingPongMaxDistance;
+        public double PingPongMaxDistance { get; internal set; } = Constants.PingPongMaxDistance;
         public double PingPongPassiveDamageAndHealScaler { get; internal set; } = Constants.PingPongPassiveDamageAndHealScaler;
     }
 

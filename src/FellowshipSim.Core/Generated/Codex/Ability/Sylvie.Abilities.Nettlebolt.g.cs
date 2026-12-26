@@ -44,12 +44,12 @@ partial class Nettlebolt
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = Nettlebolt.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = Nettlebolt.AbilityCost;
-        public int AbilityRange { get; internal set; } = Nettlebolt.AbilityRange;
+        public double AbilityCost { get; internal set; } = Nettlebolt.AbilityCost;
+        public double AbilityRange { get; internal set; } = Nettlebolt.AbilityRange;
         public int ButterflyHealProcAdditionalProjectiles { get; internal set; } = Constants.ButterflyHealProcAdditionalProjectiles;
         public double ButterflyHealProcDelayBetweenProjectiles { get; internal set; } = Constants.ButterflyHealProcDelayBetweenProjectiles;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
         public double Spread { get; internal set; } = Constants.Spread;
         public double TalentButterflyHealProcAdditionalCrit { get; internal set; } = Constants.TalentButterflyHealProcAdditionalCrit;
     }

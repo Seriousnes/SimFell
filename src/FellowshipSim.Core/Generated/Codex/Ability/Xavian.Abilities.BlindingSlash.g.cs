@@ -42,8 +42,8 @@ partial class BlindingSlash
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = BlindingSlash.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = BlindingSlash.AbilityRange;
-        public int CleaveRadius { get; internal set; } = Constants.CleaveRadius;
+        public double AbilityRange { get; internal set; } = BlindingSlash.AbilityRange;
+        public double CleaveRadius { get; internal set; } = Constants.CleaveRadius;
         public int DamageScalingTargetCountThreshold { get; internal set; } = Constants.DamageScalingTargetCountThreshold;
         public double DamageStrengthCoefficient { get; internal set; } = Constants.DamageStrengthCoefficient;
         public double HitVisualDelay { get; internal set; } = Constants.HitVisualDelay;

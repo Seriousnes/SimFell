@@ -31,9 +31,9 @@ partial class FrigidWinds
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int ConeRange { get; internal set; } = Constants.ConeRange;
-        public int DebuffDuration { get; internal set; } = Constants.DebuffDuration;
-        public int KnockbackDistance { get; internal set; } = Constants.KnockbackDistance;
+        public double ConeRange { get; internal set; } = Constants.ConeRange;
+        public double DebuffDuration { get; internal set; } = Constants.DebuffDuration;
+        public double KnockbackDistance { get; internal set; } = Constants.KnockbackDistance;
         public double KnockbackDuration { get; internal set; } = Constants.KnockbackDuration;
         public double MovementSpeedReductionScale { get; internal set; } = Constants.MovementSpeedReductionScale;
     }

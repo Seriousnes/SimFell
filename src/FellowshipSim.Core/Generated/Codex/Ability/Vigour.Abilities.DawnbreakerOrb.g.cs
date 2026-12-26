@@ -58,17 +58,17 @@ partial class DawnbreakerOrb
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = DawnbreakerOrb.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = DawnbreakerOrb.AbilityCost;
+        public double AbilityCost { get; internal set; } = DawnbreakerOrb.AbilityCost;
         public double DamageIntellectCoefficient { get; internal set; } = Constants.DamageIntellectCoefficient;
         public double HealIntellectCoefficient { get; internal set; } = Constants.HealIntellectCoefficient;
-        public int HealAppliesAbsorbAbsorbDuration { get; internal set; } = Constants.HealAppliesAbsorbAbsorbDuration;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
-        public int OrbLifetime { get; internal set; } = Constants.OrbLifetime;
-        public int OrbRadius { get; internal set; } = Constants.OrbRadius;
-        public int OrbTravelSpeed { get; internal set; } = Constants.OrbTravelSpeed;
-        public int ResourceCost { get; internal set; } = Constants.ResourceCost;
+        public double HealAppliesAbsorbAbsorbDuration { get; internal set; } = Constants.HealAppliesAbsorbAbsorbDuration;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
+        public double OrbLifetime { get; internal set; } = Constants.OrbLifetime;
+        public double OrbRadius { get; internal set; } = Constants.OrbRadius;
+        public double OrbTravelSpeed { get; internal set; } = Constants.OrbTravelSpeed;
+        public double ResourceCost { get; internal set; } = Constants.ResourceCost;
         public double ResourceFractionGainPerHit { get; internal set; } = Constants.ResourceFractionGainPerHit;
-        public int SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
+        public double SpiritProcBuffNextRuneSpenderIncreasedPowerDuration { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerDuration;
         public double SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier { get; internal set; } = Constants.SpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
         public double TalentIncreasedCriticalStrikeChance { get; internal set; } = Constants.TalentIncreasedCriticalStrikeChance;
         public double TalentPingPongPassiveDamageAndHealScaler { get; internal set; } = Constants.TalentPingPongPassiveDamageAndHealScaler;

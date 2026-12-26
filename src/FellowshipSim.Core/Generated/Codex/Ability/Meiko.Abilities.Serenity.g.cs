@@ -38,7 +38,7 @@ partial class Serenity
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DamageReductionLessHealDamageMultiplierPerStack { get; internal set; } = Constants.DamageReductionLessHealDamageMultiplierPerStack;
-        public int DamageReductionLessHealDuration { get; internal set; } = Constants.DamageReductionLessHealDuration;
+        public double DamageReductionLessHealDuration { get; internal set; } = Constants.DamageReductionLessHealDuration;
         public double HealAgilityCoefficient { get; internal set; } = Constants.HealAgilityCoefficient;
         public double HealHealMultiplierPerFinishingMove { get; internal set; } = Constants.HealHealMultiplierPerFinishingMove;
         public int HealMaxStacks { get; internal set; } = Constants.HealMaxStacks;

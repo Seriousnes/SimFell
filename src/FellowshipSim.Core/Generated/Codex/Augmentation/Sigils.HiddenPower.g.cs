@@ -24,7 +24,7 @@ partial class HiddenPower
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int SigilMaxRank { get; internal set; } = HiddenPower.SigilMaxRank;
-        public int SigilRandomChance { get; internal set; } = HiddenPower.SigilRandomChance;
+        public double SigilRandomChance { get; internal set; } = HiddenPower.SigilRandomChance;
         public double SigilProcsPerMinute { get; internal set; } = HiddenPower.SigilProcsPerMinute;
         public global::System.Collections.Generic.IReadOnlyList<double> BuffAdditionalMainStatByRank { get; internal set; } = Constants.BuffAdditionalMainStatByRank;
     }

@@ -34,9 +34,9 @@ partial class FrostBolt
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = FrostBolt.AbilityGlobalCooldown;
-        public int AbilityRange { get; internal set; } = FrostBolt.AbilityRange;
+        public double AbilityRange { get; internal set; } = FrostBolt.AbilityRange;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ResourceGain { get; internal set; } = Constants.ResourceGain;
+        public double ResourceGain { get; internal set; } = Constants.ResourceGain;
         public double Spread { get; internal set; } = Constants.Spread;
     }
 

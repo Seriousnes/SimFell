@@ -34,7 +34,7 @@ partial class PerfectStorm
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double Chance { get; internal set; } = Constants.Chance;
-        public int DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
+        public double DamageMultiplier { get; internal set; } = Constants.DamageMultiplier;
         public double DelayBetweenStrikes { get; internal set; } = Constants.DelayBetweenStrikes;
         public double DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage { get; internal set; } = Constants.DurationalMultipleTeleportDamageTalentTargetDebuffIncreasedDamage;
         public double FinishersTalentIncreasedDamageScaler { get; internal set; } = Constants.FinishersTalentIncreasedDamageScaler;

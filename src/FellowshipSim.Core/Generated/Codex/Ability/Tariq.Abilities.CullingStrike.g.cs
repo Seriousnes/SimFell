@@ -43,7 +43,7 @@ partial class CullingStrike
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = CullingStrike.AbilityRange;
+        public double AbilityRange { get; internal set; } = CullingStrike.AbilityRange;
         public double DamageIncreasePerResource { get; internal set; } = Constants.DamageIncreasePerResource;
         public double CostReductionBuffCostReduction { get; internal set; } = Constants.CostReductionBuffCostReduction;
         public double MaxResourceToSpend { get; internal set; } = Constants.MaxResourceToSpend;

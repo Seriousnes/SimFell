@@ -21,7 +21,7 @@ partial class IceBlitz
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int BuffDuration { get; internal set; } = Constants.BuffDuration;
+        public double BuffDuration { get; internal set; } = Constants.BuffDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

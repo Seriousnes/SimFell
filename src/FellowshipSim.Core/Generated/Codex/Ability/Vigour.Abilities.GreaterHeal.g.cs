@@ -46,10 +46,10 @@ partial class GreaterHeal
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double AbilityGlobalCooldown { get; internal set; } = GreaterHeal.AbilityGlobalCooldown;
-        public int AbilityCost { get; internal set; } = GreaterHeal.AbilityCost;
-        public int AbilityRange { get; internal set; } = GreaterHeal.AbilityRange;
+        public double AbilityCost { get; internal set; } = GreaterHeal.AbilityCost;
+        public double AbilityRange { get; internal set; } = GreaterHeal.AbilityRange;
         public double IntellectCoefficient { get; internal set; } = Constants.IntellectCoefficient;
-        public int ManaCost { get; internal set; } = Constants.ManaCost;
+        public double ManaCost { get; internal set; } = Constants.ManaCost;
         public double ReducedCastTimeReductionInSeconds { get; internal set; } = Constants.ReducedCastTimeReductionInSeconds;
         public double ResourceGainFreeCastDamageMultiplier { get; internal set; } = Constants.ResourceGainFreeCastDamageMultiplier;
         public double ResourceToFreeCastHealMultiplier { get; internal set; } = Constants.ResourceToFreeCastHealMultiplier;

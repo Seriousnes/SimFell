@@ -41,14 +41,14 @@ partial class Slaughter
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = Slaughter.AbilityRange;
-        public int AbilityRadius { get; internal set; } = Slaughter.AbilityRadius;
+        public double AbilityRange { get; internal set; } = Slaughter.AbilityRange;
+        public double AbilityRadius { get; internal set; } = Slaughter.AbilityRadius;
         public int AbilityMaxTargets { get; internal set; } = Slaughter.AbilityMaxTargets;
         public double DotAccDotToNewDotScaler { get; internal set; } = Constants.DotAccDotToNewDotScaler;
-        public int DotDuration { get; internal set; } = Constants.DotDuration;
+        public double DotDuration { get; internal set; } = Constants.DotDuration;
         public double DotPeriod { get; internal set; } = Constants.DotPeriod;
         public double BoostedDotDamageDebuffBleedDamageScaler { get; internal set; } = Constants.BoostedDotDamageDebuffBleedDamageScaler;
-        public int PercentageOfStacksToKeep { get; internal set; } = Constants.PercentageOfStacksToKeep;
+        public double PercentageOfStacksToKeep { get; internal set; } = Constants.PercentageOfStacksToKeep;
         public double ReducedTickSpeedPeriodFrequencyIncrease { get; internal set; } = Constants.ReducedTickSpeedPeriodFrequencyIncrease;
         public double VisualDelay { get; internal set; } = Constants.VisualDelay;
     }

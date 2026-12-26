@@ -22,8 +22,8 @@ partial class SharpenedBlade
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double MeikoDurationalAoeDamageBuffTalentReducedAttackSpeedAttackSpeedMultiplier { get; internal set; } = Constants.MeikoDurationalAoeDamageBuffTalentReducedAttackSpeedAttackSpeedMultiplier;
-        public int HeavyMeleeTalentSweepingStrikeAppliedIncreasedDamageDamageMultiplier { get; internal set; } = Constants.HeavyMeleeTalentSweepingStrikeAppliedIncreasedDamageDamageMultiplier;
-        public int InstantMeleeCleaveDebuffDuration { get; internal set; } = Constants.InstantMeleeCleaveDebuffDuration;
+        public double HeavyMeleeTalentSweepingStrikeAppliedIncreasedDamageDamageMultiplier { get; internal set; } = Constants.HeavyMeleeTalentSweepingStrikeAppliedIncreasedDamageDamageMultiplier;
+        public double InstantMeleeCleaveDebuffDuration { get; internal set; } = Constants.InstantMeleeCleaveDebuffDuration;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();

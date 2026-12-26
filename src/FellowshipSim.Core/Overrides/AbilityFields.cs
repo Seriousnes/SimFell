@@ -38,6 +38,8 @@ public static class AbilityFields
 
     public static string WholeNumbers(double least, double most) => $"a whole number from {Text(least)} to {Text(most)}";
 
+    public static bool IsWhole(AbilityField field) => RowOf(field).IsWhole;
+
     public static double? Most(AbilityField field) => RowOf(field).IsWhole ? MostWholeNumber : null;
 
     public static bool InRange(AbilityField field, double amount) => RowOf(field).IsWhole

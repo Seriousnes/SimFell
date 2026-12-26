@@ -56,6 +56,8 @@ items), `GameHeroData` and `GameIcons`.
 - A key with the value of a record's field is that field's constant alone (`AbilityCastTime`).
 - An ability record with no duration and no period has those of the one effect of its name that grants it (`Rend`).
 - A whole number is an `int`, any other a `double`.
+- The value's property in the class's `Tuning`, the number an override sets, is an `int` for a count and a `double` for any
+  other. The words of `CountNames` (`Core/Overrides`) decide by the value's name. A new kind of count adds its word there.
 
 A hand-written member with a generated member's name is a `CODEX...` error: rename it, or read the generated value.
 

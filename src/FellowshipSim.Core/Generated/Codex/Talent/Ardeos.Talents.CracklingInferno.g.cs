@@ -34,11 +34,11 @@ partial class CracklingInferno
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public double DamageDoneToDotDamageScaler { get; internal set; } = Constants.DamageDoneToDotDamageScaler;
-        public int DotDuration { get; internal set; } = Constants.DotDuration;
-        public int TickPeriod { get; internal set; } = Constants.TickPeriod;
+        public double DotDuration { get; internal set; } = Constants.DotDuration;
+        public double TickPeriod { get; internal set; } = Constants.TickPeriod;
         public double CastedDotBoostProjectileTalentIncreasedCritChance { get; internal set; } = Constants.CastedDotBoostProjectileTalentIncreasedCritChance;
-        public int IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
-        public int IncreasedCritChanceResourceMultiplier { get; internal set; } = Constants.IncreasedCritChanceResourceMultiplier;
+        public double IncreasedCritChanceAdditionalCritChance { get; internal set; } = Constants.IncreasedCritChanceAdditionalCritChance;
+        public double IncreasedCritChanceResourceMultiplier { get; internal set; } = Constants.IncreasedCritChanceResourceMultiplier;
         public int IncreasedCritChanceStacksThreshold { get; internal set; } = Constants.IncreasedCritChanceStacksThreshold;
         public double IncreasedDotCritChanceCritChanceIncrease { get; internal set; } = Constants.IncreasedDotCritChanceCritChanceIncrease;
         public int IncreasedCritChanceMaxStacks { get; internal set; } = Constants.IncreasedCritChanceMaxStacks;

@@ -39,12 +39,12 @@ partial class Hemotoxin
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int TalentRadius { get; internal set; } = Hemotoxin.TalentRadius;
+        public double TalentRadius { get; internal set; } = Hemotoxin.TalentRadius;
         public double AreaDamageMultiplier { get; internal set; } = Constants.AreaDamageMultiplier;
         public double BleedToPoisonDamageMultiplier { get; internal set; } = Constants.BleedToPoisonDamageMultiplier;
         public double ExplosivePoisonChance { get; internal set; } = Constants.ExplosivePoisonChance;
         public double ExplosivePoisonPoisonAgilityCoefficient { get; internal set; } = Constants.ExplosivePoisonPoisonAgilityCoefficient;
-        public int ExplosivePoisonPoisonDuration { get; internal set; } = Constants.ExplosivePoisonPoisonDuration;
+        public double ExplosivePoisonPoisonDuration { get; internal set; } = Constants.ExplosivePoisonPoisonDuration;
         public int ExplosivePoisonPoisonNumberOfStacksApplied { get; internal set; } = Constants.ExplosivePoisonPoisonNumberOfStacksApplied;
         public double ExplosivePoisonPoisonTickInterval { get; internal set; } = Constants.ExplosivePoisonPoisonTickInterval;
         public int TargetScalingThreshold { get; internal set; } = Constants.TargetScalingThreshold;

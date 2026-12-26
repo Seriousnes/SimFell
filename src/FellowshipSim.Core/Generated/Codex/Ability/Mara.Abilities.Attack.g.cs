@@ -23,7 +23,7 @@ partial class Attack
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int AbilityRange { get; internal set; } = Attack.AbilityRange;
+        public double AbilityRange { get; internal set; } = Attack.AbilityRange;
         public double AgilityCoefficient { get; internal set; } = Constants.AgilityCoefficient;
         public double SwingTimer { get; internal set; } = Constants.SwingTimer;
     }

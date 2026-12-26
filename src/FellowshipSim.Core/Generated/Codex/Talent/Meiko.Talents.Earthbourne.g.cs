@@ -19,7 +19,7 @@ partial class Earthbourne
 
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
-        public int CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
+        public double CooldownReductionReductionInSeconds { get; internal set; } = Constants.CooldownReductionReductionInSeconds;
         public double CooldownReductionInPercentage { get; internal set; } = Constants.CooldownReductionInPercentage;
     }
 
