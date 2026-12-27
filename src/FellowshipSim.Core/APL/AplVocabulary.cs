@@ -52,6 +52,7 @@ public sealed class AplVocabulary
     public IReadOnlyList<string> MemberAuraProperties => PropertyExpression.MemberAuraProperties;
     public IReadOnlyDictionary<string, AbilityTargetKind> MemberTargets { get; }
     public IReadOnlyList<string> AllyTargets { get; }
+    public IReadOnlyList<string> HoldAbilities { get; }
     public IReadOnlyDictionary<string, IReadOnlyCollection<string>> Scopes => PropertyExpression.Scopes;
     public IReadOnlyList<AplName> Channels { get; }
     public IReadOnlyList<string> TickingChannels { get; }
@@ -80,11 +81,12 @@ public sealed class AplVocabulary
     public AplVocabulary(string hero, IReadOnlyList<AplName> abilities, IReadOnlyList<AplName> resources, IReadOnlyList<AplName> auras,
         IReadOnlyList<string> repeatableAbilities, IReadOnlyDictionary<string, IReadOnlyList<AplName>> buildNames,
         IReadOnlyList<AplName> channels, IReadOnlyList<string> tickingChannels, IReadOnlyDictionary<string, AbilityTargetKind>? memberTargets = null,
-        IReadOnlyList<string>? allyTargets = null)
+        IReadOnlyList<string>? allyTargets = null, IReadOnlyList<string>? holdAbilities = null)
     {
         Hero = hero;
         MemberTargets = memberTargets ?? new Dictionary<string, AbilityTargetKind>();
         AllyTargets = allyTargets ?? [];
+        HoldAbilities = holdAbilities ?? [];
         Abilities = abilities;
         Channels = channels;
         TickingChannels = tickingChannels;
@@ -106,6 +108,7 @@ public sealed class AplVocabulary
         MemberTargets = hero.Abilities.Where(AplAction.TargetsMember).DistinctBy(a => AplNames.Slug(a.Name))
             .ToDictionary(a => AplNames.Slug(a.Name), a => a.TargetKind);
         AllyTargets = hero.Abilities.Where(AplAction.TargetsAlly).Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
+        HoldAbilities = hero.Abilities.Where(a => a.CanHold).Select(a => AplNames.Slug(a.Name)).Distinct().ToList();
         RepeatableAbilities = hero.Abilities
             .Where(a => a.Category != AbilityCategory.None && a.Cooldown == SimTime.Zero
                         && a.GetType().GetMethod(nameof(Ability.CanCast), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic,

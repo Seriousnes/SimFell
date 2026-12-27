@@ -175,7 +175,11 @@ public abstract class Ability
 
     public virtual bool UsesCastTime => true;
 
+    public virtual bool CanHold => false;
+
     public bool Held { get; set; }
+
+    internal bool HoldRequired { get; set; }
 
     public bool CastTimeScalesWithHaste { get; protected set; } = true;
 

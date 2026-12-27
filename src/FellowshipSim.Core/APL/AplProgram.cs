@@ -157,6 +157,7 @@ public sealed class AplProgram
         {
             InterruptIf = interruptIf,
             InterruptImmediate = action.InterruptImmediate,
+            Hold = action.Hold,
         };
     }
 
@@ -697,6 +698,10 @@ public sealed class BoundAplAction : BoundAplStep
 
     public bool UseWhileCasting { get; }
 
+    public bool Hold { get; init; }
+
+    internal HoldScope InVersion() => new(Ability, Hold);
+
     public BoundExpression? InterruptIf { get; init; }
 
     public bool InterruptImmediate { get; init; }
@@ -718,6 +723,7 @@ public sealed class BoundAplAction : BoundAplStep
 
     public bool CanExecute(SimulationContext ctx)
     {
+        using var version = InVersion();
         if (_candidates != null) return CanExecuteOnMember(ctx);
         if (!TrySelectTarget(ctx, out var target)) return false;
         if (Condition != null && !BoundTargetIf.EvaluateAt(ctx, target, Condition)) return false;
@@ -757,11 +763,12 @@ public sealed class BoundAplAction : BoundAplStep
 
     public CastAttempt Execute(SimulationContext ctx)
     {
+        using var version = InVersion();
         if (_candidates != null)
         {
             if (!TrySelectMember(ctx, out var member)) return CastAttempt.Rejected(CastRefusalKind.NoPartyMember, "no party member");
             var enemies = ctx.ActiveEnemies;
-            return ctx.BeginCast(_hero, Ability, ctx.Player.CurrentTarget ?? (enemies.Count > 0 ? enemies[0] : null), member: member);
+            return ctx.BeginCast(_hero, Ability, ctx.Player.CurrentTarget ?? (enemies.Count > 0 ? enemies[0] : null), member: member, hold: Hold);
         }
         if (!TrySelectTarget(ctx, out var target)) return CastAttempt.Rejected(CastRefusalKind.NoTarget, "no target");
         if (target == null)
@@ -770,11 +777,12 @@ public sealed class BoundAplAction : BoundAplStep
             ctx.Player.CurrentTarget = target;
         }
 
-        return ctx.BeginCast(_hero, Ability, target);
+        return ctx.BeginCast(_hero, Ability, target, hold: Hold);
     }
 
     internal SimTime NextChange(SimulationContext ctx)
     {
+        using var version = InVersion();
         var next = Ability.NextCastChange(ctx);
         if (_candidates != null) return Crossing.Earlier(next, MemberNextChange(ctx));
         var active = ctx.ActiveEnemies;

@@ -19,6 +19,8 @@ public class AplAction
 
     public bool UseWhileCasting { get; init; }
 
+    public bool Hold { get; init; }
+
     public IAplExpression? InterruptIf { get; init; }
 
     public bool InterruptImmediate { get; init; }
@@ -29,11 +31,13 @@ public class AplAction
 
     public bool CanExecute(Hero hero, SimulationContext ctx)
     {
-        if (ResolveAbility(hero) is { } memberAbility && TargetsMemberFor(memberAbility))
+        var ability = ResolveAbility(hero);
+        using var version = new HoldScope(ability, Hold);
+        if (ability != null && TargetsMemberFor(ability))
         {
-            if (!TrySelectMember(hero, ctx, memberAbility, out var member)) return false;
+            if (!TrySelectMember(hero, ctx, ability, out var member)) return false;
             if (Condition != null && !AtMember(ctx, member, () => Condition.Evaluate(hero, ctx))) return false;
-            return memberAbility.CanCast(ctx);
+            return ability.CanCast(ctx);
         }
 
         if (!TrySelectTarget(hero, ctx, out var target))
@@ -46,7 +50,6 @@ public class AplAction
             return false;
         }
 
-        var ability = ResolveAbility(hero);
         return ability == null || ability.CanCast(ctx);
     }
 
@@ -54,10 +57,12 @@ public class AplAction
 
     public bool Execute(Hero hero, SimulationContext ctx)
     {
-        if (ResolveAbility(hero) is { } memberAbility && TargetsMemberFor(memberAbility))
+        var ability = ResolveAbility(hero);
+        using var version = new HoldScope(ability, Hold);
+        if (ability != null && TargetsMemberFor(ability))
         {
-            return TrySelectMember(hero, ctx, memberAbility, out var member)
-                && ctx.BeginCast(hero, memberAbility, ctx.Player.CurrentTarget ?? ctx.ActiveEnemies.FirstOrDefault(), member: member).Succeeded;
+            return TrySelectMember(hero, ctx, ability, out var member)
+                && ctx.BeginCast(hero, ability, ctx.Player.CurrentTarget ?? ctx.ActiveEnemies.FirstOrDefault(), member: member, hold: Hold).Succeeded;
         }
 
         if (!TrySelectTarget(hero, ctx, out var target))
@@ -70,8 +75,7 @@ public class AplAction
             ctx.Player.CurrentTarget = target;
         }
 
-        var ability = ResolveAbility(hero);
-        return ability != null && ctx.BeginCast(hero, ability, target).Succeeded;
+        return ability != null && ctx.BeginCast(hero, ability, target, hold: Hold).Succeeded;
     }
 
     private bool TrySelectTarget(Hero hero, SimulationContext ctx, out EnemyTarget? target)
@@ -132,7 +136,7 @@ public class AplAction
     }
 
     public override string ToString() => Variable != null ? $"{AplVariable.ActionName},{Variable}" + (Condition != null ? $",if={Condition}" : "") :
-        AbilityName + (ListName != null ? $",{AplActionLine.ListNameKey}={ListName}" : "") + (UseOffGcd ? $",{AplActionLine.UseOffGcdKey}=1" : "") + (UseWhileCasting ? $",{AplActionLine.UseWhileCastingKey}=1" : "")
+        AbilityName + (ListName != null ? $",{AplActionLine.ListNameKey}={ListName}" : "") + (UseOffGcd ? $",{AplActionLine.UseOffGcdKey}=1" : "") + (UseWhileCasting ? $",{AplActionLine.UseWhileCastingKey}=1" : "") + (Hold ? $",{AplActionLine.HoldKey}=1" : "")
         + (InterruptIf != null ? $",{AplActionLine.InterruptIfKey}={InterruptIf}" : "") + (InterruptImmediate ? $",{AplActionLine.InterruptImmediateKey}=1" : "") + (TargetAlly ? $",{AplActionLine.TargetAllyKey}=1" : "")
         + (TargetIf != null ? $",target_if={TargetIf}" : "") + (Condition != null ? $",if={Condition}" : "");
 }

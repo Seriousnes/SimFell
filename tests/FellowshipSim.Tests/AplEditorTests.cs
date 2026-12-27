@@ -212,6 +212,33 @@ public class AplEditorTests
     }
 
     [Fact]
+    public void Document_Holds_Hold_As_A_Switch()
+    {
+        const string text = """
+            actions+=/soulbrand,hold=1,if=active_enemies>=2
+            actions+=/soulbrand,hold=0
+            actions+=/call_action_list,name=aoe,hold=1
+            actions.aoe+=/soulbrand
+            """;
+        var actions = AplDocument.Parse(text);
+        Assert.Equal(new AplDocumentAction("soulbrand", "active_enemies >= 2", Hold: true), actions[0]);
+        Assert.Equal(new AplDocumentAction("soulbrand"), actions[1]);
+        Assert.False(actions[2].Hold);
+        Assert.Equal("hold=1", actions[2].Arguments);
+
+        var (written, errors) = AplDocument.Write(actions);
+        Assert.Empty(errors);
+        Assert.Equal("""
+            actions+=/soulbrand,hold=1,if=active_enemies >= 2
+            actions+=/soulbrand
+            actions+=/call_action_list,name=aoe,hold=1
+
+            actions.aoe+=/soulbrand
+
+            """.ReplaceLineEndings("\n"), written);
+    }
+
+    [Fact]
     public void Document_Round_Trips_A_Variable_Action()
     {
         const string text = """

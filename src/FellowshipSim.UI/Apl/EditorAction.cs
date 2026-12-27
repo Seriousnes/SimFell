@@ -15,7 +15,8 @@ public sealed record EditorAction(
     bool UseOffGcd = false,
     bool UseWhileCasting = false,
     string? InterruptIf = null,
-    bool InterruptImmediate = false)
+    bool InterruptImmediate = false,
+    bool Hold = false)
 {
     private static int _nextKey;
 
@@ -24,7 +25,7 @@ public sealed record EditorAction(
     public static EditorAction From(AplDocumentAction action) => new(
         Interlocked.Increment(ref _nextKey), action.Ability, action.Condition, action.TargetSelection, action.TargetExpression,
         action.Comment, action.Arguments, action.ActionList, action.Variable, action.UseOffGcd, action.UseWhileCasting,
-        action.InterruptIf, action.InterruptImmediate);
+        action.InterruptIf, action.InterruptImmediate, action.Hold);
 
     public EditorAction Duplicate() => this with { Key = Interlocked.Increment(ref _nextKey) };
 }

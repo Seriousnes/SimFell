@@ -39,6 +39,10 @@ Options of an ability action:
 - `interrupt_if=<condition>`: stops the action's own channel after a tick, once the global cooldown has ended, when the
   condition is true and an action above the line is ready. It reads `ticks`, `after_sec` and `after_pct` of the channel.
 - `interrupt_immediate=1`: with `interrupt_if`, stops the channel with no wait for a tick or the global cooldown
+- `hold=1`: casts the held version of Vigour's Luminous Barrier, Rune of Renewal or Soulbrand (`soulbrand,hold=1`): a cast
+  time, 2 Radiant Runes and up to 4 targets. The line is ready once the hero has the runes. A line with the ability alone
+  casts the tap version: instant, 1 Radiant Rune and 1 target. While Runic Proliferation is up with the Grand Proliferation
+  talent, both lines cast the held version instantly.
 
 ## Targets
 

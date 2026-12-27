@@ -22,6 +22,10 @@
     {
         RenderClause(__builder, "use", "while casting", null);
     }
+    @if (Action.Hold)
+    {
+        RenderClause(__builder, "use", "the held version", null);
+    }
     @if (!string.IsNullOrWhiteSpace(_interrupt.Text))
     {
         RenderClause(__builder, "interrupt", Action.InterruptImmediate ? "immediately if" : "if", _interrupt);

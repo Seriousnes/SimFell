@@ -27,6 +27,18 @@ public static partial class ActionListModel
 
     public static bool IsSwitchTargetAction(EditorAction action) => action.Ability == AplSwitchTarget.ActionName;
 
+    public static EditorAction WithAbility(AplVocabulary vocabulary, EditorAction action, string ability)
+    {
+        var channel = vocabulary.Channels.Any(c => c.Slug == ability);
+        return action with
+        {
+            Ability = ability,
+            InterruptIf = channel ? action.InterruptIf : null,
+            InterruptImmediate = channel && action.InterruptImmediate,
+            Hold = action.Hold && vocabulary.HoldAbilities.Contains(ability),
+        };
+    }
+
     public static string VariableOpName(AplVariableOp operation) => operation switch
     {
         AplVariableOp.Set => "Set",
@@ -109,7 +121,7 @@ public static partial class ActionListModel
     public static IReadOnlyList<AplDocumentAction> DocumentActions(IReadOnlyList<ActionList> lists) =>
         lists.SelectMany(list => list.Actions.Select(a => new AplDocumentAction(
             a.Ability, a.Condition, a.TargetSelection, a.TargetExpression, a.Comment, list.Name, a.Arguments, a.ActionList, a.Variable,
-            a.UseOffGcd, a.UseWhileCasting, a.InterruptIf, a.InterruptImmediate))).ToList();
+            a.UseOffGcd, a.UseWhileCasting, a.InterruptIf, a.InterruptImmediate, a.Hold))).ToList();
 
     public static string ErrorText(AplVocabulary vocabulary, IReadOnlyList<ActionList> lists, IReadOnlyList<AplDocumentError> errors)
     {

@@ -17,7 +17,8 @@ public sealed record AplDocumentAction(
     bool UseOffGcd = false,
     bool UseWhileCasting = false,
     string? InterruptIf = null,
-    bool InterruptImmediate = false);
+    bool InterruptImmediate = false,
+    bool Hold = false);
 
 public sealed record AplDocumentVariable(string Name, [property: JsonPropertyName("op")] AplVariableOp Operation = AplVariableOp.Set, string? Value = null, double Default = 0);
 
@@ -68,11 +69,12 @@ public static class AplDocument
             abilityAction && syntax.Flag(AplActionLine.UseWhileCastingKey),
             abilityAction && syntax.Argument(AplActionLine.InterruptIfKey) is { } interruptIf
                 ? AplFormatter.Format(interruptIf, AplOperatorStyle.Words) : null,
-            abilityAction && syntax.Flag(AplActionLine.InterruptImmediateKey));
+            abilityAction && syntax.Flag(AplActionLine.InterruptImmediateKey),
+            abilityAction && syntax.Flag(AplActionLine.HoldKey));
     }
 
     private static readonly HashSet<string> AbilityKeys = new(
-        [AplActionLine.UseOffGcdKey, AplActionLine.UseWhileCastingKey, AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey],
+        [AplActionLine.UseOffGcdKey, AplActionLine.UseWhileCastingKey, AplActionLine.HoldKey, AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey],
         StringComparer.OrdinalIgnoreCase);
 
     private static readonly HashSet<string> VariableKeys = new([AplVariable.NameKey, AplVariable.ValueKey, AplVariable.OpKey, AplVariable.DefaultKey],
@@ -168,6 +170,7 @@ public static class AplDocument
             {
                 if (action.UseOffGcd) arguments.Add(new AplArgument(AplActionLine.UseOffGcdKey, new Expressions.ConstantExpression(1)));
                 if (action.UseWhileCasting) arguments.Add(new AplArgument(AplActionLine.UseWhileCastingKey, new Expressions.ConstantExpression(1)));
+                if (action.Hold) arguments.Add(new AplArgument(AplActionLine.HoldKey, new Expressions.ConstantExpression(1)));
                 if (ParseField(i, "interruptIf", action.InterruptIf, errors) is { } interruptIf)
                 {
                     arguments.Add(new AplArgument(AplActionLine.InterruptIfKey, interruptIf));

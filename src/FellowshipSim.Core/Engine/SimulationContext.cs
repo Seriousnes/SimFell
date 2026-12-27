@@ -295,11 +295,12 @@ public class SimulationContext
         }
     }
 
-    public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false, PartyMember? member = null)
+    public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false, PartyMember? member = null, bool? hold = null)
     {
         var outer = AbilityActivation;
         if (ExecutingTick == null && (CurrentTime - _lastAbilityEnd).TotalSeconds > AbilityQueueWindowSeconds) AbilityActivation = ++_activations;
-        try { return Activate(hero, ability, target, force, CastMemberOf(hero, ability, member)); }
+        using var version = new HoldScope(ability, hold);
+        try { return Activate(hero, ability, target, force, CastMemberOf(hero, ability, member), hold); }
         finally { AbilityActivation = outer; }
     }
 
@@ -330,7 +331,7 @@ public class SimulationContext
     public double AbilityQueueWindowSeconds { get; set; }
     private SimTime _lastAbilityEnd = SimTime.FromSeconds(-1.0);
 
-    private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force, PartyMember? member)
+    private CastAttempt Activate(Hero hero, Ability ability, EnemyTarget? target, bool force, PartyMember? member, bool? hold)
     {
         if (!force && hero == Player && HeroMember.Health.IsDead) return CastAttempt.Rejected(CastRefusalKind.Dead, "dead");
         if (!ability.CanCast(this, out var refusal))
@@ -382,13 +383,13 @@ public class SimulationContext
             return CastAttempt.Resolved(castTime);
         }
 
-        BeginCast(hero, ability, target, castTime, member);
+        BeginCast(hero, ability, target, castTime, member, hold);
         return CastAttempt.Casting(castTime);
     }
 
-    private void BeginCast(Hero hero, Ability ability, EnemyTarget? target, SimTime castTime, PartyMember? member)
+    private void BeginCast(Hero hero, Ability ability, EnemyTarget? target, SimTime castTime, PartyMember? member, bool? hold)
     {
-        var cast = new ActiveCast(ability, target, CurrentTime, CurrentTime + castTime) { Member = member };
+        var cast = new ActiveCast(ability, target, CurrentTime, CurrentTime + castTime) { Member = member, Hold = hold };
         cast.CompletionEvent = ScheduleAt(cast.EndTime, c => c.CompleteCast(hero), ability.Name);
         hero.CurrentCast = cast;
     }
@@ -407,7 +408,7 @@ public class SimulationContext
         var cast = hero.CurrentCast;
         if (cast == null) return false;
         cast.CompletionEvent?.Cancel();
-        FinishCast(hero, cast.Ability, cast.Target, cast.Member);
+        using (new HoldScope(cast.Ability, cast.Hold)) FinishCast(hero, cast.Ability, cast.Target, cast.Member);
         _lastAbilityEnd = CurrentTime;
         return true;
     }
@@ -837,6 +838,8 @@ public sealed class ActiveCast
     public EnemyTarget? Target { get; }
 
     public PartyMember? Member { get; init; }
+
+    public bool? Hold { get; init; }
 
     public SimTime StartTime { get; }
     public SimTime EndTime { get; }

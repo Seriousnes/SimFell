@@ -123,6 +123,7 @@ public static partial class ListEdits
         else keys.AddRange([AplActionLine.TargetIfKey, AplActionLine.UseOffGcdKey, AplActionLine.UseWhileCastingKey]);
         if (vocabulary.Channels.Any(c => c.Slug == action)) keys.AddRange([AplActionLine.InterruptIfKey, AplActionLine.InterruptImmediateKey]);
         if (vocabulary.AllyTargets.Contains(action)) keys.Add(AplActionLine.TargetAllyKey);
+        if (vocabulary.HoldAbilities.Contains(action)) keys.Add(AplActionLine.HoldKey);
         return keys.Select(k => Item(k, AplTokenKind.Keyword)).ToList();
     }
 

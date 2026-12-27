@@ -19,6 +19,8 @@ public sealed record AplActionLine(string List, string Name, IAplExpression? Con
 
     public const string UseWhileCastingKey = "use_while_casting";
 
+    public const string HoldKey = "hold";
+
     public const string InterruptIfKey = "interrupt_if";
 
     public const string InterruptImmediateKey = "interrupt_immediate";

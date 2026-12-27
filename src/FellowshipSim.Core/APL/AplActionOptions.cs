@@ -16,6 +16,8 @@ public static class AplActionOptions
             "The action is also a candidate while the global cooldown runs. Without it, the action waits for the global cooldown to end.")),
         new AplSyntaxDoc($"{AplActionLine.UseWhileCastingKey}=1", new("Use while casting",
             "The action is also a candidate while a cast or a channel runs, for an ability off the global cooldown. Without it, the action waits for the cast or channel to end.")),
+        new AplSyntaxDoc($"{AplActionLine.HoldKey}=1", new("Hold",
+            "For an ability with a tap version and a held version (Soulbrand): the action casts the held version, with its cast time, cost, targets and power. The action waits until the hero can pay the cost of the held version. Without it, the action casts the tap version.")),
         new AplSyntaxDoc($"{AplActionLine.InterruptIfKey}=<expression>", new("Interrupt if",
             $"For a channeled ability: the channel this action started stops when the expression is true and an action above this one is ready to cast. The check runs right after each tick of the channel, once the global cooldown has ended. The expression reads {PropertyExpression.ChannelTicksProperty} (the ticks so far), {PropertyExpression.ChannelSecondsProperty} (seconds since the channel started) and {PropertyExpression.ChannelPercentProperty} (the part of the channel duration gone, in percent).")),
         new AplSyntaxDoc($"{AplActionLine.InterruptImmediateKey}=1", new("Interrupt immediately",

@@ -67,6 +67,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
     public void Action(BoundAplAction step, SimulationContext ctx, bool canExecute)
     {
         _action = step;
+        using var version = step.InVersion();
         if (step.TargetsMember)
         {
             MemberAction(step, ctx, canExecute);
@@ -81,7 +82,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             : condition is { Value: 0.0 } ? AplStepOutcome.ConditionFalse
             : canExecute ? AplStepOutcome.Cast
             : AplStepOutcome.NotReady;
-        _steps.Add(new AplStepTrace(step.Line, _depth, outcome, condition, targetIf, target == null ? null : Label(ctx, target), Refusal: procRefusal));
+        _steps.Add(new AplStepTrace(step.Line, _depth, outcome, condition, targetIf, target == null ? null : Label(ctx, target), Refusal: procRefusal ?? NotReadyRefusal(step, ctx, outcome)));
     }
 
     private void MemberAction(BoundAplAction step, SimulationContext ctx, bool canExecute)
@@ -100,7 +101,7 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             : condition is { Value: 0.0 } ? AplStepOutcome.ConditionFalse
             : canExecute ? AplStepOutcome.Cast
             : AplStepOutcome.NotReady;
-        _steps.Add(new AplStepTrace(step.Line, _depth, outcome, condition, targetIf, found ? member!.Spec.Name : null, Refusal: procRefusal));
+        _steps.Add(new AplStepTrace(step.Line, _depth, outcome, condition, targetIf, found ? member!.Spec.Name : null, Refusal: procRefusal ?? NotReadyRefusal(step, ctx, outcome)));
     }
 
     private static AplNodeTrace AtMember(SimulationContext ctx, PartyMember? member, AplProbe probe)
@@ -116,6 +117,9 @@ internal sealed class AplDecisionLog(Hero hero, IReadOnlyList<AplTraceLine> line
             ctx.AplMember = current;
         }
     }
+
+    private static string? NotReadyRefusal(BoundAplAction step, SimulationContext ctx, AplStepOutcome outcome) =>
+        outcome != AplStepOutcome.NotReady || step.Ability.CanCast(ctx, out var refusal) ? null : refusal.Reason;
 
     private string? ProcReactionRefusal(BoundAplAction step, SimulationContext ctx)
     {

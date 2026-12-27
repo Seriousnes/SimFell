@@ -23,17 +23,21 @@ public abstract class RuneAbility : VigourAbility
 
     private bool HasGrandDesignRunes => Vigour.RunesHeld + Tolerance.Comparison >= GrandDesignRunes;
 
+    private bool PaysGrandDesign => HoldRequired || HasGrandDesignRunes;
+
     private bool GrandProliferationNow(SimTime now) => GrandProliferation && Vigour.Auras.HasAura(RunicProliferation.Buff, now);
 
-    public bool GrandDesignNow(SimulationContext ctx) => (Held || GrandProliferationNow(ctx.CurrentTime)) && HasGrandDesignRunes;
+    public bool GrandDesignNow(SimulationContext ctx) => (Held || GrandProliferationNow(ctx.CurrentTime)) && PaysGrandDesign;
 
     public override double RuneCostNow(SimulationContext ctx) => GrandDesignNow(ctx) ? GrandDesignRunes : SingleRunes;
+
+    public override bool CanHold => true;
 
     public override bool UsesCastTime => false;
 
     public override SimTime GetAdjustedCastTime(SimTime now = default)
     {
-        if (!Held || GrandProliferationNow(now) || !HasGrandDesignRunes) return SimTime.Zero;
+        if (!Held || GrandProliferationNow(now) || !PaysGrandDesign) return SimTime.Zero;
         return base.GetAdjustedCastTime(now);
     }
 

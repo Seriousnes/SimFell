@@ -124,6 +124,13 @@
                     <input type="checkbox" checked="@Action.UseWhileCasting" @onchange="e => Change(a => a with { UseWhileCasting = e.Value is true })" />
                     <span data-tooltip="@OptionTip(AplActionLine.UseWhileCastingKey)">Use while casting</span>
                 </label>
+                @if (Holdable)
+                {
+                    <label class="switch">
+                        <input type="checkbox" checked="@Action.Hold" @onchange="e => Change(a => a with { Hold = e.Value is true })" />
+                        <span data-tooltip="@OptionTip(AplActionLine.HoldKey)">Hold</span>
+                    </label>
+                }
             </div>
         }
 
@@ -205,12 +212,12 @@
 
     private bool TickingChannel => Vocabulary.TickingChannels.Contains(Action.Ability);
 
+    private bool Holdable => Vocabulary.HoldAbilities.Contains(Action.Ability);
+
     private static string? InterruptIfTip =>
         AplActionOptions.All.FirstOrDefault(o => o.Syntax.StartsWith($"{AplActionLine.InterruptIfKey}=", StringComparison.Ordinal)).Doc?.Description;
 
-    private void ChangeAbility(string ability) => Change(a => Vocabulary.Channels.Any(c => c.Slug == ability)
-        ? a with { Ability = ability }
-        : a with { Ability = ability, InterruptIf = null, InterruptImmediate = false });
+    private void ChangeAbility(string ability) => Change(a => ActionListModel.WithAbility(Vocabulary, a, ability));
 
     private bool KnownList => OtherLists.Any(l => l.Name == Action.ActionList);
 
@@ -241,17 +248,17 @@
             AplVariable.ActionName => a with
             {
                 Ability = type, ActionList = null, TargetSelection = null, TargetExpression = null, Variable = a.Variable ?? new AplDocumentVariable(""),
-                UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false,
+                UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false, Hold = false,
             },
             AplSwitchTarget.ActionName => a with
             {
                 Ability = type, ActionList = null, TargetSelection = a.TargetSelection ?? AplTargetSelection.First, Variable = null,
-                UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false,
+                UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false, Hold = false,
             },
             _ => a with
             {
                 Ability = type, ActionList = listAction ? a.ActionList : firstOther, TargetSelection = null, TargetExpression = null, Variable = null,
-                UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false,
+                UseOffGcd = false, UseWhileCasting = false, InterruptIf = null, InterruptImmediate = false, Hold = false,
             },
         });
     }

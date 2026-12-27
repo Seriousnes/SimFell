@@ -264,6 +264,7 @@ public static class AplParser
             ListName = listAction != null ? syntax.ListName : null,
             UseOffGcd = listAction == null && syntax.Flag(AplActionLine.UseOffGcdKey),
             UseWhileCasting = listAction == null && syntax.Flag(AplActionLine.UseWhileCastingKey),
+            Hold = listAction == null && syntax.Flag(AplActionLine.HoldKey),
             InterruptIf = listAction == null ? OfAction(syntax.Argument(AplActionLine.InterruptIfKey), syntax.Name) : null,
             InterruptImmediate = listAction == null && syntax.Flag(AplActionLine.InterruptImmediateKey),
             TargetAlly = listAction == null && syntax.Flag(AplActionLine.TargetAllyKey),

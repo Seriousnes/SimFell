@@ -112,6 +112,8 @@ public static class AplListCheck
                 ? Span(lineTokens[index + 1], AplTokenKind.Unknown, $"`{action}` is not a channel; `{key}` has no effect.")
                 : key == AplActionLine.TargetAllyKey && ability && !vocabulary.AllyTargets.Contains(action!)
                     ? Span(lineTokens[index + 1], AplTokenKind.Unknown, $"`{action}` heals no ally; `{key}` has no effect.")
+                : key == AplActionLine.HoldKey && ability && !vocabulary.HoldAbilities.Contains(action!)
+                    ? Span(lineTokens[index + 1], AplTokenKind.Unknown, $"`{action}` has no held version; `{key}` has no effect.")
                     : Span(lineTokens[index + 1], AplTokenKind.Keyword));
             var start = index + ArgumentValueOffset;
             var end = start;
