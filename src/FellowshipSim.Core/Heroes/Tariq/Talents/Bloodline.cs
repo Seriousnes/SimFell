@@ -10,5 +10,7 @@ public partial class Bloodline : Talent
         if (hero is not Tariq tariq) return;
         tariq.FuryPerBloodlineTick += Tuned.PassiveResourceGenerationFuryPerTick * tariq.Tuned.HeroMaxResources;
         tariq.LosesFuryOutOfCombat = false;
+        tariq.OnDied += _ => tariq.EndFuryRegeneration();
+        tariq.OnRevived += tariq.BeginFuryRegeneration;
     }
 }

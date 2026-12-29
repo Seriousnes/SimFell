@@ -305,6 +305,24 @@ public class TariqTalents
     }
 
     [Fact]
+    public void Bloodline_Starts_Again_At_A_Revive_With_The_Haste_Of_That_Moment_By_34_Logged_Lives()
+    {
+        var fight = WithTalent(Bloodline.TalentId);
+        fight.Set(Tariq.Fury, 0);
+        fight.Wait(2.05);
+        fight.Hero.TriggerDied(fight.Context);
+        fight.Wait(5);
+        Assert.Equal(2, fight.Amount(Tariq.Fury));
+
+        fight.Apply(Hero.SpiritOfHeroism);
+        Assert.Equal(0.30, fight.Haste(), 1e-9);
+        fight.Hero.TriggerRevived(fight.Context);
+        fight.Wait(10.05);
+
+        Assert.Equal(15, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
     public void The_Motherload_Adds_50_Percent_Per_Other_Enemy_By_Its_Tuning_Row_And_3135_Logged_Hits()
     {
         var crowdScenario = WithTalent(TheMotherload.TalentId, enemies: 3).WithoutDamageSpread();

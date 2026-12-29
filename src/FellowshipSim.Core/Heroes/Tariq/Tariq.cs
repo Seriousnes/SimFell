@@ -36,6 +36,8 @@ public sealed partial class Tariq : Hero
 
     private int _combatsEnded;
 
+    private int _furyRegenerations;
+
     public bool IsCharged(SimTime now) => Auras.HasAura(ThunderCall.Buff, now) || Auras.HasAura(RagingTempest.Buff, now);
 
     public override void Initialize()
@@ -74,16 +76,20 @@ public sealed partial class Tariq : Hero
         };
     }
 
-    private void BeginFuryRegeneration(SimulationContext ctx)
+    internal void BeginFuryRegeneration(SimulationContext ctx)
     {
         var periodAtApplication = SimTime.FromSeconds(Tunings.Of<Bloodline.Tuning>().PassiveResourceGenerationPeriod / (1.0 + GetHaste(ctx.CurrentTime)));
+        var regeneration = ++_furyRegenerations;
         void Regen(SimulationContext tickContext)
         {
+            if (regeneration != _furyRegenerations) return;
             GainFury(FuryPerBloodlineTick, tickContext);
             tickContext.Schedule(periodAtApplication, Regen, Bloodline.TalentName);
         }
         ctx.Schedule(periodAtApplication, Regen, Bloodline.TalentName);
     }
+
+    internal void EndFuryRegeneration() => _furyRegenerations++;
 
     private void BeginFuryLoss(SimulationContext ctx)
     {
