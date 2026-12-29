@@ -602,4 +602,17 @@ public class GearOverrideTests
         Assert.True(double.IsFinite(result.MeanDps) && result.MeanDps > 0);
         Assert.True(result.MeanDtps is not { } taken || double.IsFinite(taken));
     }
+
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(10, 10)]
+    [InlineData(20, 15)]
+    public void The_Subduer_Takes_The_Tuned_Seconds_Off_And_At_Most_15(double tuned, double seconds)
+    {
+        var fight = Fight(WithGlyph(TheSubduer.GlyphId, 4), Glyph("the_subduer", "cooldown_value_reduction", tuned));
+        fight.Cast("Frigid Winds");
+        var end = fight.CompletedAt("Frigid Winds") + 60;
+        fight.Cast("Ice Blitz");
+        Assert.Equal(end - seconds, fight.Now.TotalSeconds + fight.Hero.GetCooldownRemains(fight.Ability("Frigid Winds"), fight.Now), 2);
+    }
 }
