@@ -260,16 +260,16 @@ public class TariqTalents
         Assert.Equal(0, fight.Amount(Tariq.Fury));
     }
 
-    [Fact(Skip = "Follows the combat logs (+50% per enemy), not the tooltip's +65%: to check against the game")]
-    public void The_Motherload_Adds_50_Percent_Per_Other_Enemy_The_Arc_Hits()
+    [Fact]
+    public void The_Motherload_Adds_50_Percent_Per_Other_Enemy_By_Its_Tuning_Row_And_3135_Logged_Hits()
     {
-        var crowdScenario = WithTalent(TheMotherload.TalentId, enemies: 3);
+        var crowdScenario = WithTalent(TheMotherload.TalentId, enemies: 3).WithoutDamageSpread();
 
         crowdScenario.Cast<ThunderCall>();
         crowdScenario.Cast<ChainLightning>();
         var crowdHits = crowdScenario.Damage<ChainLightning>();
 
-        var singleScenario = WithTalent(TheMotherload.TalentId);
+        var singleScenario = WithTalent(TheMotherload.TalentId).WithoutDamageSpread();
 
         singleScenario.Cast<ThunderCall>();
         singleScenario.Cast<ChainLightning>();
@@ -281,10 +281,10 @@ public class TariqTalents
         Assert.All(singleHits, h => Assert.Equal(singleHits[0].Value, h.Value, 1e-6));
     }
 
-    [Fact(Skip = "Follows the combat logs (+50% per enemy), not the tooltip's +65%: to check against the game")]
-    public void Thunderstruck_And_The_Motherload_Add_Up_On_One_Arc()
+    [Fact]
+    public void Thunderstruck_And_The_Motherload_Add_Up_On_One_Arc_By_The_Motherloads_Graph()
     {
-        var fight = StepFights.Tariq(enemies: 3, talents: [Thunderstruck.TalentId, TheMotherload.TalentId]);
+        var fight = StepFights.Tariq(enemies: 3, talents: [Thunderstruck.TalentId, TheMotherload.TalentId]).WithoutDamageSpread();
         fight.Set(Tariq.Fury, 100);
 
         fight.Cast<ThunderCall>();
@@ -749,8 +749,8 @@ public class TariqTalents
         Assert.All(fight.Damage<HammerStorm>(), h => Assert.Equal(0.1, h.CritChance, 1e-9));
     }
 
-    [Fact(Skip = "Follows the combat logs (Heavy Strike's lightning gets no Crack the Sky), against the tooltip: to check against the game")]
-    public void Thunder_Call_Heavy_Strike_Does_Not_Gain_Crack_The_Sky()
+    [Fact]
+    public void Thunder_Call_Heavy_Strike_Does_Not_Gain_Crack_The_Sky_By_Its_Effect_And_19756_Logged_Hits()
     {
         var fight = WithTalent(CrackTheSky.TalentId, crit: 0.1);
         fight.Set(Hero.SpiritPoints, 100);
