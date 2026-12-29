@@ -50,7 +50,7 @@ public partial class RisingTalons : IceComet
             ctx.Schedule(SimTime.FromSeconds(Tuned.FirstWaveDelaySeconds + i * Tuned.WaveIntervalSeconds), c =>
             {
                 var impactCrit = 0.0;
-                if (first) foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
+                foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
                 Impact(c, target, damage, critChance + impactCrit, critMultiplier, fixedFalloff: 1.0);
                 if (first) RaiseStruck(c, target);
             }, Name);

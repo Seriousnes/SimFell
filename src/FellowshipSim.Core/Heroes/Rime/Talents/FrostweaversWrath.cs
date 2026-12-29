@@ -28,37 +28,13 @@ public partial class FrostweaversWrath : Talent
             return Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
         }
         foreach (var comets in hero.Abilities.OfType<IceComet>()) comets.ImpactCritChanceBonuses.Add(UseOnImpact);
-        var blast = hero.Abilities.FirstOrDefault(a => a.GetType() == typeof(GlacialBlast));
-        if (blast != null)
+        foreach (var blasts in hero.Abilities.OfType<GlacialBlast>())
         {
-            blast.HitCritChanceBonuses.Add(ctx => hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);
-            hero.OnDamageDealtBy(blast.DamageLogId, (in dmg) =>
+            blasts.HitCritChanceBonuses.Add(ctx => hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);
+            hero.OnDamageDealtBy(blasts.DamageLogId, (in dmg) =>
             {
                 if (hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
             });
         }
-        var talons = hero.GetAbility<TalonStrike>();
-        var talonFirstSpike = false;
-        if (talons != null)
-        {
-            talons.HitCritChanceBonuses.Add(ctx => talonFirstSpike && hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);
-            hero.OnDamageDealtBy(talons.DamageLogId, (in dmg) =>
-            {
-                if (!talonFirstSpike) return;
-                talonFirstSpike = false;
-                if (hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
-            });
-        }
-        hero.OnCastResolving += cast =>
-        {
-            if (cast.Ability == talons)
-            {
-                talonFirstSpike = true;
-                return;
-            }
-            if (cast.Ability is IceComet || cast.Ability == blast || cast.Ability is not GlacialBlast || !hero.Auras.HasAura(Buff, cast.Time)) return;
-            hero.Auras.ConsumeStack(Buff, cast.Time);
-            cast.CritChance += Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
-        };
     }
 }

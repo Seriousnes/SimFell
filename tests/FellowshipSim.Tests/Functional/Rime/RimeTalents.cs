@@ -314,14 +314,15 @@ public class RimeTalents
     }
 
     [Theory]
-    [InlineData("Talon Strike")]
-    [InlineData("Rising Talons")]
-    public void Frostweavers_Wrath_Crits_Only_The_First_Spike_Or_Wave(string spender)
+    [InlineData("Talon Strike", 1)]
+    [InlineData("Talon Strike", 2)]
+    [InlineData("Rising Talons", 1)]
+    [InlineData("Rising Talons", 2)]
+    public void Frostweavers_Wrath_Crits_One_Spike_Or_Wave_For_Each_Stack(string spender, int stacks)
     {
         var fight = StepFights.Rime(talents: [IcyTalons.TalentId, FrostweaversWrath.TalentId]);
-        fight.ForceProcs(key => key == FrostweaversWrath.ProcKey ? true : null);
-
-        fight.Cast<ColdSnap>();
+        fight.ForceProcs(key => key == FrostweaversWrath.ProcKey ? false : null);
+        fight.Apply(FrostweaversWrath.Buff, stacks: stacks);
         fight.RimeOf().WinterOrbs = 3;
 
         fight.Cast(spender);
@@ -331,9 +332,8 @@ public class RimeTalents
 
         using var check = new Checks(fight);
         check.Equal(3, hits.Count);
-        check.Equal(1.0, hits[0].CritChance, what: "first hit's crit chance");
-        check.Equal(0.0, hits[1].CritChance, what: "second hit's crit chance");
-        check.Equal(0.0, hits[2].CritChance, what: "third hit's crit chance");
+        for (var i = 0; i < hits.Count; i++)
+            check.Equal(i < stacks ? 1.0 : 0.0, hits[i].CritChance, what: $"hit {i + 1}'s crit chance");
         check.Equal(0, fight.Stacks(FrostweaversWrath.Buff));
     }
 
@@ -481,6 +481,29 @@ public class RimeTalents
         fight.Wait(6.0);
 
         AssertSeconds(fight.Damage<FreezingTorrent>().Last().Time.TotalSeconds + 3.0, fight.Damage("Coalescing Frost").Single().Time.TotalSeconds);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void Coalescing_Frost_Erupts_At_Once_On_Its_Enemys_Death_And_Strikes_The_Dying_Enemy_Too(int enemies)
+    {
+        var fight = StepFights.Rime(enemies: enemies, talents: [CoalescingFrost.TalentId]).WithoutDamageSpread();
+
+        fight.Cast<FreezingTorrent>();
+        var stacked = fight.Damage<FreezingTorrent>()[0].Target;
+        var death = fight.Now;
+
+        fight.Defeat(fight.Enemy);
+        fight.Wait(6.0);
+        var eruption = fight.Damage("Coalescing Frost");
+
+        using var check = new Checks(fight);
+        check.Equal(enemies, eruption.Count, what: "enemies hit");
+        check.Equal(1, eruption.Count(hit => hit.Target == stacked), what: "hits on the dying enemy");
+        check.True(eruption.All(hit => hit.Time == death), "the eruption comes at the death");
+        for (var i = 1; i < eruption.Count; i++)
+            check.Ratio(1.0, eruption[i].Value / eruption[0].Value, what: $"hit {i + 1}");
     }
 
     [Fact]
