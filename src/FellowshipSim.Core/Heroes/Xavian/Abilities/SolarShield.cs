@@ -36,6 +36,11 @@ public partial class SolarShield : XavianAbility, IDefensiveEffect
     {
         TriggerCooldown(ctx);
         PayMana(ctx);
+        Shield(ctx);
+    }
+
+    internal void Shield(SimulationContext ctx)
+    {
         var absorb = MaxAbsorb(ctx);
         var added = AddedShare(ctx);
         Xavian.Auras.Apply(Buff, ctx.CurrentTime);
