@@ -5,6 +5,7 @@ namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 public partial class SunsTouch : Talent
 {
     public const int DotEffectId = 2725;
+    public const int HotEffectId = 2724;
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -14,41 +15,31 @@ public partial class SunsTouch : Talent
         var xavian = (Xavian)hero;
         var dot = new XavianDot(xavian, DotEffectId, TalentName, Tuned.DotHotPeriod, Tuned.DotHotDuration);
         hero.Register(dot.Debuff);
+        hero.FightBegun += _ => _hot = null;
         xavian.BrilliantFlash.Dealt += (ctx, enemy, dealt) => dot.Apply(ctx, enemy, dealt * Tuned.DotHotDirectValueToPeriodicValueScaler);
-        xavian.BrilliantFlash.SelfHealed += (ctx, done) => AddHeal(ctx, xavian, done.Amount * Tuned.DotHotDirectValueToPeriodicValueScaler);
+        xavian.BrilliantFlash.SelfHealed += (ctx, done) => AddHeal(ctx, xavian, done.Raw * Tuned.DotHotDirectValueToPeriodicValueScaler);
     }
+
+    private PeriodicValue? _hot;
 
     private void AddHeal(SimulationContext ctx, Xavian xavian, double amount)
     {
-        if (amount <= 0) return;
-        var now = ctx.CurrentTime;
-        if (_fight != ctx || now >= _end) _pool = 0;
-        _pool += amount;
-        _end = now + SimTime.FromSeconds(Tuned.DotHotDuration);
-        if (_fight == ctx && _ticking) return;
-        _fight = ctx;
-        _ticking = true;
-        void Tick(SimulationContext tickContext)
-        {
-            var tickTime = tickContext.CurrentTime;
-            var period = Tuned.DotHotPeriod / (1.0 + xavian.GetHaste(tickTime));
-            var left = (_end - tickTime).TotalSeconds;
-            if (left <= 0 || _pool <= 0 || tickContext.HeroMember.Health.IsDead)
+        if (amount <= 0 || Tuned.DotHotDuration <= 0) return;
+        if (_hot is { } running && running.AddTo(ctx, amount)) return;
+        var hot = new PeriodicValue(Tuned.DotHotPeriod, Tuned.DotHotDuration);
+        hot.Start(amount, ctx.CurrentTime);
+        _hot = hot;
+        hot.Effect = PeriodicEffect.BeginHasted(ctx, xavian, TalentName, Tuned.DotHotDuration, Tuned.DotHotPeriod, tickOnStart: false,
+            partialFinalTick: true,
+            onTick: (c, fraction) =>
             {
-                _ticking = false;
-                return;
-            }
-            var ticks = Math.Max(1.0, left / period);
-            var heal = _pool / ticks;
-            _pool -= heal;
-            xavian.BrilliantFlash.HealAmount(tickContext, tickContext.HeroMember, heal, periodic: true);
-            tickContext.Schedule(SimTime.FromSeconds(period), Tick, TalentName);
-        }
-        ctx.Schedule(SimTime.FromSeconds(Tuned.DotHotPeriod / (1.0 + xavian.GetHaste(now))), Tick, TalentName);
+                if (c.HeroMember.Health.IsDead)
+                {
+                    hot.Effect?.Stop(c);
+                    return;
+                }
+                c.ApplyHeal(xavian, xavian.BrilliantFlash, c.HeroMember, hot.PerTick * fraction, canCrit: false, 0.0, 1.0, 0.0, periodic: true,
+                    LogIds.Effect(HotEffectId));
+            });
     }
-
-    private SimulationContext? _fight;
-    private SimTime _end;
-    private double _pool;
-    private bool _ticking;
 }
