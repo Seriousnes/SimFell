@@ -21,19 +21,21 @@ public partial class FrostweaversWrath : Talent
         }
         hero.OnResourceGained += (resource, _, _, ctx) => Roll(resource, ctx);
         hero.OnResourceRefunded += (resource, _, ctx) => Roll(resource, ctx);
-        double UseOnImpact(SimulationContext ctx)
+        EnemyTarget? lastCastTarget = null;
+        hero.FightBegun += _ => lastCastTarget = null;
+        hero.OnCastResolving += cast =>
         {
-            if (!hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 0.0;
-            hero.Auras.ConsumeStack(Buff, ctx.CurrentTime);
-            return Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
-        }
-        foreach (var comets in hero.Abilities.OfType<IceComet>()) comets.ImpactCritChanceBonuses.Add(UseOnImpact);
-        foreach (var blasts in hero.Abilities.OfType<GlacialBlast>())
+            if (cast.Source == null && cast.Target != null && cast.Ability.TargetedOffensive) lastCastTarget = cast.Target;
+        };
+        double CritChanceNow(SimulationContext ctx) =>
+            hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0;
+        foreach (var comets in hero.Abilities.OfType<IceComet>()) comets.ImpactCritChanceBonuses.Add(CritChanceNow);
+        foreach (var blasts in hero.Abilities.OfType<GlacialBlast>()) blasts.HitCritChanceBonuses.Add(CritChanceNow);
+        foreach (var spender in hero.Abilities.Where(ability => ability is IceComet or GlacialBlast))
         {
-            blasts.HitCritChanceBonuses.Add(ctx => hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);
-            hero.OnDamageDealtBy(blasts.DamageLogId, (in dmg) =>
+            hero.OnDamageDealtBy(spender.DamageLogId, (in dmg) =>
             {
-                if (hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
+                if (dmg.Target == lastCastTarget && hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
             });
         }
     }

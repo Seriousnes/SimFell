@@ -338,6 +338,23 @@ public class RimeTalents
     }
 
     [Fact]
+    public void Frostweavers_Wrath_Keeps_Its_Stack_When_The_Last_Casts_Enemy_Is_Not_Hit()
+    {
+        var fight = StepFights.Rime(enemies: 2, talents: [FrostweaversWrath.TalentId]);
+        fight.ForceProcs(key => key == FrostweaversWrath.ProcKey ? false : null);
+        fight.Apply(FrostweaversWrath.Buff);
+        fight.RimeOf().WinterOrbs = 2;
+
+        fight.Context.BeginCast(fight.Hero, fight.Ability<IceComet>(), fight.Enemies()[1]);
+        fight.Defeat(fight.Enemies()[1]);
+        fight.Wait(4.0);
+
+        using var check = new Checks(fight);
+        check.Equal(1.0, fight.Damage<IceComet>().Single().CritChance);
+        check.Equal(1, fight.Stacks(FrostweaversWrath.Buff));
+    }
+
+    [Fact]
     public void Frostweavers_Wrath_Crits_Only_The_First_Comet_Of_An_Avalanche()
     {
         var fight = StepFights.Rime(talents: [Avalanche.TalentId, FrostweaversWrath.TalentId]);
