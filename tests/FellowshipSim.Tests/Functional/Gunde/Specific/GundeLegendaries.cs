@@ -17,6 +17,20 @@ public class GundeLegendaries
         Assert.Equal(spins, fight.Damage<GrimCarve>().Count);
     }
 
+    [Fact]
+    public void Bloody_Mess_Adds_Its_Two_Spins_On_Grim_Carves_Aoe_Period_Of_Half_A_Second()
+    {
+        var fight = StepFights.Gunde(legendaries: [BloodyMess.HeadItemId]);
+
+        fight.Cast<GrimCarve>();
+        fight.Wait(3.0);
+
+        var spins = fight.Damage<GrimCarve>().Select(spin => spin.Time.TotalSeconds).ToList();
+        double[] gaps = [0.467, 0.5, 0.5, 0.5];
+        Assert.Equal(gaps.Length, spins.Count - 1);
+        for (var i = 0; i < gaps.Length; i++) Assert.Equal(gaps[i], spins[i + 1] - spins[i], 0.002);
+    }
+
     [Theory]
     [InlineData(true, 2)]
     public void Bleeding_Hearts_Gives_Heart_Splitter_2_Charges(bool legendary, int charges)
