@@ -115,4 +115,8 @@ public class XavianLegendaryTests
         }
         Assert.Equal(1, xavian.Auras.GetStacks(OmegaReprieval.Buff, ctx.CurrentTime));
     }
+
+    [Fact]
+    public void Fortress_In_The_Sands_Reduction_Has_No_Log_Id_By_9_Fights_With_No_Event_Of_Effect_3367() =>
+        Assert.True(FortressInTheSands.Reduction.LogId <= 0);
 }

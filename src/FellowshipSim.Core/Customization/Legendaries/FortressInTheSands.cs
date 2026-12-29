@@ -5,11 +5,9 @@ namespace FellowshipSim.Core.Customization.Legendaries;
 
 public partial class FortressInTheSands : Legendary
 {
-    public const int ReductionEffectId = 3367;
-
     public const double ReductionIncomingDamageMultiplier = 0.8;
 
-    public static readonly AuraDef Reduction = AuraDef.Tuned(t => AuraDef.Effect("Fortress in the Sands", ReductionEffectId,
+    public static readonly AuraDef Reduction = AuraDef.Tuned(t => AuraDef.Internal("Fortress in the Sands: Reduced Damage",
         t.Of<SolarShield.Tuning>().BuffDuration,
         modifiers: StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().ReductionIncomingDamageMultiplier)));
 
