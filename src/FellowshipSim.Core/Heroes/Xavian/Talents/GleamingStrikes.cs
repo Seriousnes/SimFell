@@ -9,7 +9,7 @@ public partial class GleamingStrikes : Talent
 
     public override void Bind(Hero hero)
     {
-        hero.GetAbility<SunStrike>()!.ExtraSunstruckOnCrit = Tuned.ExtraDebuffFromCritExtraDebuffStack;
+        hero.GetAbility<SunStrike>()!.ExtraSunstruck = Tuned.ExtraDebuffFromCritExtraDebuffStack;
         hero.GetAbility<Omnistrike>()!.DamagePerSunstruckStack = Tuned.AoeMeleeDamageBoostAndManaRefundDebuffAoeMeleeBonusDamagePerStack;
     }
 }

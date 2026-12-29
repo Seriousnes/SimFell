@@ -167,4 +167,16 @@ public class XavianRollTests
 
         Assert.All(fight.Damage<Attack>(), hit => Assert.Equal(0.0, hit.Value));
     }
+
+    [Fact]
+    public void Gleaming_Strikes_Gives_Each_Sun_Strike_2_Sunstruck_By_The_Sun_Strike_Graph_And_20_Logged_Casts()
+    {
+        var fight = Fight([GleamingStrikes.TalentId]);
+
+        fight.CastWhenReady("Sun Strike");
+        Assert.Equal(2, fight.Stacks(SunStrike.Sunstruck, fight.Enemy));
+        fight.CastWhenReady("Sun Strike");
+
+        Assert.Equal(4, fight.Stacks(SunStrike.Sunstruck, fight.Enemy));
+    }
 }

@@ -10,7 +10,7 @@ public partial class SunStrike : XavianAbility
     public static readonly AuraDef Sunstruck = AuraDef.Tuned(t => AuraDef.Effect("Sunstruck", SunstruckEffectId,
         t.Of<Tuning>().SunstruckSeconds, t.Of<Tuning>().SunstruckMaxStacks));
 
-    public int ExtraSunstruckOnCrit { get; set; }
+    public int ExtraSunstruck { get; set; }
 
     public event Action<SimulationContext, EnemyTarget>? Striking;
 
@@ -18,28 +18,17 @@ public partial class SunStrike : XavianAbility
     {
         TargetedOffensive = true;
         BaseCoefficient = Tunings.Of<Tuning>().DamageStrengthCoefficient;
-        Hit += (in DamageContext hit) =>
-        {
-            if (hit.IsCrit && ExtraSunstruckOnCrit > 0 && hit.Target is { } struck && struck == _mainTarget)
-            {
-                struck.Auras.Apply(Sunstruck, hit.Timestamp, stacks: ExtraSunstruckOnCrit);
-            }
-        };
     }
-
-    private EnemyTarget? _mainTarget;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         if (target is not { IsSleeping: false }) return;
         Striking?.Invoke(ctx, target);
-        _mainTarget = target;
         DealDamage(ctx, target);
-        _mainTarget = null;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
         var nearby = struck.Contains(target) ? struck.Where(e => e != target).ToList() : struck;
         DealToEach(ctx, nearby, Tuned.CleaveTargetCountThreshold, Tuned.CleaveDamageScaler);
-        target.Auras.Apply(Sunstruck, ctx.CurrentTime, stacks: 1);
+        target.Auras.Apply(Sunstruck, ctx.CurrentTime, stacks: 1 + ExtraSunstruck);
         Owner.TriggerHarmfulEffectApplied(ctx, target);
         Xavian.RollSwiftReprieval(ctx, ProcKey, Tuned.ResourceProcChance);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
