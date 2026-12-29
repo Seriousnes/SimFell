@@ -49,7 +49,7 @@ public partial class InvadingImmoliteGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 1028, Name = "Attack", Coefficient = 1.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 1028, Name = "Attack", Coefficient = 1.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false, CalculationPreset = "EnemyPhysicalAutoAttack" },
             ],
         },
         new()

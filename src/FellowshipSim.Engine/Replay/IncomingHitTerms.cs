@@ -9,17 +9,18 @@ public static class IncomingHitTerms
 
     public const int ThornsAbilityId = 2212;
 
-    public static CreatureAbilityHit? CreatureHitOf(int logId, IReadOnlySet<int>? loggedIds = null)
+    public static CreatureAbilityHit? CreatureHitOf(int logId, IReadOnlySet<int>? loggedIds = null, bool frozenTarget = false)
     {
         if (!SlotsByLogId.Value.TryGetValue(logId, out var candidates)) return null;
         CreatureAbilityHit? found = null;
-        foreach (var hits in candidates)
+        foreach (var slotHits in candidates)
         {
+            var hits = logId == Shatterstrike.AbilityId ? slotHits.Where(h => Shatterstrike.Lands(h, frozenTarget)).ToList() : slotHits;
             var hit = hits.Count == 1 ? hits[0]
                 : hits.FirstOrDefault(h => !(h.Period is > 0 && h.Duration is > 0) && h.TargetFlags != EffectCalculationFlags.None
                     && !(loggedIds?.Contains(LogIds.Effect(h.EffectId)) ?? false)) ?? hits[0];
             if (found == null) found = hit;
-            else if (found.School != hit.School || found.CalculationPreset != hit.CalculationPreset) return null;
+            else if (found.School != hit.School || found.SchoolTagged != hit.SchoolTagged || found.CalculationPreset != hit.CalculationPreset) return null;
         }
         return found;
     }
@@ -51,13 +52,15 @@ public static class IncomingHitTerms
     public static HitTerms Of(CreatureAbilityHit hit) =>
         new HitTerms(hit.School ?? DamageSchool.Physical, hit.TargetFlags);
 
-    public static Func<LogHitTaken, HitTerms> For(IReadOnlyList<LogHitTaken> hits, Action<LogHitTaken>? fallbacks = null)
+    public static Func<LogHitTaken, HitTerms> For(IReadOnlyList<LogHitTaken> hits, Action<LogHitTaken>? fallbacks = null,
+        IReadOnlyList<TimeWindow>? frozenSpans = null)
     {
         var logRule = LogRule(hits);
         var logged = LoggedIds(hits);
+        bool Frozen(double time) => frozenSpans?.Any(s => time >= s.Start && time < s.End) ?? false;
         return hit =>
         {
-            if (CreatureHitOf(hit.AbilityId, logged) is { } creatureHit) return Of(creatureHit);
+            if (CreatureHitOf(hit.AbilityId, logged, Frozen(hit.Time)) is { } creatureHit) return Of(creatureHit);
             if (hit.AbilityId == ThornsAbilityId) return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
             fallbacks?.Invoke(hit);
             return logRule(hit);

@@ -296,7 +296,7 @@ internal sealed class HealthReplay
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, 1, i, null, h)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.Index)
             .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal)).ToList();
-        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken), parts, shares, allShares, logged, PausedSpansOf(script), IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
+        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken, frozenSpans: Shatterstrike.FrozenSpans(script)), parts, shares, allShares, logged, PausedSpansOf(script), IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
     }
 
     internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)

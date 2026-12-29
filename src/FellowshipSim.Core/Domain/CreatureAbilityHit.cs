@@ -16,6 +16,8 @@ public sealed record CreatureAbilityHit
 
     public DamageSchool? School { get; init; }
 
+    public bool SchoolTagged { get; init; } = true;
+
     public string? Element { get; init; }
 
     public double? Spread { get; init; }
@@ -35,7 +37,9 @@ public sealed record CreatureAbilityHit
         get
         {
             var flags = Preset?.Flags ?? EffectCalculationFlags.None;
-            return School == null ? flags & ~(DamageTakenFormula.SchoolFlags(DamageSchool.Physical) | DamageTakenFormula.SchoolFlags(DamageSchool.Magic)) : flags;
+            return School == null || !SchoolTagged
+                ? flags & ~(DamageTakenFormula.SchoolFlags(DamageSchool.Physical) | DamageTakenFormula.SchoolFlags(DamageSchool.Magic))
+                : flags;
         }
     }
 }
