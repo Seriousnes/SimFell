@@ -144,7 +144,6 @@ public class CountNamesTests
         legendary.undulating_spirit.stacks_granted
         legendary.unrelenting_thicket.max_charges
         legendary.unrelenting_thicket.number_turrets_spawned
-        relic.accursed_trophy.max_stacks
         sigil.hidden_power.stacks_needed
         sigil.hunters_focus.max_stacks
         sigil.seized_opportunity.crits_needed
