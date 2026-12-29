@@ -274,6 +274,34 @@ public class HelenaDefensiveTests
         Assert.False(hero.Auras.HasAura(PunishingStrikes.Buff, ctx.CurrentTime));
     }
 
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void Attack_Rolls_A_Miss_Of_0_05_Then_A_Dodge_Of_0_05_And_Either_Deals_No_Damage_As_16646_Logged_Swings(bool misses, bool dodges, bool avoided)
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == Attack.MissedProcKey ? misses : key == Attack.DodgedProcKey ? dodges : null);
+        ctx.Outcomes = procs;
+        var dealt = new List<double>();
+        hero.OnDamageDealt += (in hit) => { if (hit.AbilityId == 978) dealt.Add(hit.Amount); };
+        hero.GetAbility<Attack>()!.ResolveCast(ctx, enemy);
+        Assert.Equal([0.05], procs.ChancesOf(Attack.MissedProcKey));
+        Assert.Equal(misses ? [] : [0.05], procs.ChancesOf(Attack.DodgedProcKey));
+        Assert.Equal(avoided, dealt.Sum() == 0);
+    }
+
+    [Fact]
+    public void An_Enemy_That_Casts_Has_No_Dodge()
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == Attack.MissedProcKey ? false : null);
+        ctx.Outcomes = procs;
+        enemy.BeginCast(ctx, "Bolt", 3.0);
+        hero.GetAbility<Attack>()!.ResolveCast(ctx, enemy);
+        Assert.Equal([0.0], procs.ChancesOf(Attack.DodgedProcKey));
+    }
+
     [Fact]
     public void Sword_And_Board_Rolls_A_Power_Strike_With_ControlledRandomBools_0_5()
     {

@@ -149,8 +149,10 @@ public static class ProcEvidence
 
         new(ShieldThrow.BounceProcKey, ShieldThrow.AbilityId, DelaySeconds: 0.4, MinDelaySeconds: -0.1, ReservesHit: true),
         new(ShieldThrow.FirstHitProcKey, ShieldThrow.AbilityId, DelaySeconds: 0.3, MinDelaySeconds: -0.15, ReservesHit: true, QuietBeforeSeconds: 0.2),
-        new(FellowshipSim.Core.Heroes.Helena.Abilities.Attack.AvoidedProcKey, FellowshipSim.Core.Heroes.Helena.Abilities.Attack.AbilityId,
-            DelaySeconds: 0.05, HitTypes: [ReplayScriptBuilder.HitTypeMiss, ReplayScriptBuilder.HitTypeDodge]),
+        new(FellowshipSim.Core.Heroes.Helena.Abilities.Attack.MissedProcKey, FellowshipSim.Core.Heroes.Helena.Abilities.Attack.AbilityId,
+            DelaySeconds: 0.05, HitTypes: [ReplayScriptBuilder.HitTypeMiss]),
+        new(FellowshipSim.Core.Heroes.Helena.Abilities.Attack.DodgedProcKey, FellowshipSim.Core.Heroes.Helena.Abilities.Attack.AbilityId,
+            DelaySeconds: 0.05, HitTypes: [ReplayScriptBuilder.HitTypeDodge]),
         new(TheBestDefense.ProcKey, TheBestDefense.Buff.LogId),
         new(PunishingStrikes.ProcKey, PunishingStrikes.Buff.LogId),
         new(SecondWind.ProcKey, SecondWind.Buff.LogId),
