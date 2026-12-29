@@ -156,6 +156,13 @@ public sealed partial class Xavian : Hero
 
     public void GrantSwiftReprieval(SimulationContext ctx) => Auras.Apply(SwiftReprieval, ctx.CurrentTime);
 
+    private readonly ControlledRandomBool _swiftReprievalStream = new();
+
+    internal void RollSwiftReprieval(SimulationContext ctx, ProcKey procKey, double chance)
+    {
+        if (chance >= 1.0 || _swiftReprievalStream.Roll(ctx, procKey, chance)) GrantSwiftReprieval(ctx);
+    }
+
     public void GainMana(double amount, SimulationContext ctx, EnemyTarget? target = null) => GainResource(Mana, amount, ctx, target);
 
     public void SpendMana(double amount, SimulationContext ctx) => SpendResource(Mana, amount, ctx);
@@ -193,6 +200,7 @@ public sealed partial class Xavian : Hero
     public override void ResetForIteration()
     {
         ResetCombatState();
+        _swiftReprievalStream.Reset();
         AuraOfSolace.ResetState();
         ShiningHalo.ResetState();
         SolarShield.ResetState();

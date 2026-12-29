@@ -35,9 +35,12 @@ public partial class Omnistrike : XavianAbility
             for (var i = 0; i < struck.Count; i++) struck[i].Auras.Remove(SunStrike.Sunstruck, now);
             Xavian.GainMana(Tuned.SunstruckManaBase + Tuned.SunstruckManaPerAdditionalStack * (consumed - 1), ctx, target);
         }
-        Owner.GainResource(Hero.SpiritPoints, Tuned.SpiritPointGain, ctx);
-        if (ctx.Outcomes.RollProc(ProcKey, Tuned.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
-        Struck?.Invoke(ctx);
+        if (struck.Count > 0)
+        {
+            Owner.GainResource(Hero.SpiritPoints, Tuned.SpiritPointGain, ctx);
+            Xavian.RollSwiftReprieval(ctx, ProcKey, Tuned.ResourceProcChance);
+            Struck?.Invoke(ctx);
+        }
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
     }
 }

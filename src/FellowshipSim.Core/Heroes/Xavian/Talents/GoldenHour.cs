@@ -11,6 +11,8 @@ public partial class GoldenHour : Talent
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId,
         t.Of<Tuning>().BuffCritChanceIncreaseDuration));
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
@@ -18,6 +20,7 @@ public partial class GoldenHour : Talent
     {
         var xavian = (Xavian)hero;
         var omnistrike = xavian.GetAbility<Omnistrike>()!;
+        hero.FightBegun += _ => _stream.Reset();
         xavian.BrilliantFlash.AddDamageMultiplier(Tuned.InstantSingleTargetHealOrDamageTalentPowerScaler);
         omnistrike.Struck += ctx =>
         {
@@ -27,7 +30,7 @@ public partial class GoldenHour : Talent
         };
         xavian.OffensiveAbilityUsed += (ctx, _) =>
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) return;
+            if (!_stream.Roll(ctx, ProcKey, Tuned.ProcChance)) return;
             hero.CooldownOf(omnistrike).ResetAll();
             hero.Auras.Apply(Buff, ctx.CurrentTime);
         };

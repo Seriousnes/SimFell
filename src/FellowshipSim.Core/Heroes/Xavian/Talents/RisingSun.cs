@@ -6,15 +6,18 @@ public partial class RisingSun : Talent
 {
     public static readonly ProcKey ProcKey = ProcKey.Of("rising_sun");
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
     public override void Bind(Hero hero)
     {
         var xavian = (Xavian)hero;
+        hero.FightBegun += _ => _stream.Reset();
         xavian.GetAbility<Omnistrike>()!.Struck += ctx =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.AoeMeleeTalentResetCdAtTargetInstantAoeProcChance, ctx)) xavian.CooldownOf(xavian.SolarBlades).ResetAll();
+            if (_stream.Roll(ctx, ProcKey, Tuned.AoeMeleeTalentResetCdAtTargetInstantAoeProcChance)) xavian.CooldownOf(xavian.SolarBlades).ResetAll();
         };
     }
 }

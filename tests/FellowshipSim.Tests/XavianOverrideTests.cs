@@ -380,14 +380,14 @@ public class XavianOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.06)]
-    [InlineData(0.5, 0.5)]
-    public void Golden_Hours_Chance_Of_0_06_Changes_Its_Roll(double? chance, double rolled)
+    [InlineData(null, 1 - 0.99435335)]
+    [InlineData(0.5, 1 - 0.64523506)]
+    public void Golden_Hours_Chance_Of_0_06_Changes_The_Row_Of_Its_Roll(double? chance, double rolled)
     {
         var fight = Fight([GoldenHour.TalentId], chance is { } amount ? [Talent("golden_hour", "proc_chance", amount)] : []);
         var procs = fight.ForceProcs(_ => null);
         fight.Ability<BlindingSlash>().Execute(fight.Context, fight.Enemy);
-        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(GoldenHour.ProcKey)), 12);
+        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(GoldenHour.ProcKey)), 6);
     }
 
     [Fact]

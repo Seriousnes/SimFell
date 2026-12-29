@@ -58,5 +58,6 @@ public partial class DecreeOfTheSun : XavianAbility
             hero.Auras.Apply(DamageReduction, c.CurrentTime);
             if (c.ActiveEnemies.Count > 0) DealAoeDamage(c, c.ActiveEnemies);
         }, AbilityName);
+        hero.RaiseOffensiveAbilityUsed(ctx, this);
     }
 }

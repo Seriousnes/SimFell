@@ -1,0 +1,120 @@
+using FellowshipSim.Core.Customization.Legendaries;
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Heroes.Xavian;
+using FellowshipSim.Core.Heroes.Xavian.Abilities;
+using FellowshipSim.Core.Heroes.Xavian.Talents;
+using FellowshipSim.Tests.Functional;
+
+namespace FellowshipSim.Tests;
+
+public class XavianRollTests
+{
+    private const double Tolerance = 1e-6;
+
+    private const double MissAt6 = 0.99435335;
+    private const double MissAt15 = 0.9649663;
+    private const double MissAt20 = 0.9381754;
+    private const double MissAt30 = 0.86363286;
+    private const double MissAt50 = 0.64523506;
+
+    private static StepDriver Fight(int[]? talents = null, int[]? legendaries = null) =>
+        StepFights.Of("Xavian", talents: talents, legendaries: legendaries, mainStat: 200);
+
+    private static void Same(IEnumerable<double> expected, IEnumerable<double> rolled) =>
+        Assert.Equal(expected, rolled, (left, right) => Math.Abs(left - right) < Tolerance);
+
+    private static bool GivesSwiftReprieval(ProcKey key) => key == SunStrike.ProcKey || key == BlindingSlash.ProcKey || key == Omnistrike.ProcKey;
+
+    [Fact]
+    public void Swift_Reprieval_Has_One_Stream_For_Sun_Strike_Blinding_Slash_And_Omnistrike_By_Sune_CheckResourceProc()
+    {
+        var fight = Fight();
+        var forced = fight.ForceProcs(key => GivesSwiftReprieval(key) ? key == Omnistrike.ProcKey : null);
+
+        fight.CastWhenReady("Sun Strike");
+        fight.CastWhenReady("Blinding Slash");
+        fight.CastWhenReady("Omnistrike");
+        fight.CastWhenReady("Sun Strike");
+
+        Same([1 - MissAt15, 1 - MissAt15], forced.ChancesOf(SunStrike.ProcKey));
+        Same([1 - MissAt15 * MissAt15], forced.ChancesOf(BlindingSlash.ProcKey));
+        Same([1 - MissAt15 * MissAt15 * MissAt30], forced.ChancesOf(Omnistrike.ProcKey));
+        Assert.Equal(1, fight.Stacks(Xavian.SwiftReprieval));
+    }
+
+    [Fact]
+    public void Solar_Blades_Swift_Reprieval_At_A_Chance_Of_1_Has_No_Roll_By_Sune_CheckResourceProc()
+    {
+        var fight = Fight();
+        var forced = fight.ForceProcs(key => GivesSwiftReprieval(key) ? false : null);
+
+        fight.CastWhenReady("Sun Strike");
+        fight.CastWhenReady("Solar Blades");
+        fight.CastWhenReady("Sun Strike");
+
+        Same([1 - MissAt15, 1 - MissAt15 * MissAt15], forced.ChancesOf(SunStrike.ProcKey));
+        Assert.Equal(1, fight.Stacks(Xavian.SwiftReprieval));
+    }
+
+    [Fact]
+    public void Rising_Suns_Second_Omnistrike_Rolls_At_The_Row_Of_50_Percent_Squared_By_The_Omnistrike_Graph()
+    {
+        var fight = Fight([RisingSun.TalentId]);
+        var forced = fight.ForceProcs(key => key == RisingSun.ProcKey ? false : null);
+
+        fight.CastWhenReady("Omnistrike");
+        fight.CastWhenReady("Omnistrike");
+
+        Same([1 - MissAt50, 1 - MissAt50 * MissAt50], forced.ChancesOf(RisingSun.ProcKey));
+    }
+
+    [Fact]
+    public void Golden_Hour_Has_One_Stream_For_Every_Offensive_Ability_By_Its_Passive_Graph()
+    {
+        var fight = Fight([GoldenHour.TalentId]);
+        var forced = fight.ForceProcs(key => key == GoldenHour.ProcKey ? false : null);
+
+        fight.CastWhenReady("Sun Strike");
+        fight.CastWhenReady("Blinding Slash");
+
+        Same([1 - MissAt6, 1 - MissAt6 * MissAt6], forced.ChancesOf(GoldenHour.ProcKey));
+    }
+
+    [Fact]
+    public void Golden_Hour_Rolls_On_Decree_Of_The_Sun_By_Its_Tag_AbilityType_Skill_Offensive()
+    {
+        var fight = Fight([GoldenHour.TalentId]);
+        var forced = fight.ForceProcs(key => key == GoldenHour.ProcKey ? false : null);
+
+        fight.Set(Hero.SpiritPoints, 100);
+        fight.CastWhenReady("Decree of the Sun");
+
+        Same([1 - MissAt6], forced.ChancesOf(GoldenHour.ProcKey));
+    }
+
+    [Fact]
+    public void Suns_Verdicts_Second_Roll_Is_The_Row_Of_20_Percent_Squared_By_Its_Passive_Graph()
+    {
+        var fight = Fight([SunsVerdict.TalentId]);
+        var forced = fight.ForceProcs(key => key == SunsVerdict.ProcKey ? false : null);
+
+        fight.Apply(Xavian.SwiftReprieval, stacks: 2);
+        fight.CastWhenReady("Brilliant Flash");
+        fight.CastWhenReady("Brilliant Flash");
+
+        Same([1 - MissAt20, 1 - MissAt20 * MissAt20], forced.ChancesOf(SunsVerdict.ProcKey));
+    }
+
+    [Fact]
+    public void Solar_Glares_Second_Roll_Is_The_Row_Of_30_Percent_Squared_By_The_Solar_Blades_Graph()
+    {
+        var fight = Fight(legendaries: [SolarGlare.ChestItemId]);
+        var forced = fight.ForceProcs(key => key == SolarGlare.ProcKey ? false : null);
+
+        fight.CastWhenReady("Solar Blades");
+        fight.CastWhenReady("Solar Blades");
+
+        Same([1 - MissAt30, 1 - MissAt30 * MissAt30], forced.ChancesOf(SolarGlare.ProcKey));
+    }
+}

@@ -11,6 +11,8 @@ public partial class SunsVerdict : Talent
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId,
         t.Of<Tuning>().BuffDuration, t.Of<Tuning>().StackCap));
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
@@ -18,9 +20,10 @@ public partial class SunsVerdict : Talent
     {
         var xavian = (Xavian)hero;
         var beams = new SunBeams(xavian);
+        hero.FightBegun += _ => _stream.Reset();
         void Roll(SimulationContext ctx)
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) hero.Auras.Apply(Buff, ctx.CurrentTime);
+            if (_stream.Roll(ctx, ProcKey, Tuned.ProcChance)) hero.Auras.Apply(Buff, ctx.CurrentTime);
         }
         xavian.BrilliantFlash.Flashed += (ctx, _) => Roll(ctx);
         xavian.GetAbility<BrilliantFlare>()!.Flared += Roll;

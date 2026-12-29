@@ -12,15 +12,18 @@ public partial class SolarGlare : Legendary
     public static readonly AuraDef SelfReduction = AuraDef.Tuned(t => AuraDef.Internal("Blinding Horizon: Reduced Damage", 0, 1,
         StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().DamageReductionIncomingDamageMultiplier)));
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override void Bind(Hero hero)
     {
         if (hero is not Xavian xavian) return;
         var solarBlades = xavian.SolarBlades;
         xavian.EnemyAuraDependencies.Add(new(Debuff, hero.Tunings.Aura(SelfReduction)));
+        hero.FightBegun += _ => _stream.Reset();
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != solarBlades || hero.SimContext is not { } ctx) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.GrievousCritChanceProcChance, ctx)) cast.CritChance += Tuned.GrievousCritChanceCritChanceIncrease;
+            if (_stream.Roll(ctx, ProcKey, Tuned.GrievousCritChanceProcChance)) cast.CritChance += Tuned.GrievousCritChanceCritChanceIncrease;
         };
         solarBlades.Struck += (ctx, struck) =>
         {

@@ -26,7 +26,7 @@ public partial class BlindingSlash : XavianAbility
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
         DealToEach(ctx, struck, Tuned.DamageScalingTargetCountThreshold);
         for (var i = 0; i < struck.Count; i++) struck[i].Auras.Apply(Blinded, ctx.CurrentTime);
-        if (ctx.Outcomes.RollProc(ProcKey, Tuned.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
+        Xavian.RollSwiftReprieval(ctx, ProcKey, Tuned.ResourceProcChance);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
     }
 }

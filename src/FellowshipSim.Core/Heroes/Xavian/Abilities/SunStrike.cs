@@ -41,7 +41,7 @@ public partial class SunStrike : XavianAbility
         DealToEach(ctx, nearby, Tuned.CleaveTargetCountThreshold, Tuned.CleaveDamageScaler);
         target.Auras.Apply(Sunstruck, ctx.CurrentTime, stacks: 1);
         Owner.TriggerHarmfulEffectApplied(ctx, target);
-        if (ctx.Outcomes.RollProc(ProcKey, Tuned.ResourceProcChance, ctx)) Xavian.GrantSwiftReprieval(ctx);
+        Xavian.RollSwiftReprieval(ctx, ProcKey, Tuned.ResourceProcChance);
         Xavian.RaiseOffensiveAbilityUsed(ctx, this);
     }
 }
