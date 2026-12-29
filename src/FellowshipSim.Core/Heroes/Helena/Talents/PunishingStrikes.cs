@@ -16,9 +16,11 @@ public partial class PunishingStrikes : Talent
     {
         if (hero is not Helena helena) return;
         hero.AddDefensiveProc(ProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Tuned.StacksAtProc));
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         hero.OnDamageTaken += (taken, hit, ctx) =>
         {
-            if (hero.FollowsLog || taken.Outcome != IncomingHitOutcome.Block || !ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx, hit.Enemy)) return;
+            if (hero.FollowsLog || taken.Outcome != IncomingHitOutcome.Block || !roll.Roll(ctx, ProcKey, Tuned.ProcChance, hit.Enemy)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Tuned.StacksAtProc);
         };
         var empowered = false;

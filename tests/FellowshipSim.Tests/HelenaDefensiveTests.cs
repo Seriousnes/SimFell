@@ -261,6 +261,29 @@ public class HelenaDefensiveTests
         BuildUp();
     }
 
+    [Fact]
+    public void Punishing_Strikes_Rolls_A_Block_With_ControlledRandomBools_0_06()
+    {
+        var (ctx, hero, enemy, hits) = Fight(PunishingStrikes.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == PunishingStrikes.ProcKey ? false : null);
+        ctx.Outcomes = procs;
+        hits.Outcome = IncomingHitOutcome.Block;
+        for (var i = 0; i < 3; i++)
+            ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 10, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
+        Assert.Equal([1 - 0.99435335, 1 - Math.Pow(0.99435335, 2), 1 - Math.Pow(0.99435335, 3)], procs.ChancesOf(PunishingStrikes.ProcKey), (a, b) => Math.Abs(a - b) < 1e-6);
+        Assert.False(hero.Auras.HasAura(PunishingStrikes.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Sword_And_Board_Rolls_A_Power_Strike_With_ControlledRandomBools_0_5()
+    {
+        var (ctx, hero, enemy, _) = Fight(SwordAndBoard.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == SwordAndBoard.ProcKey ? false : null);
+        ctx.Outcomes = procs;
+        for (var i = 0; i < 3; i++) hero.GetAbility<PowerStrike>()!.ResolveCast(ctx, enemy);
+        Assert.Equal([1 - 0.64523506, 1 - Math.Pow(0.64523506, 2), 1 - Math.Pow(0.64523506, 3)], procs.ChancesOf(SwordAndBoard.ProcKey), (a, b) => Math.Abs(a - b) < 1e-6);
+    }
+
     private readonly record struct ShieldMasteryFight(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits,
         ShieldThrow ShieldThrow, ShieldsUp ShieldsUp);
 

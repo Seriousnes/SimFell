@@ -200,14 +200,14 @@ public class HelenaOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.5)]
-    [InlineData(0.8, 0.8)]
-    public void Sword_And_Boards_Chance_Of_0_5_Changes_Its_Roll(double? chance, double rolled)
+    [InlineData(null, 1 - 0.64523506)]
+    [InlineData(0.8, 1 - 0.2365428)]
+    public void Sword_And_Boards_Chance_Of_0_5_Changes_The_First_Roll_Of_ControlledRandomBool(double? chance, double rolled)
     {
         var fight = Fight([SwordAndBoard.TalentId], chance is { } amount ? [Talent("sword_and_board", "chance", amount)] : []);
         var procs = fight.ForceProcs(_ => null);
         fight.Cast<PowerStrike>();
-        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(SwordAndBoard.ProcKey)), 12);
+        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(SwordAndBoard.ProcKey)), 6);
     }
 
     [Theory]
