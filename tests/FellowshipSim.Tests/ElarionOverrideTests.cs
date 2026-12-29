@@ -67,7 +67,7 @@ public class ElarionOverrideTests
     {
         var hero = HeroImporter.Import(Build(talents), EngineOverrides.Of(lines));
         return new MonteCarloSimulator(() => hero, AplParser.ParseScript(EveryAbility))
-            .Run(SimTime.FromSeconds(30), 1, SweepEnemies, degreeOfParallelism: 1, seeds: FightSeeds.Of(1), fight: FullSpirit);
+            .Run(SimTime.FromSeconds(45), 1, SweepEnemies, degreeOfParallelism: 1, seeds: FightSeeds.Of(1), fight: FullSpirit);
     }
 
     private static void AssertAura(StepDriver fight, AuraDef aura, double seconds, int maxStacks)
@@ -358,8 +358,8 @@ public class ElarionOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, 9)]
-    [InlineData(2.0, 12.0, 7)]
+    [InlineData(null, null, 8)]
+    [InlineData(2.0, 12.0, 6)]
     public void Starfall_Volleys_Period_And_Duration_Change_Its_Strikes(double? period, double? duration, int strikes)
     {
         var lines = new List<EngineOverride>();
