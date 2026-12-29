@@ -206,7 +206,7 @@ public class ElarionTalents
         procScenario.Cast<HighwindArrow>();
 
         using var check = new Checks(procScenario);
-        check.Equal(0.4, missProcs.ChancesOf(LethalShots.ProcKey).Single());
+        check.Equal(1 - 0.7642751, missProcs.ChancesOf(LethalShots.ProcKey).Single(), 1e-6);
         check.Equal(0.0, missScenario.Damage<HighwindArrow>().First().CritChance);
         check.Equal(1.0, procScenario.Damage<HighwindArrow>().First().CritChance);
     }
@@ -221,6 +221,28 @@ public class ElarionTalents
         fight.Wait(1.0);
 
         Assert.Equal([1.0, 1.0, 1.0], fight.Damage<HighwindArrow>().Select(hit => hit.CritChance));
+    }
+
+    [Fact]
+    public void Lethal_Shots_40_Percent_Roll_Rises_With_Each_Miss_And_Starts_Again_At_A_Proc_And_With_Each_Fight()
+    {
+        var fight = StepFights.Elarion(talents: [LethalShots.TalentId]);
+        var casts = 0;
+        var procs = fight.ForceProcs(key => key == LethalShots.ProcKey ? ++casts == 3 : null);
+
+        for (var i = 0; i < 5; i++) Arrow();
+        fight.Hero.BeginFight(fight.Hero.SimContext!);
+        Arrow();
+
+        double[] expected = [1 - 0.7642751, 1 - Math.Pow(0.7642751, 2), 1 - Math.Pow(0.7642751, 3), 1 - 0.7642751, 1 - Math.Pow(0.7642751, 2), 1 - 0.7642751];
+        Assert.Equal(expected, procs.ChancesOf(LethalShots.ProcKey), (one, other) => Math.Abs(one - other) < 1e-6);
+
+        void Arrow()
+        {
+            fight.Wait(60.0);
+            fight.Set(Elarion.Focus, 100);
+            fight.Cast<HighwindArrow>();
+        }
     }
 
     [Fact]
