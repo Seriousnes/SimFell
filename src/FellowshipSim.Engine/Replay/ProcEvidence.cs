@@ -43,7 +43,7 @@ public static class ProcEvidence
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false, bool StrikesProofEnemy = false);
+        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false);
 
     public static readonly Evidence[] All =
     [
@@ -123,7 +123,7 @@ public static class ProcEvidence
         new(FocusedExpanse.ProcKey, FocusedExpanse.Buff.LogId),
         new(ResurgentWinds.ProcKey, ResurgentWinds.Buff.LogId, NotCausedByAbilityId: LunarlightMark.AbilityId),
         new(StarstrikersAscent.ProcKey, ImpendingHeartseeker.Buff.LogId),
-        new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true),
+        new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true, RollsEachEnemyInArea: true),
         new(LethalShots.ProcKey, HighwindArrow.AbilityId, DelaySeconds: 0.5, HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
 
         new(SproutingNettles.ProcKey, SproutingNettles.Buff.LogId),

@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Heroes.Elarion.Abilities;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
 using FellowshipSim.Tests.Functional;
@@ -66,6 +67,21 @@ public class FreeDiceTargetTests
 
         Assert.Same(enemies[1], Dice().ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[1]));
         Assert.Null(Dice().ChooseTarget(HitId, enemies, fight.Context));
+    }
+
+    [Fact]
+    public void A_Starfall_Volley_Arrow_Strikes_The_Enemies_With_A_Logged_Volley_Hit_Alone()
+    {
+        const int volleyId = 126;
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+
+        Assert.Equal([true, false, true], Rolls(DiceOf(volleyId, 0.5, enemies[0], enemies[2])));
+        Assert.Equal([false, true, false], Rolls(DiceOf(HitId, 0.5, enemies[1])));
+        Assert.Equal([true, false, true], Rolls(Dice(enemies[0], enemies[2])));
+
+        bool[] Rolls(FreeDiceOutcomeSource dice) =>
+            enemies.Select(enemy => dice.RollProc(StarfallVolley.ArrowProcKey, 1.0, fight.Context, enemy)).ToArray();
     }
 
     [Theory]

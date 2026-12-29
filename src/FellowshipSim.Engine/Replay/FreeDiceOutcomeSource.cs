@@ -103,6 +103,20 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         return false;
     }
 
+    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    {
+        if (target != null && ProcEvidence.For(procKey) is { RollsEachEnemyInArea: true } evidence && !IsInArea(evidence, target, ctx)) return false;
+        return base.RollProc(procKey, chance, ctx, target);
+    }
+
+    private bool IsInArea(ProcEvidence.Evidence evidence, EnemyTarget target, SimulationContext ctx)
+    {
+        var from = ctx.CurrentTime.TotalSeconds + evidence.MinDelaySeconds;
+        var to = ctx.CurrentTime.TotalSeconds + evidence.DelaySeconds;
+        return HasLogHit(evidence.LogId, new UnitRef(target.Id, target.InstanceId), from, to)
+            || (!ctx.ActiveEnemies.Any(enemy => HasLogHit(evidence.LogId, new UnitRef(enemy.Id, enemy.InstanceId), from, to)) && Engaged([target], ctx).Count > 0);
+    }
+
     private bool HasLogHit(int damageLogId, UnitRef target, double from, double to)
     {
         if (!_hitsByKey.TryGetValue(new LogIdUnit(damageLogId, target), out var hits)) return false;
