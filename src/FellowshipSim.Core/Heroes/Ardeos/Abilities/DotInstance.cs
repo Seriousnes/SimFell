@@ -21,8 +21,6 @@ public sealed class DotInstance
 
     public double TickAmount { get; internal set; }
 
-    public double CinderScale { get; internal set; } = 1.0;
-
     internal double Progress;
     internal SimTime LastUpdate;
     internal SimTime LastTickAt;

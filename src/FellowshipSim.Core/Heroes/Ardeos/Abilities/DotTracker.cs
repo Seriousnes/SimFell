@@ -66,8 +66,7 @@ public sealed class DotTracker
         return count;
     }
 
-    public DotInstance Apply(SimulationContext ctx, DamageOverTime effect, EnemyTarget target, double pool = 0.0, int stacks = 1,
-        double cinderScale = 1.0)
+    public DotInstance Apply(SimulationContext ctx, DamageOverTime effect, EnemyTarget target, double pool = 0.0, int stacks = 1)
     {
         Begin(ctx);
         var now = ctx.CurrentTime;
@@ -99,7 +98,6 @@ public sealed class DotTracker
             }
             on.Add(dot);
         }
-        dot.CinderScale = cinderScale;
         dot.FullDurationSeconds = duration;
         dot.ExpiresAt = now + SimTime.FromSeconds(duration + AuraContainer.ExpiryLagSeconds);
         Schedule(ctx, dot);

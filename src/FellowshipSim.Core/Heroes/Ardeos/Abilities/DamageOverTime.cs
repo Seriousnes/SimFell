@@ -34,6 +34,10 @@ public abstract class DamageOverTime : Ability
 
     public double CindersPerTick { get; protected set; }
 
+    public double CinderChance { get; protected set; } = 1.0;
+
+    public int CinderRollsPerTick { get; set; } = 1;
+
     public bool PartialFinalTick { get; protected set; } = true;
 
     public int StacksPerTick { get; protected set; }
@@ -66,7 +70,7 @@ public abstract class DamageOverTime : Ability
     {
         var now = ctx.CurrentTime;
         var target = dot.Target;
-        if (CindersPerTick > 0) Ardeos.GainCinders(TickCinders(ctx, dot, fraction), ctx, target);
+        if (CindersPerTick > 0) RollForCinders(ctx, target);
         var extraCrit = 0.0;
         foreach (var bonus in TickCritChanceBonuses) extraCrit += bonus(ctx, dot);
         if (Stacking == DotStacking.Accumulate)
@@ -84,8 +88,14 @@ public abstract class DamageOverTime : Ability
         Ticked?.Invoke(ctx, dot, fraction);
     }
 
-    protected virtual double TickCinders(SimulationContext ctx, DotInstance dot, double fraction) =>
-        CindersPerTick * dot.CinderScale * fraction / (TicksScaleWithHaste ? 1.0 + Owner.GetHaste(ctx.CurrentTime) : 1.0);
+    private void RollForCinders(SimulationContext ctx, EnemyTarget target)
+    {
+        var cinders = CindersPerTick / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        for (var roll = 0; roll < CinderRollsPerTick; roll++)
+        {
+            if (Ardeos.RollForTickCinders(ctx, CinderChance)) Ardeos.GainCinders(cinders, ctx, target);
+        }
+    }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 }
