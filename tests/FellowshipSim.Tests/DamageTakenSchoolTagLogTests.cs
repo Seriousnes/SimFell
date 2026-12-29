@@ -58,7 +58,7 @@ public class DamageTakenSchoolTagLogTests(ITestOutputHelper output)
     public async Task Shatterstrike_Takes_The_Logs_Damage_On_A_Player_Without_Frozen()
     {
         var rows = await ReadRows();
-        foreach (var group in rows.GroupBy(r => (r.AbilityId, r.Frozen, r.Hero, r.Fight)).OrderBy(g => g.Key))
+        foreach (var group in rows.GroupBy(r => r with { Ratio = 0 }).OrderBy(g => g.Key.AbilityId).ThenBy(g => g.Key.Fight))
         {
             var ratios = group.Select(r => r.Ratio).ToList();
             output.WriteLine($"{group.Key}: hits {ratios.Count}, median {Median(ratios):F4}, within 2% {Close(ratios)}");
