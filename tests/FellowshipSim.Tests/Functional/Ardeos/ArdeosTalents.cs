@@ -444,6 +444,31 @@ public class ArdeosTalents
         AssertRatio(1.5, BallHit(GreatBallsOfFire.TalentId) / BallHit());
     }
 
+    [Fact]
+    public void Pyrophibian_Frenzy_Has_A_Controlled_Roll_Of_5_Percent_For_Crits_And_One_Of_2_5_Percent_For_Other_Ticks()
+    {
+        List<double> Chances(bool crit)
+        {
+            var fight = StepFights.Ardeos(talents: [PyrophibianFrenzy.TalentId], crit: crit ? 1.0 : 0.0);
+            var procs = fight.ForceProcs(key => key == PyrophibianFrenzy.ProcKey ? false : null);
+
+            fight.Cast<SearingBlaze>();
+            fight.Wait(5);
+
+            return [.. procs.ChancesOf(PyrophibianFrenzy.ProcKey)];
+        }
+
+        using var check = new Checks();
+        var crits = Chances(crit: true);
+        var others = Chances(crit: false);
+        check.Equal(3, crits.Count);
+        check.Equal(3, others.Count);
+        check.Equal(1.0 - 0.9960795, crits[0], 1e-6);
+        check.Equal(1.0 - 0.9960795 * 0.9960795, crits[1], 1e-6);
+        check.Equal(1.0 - 0.99858737, others[0], 1e-6);
+        check.Equal(1.0 - 0.99858737 * 0.99858737, others[1], 1e-6);
+    }
+
     [Theory]
     [InlineData(false, 0.2)]
     [InlineData(true, 0.3)]

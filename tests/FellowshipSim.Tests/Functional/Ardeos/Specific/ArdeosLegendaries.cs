@@ -41,14 +41,19 @@ public class ArdeosLegendaries
         fight.Ticks(FireFrogAttack.DamageEffectId).Select(hit => hit.Value).Order().ToList();
 
     [Fact]
-    public void Fire_Toad_Gives_Each_Fire_Frog_A_20_Percent_Chance_To_Come_As_A_Toad()
+    public void Fire_Toad_Gives_Every_Fire_Frog_A_Controlled_Roll_Of_20_Percent_To_Come_As_A_Toad()
     {
         var fight = StepFights.Ardeos(legendaries: [FireToad.HeadItemId]);
         var procs = fight.ForceProcs(key => key == FireFrogs.ToadProcKey ? false : null);
 
         fight.Cast<FireFrogs>();
 
-        Assert.Equal([0.2, 0.2, 0.2, 0.2, 0.2], procs.ChancesOf(FireFrogs.ToadProcKey));
+        fight.Ability<FireFrogs>().Spawn(fight.Context, 1, 1.25);
+        var chances = procs.ChancesOf(FireFrogs.ToadProcKey);
+
+        using var check = new Checks(fight);
+        check.Equal(6, chances.Count);
+        for (var i = 0; i < chances.Count; i++) check.Equal(1.0 - Math.Pow(0.9381754, i + 1), chances[i], 1e-6, what: $"frog {i + 1}");
     }
 
     [Fact]
@@ -83,11 +88,13 @@ public class ArdeosLegendaries
     }
 
     [Theory]
-    [InlineData(6)]
-    public void Fire_Toad_Explosion_Hits_The_Enemies_Near_Its_Target_For_5_Times_Sqrt_1_Over_N(int enemies)
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(5)]
+    public void Fire_Toad_Explosion_Hits_The_N_Enemies_Near_Its_Target_For_5_Times_Sqrt_1_Over_N(int nearby)
     {
-        var share = 5.0 * Math.Sqrt(1.0 / enemies);
-        var fight = StepFights.Ardeos(enemies: enemies, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
+        var share = 5.0 * Math.Sqrt(1.0 / nearby);
+        var fight = StepFights.Ardeos(enemies: nearby + 1, legendaries: [FireToad.HeadItemId]).WithoutDamageSpread();
 
         fight.HitWith(fight.Ability<FireFrogs>().Attack, fight.Enemy);
         Explode(fight, fight.Enemy);
@@ -95,7 +102,7 @@ public class ArdeosLegendaries
         var frogHit = hits[0];
         var nearbyHits = hits.Where(hit => Math.Abs(hit / frogHit - share) < 0.001).ToList();
 
-        Assert.Equal(enemies - 1, nearbyHits.Count);
+        Assert.Equal(nearby, nearbyHits.Count);
     }
 
     [Fact]
