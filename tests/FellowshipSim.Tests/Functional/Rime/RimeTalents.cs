@@ -217,8 +217,10 @@ public class RimeTalents
     public void Icy_Flow_Applies_To_Cold_Shower_Comets_And_Not_To_Avalanche_Extras()
     {
         var fight = StepFights.Rime(talents: [IcyFlow.TalentId, ColdShower.TalentId, Avalanche.TalentId]);
-        fight.ForceProcs(key => key == ColdShower.ProcKey || key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
+        var thrown = false;
+        fight.ForceProcs(key => key == ColdShower.ProcKey ? !thrown && (thrown = true) : key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
 
+        fight.Cast<ColdSnap>();
         fight.Cast<ColdSnap>();
         fight.Cast<FreezingTorrent>();
         fight.Wait(5.0);
@@ -226,8 +228,28 @@ public class RimeTalents
         var comets = fight.Damage<IceComet>();
 
         using var check = new Checks(fight);
-        check.Equal(0.2, comets[0].CritChance, what: "the first Cold Shower comet's crit chance");
-        check.True(comets.Skip(1).All(comet => comet.CritChance == 0), "no other comet has crit chance");
+        check.Equal(2, comets.Count);
+        check.Equal(0.2, comets[0].CritChance, what: "the Cold Shower comet's crit chance");
+        check.Equal(0.0, comets[1].CritChance, what: "the Avalanche comet's crit chance");
+        check.Equal(1, fight.Stacks(IcyFlow.Buff));
+    }
+
+    [Theory]
+    [InlineData(false, 0.0, 0.3333)]
+    [InlineData(false, 0.5, 0.3333)]
+    [InlineData(true, 0.0, 0.8)]
+    [InlineData(true, 0.25, 0.7)]
+    public void Icy_Flow_Gives_A_Cold_Shower_Comet_The_Impact_Delay_Of_A_Cast_Comet_With_Icy_Flow(bool icyFlow, double haste, double delay)
+    {
+        var fight = StepFights.Rime(haste: haste, talents: [IcyFlow.TalentId, ColdShower.TalentId]);
+        var thrown = false;
+        fight.ForceProcs(key => key == ColdShower.ProcKey ? !thrown && (thrown = true) : null);
+
+        if (icyFlow) fight.Cast<ColdSnap>();
+        fight.Cast<FreezingTorrent>();
+        fight.Wait(3.0);
+
+        AssertSeconds(fight.Damage<FreezingTorrent>()[0].Time.TotalSeconds + delay, fight.Damage<IceComet>().Single().Time.TotalSeconds);
     }
 
     [Fact]

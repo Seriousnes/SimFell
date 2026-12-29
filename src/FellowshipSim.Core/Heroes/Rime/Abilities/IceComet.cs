@@ -47,8 +47,10 @@ public partial class IceComet : RimeAbility
         Launch(ctx, target, ImpactDelay(ctx), raisesStruck: true);
     }
 
-    public void FreeCast(SimulationContext ctx, EnemyTarget target, object source, bool countsAsCast, double? impactDelaySeconds = null) =>
-        ResolveCast(ctx, target, source, () => Launch(ctx, target, impactDelaySeconds ?? ImpactDelay(ctx), countsAsCast));
+    public void FreeCast(SimulationContext ctx, EnemyTarget target, object source, bool countsAsCast, double impactDelaySeconds) =>
+        ResolveCast(ctx, target, source, () => Launch(ctx, target, HasReducedDelay ? ImpactDelay(ctx) : impactDelaySeconds, countsAsCast));
+
+    private bool HasReducedDelay => CurrentCast is { DelayReductionSeconds: > 0.0 };
 
     private double ImpactDelay(SimulationContext ctx)
     {
