@@ -100,7 +100,7 @@ public class SigilHuntersFocus
     [InlineData("Elarion", "Highwind Arrow", true)]
     [InlineData("Elarion", "Starfall Volley", true)]
     [InlineData("Elarion", "Multishot", true)]
-    [InlineData("Elarion", "Lunarlight Mark", true)]
+    [InlineData("Elarion", "Lunarlight Mark", false)]
     [InlineData("Elarion", "Event Horizon", false)]
     [InlineData("Elarion", "Skystrider's Grace", false)]
     [InlineData("Elarion", "Skystrider's Supremacy", false)]
