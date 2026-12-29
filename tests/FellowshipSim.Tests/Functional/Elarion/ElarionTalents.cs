@@ -542,6 +542,20 @@ public class ElarionTalents
         Assert.Equal(0.35, fight.Damage("Lunarlight Salvo").First().CritChance, 1e-9);
     }
 
+    [Theory]
+    [InlineData(false, 0.15)]
+    [InlineData(true, 0.35)]
+    public void Lunarlight_Affinity_Adds_20_Percent_Crit_Chance_To_Erupt(bool affinity, double critChance)
+    {
+        var fight = StepFights.Elarion(enemies: 3, crit: 0.15, talents: affinity ? [LunarlightAffinity.TalentId] : []);
+        fight.ForceProcs(key => key == LunarlightSalvo.ProcKey || key == LunarlightSalvo.EruptProcKey ? true : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: 3, on: fight.Enemy);
+
+        fight.Cast<HeartseekerBarrage>();
+
+        Assert.Equal(critChance, fight.Damage(LunarlightSalvo.EruptName).First().CritChance, 1e-9);
+    }
+
     [Fact]
     public void Lunarlight_Affinity_Starfall_Volley_Salvos_Do_Not_Take_A_Stack()
     {
