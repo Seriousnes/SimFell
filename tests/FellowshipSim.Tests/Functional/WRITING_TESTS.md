@@ -45,8 +45,8 @@ The whole suite runs in well under a second, since every fight is a few seconds 
 `Harness/StepDriver` runs a fight step by step: the test controls the hero, not an action list.
 
 - `Cast<T>()` casts and returns once the hero is free again (cast, channel and global cooldown over). `TryCast` returns the refusal
-  instead of throwing. A cast that starts while the hero is busy adds a warning with its ability and time to `Warnings`, and the test
-  output shows it with the test's name.
+  instead of throwing. A cast that starts while the hero is busy adds a warning with its ability and time to `Warnings`.
+  `dotnet test` shows it with the test's name under `--logger "console;verbosity=normal"`.
 - `StartCast<T>()` starts a cast and returns at once, with the cast under way: to try another cast in the middle of it
   (`fight.StartCast<FocusedShot>(); fight.Wait(0.5); fight.TryCast<EventHorizon>()`). `Wait` lets the cast go on. Use it extremely rarely: only in
   a test whose very point is that one action blocks another.
