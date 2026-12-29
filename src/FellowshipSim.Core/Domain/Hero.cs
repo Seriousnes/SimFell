@@ -468,9 +468,9 @@ public abstract class Hero : Actor
         }, "Spirit Refund");
     }
 
-    protected bool TriggerSpiritRefund(ResourceDef? resource, double amount, SimulationContext ctx)
+    protected bool TriggerSpiritRefund(ResourceDef? resource, double amount, SimulationContext ctx, double? chance = null)
     {
-        if (!RollSpiritRefund(ctx)) return false;
+        if (!RollSpiritRefund(ctx, chance ?? SpiritRefundChance(ctx.CurrentTime))) return false;
         Auras.Apply(RisingSpirit, ctx.CurrentTime);
         OnSpiritRefund?.Invoke(resource, amount, ctx);
         GainResource(SpiritPoints, SpiritPointsPerSpiritRefund, ctx);
@@ -497,14 +497,19 @@ public abstract class Hero : Actor
 
     public List<Func<SimTime, bool>> GuaranteedSpiritRefunds { get; } = new();
 
-    private bool RollSpiritRefund(SimulationContext ctx)
+    private double SpiritRefundChance(SimTime now)
+    {
+        var spirit = SpiritPercent(now);
+        return spirit / (1.0 + spirit);
+    }
+
+    private bool RollSpiritRefund(SimulationContext ctx, double chance)
     {
         foreach (var guaranteed in GuaranteedSpiritRefunds)
         {
             if (guaranteed(ctx.CurrentTime)) return true;
         }
-        var spirit = SpiritPercent(ctx.CurrentTime);
-        return ctx.Outcomes.RollProc(SpiritRefundProc, spirit / (1.0 + spirit), ctx);
+        return ctx.Outcomes.RollProc(SpiritRefundProc, chance, ctx);
     }
 
     public AuraDef Register(AuraDef def)
