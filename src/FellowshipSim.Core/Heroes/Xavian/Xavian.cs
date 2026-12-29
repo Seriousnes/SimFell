@@ -174,7 +174,9 @@ public sealed partial class Xavian : Hero
         NotifyResourceSpent(Mana, amount, ctx.CurrentTime);
     }
 
-    public bool RollBrilliantSpirit(SimulationContext ctx) => TriggerSpiritRefund(null, 0.0, ctx, SpiritPercent(ctx.CurrentTime));
+    private readonly ControlledRandomBool _brilliantSpiritStream = new();
+
+    public bool RollBrilliantSpirit(SimulationContext ctx) => TriggerSpiritRefund(null, 0.0, ctx, SpiritPercent(ctx.CurrentTime), _brilliantSpiritStream);
 
     public double ManaPerSecond(SimulationContext ctx)
     {
@@ -201,6 +203,7 @@ public sealed partial class Xavian : Hero
     {
         ResetCombatState();
         _swiftReprievalStream.Reset();
+        _brilliantSpiritStream.Reset();
         AuraOfSolace.ResetState();
         ShiningHalo.ResetState();
         SolarShield.ResetState();

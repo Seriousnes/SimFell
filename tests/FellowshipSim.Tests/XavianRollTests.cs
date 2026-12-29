@@ -14,6 +14,7 @@ public class XavianRollTests
 
     private const double MissAt6 = 0.99435335;
     private const double MissAt15 = 0.9649663;
+    private const double MissAt17 = 0.9551357;
     private const double MissAt20 = 0.9381754;
     private const double MissAt30 = 0.86363286;
     private const double MissAt50 = 0.64523506;
@@ -55,6 +56,20 @@ public class XavianRollTests
 
         Same([1 - MissAt15, 1 - MissAt15 * MissAt15], forced.ChancesOf(SunStrike.ProcKey));
         Assert.Equal(1, fight.Stacks(Xavian.SwiftReprieval));
+    }
+
+    [Fact]
+    public void Brilliant_Flashs_Spirit_Refund_Has_A_Stream_Of_Its_Own_By_The_Spirit_Proc_Handler()
+    {
+        var fight = StepFights.Of("Xavian", mainStat: 200, spirit: 0.2);
+        var forced = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+
+        fight.Apply(Xavian.SwiftReprieval, stacks: 2);
+        fight.CastWhenReady("Brilliant Flash");
+        fight.CastWhenReady("Solar Blades");
+        fight.CastWhenReady("Brilliant Flash");
+
+        Same([1 - MissAt20, 1 - MissAt17, 1 - MissAt20 * MissAt20], forced.ChancesOf(Hero.SpiritRefundProc));
     }
 
     [Fact]
