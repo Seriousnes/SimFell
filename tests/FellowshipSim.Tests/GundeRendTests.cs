@@ -127,6 +127,31 @@ public class GundeRendTests
         Assert.InRange(ticks[0], expected * (1.0 - RandomOutcomeSource.DamageSpread), expected * (1.0 + RandomOutcomeSource.DamageSpread));
     }
 
+    [Theory]
+    [InlineData(0, 3.0)]
+    [InlineData(1, 3.033)]
+    [InlineData(4, 3.133)]
+    public void Each_Gain_Of_Haste_Rates_A_Kept_Dot_Timer_Again_And_Costs_Rends_Tick_A_Server_Frame(int gains, double tick)
+    {
+        var (hero, ctx, enemy) = Fight([]);
+        var haste = AuraDef.Effect("Haste", 1, maxStacks: gains + 1, modifiers: StatModifier.Add(StatType.Haste, 0.01));
+        var time = SimTime.Zero;
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == Rend.AbilityId && time == SimTime.Zero) time = ctx.CurrentTime;
+        };
+        hero.Rend.Apply(ctx, enemy, 10_000);
+        for (var i = 1; i <= gains; i++)
+        {
+            ctx.RunUntil(SimTime.FromSeconds(0.5 * i));
+            hero.Auras.Apply(haste, ctx.CurrentTime);
+        }
+
+        ctx.RunUntil(SimTime.FromSeconds(4.0));
+
+        Assert.Equal(tick, time.TotalSeconds, 0.002);
+    }
+
     [Fact]
     public void Sundered_Flesh_Skips_Training_Dummies()
     {
