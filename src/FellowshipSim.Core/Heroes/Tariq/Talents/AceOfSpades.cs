@@ -14,13 +14,14 @@ public partial class AceOfSpades : Talent
         if (hero.GetAbility<ChainLightning>() is not { } chainLightning) return;
         chainLightning.SetCharges(Tuned.ChargedMaxCharges);
         var ppm = new RealPpm(ProcKey, Tuned.PPMChance);
+        var freeChain = new FreeChainLightning(hero, chainLightning, this, Tuned.ActivationToLightningDelay);
         Ability?[] spenders = [hero.GetAbility<SkullCrusher>(), hero.GetAbility<HammerStorm>()];
         foreach (var spender in spenders.OfType<Ability>())
         {
             spender.Hit += (in hit) =>
             {
                 if (hit.SimContext is not { } ctx || hit.Target is not { } target) return;
-                if (ppm.Roll(hero, ctx, target)) chainLightning.FreeCast(ctx, target, this);
+                if (ppm.Roll(hero, ctx, target)) freeChain.Cast(ctx, target);
             };
         }
     }

@@ -231,6 +231,26 @@ public class TariqTalents
         Assert.Equal(6, fight.Damage<ChainLightning>().Count);
     }
 
+    [Theory]
+    [InlineData("Heavy Strike", BloodAndThunder.TalentId)]
+    [InlineData("Skull Crusher", AceOfSpades.TalentId)]
+    public void A_Free_Chain_Lightning_Starts_Half_A_Second_Later_On_The_Last_Enemy_Damaged_By_The_Talents_Graphs(string spell, int talent)
+    {
+        var fight = WithTalent(talent, enemies: 3);
+        var last = fight.Context.AllEnemies[2];
+        fight.ForceProcs(key => key == BloodAndThunder.ProcKey || key == AceOfSpades.ProcKey ? true : null);
+
+        Assert.True(fight.StartCast(fight.Ability(spell)).Succeeded);
+        fight.Context.ApplyDamage(fight.Hero, last, 1.0, canCrit: false);
+        fight.Wait(1);
+
+        var chain = fight.Damage<ChainLightning>();
+        using var check = new Checks(fight);
+        check.Equal(6, chain.Count);
+        check.True(chain[0].Target == last.Name, "the first hit is on the last enemy damaged");
+        check.Equal(fight.CompletedAt(spell) + 0.5, chain[0].Time.TotalSeconds, 0.002);
+    }
+
     [Fact]
     public void Bloodline_Generates_1_Fury_Every_Second_In_Combat()
     {

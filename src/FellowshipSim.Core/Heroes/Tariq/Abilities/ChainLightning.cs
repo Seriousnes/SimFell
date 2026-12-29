@@ -48,34 +48,42 @@ public partial class ChainLightning : TariqAbility
         var castMultiplier = CastDamageMultiplier;
         var castCrit = (CurrentCast?.CritChance ?? 0.0) + hero.LightningCritChance;
         var hits = Tuned.MaxNumOfTargets + ExtraHits;
-        var hitSoFar = new HashSet<EnemyTarget>();
-        EnemyTarget? last = null;
+        var struck = new HashSet<EnemyTarget>();
+        var struckThisCycle = new HashSet<EnemyTarget>();
         for (var i = 0; i < hits; i++)
         {
-            var first = i == 0;
             ctx.Schedule(SimTime.FromSeconds(Tuned.FirstHitSeconds + i * Tuned.TimeBetweenTargets), c =>
             {
-                var next = NextTarget(c, target, first, last, hitSoFar);
-                if (next == null) return;
-                last = next;
-                if (next != target) hitSoFar.Add(next);
-                var motherload = 1.0 + DamagePerOtherEnemy * hitSoFar.Count;
+                if (NextTarget(c, target, struckThisCycle) is not { } next) return;
+                struckThisCycle.Add(next);
+                struck.Add(next);
+                var motherload = 1.0 + DamagePerOtherEnemy * (struck.Count - 1);
                 hero.GainFury(Tuned.FuryPerHit * FuryMultiplier, c, next);
                 DealDamage(c, next, damageMultiplier: castMultiplier * motherload, extraCritChance: castCrit);
             }, Name);
         }
     }
 
-    private EnemyTarget? NextTarget(SimulationContext ctx, EnemyTarget target, bool first, EnemyTarget? last, HashSet<EnemyTarget> hitSoFar)
+    private EnemyTarget? NextTarget(SimulationContext ctx, EnemyTarget target, HashSet<EnemyTarget> struckThisCycle)
     {
         var enemies = ctx.ActiveEnemies;
         if (enemies.Count == 0) return null;
-        var preferred = first && target is { IsSleeping: false } ? target : null;
-        for (var i = 0; preferred == null && i < enemies.Count; i++)
+        var preferred = Unstruck(enemies, target, struckThisCycle);
+        if (preferred == null)
         {
-            if (enemies[i] != target && enemies[i] != last && !hitSoFar.Contains(enemies[i])) preferred = enemies[i];
+            struckThisCycle.Clear();
+            preferred = Unstruck(enemies, target, struckThisCycle);
         }
-        preferred ??= enemies.FirstOrDefault(e => e != last) ?? enemies[0];
         return ctx.Outcomes.ChooseTarget(DamageLogId, enemies, ctx, preferred);
+    }
+
+    private static EnemyTarget? Unstruck(IReadOnlyList<EnemyTarget> enemies, EnemyTarget target, HashSet<EnemyTarget> struckThisCycle)
+    {
+        if (target is { IsSleeping: false } && !struckThisCycle.Contains(target)) return target;
+        for (var i = 0; i < enemies.Count; i++)
+        {
+            if (!struckThisCycle.Contains(enemies[i])) return enemies[i];
+        }
+        return null;
     }
 }
