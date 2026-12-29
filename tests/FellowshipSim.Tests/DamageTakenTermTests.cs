@@ -13,6 +13,7 @@ using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Vigour;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
@@ -66,6 +67,21 @@ public class DamageTakenTermTests
         Assert.Equal(StatModifier.Increased(StatType.Armor, 0.9), buff!.Aura.Modifiers.Single());
         Assert.Equal(99, buff.Aura.MaxStacks);
         Assert.Equal(1295.8, ArmorHit(buff.Aura, stacks: 3).Armor, 6);
+    }
+
+    [Theory]
+    [InlineData(1000187, 1.25)]
+    [InlineData(1001060, 1.1)]
+    public void Frostbitten_Strength_Adds_25_Percent_Damage_Taken_To_An_Enemy_And_Slumber_10_Percent(int logId, double factor)
+    {
+        var buff = PartyBuffs.Find(logId);
+        Assert.NotNull(buff);
+
+        var fight = StepFights.Elarion();
+        var before = fight.Hero.DamageMultiplierAgainst(fight.Enemy, fight.Now);
+        fight.Enemy.Auras.Apply(buff!.Aura, fight.Now);
+
+        Assert.Equal(factor, fight.Hero.DamageMultiplierAgainst(fight.Enemy, fight.Now) / before, 9);
     }
 
     [Fact]

@@ -31,6 +31,8 @@ public static class PartyBuffs
     public const int NaturalSelectionEffectId = 2731;
     public const int CreepingFrostbiteEffectId = 188;
     public const int TemptationEffectId = 645;
+    public const int FrostbittenStrengthEffectId = 187;
+    public const int SlumberEffectId = 1060;
 
     public const double TemptationHasteMultiplier = 1.04;
 
@@ -80,6 +82,10 @@ public static class PartyBuffs
         new(EnemyDebuff(BarbarousLasherGameCreature.Abilities, CrushArmorEffectId)),
 
         new(EnemyDebuff(PillagerGameCreature.Abilities, CreepingFrostbiteEffectId)),
+
+        new(EnemyDebuff(IcebiteReaverGameCreature.Abilities, FrostbittenStrengthEffectId)),
+
+        new(EnemyDebuff(VunKahrHeartOfTuzariGameCreature.Abilities, SlumberEffectId)),
 
         new(AuraDef.Effect("Greed's Embrace: Temptation", TemptationEffectId, maxStacks: 10, modifiers: StatModifier.Increased(StatType.Haste, TemptationHasteMultiplier))),
 
