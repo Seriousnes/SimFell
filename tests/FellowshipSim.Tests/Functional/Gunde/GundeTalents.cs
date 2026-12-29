@@ -505,6 +505,34 @@ public class GundeTalents
         Assert.Equal(picked + 0.5, Assert.Single(fight.Ticks(RavensPrecision.DamageEffectId)).Time.TotalSeconds, 0.01);
     }
 
+    [Theory]
+    [InlineData(false, 1.25)]
+    [InlineData(true, 1.0)]
+    public void Gundes_Death_Removes_Carnages_25_Percent_As_Effect_3207_Ignores_The_Dead(bool died, double multiplier)
+    {
+        var plain = PlainHit<GrimCarve>();
+        var fight = StepFights.Gunde(talents: [Carnage.TalentId]).WithoutDamageSpread();
+        if (died) fight.Hero.TriggerDied(fight.Context);
+
+        fight.Cast<GrimCarve>();
+        fight.Wait(0.3);
+
+        AssertRatio(multiplier, fight.Damage<GrimCarve>()[0].Value / plain);
+    }
+
+    [Theory]
+    [InlineData(false, 0.3)]
+    [InlineData(true, 0.0)]
+    public void Gundes_Death_Removes_Oathshatters_30_Percent_Crit_As_Effect_3215_Ignores_The_Dead(bool died, double crit)
+    {
+        var fight = StepFights.Gunde(talents: [Oathshatter.TalentId]);
+        if (died) fight.Hero.TriggerDied(fight.Context);
+
+        fight.Cast<HeartSplitter>();
+
+        Assert.Equal(crit, fight.Damage<HeartSplitter>()[0].CritChance, 1e-9);
+    }
+
     [Fact]
     public void Oathshatter_Adds_30_Percent_Crit_And_Explodes_Exsanguinate_On_A_Crit()
     {

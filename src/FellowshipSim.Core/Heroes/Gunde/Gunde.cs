@@ -120,6 +120,7 @@ public sealed partial class Gunde : Hero
         };
         OnDied += ctx =>
         {
+            HasDied = true;
             if (!PulsesFollowLog) _owedInBlood.LoseStacksOnDeath(ctx.CurrentTime);
         };
         Auras.OnGained += (aura, before, now) =>
@@ -166,5 +167,6 @@ public sealed partial class Gunde : Hero
         Rend.Reset();
         foreach (var stream in _randomStreams) stream.Reset();
         _feathersAlive = 0;
+        HasDied = false;
     }
 }
