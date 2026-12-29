@@ -21,9 +21,32 @@ public class ElarionLegendaries
         fight.Cast<HeartseekerBarrage>();
 
         using var check = new Checks(fight);
-        check.True(procs.ChancesOf(StarstrikersAscent.ProcKey).SequenceEqual([0.5]), "one roll at 50%");
+        check.Equal(1 - 0.64523506, procs.ChancesOf(StarstrikersAscent.ProcKey).Single(), 1e-6);
         check.True(fight.IsReady<HeartseekerBarrage>() == proc, proc ? "the barrage is ready" : "the barrage is on cooldown");
         check.True(fight.Has(ImpendingHeartseeker.Buff) == proc, proc ? "Impending Heartseeker is up" : "no Impending Heartseeker");
+    }
+
+    [Fact]
+    public void Starstrikers_Ascent_50_Percent_Roll_Rises_With_Each_Miss_And_Starts_Again_At_A_Proc_And_With_Each_Fight()
+    {
+        var fight = StepFights.Elarion(legendaries: [StarstrikersAscent.ChestItemId]);
+        var refunds = 0;
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? true
+            : key == StarstrikersAscent.ProcKey ? ++refunds == 3
+            : null);
+
+        for (var i = 0; i < 5; i++) Barrage();
+        fight.Hero.BeginFight(fight.Hero.SimContext!);
+        Barrage();
+
+        double[] expected = [1 - 0.64523506, 1 - Math.Pow(0.64523506, 2), 1 - Math.Pow(0.64523506, 3), 1 - 0.64523506, 1 - Math.Pow(0.64523506, 2), 1 - 0.64523506];
+        Assert.Equal(expected, procs.ChancesOf(StarstrikersAscent.ProcKey), (one, other) => Math.Abs(one - other) < 1e-6);
+
+        void Barrage()
+        {
+            fight.Wait(60.0);
+            fight.Cast<HeartseekerBarrage>();
+        }
     }
 
     [Fact]
