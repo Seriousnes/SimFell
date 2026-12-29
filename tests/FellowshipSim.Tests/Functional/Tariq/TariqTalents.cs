@@ -219,8 +219,8 @@ public class TariqTalents
         Assert.Empty(fight.Damage<ChainLightning>());
     }
 
-    [Fact(Skip = "Whether a free Chain Lightning needs Thunder Call is not known: to check in game")]
-    public void Blood_And_Thunder_Chain_Lightning_Works_Without_Thunder_Call()
+    [Fact]
+    public void Blood_And_Thunder_Chain_Lightning_Works_Without_Thunder_Call_By_Its_Graph_And_194_Logged_Chains()
     {
         var fight = WithTalent(BloodAndThunder.TalentId);
         fight.ForceProcs(key => key == BloodAndThunder.ProcKey ? true : null);
