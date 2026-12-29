@@ -720,7 +720,23 @@ public class TariqTalents
         check.Equal(1.0, fight.Damage<SkullCrusher>().Single().CritChance);
         check.Equal(1.0, fight.Damage("Thunder Call: Skull Crusher").Single().CritChance);
         check.Equal(1, chances.Count);
-        check.Equal(0.3, chances[0]);
+        check.Equal(0.13636714, chances[0], 1e-6);
+    }
+
+    [Fact]
+    public void Them_Bones_30_Percent_Rises_With_Each_Skull_Crusher_Without_A_Proc_By_Its_ControlledRandomBool()
+    {
+        var fight = WithTalent(ThemBones.TalentId);
+        var roll = 0;
+        var procs = fight.ForceProcs(key => key == ThemBones.ProcKey ? ++roll == 3 : null);
+
+        for (var i = 0; i < 4; i++)
+        {
+            fight.Set(Tariq.Fury, 100);
+            fight.CastWhenReady("Skull Crusher");
+        }
+
+        Assert.Equal([0.13636714, 0.25413828, 0.35584932, 0.13636714], procs.ChancesOf(ThemBones.ProcKey), (expected, actual) => Math.Abs(expected - actual) < 1e-6);
     }
 
     [Fact]
