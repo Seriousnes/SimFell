@@ -146,4 +146,23 @@ public class ArdeosAbilities
         using var check = new Checks(fight);
         foreach (var hit in hits) check.Ratio(1.0, hit.Value / hits[0].Value, what: $"hit at {hit.Time.TotalSeconds:F3}s");
     }
+
+    [Theory]
+    [InlineData(5, 1.0)]
+    [InlineData(8, 5.0 / 8)]
+    public void Fire_Ball_Falls_Off_By_The_Enemies_At_Its_Cast(int enemies, double shareSquared)
+    {
+        double BallHit(int count)
+        {
+            var fight = StepFights.Ardeos(enemies: count).WithoutDamageSpread();
+
+            fight.Cast<FireBall>(target: fight.Enemies()[0]);
+            if (count > 1) fight.Defeat(fight.Enemies()[^1]);
+            fight.Wait(1.0);
+
+            return fight.DirectHits<FireBall>()[0].Value;
+        }
+
+        AssertRatio(Math.Sqrt(shareSquared), BallHit(enemies) / BallHit(1));
+    }
 }

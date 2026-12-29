@@ -24,18 +24,18 @@ public partial class FireBall : ArdeosAbility
         TriggerCooldown(ctx);
         var castCrit = CurrentCast?.CritChance ?? 0.0;
         var castDamage = CastDamageMultiplier;
-        ctx.Schedule(SimTime.FromSeconds(Tuned.ImpactDelaySeconds), c => Strike(c, target, castCrit, castDamage), Name);
+        var targeted = ctx.ActiveEnemies.Count;
+        var falloff = targeted > Tuned.DamageScalingTargetCountThreshold ? Math.Sqrt((double)Tuned.DamageScalingTargetCountThreshold / targeted) : 1.0;
+        ctx.Schedule(SimTime.FromSeconds(Tuned.ImpactDelaySeconds), c => Strike(c, target, castCrit, castDamage * falloff), Name);
     }
 
     private void Strike(SimulationContext ctx, EnemyTarget target, double castCrit, double castDamage)
     {
         var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        if (struck.Count == 0) return;
-        var falloff = struck.Count > Tuned.DamageScalingTargetCountThreshold ? Math.Sqrt((double)Tuned.DamageScalingTargetCountThreshold / struck.Count) : 1.0;
         foreach (var enemy in struck)
         {
-            DealDamage(ctx, enemy, damageMultiplier: falloff * castDamage, extraCritChance: castCrit, onLanded: (c, dealt) =>
+            DealDamage(ctx, enemy, damageMultiplier: castDamage, extraCritChance: castCrit, onLanded: (c, dealt) =>
             {
                 if (dealt > 0) Ardeos.Dots.Apply(c, Dot, enemy, pool: dealt * DotFraction);
             });
