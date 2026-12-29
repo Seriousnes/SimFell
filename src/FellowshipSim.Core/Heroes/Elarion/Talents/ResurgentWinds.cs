@@ -30,7 +30,7 @@ public partial class ResurgentWinds : Talent
         hero.OnCastCompleted += (ability, _, _) =>
         {
             if (hero.SimContext is not { } ctx || !CanProc(ability)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) Grant(ctx);
+            if (highwind.ResurgentWindsRoll.Roll(ctx, ProcKey, Tuned.ProcChance)) Grant(ctx);
         };
     }
 

@@ -106,6 +106,34 @@ public class ElarionTalents
     }
 
     [Fact]
+    public void Resurgent_Winds_5_Percent_Roll_Rises_With_Each_Miss_And_Starts_Again_At_A_Gain()
+    {
+        var fight = StepFights.Elarion(talents: [ResurgentWinds.TalentId]);
+        var casts = 0;
+        var procs = fight.ForceProcs(key => key == ResurgentWinds.ProcKey ? ++casts == 3 : null);
+
+        for (var i = 0; i < 4; i++) fight.Cast<FocusedShot>();
+
+        var chances = procs.ChancesOf(ResurgentWinds.ProcKey);
+        double[] expected = [1 - 0.9960795, 1 - Math.Pow(0.9960795, 2), 1 - Math.Pow(0.9960795, 3), 1 - 0.9960795];
+        Assert.Equal(expected, chances, (one, other) => Math.Abs(one - other) < 1e-6);
+    }
+
+    [Fact]
+    public void Resurgent_Winds_Roll_Starts_Again_With_Each_Iteration()
+    {
+        var fight = StepFights.Elarion(talents: [ResurgentWinds.TalentId]);
+        var procs = fight.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
+        fight.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
+
+        fight.Hero.ResetForIteration();
+        fight.Cast<FocusedShot>();
+
+        Assert.Equal(1 - 0.9960795, procs.ChancesOf(ResurgentWinds.ProcKey).Last(), 1e-6);
+    }
+
+    [Fact]
     public void Fusillade_Adds_20_Percent_Crit_Chance_To_Heartseeker_Barrage_Only()
     {
         var fight = StepFights.Elarion(crit: 0.15, talents: [Fusillade.TalentId]);

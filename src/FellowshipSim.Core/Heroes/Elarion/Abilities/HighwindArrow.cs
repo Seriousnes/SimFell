@@ -10,6 +10,8 @@ public partial class HighwindArrow : ElarionAbility
 
     public bool HasResurgentWinds { get; set; }
 
+    public ControlledRandomBool ResurgentWindsRoll { get; } = new();
+
     public int CastRicochets { get; set; }
 
     public event Action<SimulationContext>? Cast;
@@ -81,4 +83,6 @@ public partial class HighwindArrow : ElarionAbility
         if (target != null) DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: (c, _) => After(c, ricochets));
         Cast?.Invoke(ctx);
     }
+
+    public override void ResetState() => ResurgentWindsRoll.Reset();
 }
