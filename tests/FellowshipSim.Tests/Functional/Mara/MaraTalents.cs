@@ -279,7 +279,7 @@ public class MaraTalents
     }
 
     [Fact]
-    public void Gushing_Blood_Raises_The_Bleed_By_50_Percent_On_Top_Of_Seething_Poison()
+    public void Gushing_Blood_Raises_The_Bleed_Of_An_Enemy_With_Seething_Poison_By_50_Percent()
     {
         var plainScenario = StepFights.Mara().WithoutDamageSpread();
         plainScenario.Set(Mara.ComboPoints, 1);
@@ -297,7 +297,7 @@ public class MaraTalents
         gushingScenario.Wait(4);
         var gushingBleedDamage = gushingScenario.Damage("Hemorrhage").First().Value;
 
-        AssertRatio(1.8, gushingBleedDamage / plainBleedDamage);
+        AssertRatio(1.5, gushingBleedDamage / plainBleedDamage);
     }
 
     [Fact]
@@ -316,7 +316,7 @@ public class MaraTalents
         fight.Cast<Backstab>();
 
         using var check = new Checks(fight);
-        check.Equal(0.3, procs.ChancesOf(CausticWounds.ProcKey).Single());
+        check.Equal(1 - 0.86363286, procs.ChancesOf(CausticWounds.ProcKey).Single(), 1e-6);
         check.Equal(1, fight.Damage("Caustic Poison").Count);
     }
 
@@ -335,15 +335,16 @@ public class MaraTalents
         var burstDamage = fight.Damage("Seething Burst").First().Value;
         using var check = new Checks(fight);
         foreach (var chance in procs.ChancesOf(SeethingBurst.ProcKey))
-            check.Equal(0.2, chance, what: "a Seething Burst roll's chance");
+            check.Equal(1 - 0.9381754, chance, 1e-6);
         check.Ratio(1.5 / 1.2276, burstDamage / tickDamage);
     }
 
     [Fact]
-    public void Corrosive_Spill_Has_A_3_Percent_Chance_Per_Combo_Point_Spent()
+    public void Corrosive_Spill_Rolls_3_Percent_Per_Combo_Point_Until_The_First_Success()
     {
         var fight = StepFights.Mara(talents: [CorrosiveSpill.TalentId]).WithoutDamageSpread();
-        var procs = fight.ForceProcs(key => key == CorrosiveSpill.ProcKey ? true : null);
+        var rolled = 0;
+        var procs = fight.ForceProcs(key => key == CorrosiveSpill.ProcKey ? ++rolled == 3 : null);
         fight.Set(Mara.ComboPoints, 4);
 
         fight.Cast<QueensFang>();
@@ -353,10 +354,11 @@ public class MaraTalents
         var chances = procs.ChancesOf(CorrosiveSpill.ProcKey);
         var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId);
         using var check = new Checks(fight);
-        check.Equal(4, chances.Count, what: "Corrosive Spill rolls");
-        foreach (var chance in chances)
-            check.Equal(0.03, chance, what: "a Corrosive Spill roll's chance");
-        check.True(ticks.Count > 0, what: "spill ticks");
+        check.Equal(3, chances.Count, what: "Corrosive Spill rolls");
+        for (var i = 0; i < chances.Count; i++)
+            check.Equal(1 - Math.Pow(0.99858737, i + 1), chances[i], 1e-6);
+        check.Equal(3, ticks.Count, what: "spill ticks");
+        check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
     }
 
     [Fact]
@@ -370,14 +372,14 @@ public class MaraTalents
 
         var ticks = fight.Ticks(Hemotoxin.PoisonEffectId);
         using var check = new Checks(fight);
-        check.Equal(0.12, procs.ChancesOf(Hemotoxin.ProcKey).First());
+        check.Equal(1 - 0.9775103, procs.ChancesOf(Hemotoxin.ProcKey).First(), 1e-6);
         check.True(ticks.Count >= 2);
         check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
     }
 
-    private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0)
+    private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0, bool gushingBlood = false)
     {
-        var fight = StepFights.Mara(haste: haste, enemies: 1 + others, talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Mara(haste: haste, enemies: 1 + others, talents: gushingBlood ? [Hemotoxin.TalentId, GushingBlood.TalentId] : [Hemotoxin.TalentId]).WithoutDamageSpread();
         var rolls = 0;
         fight.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ == 0 : null);
 
@@ -484,12 +486,12 @@ public class MaraTalents
     }
 
     [Fact]
-    public void Hemotoxins_Burst_Carries_The_Bleeds_Seething_Poison_Bonus()
+    public void Hemotoxins_Burst_Has_The_Bleeds_50_Percent_Of_Gushing_Blood()
     {
         var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        var poisoned = BurstFight(seethingPoison: true).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var poisoned = BurstFight(seethingPoison: true, gushingBlood: true).Ticks(Hemotoxin.BurstEffectId).Single().Value;
 
-        AssertRatio(1.2, poisoned / plain);
+        AssertRatio(1.5, poisoned / plain);
     }
 
     [Theory]

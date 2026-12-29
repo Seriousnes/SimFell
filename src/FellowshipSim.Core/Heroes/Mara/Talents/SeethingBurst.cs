@@ -13,11 +13,13 @@ public partial class SeethingBurst : Talent
     public override void Bind(Hero hero)
     {
         var mara = (Mara)hero;
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         var burst = new Burst(mara);
         mara.PoisonDamageIds.Add(burst.DamageLogId);
         mara.SeethingPoison.Ticked += (ctx, target) =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.AoeDamageProcChance, ctx, target)) burst.DealAoeDamage(ctx, ctx.ActiveEnemies);
+            if (roll.Roll(ctx, ProcKey, Tuned.AoeDamageProcChance, target)) burst.DealAoeDamage(ctx, ctx.ActiveEnemies);
         };
     }
 

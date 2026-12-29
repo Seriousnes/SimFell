@@ -274,7 +274,7 @@ public class MaraAbilities
     }
 
     [Fact]
-    public void Seething_Poison_Raises_The_Bleeds_Damage_By_20_Percent()
+    public void The_Bleed_Has_No_Bonus_From_Seething_Poison_Without_Gushing_Blood()
     {
         var plainScenario = StepFights.Mara().WithoutDamageSpread();
         plainScenario.Set(Mara.ComboPoints, 1);
@@ -292,7 +292,7 @@ public class MaraAbilities
         poisonedScenario.Wait(4);
         var poisonedBleedDamage = poisonedScenario.Damage("Hemorrhage").First().Value;
 
-        AssertRatio(1.2, poisonedBleedDamage / plainBleedDamage);
+        AssertRatio(1.0, poisonedBleedDamage / plainBleedDamage);
     }
 
     [Fact]

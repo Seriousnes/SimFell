@@ -10,10 +10,12 @@ public partial class VenomousDelight : Talent
     public override void Bind(Hero hero)
     {
         var mara = (Mara)hero;
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         hero.OnDamageDealt += (in hit) =>
         {
             if (hit.Amount <= 0 || hit.SimContext is not { } ctx || !mara.PoisonDamageIds.Contains(hit.AbilityId)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx, hit.Target)) mara.GainEnergy(Tuned.EnergyAdded, ctx);
+            if (roll.Roll(ctx, ProcKey, Tuned.Chance, hit.Target)) mara.GainEnergy(Tuned.EnergyAdded, ctx);
         };
     }
 }

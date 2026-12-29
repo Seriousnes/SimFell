@@ -15,6 +15,8 @@ public partial class Hemotoxin : Talent
     public override void Bind(Hero hero)
     {
         var mara = (Mara)hero;
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         var poison = new Poison(mara);
         var burst = new Burst(mara);
         mara.PoisonDamageIds.UnionWith([poison.DamageLogId, burst.DamageLogId]);
@@ -22,7 +24,7 @@ public partial class Hemotoxin : Talent
 
         void Roll(SimulationContext ctx, EnemyTarget target)
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ExplosivePoisonChance, ctx, target)) poison.AddStack(ctx, target);
+            if (roll.Roll(ctx, ProcKey, Tuned.ExplosivePoisonChance, target)) poison.AddStack(ctx, target);
         }
         foreach (var backstab in mara.Abilities.OfType<Backstab>()) backstab.Struck += Roll;
         if (mara.GetAbility<WidowsBite>() is { } widowsBite) widowsBite.Struck += Roll;
