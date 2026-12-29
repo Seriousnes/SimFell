@@ -187,16 +187,16 @@ public class ElarionOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.25)]
-    [InlineData(0.6, 0.6)]
-    public void Lunarlight_Salvos_Chance_Of_0_6_In_Place_Of_0_25_Is_The_Chance_Of_A_Hit(double? chance, double rolled)
+    [InlineData(null, 1 - 0.9042456)]
+    [InlineData(0.6, 1 - 0.51253676)]
+    public void Lunarlight_Salvos_Chance_Of_0_6_In_Place_Of_0_25_Is_The_Chance_Of_The_First_Hit(double? chance, double rolled)
     {
         var fight = Fight([], chance is { } amount ? [Ability("lunarlight_salvo", "chance_to_proc", amount)] : []);
         var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
         fight.Apply(LunarlightMark.Debuff, on: fight.Enemy);
         fight.Cast<CelestialShot>(crit: false);
         fight.Wait(1.0);
-        Assert.Equal(rolled, procs.ChancesOf(LunarlightSalvo.ProcKey)[0], 1e-9);
+        Assert.Equal(rolled, procs.ChancesOf(LunarlightSalvo.ProcKey)[0], 1e-6);
     }
 
     [Theory]

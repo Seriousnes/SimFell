@@ -14,6 +14,8 @@ public sealed partial class LunarlightSalvo : Ability
 
     public HashSet<int> KeepsMarkFor { get; } = new();
 
+    private readonly ControlledRandomBool _salvoRoll = new();
+
     private readonly HashSet<int> _noSalvo;
 
     private readonly Erupt _erupt;
@@ -25,6 +27,7 @@ public sealed partial class LunarlightSalvo : Ability
         _erupt = new Erupt(owner);
         _noSalvo = [Shoot.AbilityId, DamageLogId, _erupt.DamageLogId];
         owner.OnDamageDealt += OnHit;
+        owner.FightBegun += _ => _salvoRoll.Reset();
     }
 
     public Ability Eruption => _erupt;
@@ -39,7 +42,7 @@ public sealed partial class LunarlightSalvo : Ability
         var chance = hit.IsCrit ? Tuned.ChanceToProcIfCrit : Tuned.ChanceToProc;
         foreach (var chanceMultiplier in ChanceMultipliers) chance *= chanceMultiplier(hit.AbilityId);
         var keepsMark = KeepsMarkFor.Contains(hit.AbilityId);
-        if (!ctx.Outcomes.RollProc(keepsMark ? KeptMarkProcKey : ProcKey, Math.Min(1.0, chance), ctx, enemy)) return;
+        if (!_salvoRoll.Roll(ctx, keepsMark ? KeptMarkProcKey : ProcKey, chance, enemy)) return;
         if (!keepsMark) enemy.Auras.ConsumeStack(LunarlightMark.Debuff, now);
         DealDamage(ctx, enemy);
         if (hit.AbilityId == HeartseekerBarrage.AbilityId && ctx.Outcomes.RollProc(EruptProcKey, Tuned.ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc, ctx))

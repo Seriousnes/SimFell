@@ -21,8 +21,8 @@ public class ElarionLunarlightMark
     }
 
     [Theory]
-    [InlineData(false, 0.25)]
-    [InlineData(true, 0.5)]
+    [InlineData(false, 1 - 0.9042456)]
+    [InlineData(true, 1 - 0.64523506)]
     public void A_Hit_On_A_Marked_Enemy_Calls_Down_A_Salvo_25_Percent_Of_The_Time_And_A_Crit_50(bool crit, double chance)
     {
         var fight = StepFights.Elarion();
@@ -31,7 +31,7 @@ public class ElarionLunarlightMark
 
         fight.Cast<FocusedShot>(crit: crit);
 
-        Assert.Equal(chance, Assert.Single(procs.ChancesOf(LunarlightSalvo.ProcKey)), 1e-9);
+        Assert.Equal(chance, Assert.Single(procs.ChancesOf(LunarlightSalvo.ProcKey)), 1e-6);
     }
 
     [Theory]
@@ -52,7 +52,7 @@ public class ElarionLunarlightMark
         using var check = new Checks(fight);
         check.True(fight.Damage(ability).Count > 0);
         check.Equal(fight.Damage(ability).Count, chances.Count);
-        check.True(chances.All(chance => chance == 0.25));
+        for (var i = 0; i < chances.Count; i++) check.Equal(1 - Math.Pow(0.9042456, i + 1), chances[i], 1e-5, what: $"25% roll {i + 1}");
     }
 
     [Theory]
@@ -75,7 +75,39 @@ public class ElarionLunarlightMark
         using var check = new Checks(fight);
         check.True(tickCount > 0, "it ticks");
         check.Equal(tickCount, chances.Count, what: "salvo rolls: each tick's");
-        check.True(chances.All(chance => chance == 0.25), "each tick at 25%");
+        for (var i = 0; i < chances.Count; i++) check.Equal(1 - Math.Pow(0.9042456, i + 1), chances[i], 1e-5, what: $"25% roll {i + 1}");
+    }
+
+    [Fact]
+    public void Salvo_Rolls_Of_25_Percent_And_50_Percent_Have_One_Miss_Count_And_Start_Again_At_A_Salvo()
+    {
+        var fight = StepFights.Elarion();
+        var rolls = 0;
+        var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? ++rolls == 3 : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: LunarlightMark.Constants.MaxStacks, on: fight.Enemy);
+
+        fight.Cast<FocusedShot>(crit: false);
+        fight.Cast<FocusedShot>(crit: true);
+        fight.Cast<FocusedShot>(crit: false);
+        fight.Cast<FocusedShot>(crit: false);
+
+        double[] expected = [1 - 0.9042456, 1 - 0.9042456 * 0.64523506, 1 - 0.9042456 * 0.64523506 * 0.9042456, 1 - 0.9042456];
+        Assert.Equal(expected, procs.ChancesOf(LunarlightSalvo.ProcKey), (one, other) => Math.Abs(one - other) < 1e-6);
+    }
+
+    [Fact]
+    public void Salvo_Roll_Starts_Again_With_Each_Fight()
+    {
+        var fight = StepFights.Elarion();
+        var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemy);
+        fight.Cast<FocusedShot>(crit: false);
+
+        fight.Hero.BeginFight(fight.Hero.SimContext!);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemy);
+        fight.Cast<FocusedShot>(crit: false);
+
+        Assert.Equal(1 - 0.9042456, procs.ChancesOf(LunarlightSalvo.ProcKey).Last(), 1e-6);
     }
 
     [Fact]

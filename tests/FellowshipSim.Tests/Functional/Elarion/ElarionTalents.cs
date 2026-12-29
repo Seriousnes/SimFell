@@ -180,8 +180,8 @@ public class ElarionTalents
     }
 
     [Theory]
-    [InlineData(true, 0.5)]
-    public void Lunar_Fury_Doubles_Heartseeker_Barrages_Salvo_Chance(bool lunarFury, double chance)
+    [InlineData(true, 1 - 0.64523506)]
+    public void Lunar_Fury_Doubles_Heartseeker_Barrages_Salvo_Chance_To_50_Percent(bool lunarFury, double chance)
     {
         var fight = StepFights.Elarion(talents: lunarFury ? [LunarFury.TalentId] : []);
         var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
@@ -189,7 +189,7 @@ public class ElarionTalents
 
         fight.Cast<HeartseekerBarrage>();
 
-        Assert.Equal(chance, procs.ChancesOf(LunarlightSalvo.ProcKey)[0], 1e-9);
+        Assert.Equal(chance, procs.ChancesOf(LunarlightSalvo.ProcKey)[0], 1e-6);
     }
 
     [Fact]
