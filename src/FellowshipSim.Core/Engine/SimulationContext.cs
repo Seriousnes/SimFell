@@ -688,7 +688,7 @@ public class SimulationContext
             Avoidance: byAvoidance, DamageReduction: mitigated - byArmor - byAvoidance - blocked, Staggered: staggered, OthersAbsorbed: othersAbsorbed, HitReduced: reduced);
         if (ExternalHealing is { } judge && ReferenceEquals(judge.Member, member)) judge.Judge(hit, beforeAbsorbs, absorbed, amount, this);
         member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null, out var prevented);
-        if (prevented) taken = taken with { Amount = 0, Mitigated = taken.Mitigated + amount, DamageReduction = taken.DamageReduction + amount };
+        if (prevented) taken = taken with { Amount = 0, Absorbed = taken.Absorbed + amount, HitReduced = taken.HitReduced + amount };
         member.RaiseDamageTaken(taken, hit, this);
         return taken;
     }
