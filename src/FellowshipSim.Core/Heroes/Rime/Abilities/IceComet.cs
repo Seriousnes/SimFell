@@ -65,7 +65,7 @@ public partial class IceComet : RimeAbility
         var now = ctx.CurrentTime;
         var damage = BaseDamage(ctx, null) * CastDamageMultiplier;
         var critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
-        var strike = new CometStrike(target, damage, critChance, CritMultiplierAt(now));
+        var strike = new CometStrike(target, damage, critChance, CritMultiplierAt(now), ctx.ActiveEnemies);
         ctx.Schedule(SimTime.FromSeconds(delaySeconds), c =>
         {
             Land(c, strike);
@@ -79,11 +79,26 @@ public partial class IceComet : RimeAbility
 
     public double PulseDelaySeconds(int pulse) => pulse * Tuned.AoePeriod - PeriodicEffect.ServerFrameSeconds;
 
-    private void Land(SimulationContext ctx, CometStrike strike)
+    protected void Land(SimulationContext ctx, CometStrike strike)
     {
         var impactCrit = 0.0;
         foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(ctx);
-        Impact(ctx, strike.Target, strike.Damage, strike.CritChance + impactCrit, strike.CritMultiplier, fixedFalloff: null);
+        var enemies = ctx.ActiveEnemies.Count == 0 && strike.Target is { IsSleeping: false } ? [strike.Target] : ctx.ActiveEnemies;
+        var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
+        var damage = strike.Damage * FalloffAtCast(strike.EnemiesAtCast, struck);
+        foreach (var enemy in struck)
+        {
+            var now = ctx.CurrentTime;
+            ctx.ApplyDamage(Owner, enemy, damage * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
+                strike.CritChance + impactCrit + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), strike.CritMultiplier, snapshot: true);
+        }
+    }
+
+    private double FalloffAtCast(IReadOnlyList<EnemyTarget> enemiesAtCast, IReadOnlyList<EnemyTarget> struck)
+    {
+        if (enemiesAtCast.Count <= AoeTargetThreshold) return 1.0;
+        var inAreaAtCast = enemiesAtCast.Count(enemy => enemy.IsSleeping || struck.Contains(enemy));
+        return inAreaAtCast > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / inAreaAtCast) : 1.0;
     }
 
     public List<Func<SimulationContext, double>> ImpactCritChanceBonuses { get; } = new();
@@ -91,18 +106,5 @@ public partial class IceComet : RimeAbility
     private void RaiseStruck(SimulationContext ctx, CometStrike strike)
     {
         if (strike.Target != null) Struck?.Invoke(ctx, strike);
-    }
-
-    protected void Impact(SimulationContext ctx, EnemyTarget target, double damage, double critChance, double critMultiplier, double? fixedFalloff)
-    {
-        var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
-        var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
-        var falloff = fixedFalloff ?? (AoeTargetThreshold > 0 && struck.Count > AoeTargetThreshold ? Math.Sqrt(AoeTargetThreshold / struck.Count) : 1.0);
-        foreach (var enemy in struck)
-        {
-            var now = ctx.CurrentTime;
-            ctx.ApplyDamage(Owner, enemy, damage * falloff * Owner.DamageMultiplierAgainst(enemy, now), DamageLogId, TallyName, canCrit: true,
-                critChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), critMultiplier, snapshot: true);
-        }
     }
 }
