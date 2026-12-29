@@ -1,9 +1,11 @@
 @using System.Globalization
+@using Microsoft.Extensions.Logging
 @implements IDisposable
 @inject VisitorJobs Jobs
 @inject SimResultLibrary Results
 @inject SavedReports SavedReports
 @inject IAppViews Views
+@inject ILogger<ResultsSidebar> Log
 <div class="results" @onkeydown="OnKeyDown">
     <button type="button" class="toggle" aria-haspopup="true" aria-expanded="@(_open ? "true" : "false")" @onclick="Open">
         <svg class="icon" viewBox="0 0 16 16" aria-hidden="true">
@@ -72,6 +74,8 @@
 
 @code {
     private const int RecentCount = 100;
+
+    private const string FileProblem = "a file could not be read or changed.";
 
     private bool _open;
     private IReadOnlyList<RecentResult> _recent = [];
@@ -224,7 +228,11 @@
 
     private static bool IsStorageFailure(Exception exception) => exception is IOException or UnauthorizedAccessException or SavedReportException;
 
-    private void ShowFailure(string action, Exception exception) => Toasts.Show(MessageState.Error($"{action} failed: {exception.Message}"));
+    private void ShowFailure(string action, Exception exception)
+    {
+        Log.LogError(exception, "{Action} failed", action);
+        Toasts.Show(MessageState.Error($"{action} failed: {(exception is SavedReportException ? exception.Message : FileProblem)}"));
+    }
 
     private Task Edit(string action, SavedSimSummary sim, SavedReportEdit edit) => Change(action, async () =>
     {
