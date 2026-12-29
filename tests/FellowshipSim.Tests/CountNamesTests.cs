@@ -215,6 +215,7 @@ public class CountNamesTests
         talent.resurgent_winds.max_stacks
         talent.sacred_barrier.single_target_absorb_talent_single_target_absorb_charges_max_charges
         talent.schism.max_stacks
+        talent.second_wind.build_up_stacks
         talent.seething_burst.aoe_damage_num_targets_damage_falloff_threshold
         talent.shattering_obelisk.incoming_damage_to_damage_target_count_damage_scaling_threshold
         talent.shattering_obelisk.max_pulses
