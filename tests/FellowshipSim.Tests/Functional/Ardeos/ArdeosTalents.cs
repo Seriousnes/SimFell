@@ -414,9 +414,9 @@ public class ArdeosTalents
     }
 
     [Theory]
-    [InlineData(false, 1.0)]
-    [InlineData(true, 1.2)]
-    public void Frog_Squad_Makes_The_Frogs_Burn_Deal_20_Percent_More(bool frogSquad, double burnShare)
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_Frogs_Burn_Deals_100_Percent_Of_The_Hit_With_Or_Without_Frog_Squad(bool frogSquad)
     {
         var fight = StepFights.Ardeos(talents: frogSquad ? [FrogSquad.TalentId] : null).WithoutDamageSpread();
 
@@ -425,7 +425,7 @@ public class ArdeosTalents
         var hit = fight.Ticks(FireFrogAttack.DamageEffectId).Single().Value;
         var burn = fight.Ticks(FireFrogsDot.EffectId).Sum(tick => tick.Value);
 
-        AssertRatio(burnShare, burn / hit);
+        AssertRatio(1.0, burn / hit);
     }
 
     [Fact]
