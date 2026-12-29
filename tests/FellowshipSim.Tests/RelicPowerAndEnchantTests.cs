@@ -173,7 +173,8 @@ public class RelicPowerAndEnchantTests
         Assert.False(member.Health.IsDead);
         Assert.Equal(max, member.Health.Current);
         Assert.Equal(0, taken.Amount);
-        Assert.Equal(taken.Unmitigated, taken.Mitigated + taken.Absorbed, 6);
+        Assert.Equal(10 * max, taken.Absorbed, 6);
+        Assert.Equal(0, taken.Mitigated, 6);
         Assert.Equal(0, ctx.DealDamageTo(member, Hit(enemy, 1000)).Amount, 6);
         ctx.RunUntil(SimTime.FromSeconds(2.9));
         Assert.Equal(0, ctx.DealDamageTo(member, Hit(enemy, 1000)).Amount, 6);
