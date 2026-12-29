@@ -72,7 +72,9 @@ public class DamageTakenTermTests
     [Theory]
     [InlineData(1000187, 1.25)]
     [InlineData(1001060, 1.1)]
-    public void Frostbitten_Strength_Adds_25_Percent_Damage_Taken_To_An_Enemy_And_Slumber_10_Percent(int logId, double factor)
+    [InlineData(1000752, 0.5)]
+    [InlineData(1002959, 0.01)]
+    public void Frostbitten_Strength_Takes_125_Percent_Damage_Slumber_110_Together_Stronk_50_And_Sermon_Aegis_1(int logId, double factor)
     {
         var buff = PartyBuffs.Find(logId);
         Assert.NotNull(buff);
