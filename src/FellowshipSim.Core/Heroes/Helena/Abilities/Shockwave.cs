@@ -28,7 +28,7 @@ public partial class Shockwave : HelenaAbility
         VeteranOfWarReductions.Add(new VeteranOfWarReduction(typeof(ShieldsUp), tuned.ShieldsUpReductionSeconds));
     }
 
-    public void Explode(SimulationContext ctx, EnemyTarget target)
+    private void Explode(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
         var targets = ctx.Outcomes.SelectTargets(DamageLogId, Enemies(ctx, target), ctx);
@@ -46,6 +46,14 @@ public partial class Shockwave : HelenaAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
+        Release(ctx, target);
+    }
+
+    public void Trigger(SimulationContext ctx, EnemyTarget target, object source) =>
+        ResolveCast(ctx, target, source, () => Release(ctx, target));
+
+    private void Release(SimulationContext ctx, EnemyTarget target)
+    {
         Explode(ctx, target);
         Helena.GainToughness(ToughnessShare + BonusToughnessShare, ctx);
         ApplyVeteranOfWar(ctx);

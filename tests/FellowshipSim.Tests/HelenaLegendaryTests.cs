@@ -26,6 +26,12 @@ public class HelenaLegendaryTests
     private static void SetToughness(StepDriver fight, double share) =>
         fight.Hero.Resources.Get(Helena.Toughness).Current = share * Helena.Toughness.Max;
 
+    private static double Taken(StepDriver fight, EnemyTarget enemy, DamageSchool school)
+    {
+        SetToughness(fight, 0);
+        return fight.Context.DealDamageTo(fight.Context.HeroMember, new IncomingHit(enemy, 1, "Hit", 1000, school, TestFlags.NoRoll)).Amount;
+    }
+
     [Fact]
     public void Razor_Shrapnel_Is_0_4_Of_The_First_Hit_On_An_Enemy_With_Aftershocks_1_2_As_Effect_2357_Has_The_Empty_Preset()
     {
@@ -37,5 +43,49 @@ public class HelenaLegendaryTests
         var shrapnel = fight.Ticks(2357);
         Assert.Equal(3, shrapnel.Count);
         Assert.All(shrapnel, hit => Assert.Equal(0.4 * first, hit.Value, 6));
+    }
+
+    [Fact]
+    public void Vanguards_Advances_Shockwave_Raises_Toughness_By_0_25_And_Leaves_The_Cooldown_As_Ability_Graph_ToughnessMonitor()
+    {
+        var fight = Fight(VanguardsAdvance.LegsItemId, 3);
+        SetToughness(fight, 0);
+        fight.Cast<Charge>();
+        Assert.Equal(3, fight.Ticks(1272).Count);
+        Assert.Equal(0.25, HelenaOf(fight).ToughnessShare, 9);
+        Assert.True(fight.Hero.CooldownOf(fight.Ability<Shockwave>()).ChargesAt(fight.Now) > 0);
+    }
+
+    [Fact]
+    public void Vanguards_Advances_Shockwave_Has_Greater_Shockwaves_0_3_At_Full_Toughness()
+    {
+        static double Hit(double toughness)
+        {
+            var fight = Fight(VanguardsAdvance.LegsItemId, 1, GreaterShockwave.TalentId);
+            SetToughness(fight, toughness);
+            fight.Cast<Charge>(crit: false);
+            var hit = fight.Ticks(1272).Single();
+            return hit.Value / (hit.IsCrit ? fight.Hero.CritMultiplier(fight.Now) : 1.0);
+        }
+        Assert.Equal(1.3, Hit(1.0) / Hit(0.0), 6);
+    }
+
+    [Fact]
+    public void Vanguards_Advance_Takes_0_05_Off_Physical_Hits_Of_Each_Struck_Enemy_For_5_Seconds_As_Effect_2433()
+    {
+        var fight = Fight(VanguardsAdvance.LegsItemId, 2);
+        double[] Hits() =>
+        [
+            .. fight.Enemies().Select(enemy => Taken(fight, enemy, DamageSchool.Physical)),
+            Taken(fight, fight.Enemy, DamageSchool.Magic),
+        ];
+        var before = Hits();
+        fight.Cast<Shockwave>();
+        var after = Hits();
+        Assert.Equal(0.95, after[0] / before[0], 9);
+        Assert.Equal(0.95, after[1] / before[1], 9);
+        Assert.Equal(1.0, after[2] / before[2], 9);
+        fight.Wait(5.1);
+        Assert.Equal(before, Hits());
     }
 }
