@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Heroes.Elarion;
 using FellowshipSim.Core.Heroes.Elarion.Abilities;
 using FellowshipSim.Core.Heroes.Elarion.Talents;
 
@@ -77,6 +79,31 @@ public class ElarionTalents
         check.True(fight.Has(ImpendingHeartseeker.Buff));
         fight.WaitUntil(hit + 15.0 + 0.1);
         check.False(fight.Has(ImpendingHeartseeker.Buff));
+    }
+
+    [Theory]
+    [InlineData("Focused Shot", 1)]
+    [InlineData("Celestial Shot", 1)]
+    [InlineData("Multishot", 1)]
+    [InlineData("Heartseeker Barrage", 1)]
+    [InlineData("Starfall Volley", 1)]
+    [InlineData("Highwind Arrow", 0)]
+    [InlineData("Shoot", 0)]
+    [InlineData("Event Horizon", 0)]
+    [InlineData("Skystrider's Grace", 0)]
+    [InlineData("Skystrider's Supremacy", 0)]
+    [InlineData("Lunarlight Mark", 0)]
+    public void Resurgent_Winds_Rolls_On_The_5_Abilities_Its_Monitor_Waits_For(string ability, int rolls)
+    {
+        var fight = StepFights.Elarion(talents: [ResurgentWinds.TalentId]);
+        var procs = fight.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
+        fight.Set(Elarion.Focus, 100);
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast(ability);
+        fight.Wait(3.0);
+
+        Assert.Equal(rolls, procs.ChancesOf(ResurgentWinds.ProcKey).Count);
     }
 
     [Fact]

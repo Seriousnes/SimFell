@@ -9,6 +9,18 @@ namespace FellowshipSim.Tests.Functional;
 public class ElarionLunarlightMark
 {
     [Theory]
+    [InlineData("Lunarlight Mark", 0)]
+    [InlineData("Celestial Shot", 1)]
+    public void Lunarlight_Mark_Without_The_Targeted_Offensive_Tag_Gives_No_Hunters_Focus(string ability, int stacks)
+    {
+        var fight = StepFights.Of("Elarion", augmentations: [new(HuntersFocus.SigilId, 1)]);
+
+        fight.Cast(ability);
+
+        Assert.Equal(stacks, fight.Stacks(HuntersFocus.Buff));
+    }
+
+    [Theory]
     [InlineData(false, 0.25)]
     [InlineData(true, 0.5)]
     public void A_Hit_On_A_Marked_Enemy_Calls_Down_A_Salvo_25_Percent_Of_The_Time_And_A_Crit_50(bool crit, double chance)
