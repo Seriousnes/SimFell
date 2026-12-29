@@ -7,6 +7,7 @@ using FellowshipSim.UI.Services;
 using FellowshipSim.UI.Shell;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace FellowshipSim.UI;
 
@@ -26,7 +27,7 @@ public static class SimFellUIServiceCollectionExtensions
         services.AddSingleton<LogsSignIn>();
         services.TryAddSingleton<LogsSettingsStore>();
         services.AddSingleton<ActionListStore>();
-        services.AddSingleton(new SimJobQueue(jobs));
+        services.AddSingleton(provider => LoggedQueue(jobs, provider.GetRequiredService<ILogger<SimJobQueue>>()));
         services.TryAddSingleton<IFightReviewer, DiskFightReviewer>();
         services.TryAddSingleton<DungeonImport>();
         services.TryAddSingleton<IFightImporter, DiskFightImporter>();
@@ -50,6 +51,14 @@ public static class SimFellUIServiceCollectionExtensions
         services.AddScoped<ActionListsState>();
         services.AddScoped<Debugger.AplDebuggerState>();
         return services;
+    }
+
+    private static SimJobQueue LoggedQueue(SimJobQueueOptions? options, ILogger<SimJobQueue> log)
+    {
+        var queue = new SimJobQueue(options);
+        queue.SubscriberFailed += failure => log.LogError(failure.Exception, "{Type}.{Method} failed on job {Job}, {Title}",
+            failure.Subscriber.DeclaringType, failure.Subscriber.Name, failure.Job.Id, failure.Job.Title);
+        return queue;
     }
 
     public static IServiceCollection AddSimFellWebShell(this IServiceCollection services) =>
