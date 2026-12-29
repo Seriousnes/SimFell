@@ -17,10 +17,17 @@ public partial class ExecutionersGrin : Legendary
         if (hero.GetAbility<CullingStrike>() is not { } cullingStrike) return;
         cullingStrike.FreeStrike = Buff;
         cullingStrike.FreeStrikeFury = Tuned.FurySpent;
+        var roll = new ControlledRandomBool();
+        SimulationContext? fight = null;
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (hero.SimContext is not { } ctx) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx) && Tuned.MaxStacks > 0) hero.Auras.Apply(Buff, now);
+            if (fight != ctx)
+            {
+                fight = ctx;
+                roll.Reset();
+            }
+            if (roll.Roll(ctx, ProcKey, Tuned.Chance) && Tuned.MaxStacks > 0) hero.Auras.Apply(Buff, now);
         };
     }
 }

@@ -12,14 +12,31 @@ public class TariqLegendaries
     [Theory]
     [InlineData("Wild Swing")]
     [InlineData("Fated Strike")]
-    public void Executioners_Grin_Has_A_6_Percent_Chance_On_Every_Cast(string ability)
+    public void Executioners_Grin_Rolls_The_Controlled_Random_Bool_Of_6_Percent_On_Every_Cast(string ability)
     {
         var fight = StepFights.Tariq(enemies: 3, weaponAbilityId: FatedStrike.AbilityId, legendaries: [ExecutionersGrin.LegsItemId]);
         var procs = fight.ForceProcs(key => key == ExecutionersGrin.ProcKey ? false : null);
 
         fight.Cast(ability);
 
-        Assert.Equal([0.06], procs.ChancesOf(ExecutionersGrin.ProcKey));
+        Assert.Equal(1.0 - 0.99435335, Assert.Single(procs.ChancesOf(ExecutionersGrin.ProcKey)), 1e-7);
+    }
+
+    [Fact]
+    public void Executioners_Grins_Chance_Is_1_Minus_0_99435335_To_The_Nth_On_The_Nth_Cast_Since_A_Proc_From_The_Controlled_Random_Bool_Table()
+    {
+        var fight = StepFights.Tariq(legendaries: [ExecutionersGrin.LegsItemId]);
+        var rolls = 0;
+        var procs = fight.ForceProcs(key => key == ExecutionersGrin.ProcKey ? ++rolls == 3 : null);
+
+        for (var i = 0; i < 4; i++) fight.CastWhenReady("Wild Swing");
+
+        var chances = procs.ChancesOf(ExecutionersGrin.ProcKey);
+        Assert.Equal(4, chances.Count);
+        Assert.Equal(1.0 - 0.99435335, chances[0], 1e-6);
+        Assert.Equal(1.0 - Math.Pow(0.99435335, 2), chances[1], 1e-6);
+        Assert.Equal(1.0 - Math.Pow(0.99435335, 3), chances[2], 1e-6);
+        Assert.Equal(1.0 - 0.99435335, chances[3], 1e-6);
     }
 
     [Fact]
