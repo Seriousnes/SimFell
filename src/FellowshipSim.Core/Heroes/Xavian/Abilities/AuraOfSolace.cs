@@ -19,6 +19,7 @@ public partial class AuraOfSolace : XavianAbility
         var tuned = Tunings.Of<Tuning>();
         BaseCoefficient = tuned.DotDamageStrengthCoefficient;
         SetCooldown(AbilityCooldown);
+        ManaCost = tuned.AbilityCost;
         IgnoresGcd = true;
         AoeTargetThreshold = tuned.TargetThreshold;
         DamageLogId = LogIds.Effect(DamageEffectId);
@@ -29,6 +30,7 @@ public partial class AuraOfSolace : XavianAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
+        PayMana(ctx);
         var now = ctx.CurrentTime;
         var aura = ++_aura;
         if (IsActive(now))

@@ -179,4 +179,34 @@ public class XavianRollTests
 
         Assert.Equal(4, fight.Stacks(SunStrike.Sunstruck, fight.Enemy));
     }
+
+    [Fact]
+    public void Aura_Of_Solace_Costs_10_Mana_And_Rolls_Spirit_Refund_At_Each_Cast_On_And_Off_By_Its_Commit()
+    {
+        var fight = StepFights.Of("Xavian", mainStat: 200, spirit: 0.2);
+        var forced = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        var xavian = (Xavian)fight.Hero;
+
+        for (var cast = 0; cast < 2; cast++)
+        {
+            var held = xavian.ManaHeld;
+            xavian.AuraOfSolace.Execute(fight.Context, fight.Enemy);
+            Assert.Equal(held - 10, xavian.ManaHeld, 6);
+        }
+
+        Assert.False(xavian.AuraOfSolace.IsActive(fight.Context.CurrentTime));
+        Same([1 - MissAt17, 1 - MissAt17 * MissAt17], forced.ChancesOf(Hero.SpiritRefundProc));
+    }
+
+    [Fact]
+    public void Aura_Of_Solaces_Upkeep_Has_No_Spirit_Refund_Roll_By_The_Tag_SkipSpiritRefund()
+    {
+        var fight = StepFights.Of("Xavian", mainStat: 200, spirit: 0.2);
+        var forced = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+
+        ((Xavian)fight.Hero).AuraOfSolace.Execute(fight.Context, fight.Enemy);
+        fight.Wait(5.0);
+
+        Assert.Single(forced.ChancesOf(Hero.SpiritRefundProc));
+    }
 }
