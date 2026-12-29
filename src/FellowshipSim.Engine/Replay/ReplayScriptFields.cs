@@ -78,6 +78,7 @@ public static class ReplayScriptFields
     public const string FromPlayer = "from_player";
     public const string MitigationUnlogged = "mitigation_unlogged";
     public const string ToughnessTierShare = "toughness_tier_share";
+    public const string AllyToughnessShare = "ally_toughness_share";
     public const string Absorb = "absorb";
     public const string Attacker = "attacker";
     public const string HitAbilityId = "hit_ability_id";

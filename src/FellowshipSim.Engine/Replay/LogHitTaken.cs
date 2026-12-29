@@ -38,6 +38,8 @@ public class LogHitTaken
 
     [JsonPropertyName(ReplayScriptFields.ToughnessTierShare)] public double? ToughnessTierShare { get; set; }
 
+    [JsonPropertyName(ReplayScriptFields.AllyToughnessShare)] public double? AllyToughnessShare { get; set; }
+
     public double? ResourceShare(int logType)
     {
         double? at = ResourceSharesAt != null && ResourceSharesAt.TryGetValue(logType, out var atShare) ? atShare : null;

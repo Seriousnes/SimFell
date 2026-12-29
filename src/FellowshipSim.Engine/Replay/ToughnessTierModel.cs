@@ -49,6 +49,12 @@ internal sealed class ToughnessTierModel
         return share;
     }
 
+    public double? ShareAt(double timestamp)
+    {
+        if (_pending.Count > 0 && _pending[0].Timestamp != timestamp) Flush(timestamp, null);
+        return double.IsNaN(_data) ? null : _synced / _maximum;
+    }
+
     private void Flush(double timestamp, int? hitSource)
     {
         foreach (var pending in _pending)
