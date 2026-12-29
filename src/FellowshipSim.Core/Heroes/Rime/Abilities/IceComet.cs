@@ -6,6 +6,8 @@ public partial class IceComet : RimeAbility
 
     public const double ImpactDelayFixedSeconds = 0.30;
     public const double ImpactDelayHastedSeconds = 1.0;
+    public const double FallSeconds = 0.5;
+    public double FreeImpactDelaySeconds => Tuned.FallSeconds - Tuned.AoePeriod + PeriodicEffect.ServerFrameSeconds;
 
     public event Action<SimulationContext, CometStrike>? Struck;
 
@@ -47,8 +49,8 @@ public partial class IceComet : RimeAbility
         Launch(ctx, target, ImpactDelay(ctx), raisesStruck: true);
     }
 
-    public void FreeCast(SimulationContext ctx, EnemyTarget target, object source, bool countsAsCast, double impactDelaySeconds) =>
-        ResolveCast(ctx, target, source, () => Launch(ctx, target, HasReducedDelay ? ImpactDelay(ctx) : impactDelaySeconds, countsAsCast));
+    public void FreeCast(SimulationContext ctx, EnemyTarget target, object source, bool countsAsCast, double impactDelaySeconds, int pulses = 1) =>
+        ResolveCast(ctx, target, source, () => Launch(ctx, target, HasReducedDelay ? ImpactDelay(ctx) : impactDelaySeconds, countsAsCast, pulses));
 
     private bool HasReducedDelay => CurrentCast is { DelayReductionSeconds: > 0.0 };
 
@@ -58,7 +60,7 @@ public partial class IceComet : RimeAbility
         return Tuned.ImpactDelayFixedSeconds + hasted / (1.0 + Owner.GetHaste(ctx.CurrentTime));
     }
 
-    private void Launch(SimulationContext ctx, EnemyTarget target, double delaySeconds, bool raisesStruck)
+    private void Launch(SimulationContext ctx, EnemyTarget target, double delaySeconds, bool raisesStruck, int pulses = 1)
     {
         var now = ctx.CurrentTime;
         var damage = BaseDamage(ctx, null) * CastDamageMultiplier;
@@ -67,6 +69,7 @@ public partial class IceComet : RimeAbility
         ctx.Schedule(SimTime.FromSeconds(delaySeconds), c =>
         {
             Land(c, strike);
+            for (var pulse = 1; pulse < pulses; pulse++) Repeat(c, strike, pulse);
             if (raisesStruck) RaiseStruck(c, strike);
         }, Name);
     }
@@ -85,7 +88,7 @@ public partial class IceComet : RimeAbility
 
     public List<Func<SimulationContext, double>> ImpactCritChanceBonuses { get; } = new();
 
-    protected void RaiseStruck(SimulationContext ctx, CometStrike strike)
+    private void RaiseStruck(SimulationContext ctx, CometStrike strike)
     {
         if (strike.Target != null) Struck?.Invoke(ctx, strike);
     }

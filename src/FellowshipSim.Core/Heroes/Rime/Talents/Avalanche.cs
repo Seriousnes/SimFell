@@ -10,6 +10,8 @@ public partial class Avalanche : Talent
     public const int CometsFromStrikingTrice = 2;
     public static readonly ProcKey ProcKey = ProcKey.Of("avalanche");
     public static readonly ProcKey SecondProcKey = ProcKey.Of("avalanche_second");
+    public static readonly ProcKey RisingTalonsProcKey = ProcKey.Of("avalanche_rising_talons");
+    public static readonly ProcKey RisingTalonsSecondProcKey = ProcKey.Of("avalanche_rising_talons_second");
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -18,15 +20,22 @@ public partial class Avalanche : Talent
     {
         var comet = hero.GetAbility<IceComet>();
         if (comet == null) return;
-        foreach (var source in hero.Abilities.OfType<IceComet>()) source.Struck += (ctx, strike) =>
+        comet.Struck += (ctx, strike) =>
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, AnyExtraChance, ctx)) return;
-            var extra = ctx.Outcomes.RollProc(SecondProcKey, SecondExtraChance, ctx) ? Tuned.CometsFromStrikingTrice : Tuned.CometsFromStrikingTwice;
-            for (var i = 1; i <= extra; i++)
-            {
-                if (source is RisingTalons) comet.FreeCast(ctx, strike.Target, source: this, countsAsCast: false, impactDelaySeconds: comet.PulseDelaySeconds(i));
-                else comet.Repeat(ctx, strike, i);
-            }
+            var extra = RollExtraComets(ctx, ProcKey, SecondProcKey);
+            for (var pulse = 1; pulse <= extra; pulse++) comet.Repeat(ctx, strike, pulse);
         };
+        if (hero.GetAbility<RisingTalons>() is not { } talons) return;
+        talons.Cast += (ctx, target) =>
+        {
+            var extra = RollExtraComets(ctx, RisingTalonsProcKey, RisingTalonsSecondProcKey);
+            if (extra > 0) comet.FreeCast(ctx, target, source: this, countsAsCast: false, comet.FreeImpactDelaySeconds, extra);
+        };
+    }
+
+    private int RollExtraComets(SimulationContext ctx, ProcKey anyKey, ProcKey secondKey)
+    {
+        if (!ctx.Outcomes.RollProc(anyKey, AnyExtraChance, ctx)) return 0;
+        return (int)(ctx.Outcomes.RollProc(secondKey, SecondExtraChance, ctx) ? Tuned.CometsFromStrikingTrice : Tuned.CometsFromStrikingTwice);
     }
 }

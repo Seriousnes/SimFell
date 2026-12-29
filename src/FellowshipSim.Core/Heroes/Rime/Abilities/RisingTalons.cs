@@ -11,6 +11,8 @@ public partial class RisingTalons : IceComet
     public const double FirstWaveDelaySeconds = 0.30;
     public const double WaveIntervalSeconds = 4.0 / 30.0;
 
+    public event Action<SimulationContext, EnemyTarget>? Cast;
+
     public RisingTalons(Rime owner) : base(owner, AbilityId, AbilityName)
     {
         BaseCoefficient = Coefficient;
@@ -46,14 +48,13 @@ public partial class RisingTalons : IceComet
         var critMultiplier = CritMultiplierAt(now);
         for (var i = 0; i < spikes; i++)
         {
-            var first = i == 0;
             ctx.Schedule(SimTime.FromSeconds(Tuned.FirstWaveDelaySeconds + i * Tuned.WaveIntervalSeconds), c =>
             {
                 var impactCrit = 0.0;
                 foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
                 Impact(c, target, damage, critChance + impactCrit, critMultiplier, fixedFalloff: 1.0);
-                if (first) RaiseStruck(c, new CometStrike(target, damage, critChance, critMultiplier));
             }, Name);
         }
+        Cast?.Invoke(ctx, target);
     }
 }
