@@ -167,7 +167,7 @@ public class TariqResourceEconomy
     }
 
     [Fact]
-    public void Each_Spender_Cast_Rolls_One_Spirit_Refund_At_Spirit_Over_1_Plus_Spirit()
+    public void Each_Spender_Cast_Rolls_One_Spirit_Refund_At_1_Minus_The_17_Percent_Miss_Factor_To_The_Roll_Count_By_HeroUtils_RollForSpiritProc()
     {
         var fight = StepFights.Tariq(spirit: 0.2);
         var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
@@ -179,7 +179,8 @@ public class TariqResourceEconomy
         fight.Cast<HammerStorm>();
         var rolls = procs.ChancesOf(Hero.SpiritRefundProc);
         check.Equal(2, rolls.Count, what: "rolls after Hammer Storm");
-        foreach (var chance in rolls) check.Equal(0.2 / 1.2, chance, what: "a Spirit Refund roll's chance");
+        check.Equal(1 - 0.9551357, rolls[0], 1e-6, what: "the first Spirit Refund roll's chance");
+        check.Equal(1 - 0.9551357 * 0.9551357, rolls[1], 1e-6, what: "the second Spirit Refund roll's chance");
     }
 
     [Fact]
