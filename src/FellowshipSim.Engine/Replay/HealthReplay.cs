@@ -169,7 +169,7 @@ internal sealed class HealthReplay
         if (!_records) return;
         if (hit.Immune) taken = taken with { Unmitigated = hit.Unmitigated, Mitigated = hit.Unmitigated };
         var hookParts = HookParts(hit);
-        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, IncomingHitTerms.CreatureHitOf(hit.AbilityId, _prepared.LoggedIds) == null, hookParts, armor));
+        HitsTaken.Add(new HitTakenPair(hit, taken, school, flags, chances, !IncomingHitTerms.HasRecord(hit.AbilityId, _prepared.LoggedIds), hookParts, armor));
         if (taken.Outcome is not (IncomingHitOutcome.Miss or IncomingHitOutcome.Dodge or IncomingHitOutcome.Parry))
         {
             foreach (var (absorbId, byHero, part) in ExternalShares(hit, _externalTaken))

@@ -59,6 +59,35 @@ public class IncomingHitTermsTests
         Assert.NotEqual(EffectCalculationFlags.None, flags & EffectCalculationFlags.AoeMultiplier);
     }
 
+    private const EffectCalculationFlags Magic = EffectCalculationFlags.IncomingMultipliers | EffectCalculationFlags.MagicDamageReduction
+        | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
+
+    private const EffectCalculationFlags Physical = EffectCalculationFlags.Armor | EffectCalculationFlags.IncomingMultipliers
+        | EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier;
+
+    private const EffectCalculationFlags Area = EffectCalculationFlags.Avoidance | EffectCalculationFlags.AoeMultiplier | EffectCalculationFlags.DifficultyMultipliers;
+
+    [Theory]
+    [InlineData(1000007, DamageSchool.Physical, EffectCalculationFlags.None)]
+    [InlineData(1000150, DamageSchool.Magic, EffectCalculationFlags.None)]
+    [InlineData(1000144, DamageSchool.Magic, Magic)]
+    [InlineData(1002135, DamageSchool.Physical, Physical)]
+    [InlineData(148, DamageSchool.Magic, Magic | EffectCalculationFlags.DifficultyMultipliers)]
+    [InlineData(1946, DamageSchool.Magic, Magic | EffectCalculationFlags.DifficultyMultipliers)]
+    [InlineData(457, DamageSchool.Magic, Magic | Area)]
+    [InlineData(1429, DamageSchool.Magic, Magic | Area)]
+    [InlineData(1000051, DamageSchool.Magic, Magic | Area)]
+    [InlineData(1000846, DamageSchool.Magic, Magic | Area)]
+    [InlineData(1002994, DamageSchool.Physical, Magic | Area)]
+    [InlineData(539, DamageSchool.Physical, Physical | Area)]
+    public void A_Logged_Effect_Of_No_Creature_Slot_Takes_Its_Records_School_And_Preset(int logId, DamageSchool school, EffectCalculationFlags flags)
+    {
+        var hit = new LogHitTaken { AbilityId = logId, AbilityType = 1, HitType = 1 };
+        var fallbacks = 0;
+        Assert.Equal(new HitTerms(school, flags), IncomingHitTerms.For([hit], _ => fallbacks++)(hit));
+        Assert.Equal(0, fallbacks);
+    }
+
     [Fact]
     public void A_Logged_Shatterstrike_Is_Effect_924_And_922_On_A_Player_With_Frozen()
     {

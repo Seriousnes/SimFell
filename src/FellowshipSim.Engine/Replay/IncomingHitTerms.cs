@@ -47,6 +47,9 @@ public static class IncomingHitTerms
         return found;
     });
 
+    public static bool HasRecord(int logId, IReadOnlySet<int>? loggedIds = null) =>
+        CreatureHitOf(logId, loggedIds) != null || LoggedEffectHits.Of(logId) != null;
+
     public static IReadOnlySet<int> LoggedIds(IReadOnlyList<LogHitTaken> hits) => hits.Select(h => h.AbilityId).ToHashSet();
 
     public static HitTerms Of(CreatureAbilityHit hit) =>
@@ -61,6 +64,7 @@ public static class IncomingHitTerms
         return hit =>
         {
             if (CreatureHitOf(hit.AbilityId, logged, Frozen(hit.Time)) is { } creatureHit) return Of(creatureHit);
+            if (LoggedEffectHits.Of(hit.AbilityId) is { } effectHit) return Of(effectHit);
             if (hit.AbilityId == ThornsAbilityId) return new HitTerms(DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalDirect.Flags);
             fallbacks?.Invoke(hit);
             return logRule(hit);
