@@ -160,7 +160,7 @@ public class RelicPowerAndEnchantTests
     }
 
     [Fact]
-    public void The_Mountain_Keeps_A_Killing_Hit_At_1_Health_With_3_Seconds_Of_Immunity_Once_In_480_Seconds()
+    public void The_Mountain_Takes_A_Killing_Hit_To_0_Damage_With_3_Seconds_Of_Immunity_Once_In_480_Seconds()
     {
         var (ctx, enemy) = Fight(0, TheMountain.ProtectiveEnchantId);
         var member = ctx.HeroMember;
@@ -168,14 +168,16 @@ public class RelicPowerAndEnchantTests
         Assert.Equal(3, TheMountain.ImmuneSeconds);
         Assert.Equal(480, TheMountain.CooldownSeconds);
 
-        ctx.DealDamageTo(member, Hit(enemy, 10 * max));
+        var taken = ctx.DealDamageTo(member, Hit(enemy, 10 * max));
 
         Assert.False(member.Health.IsDead);
-        Assert.Equal(1, member.Health.Current);
+        Assert.Equal(max, member.Health.Current);
+        Assert.Equal(0, taken.Amount);
+        Assert.Equal(taken.Unmitigated, taken.Mitigated + taken.Absorbed, 6);
         Assert.Equal(0, ctx.DealDamageTo(member, Hit(enemy, 1000)).Amount, 6);
         ctx.RunUntil(SimTime.FromSeconds(2.9));
         Assert.Equal(0, ctx.DealDamageTo(member, Hit(enemy, 1000)).Amount, 6);
-        Assert.Equal(1, member.Health.Current);
+        Assert.Equal(max, member.Health.Current);
 
         ctx.RunUntil(SimTime.FromSeconds(3.1));
         ctx.DealDamageTo(member, Hit(enemy, 10 * max));
@@ -201,7 +203,23 @@ public class RelicPowerAndEnchantTests
         secondMember.Health.Restore(max, secondContext);
         secondContext.DealDamageTo(secondMember, Hit(secondEnemy, 10 * max));
         Assert.False(secondMember.Health.IsDead);
-        Assert.Equal(1, secondMember.Health.Current);
+        Assert.Equal(max, secondMember.Health.Current);
+    }
+
+    [Fact]
+    public void A_Lethal_Hit_With_The_Mountain_On_Cooldown_Has_Its_Whole_Damage()
+    {
+        var (ctx, enemy) = Fight(0, TheMountain.ProtectiveEnchantId);
+        var member = ctx.HeroMember;
+        var max = member.Health.Max;
+        ctx.DealDamageTo(member, Hit(enemy, 10 * max));
+        ctx.RunUntil(SimTime.FromSeconds(3.1));
+
+        var lethal = ctx.DealDamageTo(member, Hit(enemy, 10 * max));
+
+        Assert.True(member.Health.IsDead);
+        Assert.Equal(10 * max, lethal.Amount, 6);
+        Assert.Equal(0, lethal.Mitigated, 6);
     }
 
     [Fact]

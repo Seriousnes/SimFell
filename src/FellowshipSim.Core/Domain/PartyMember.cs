@@ -94,7 +94,8 @@ public sealed class PartyMember
     {
         var absorbed = TakeByAbsorbs(amount, ctx);
         var lost = Math.Max(0.0, amount - absorbed);
-        Health.Lose(lost, ctx, cause);
+        Health.Lose(lost, ctx, cause, out var prevented);
+        if (prevented) lost = 0.0;
         SelfDamageTaken?.Invoke(this, lost, absorbed, ctx);
     }
 
