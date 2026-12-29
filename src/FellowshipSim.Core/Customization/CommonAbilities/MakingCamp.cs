@@ -16,6 +16,7 @@ public partial class MakingCamp : Ability
     {
         CastTime = SimTime.FromSeconds(CastTimeSeconds);
         CastTimeScalesWithHaste = false;
+        IgnoresGcd = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
