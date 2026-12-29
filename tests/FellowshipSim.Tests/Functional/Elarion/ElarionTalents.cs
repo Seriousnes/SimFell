@@ -63,21 +63,20 @@ public class ElarionTalents
     }
 
     [Fact]
-    public void The_Barrage_Resets_And_Impending_Heartseeker_Starts_When_The_Celestial_Shot_Hits()
+    public void The_Barrage_Resets_And_Impending_Heartseeker_Starts_At_The_Celestial_Shots_Cast()
     {
         var fight = StepFights.Elarion(talents: [ImpendingHeartseeker.TalentId]);
         fight.Cast<HeartseekerBarrage>();
         fight.Apply(CelestialShot.Impetus);
 
         fight.Cast<CelestialShot>();
-        fight.Wait(1.0);
-        var hit = fight.Damage<CelestialShot>().Single().Time.TotalSeconds;
+        var cast = fight.CompletedAt("Celestial Shot");
 
         using var check = new Checks(fight);
         check.True(fight.IsReady<HeartseekerBarrage>());
-        fight.WaitUntil(hit + 15.0 - 0.1);
+        fight.WaitUntil(cast + 15.0 - 0.1);
         check.True(fight.Has(ImpendingHeartseeker.Buff));
-        fight.WaitUntil(hit + 15.0 + 0.1);
+        fight.WaitUntil(cast + 15.0 + 0.1);
         check.False(fight.Has(ImpendingHeartseeker.Buff));
     }
 

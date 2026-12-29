@@ -139,7 +139,7 @@ public class ElarionLunarlightMark
     }
 
     [Fact]
-    public void A_Celestial_Shot_Using_Celestial_Impetus_Can_Call_Down_A_Salvo_On_The_Marks_It_Applies()
+    public void A_Celestial_Shot_Using_Celestial_Impetus_Marks_After_Its_Damage_And_Calls_No_Salvo_On_Those_Marks()
     {
         var fight = StepFights.Elarion();
         fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true : null);
@@ -148,8 +148,8 @@ public class ElarionLunarlightMark
         fight.Cast<CelestialShot>();
 
         using var check = new Checks(fight);
-        check.Equal(1, fight.Damage("Lunarlight Salvo").Count);
-        check.Equal(2, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
+        check.Equal(0, fight.Damage("Lunarlight Salvo").Count);
+        check.Equal(3, fight.Stacks(LunarlightMark.Debuff, on: fight.Enemy));
     }
 
     [Fact]
