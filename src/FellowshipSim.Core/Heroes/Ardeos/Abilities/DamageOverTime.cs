@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public abstract class DamageOverTime : Ability
 {
+    private const int MaxDebuffStacks = 99;
+
     protected DamageOverTime(Ardeos owner, int effectId, string name, double periodSeconds, double durationSeconds, DotStacking stacking)
         : base(owner, LogIds.Effect(effectId), name)
     {
@@ -9,7 +11,7 @@ public abstract class DamageOverTime : Ability
         Duration = durationSeconds;
         Stacking = stacking;
         TicksScaleWithHaste = stacking != DotStacking.Accumulate;
-        Debuff = AuraDef.Effect(name, effectId, maxStacks: 99);
+        Debuff = DebuffOf(effectId);
         AplName = AuraSlots.NameOfAura(name);
         owner.AddDot(this);
     }
@@ -34,7 +36,9 @@ public abstract class DamageOverTime : Ability
 
     public bool PartialFinalTick { get; protected set; } = true;
 
-    public AuraDef Debuff { get; }
+    public int StacksPerTick { get; protected set; }
+
+    public AuraDef Debuff { get; private set; }
 
     public List<Func<SimulationContext, DotInstance, double>> TickCritChanceBonuses { get; } = new();
 
@@ -49,6 +53,14 @@ public abstract class DamageOverTime : Ability
 
     public double DamagePerSecond(SimulationContext ctx, DotInstance dot) =>
         TickDamage(ctx, dot) * Ardeos.Dots.Rate(this, ctx.CurrentTime) / BasePeriod;
+
+    protected void UseEffect(int effectId)
+    {
+        DamageLogId = LogIds.Effect(effectId);
+        Debuff = DebuffOf(effectId);
+    }
+
+    private AuraDef DebuffOf(int effectId) => AuraDef.Effect(Name, effectId, maxStacks: MaxDebuffStacks);
 
     internal void Tick(SimulationContext ctx, DotInstance dot, double fraction)
     {
@@ -68,7 +80,7 @@ public abstract class DamageOverTime : Ability
         {
             DealDamage(ctx, target, damageMultiplier: fraction * StackMultiplier(dot), extraCritChance: extraCrit);
         }
-        dot.Ticks++;
+        if (StacksPerTick > 0) Ardeos.Dots.AddStacks(ctx, dot, StacksPerTick);
         Ticked?.Invoke(ctx, dot, fraction);
     }
 

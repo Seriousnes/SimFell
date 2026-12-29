@@ -16,7 +16,7 @@ public class ArdeosTalents
 
         for (var i = 0; i < 59; i++) fight.Cast<SearingBlaze>();
 
-        Assert.Equal((int)Math.Floor(fight.Seconds() / 2 * (1 + haste)), fight.Ticks(SearingBlazeDot.EffectId).Count);
+        Assert.Equal((int)Math.Floor(fight.Seconds() / 2 * (1 + haste)), fight.Ticks(agonizingBlaze ? 1819 : 1820).Count);
     }
 
     [Theory]
@@ -202,19 +202,18 @@ public class ArdeosTalents
 
     [Theory]
     [InlineData("Searing Blaze", 30.0)]
-    public void Slow_Burn_Never_Extends_An_Effect_Past_Its_Full_Duration(string effect, double duration)
+    [InlineData("Engulfing Flames", 9.0)]
+    public void Slow_Burn_Extends_An_Effect_Past_Its_Full_Duration(string effect, double duration)
     {
         var fight = StepFights.Ardeos(talents: [SlowBurn.TalentId]);
 
         fight.Cast<FireBall>();
         fight.Wait(1.0);
-        var ballLanded = fight.DirectHits<FireBall>().Single().Time.TotalSeconds;
-        var cappingTick = ballLanded + 4.0;
-        var castTime = effect == "Engulfing Flames" ? 1.5 : 0.0;
-        fight.WaitUntil(cappingTick - 0.25 - castTime);
+        var landed = fight.DirectHits<FireBall>().Single().Time.TotalSeconds;
+        fight.WaitUntil(landed + 2.1);
 
         fight.Cast(effect);
-        var end = cappingTick + duration + 0.5 * 4;
+        var end = fight.CompletedAt(effect) + duration + 0.5 * 5;
 
         fight.WaitUntil(end - 0.1);
         Assert.True(fight.HasDebuff(effect));
@@ -641,5 +640,65 @@ public class ArdeosTalents
         Assert.Equal(1, fight.Charges<EngulfingFlames>());
         fight.WaitUntil(end + 0.1);
         Assert.Equal(2, fight.Charges<EngulfingFlames>());
+    }
+
+    [Fact]
+    public void Agonizing_Blaze_Tick_Deals_4_Percent_More_Per_Stack_From_1_Stack_Up_To_10()
+    {
+        List<StepEvent> Ticks(params int[] talents)
+        {
+            var fight = StepFights.Ardeos(talents: talents).WithoutDamageSpread();
+
+            fight.Cast<SearingBlaze>();
+            fight.Wait(29);
+
+            return fight.Ticks(talents.Length > 0 ? 1819 : 1820);
+        }
+
+        var plain = Ticks()[0].Value;
+        var ticks = Ticks(AgonizingBlaze.TalentId);
+
+        using var check = new Checks();
+        check.Equal(15, ticks.Count);
+        for (var i = 0; i < ticks.Count; i++) check.Ratio((1.0 + 0.04 * Math.Min(i + 1, 10)) / 1.04, ticks[i].Value / plain, what: $"tick {i + 1}");
+    }
+
+    [Theory]
+    [InlineData(14, 3.1)]
+    [InlineData(16, 3.2)]
+    public void Intensifying_Inferno_Adds_Up_To_220_Percent(int engulfingFlames, double multiplier)
+    {
+        double WaveDamage(bool intensifyingInferno)
+        {
+            var fight = StepFights.Ardeos(talents: intensifyingInferno ? [IntensifyingInferno.TalentId] : null).WithoutDamageSpread();
+            for (var i = 0; i < engulfingFlames; i++) fight.ArdeosOf().Dots.Apply(fight.Context, fight.Ability<EngulfingFlames>().Dot, fight.Enemy);
+
+            fight.Cast<InfernalWave>();
+            fight.Wait(1.0);
+
+            return fight.Damage<InfernalWave>().Single().Value;
+        }
+
+        AssertRatio(multiplier, WaveDamage(intensifyingInferno: true) / WaveDamage(intensifyingInferno: false));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.4)]
+    public void Spontaneous_Combustion_Has_One_Controlled_Roll_Of_11_Percent_For_Both_Dots(double crit)
+    {
+        var fight = StepFights.Ardeos(talents: [SpontaneousCombustion.TalentId], crit: crit);
+        var procs = fight.ForceProcs(key =>
+            key == SpontaneousCombustion.SearingBlazeProcKey || key == SpontaneousCombustion.EngulfingFlamesProcKey ? false : null);
+
+        fight.Cast<SearingBlaze>();
+        fight.Cast<EngulfingFlames>();
+        fight.Wait(8);
+        var chances = procs.ChancesOf(SpontaneousCombustion.SearingBlazeProcKey).Concat(procs.ChancesOf(SpontaneousCombustion.EngulfingFlamesProcKey))
+            .Order().ToList();
+
+        using var check = new Checks(fight);
+        check.True(chances.Count > 4);
+        for (var i = 0; i < chances.Count; i++) check.Equal(1.0 - Math.Pow(0.98108995, i + 1), chances[i], 1e-6, what: $"roll {i + 1}");
     }
 }

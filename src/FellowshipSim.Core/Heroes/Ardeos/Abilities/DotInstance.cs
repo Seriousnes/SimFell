@@ -19,8 +19,6 @@ public sealed class DotInstance
 
     public int Stacks { get; internal set; } = 1;
 
-    public int Ticks { get; internal set; }
-
     public double TickAmount { get; internal set; }
 
     public double CinderScale { get; internal set; } = 1.0;

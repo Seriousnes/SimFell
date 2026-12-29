@@ -76,6 +76,18 @@ public class ArdeosAbilities
         foreach (var hit in wildfireHits) check.Ratio(1.3, hit.Value / plainHit, what: $"hit at {hit.Time.TotalSeconds:F3}s");
     }
 
+    [Fact]
+    public void Searing_Blaze_Tick_Deals_4_Percent_More_For_Its_One_Stack()
+    {
+        var fight = StepFights.Ardeos().WithoutDamageSpread();
+
+        fight.Cast<SearingBlaze>();
+        fight.Cast<EngulfingFlames>();
+        fight.Wait(4);
+
+        AssertRatio(0.64695 * 1.04 / 1.8886, fight.Ticks(1820)[0].Value / fight.Ticks(2325)[0].Value);
+    }
+
     [Theory]
     [InlineData("Engulfing Flames", 9.0)]
     public void Incinerate_Never_Extends_An_Effect_Past_Its_Full_Duration(string effect, double duration)

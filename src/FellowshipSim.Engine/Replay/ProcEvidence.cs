@@ -83,6 +83,8 @@ public static class ProcEvidence
         new(ReignOfFire.ProcKey, ReignOfFire.Buff.LogId),
         new(SpontaneousCombustion.SearingBlazeProcKey, LogIds.Effect(SearingBlazeDot.EffectId), DelaySeconds: 0.35, MinDelaySeconds: -0.35,
             HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
+        new(SpontaneousCombustion.AgonizingBlazeProcKey, LogIds.Effect(SearingBlazeDot.StackingEffectId), DelaySeconds: 0.35, MinDelaySeconds: -0.35,
+            HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
         new(SpontaneousCombustion.EngulfingFlamesProcKey, LogIds.Effect(EngulfingFlamesDot.EffectId), DelaySeconds: 0.35, MinDelaySeconds: -0.35,
             HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
 

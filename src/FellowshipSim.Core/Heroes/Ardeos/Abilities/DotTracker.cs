@@ -119,6 +119,13 @@ public sealed class DotTracker
         Schedule(ctx, dot);
     }
 
+    public void AddStacks(SimulationContext ctx, DotInstance dot, int stacks)
+    {
+        if (!dot.IsActive || dot.Stacks >= dot.Effect.MaxStacks) return;
+        dot.Stacks = Math.Min(dot.Effect.MaxStacks, dot.Stacks + stacks);
+        UpdateDebuff(dot.Effect, dot.Target, ctx.CurrentTime);
+    }
+
     public void Reset()
     {
         foreach (var dot in _active)

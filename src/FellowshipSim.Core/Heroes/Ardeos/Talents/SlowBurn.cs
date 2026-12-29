@@ -25,7 +25,7 @@ public partial class SlowBurn : Talent
             for (var i = 0; i < on.Count; i++)
             {
                 var other = on[i];
-                if (other.Effect == engulfing || other.Effect == searing) ardeos.Dots.Extend(ctx, other, seconds, maxRemainingSeconds: other.FullDurationSeconds);
+                if (other.Effect == engulfing || other.Effect == searing) ardeos.Dots.Extend(ctx, other, seconds);
             }
         };
     }
