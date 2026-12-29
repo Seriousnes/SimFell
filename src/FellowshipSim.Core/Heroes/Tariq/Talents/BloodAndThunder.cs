@@ -16,6 +16,8 @@ public partial class BloodAndThunder : Talent
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
@@ -23,9 +25,10 @@ public partial class BloodAndThunder : Talent
     {
         if (hero.GetAbility<HeavyStrike>() is not { } heavyStrike || hero.GetAbility<ChainLightning>() is not { } chainLightning) return;
         var freeChain = new FreeChainLightning(hero, chainLightning, this, Tuned.ActivationToLightningDelay);
+        hero.FightBegun += _ => _stream.Reset();
         heavyStrike.Struck += (ctx, target) =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx, target)) freeChain.Cast(ctx, target);
+            if (_stream.Roll(ctx, ProcKey, Tuned.ProcChance, target)) freeChain.Cast(ctx, target);
         };
     }
 }

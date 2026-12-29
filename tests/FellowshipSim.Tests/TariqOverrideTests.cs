@@ -220,14 +220,14 @@ public class TariqOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.2)]
-    [InlineData(0.5, 0.5)]
+    [InlineData(null, 0.0618246)]
+    [InlineData(0.5, 0.35476494)]
     public void Blood_And_Thunders_Chance_Of_0_5_In_Place_Of_0_2_Is_Its_Roll(double? chance, double rolled)
     {
         var fight = Fight([BloodAndThunder.TalentId], Lines(Talent("blood_and_thunder", "proc_chance", chance)));
         var procs = fight.ForceProcs(key => key == BloodAndThunder.ProcKey ? false : null);
         fight.Cast<HeavyStrike>();
-        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(BloodAndThunder.ProcKey)), 9);
+        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(BloodAndThunder.ProcKey)), 1e-6);
     }
 
     [Theory]

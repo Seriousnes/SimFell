@@ -188,7 +188,20 @@ public class TariqTalents
         check.Equal(6, fight.Damage<ChainLightning>().Count);
         check.True(fight.TryCast<ChainLightning>().Succeeded);
         check.Equal(1, chances.Count);
-        check.Equal(0.2, chances[0]);
+        check.Equal(0.0618246, chances[0], 1e-6);
+    }
+
+    [Fact]
+    public void Blood_And_Thunders_20_Percent_Rises_With_Each_Heavy_Strike_Without_A_Proc_By_Its_ControlledRandomBool()
+    {
+        var fight = WithTalent(BloodAndThunder.TalentId);
+        var roll = 0;
+        var procs = fight.ForceProcs(key => key == BloodAndThunder.ProcKey ? ++roll == 3 : null);
+
+        for (var i = 0; i < 4; i++) fight.CastWhenReady("Heavy Strike");
+        fight.Wait(1);
+
+        Assert.Equal([0.0618246, 0.1198269, 0.1742433, 0.0618246], procs.ChancesOf(BloodAndThunder.ProcKey), (expected, actual) => Math.Abs(expected - actual) < 1e-6);
     }
 
     [Fact]
