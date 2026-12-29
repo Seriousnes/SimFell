@@ -284,6 +284,28 @@ public class HelenaDefensiveTests
         Assert.Equal([1 - 0.64523506, 1 - Math.Pow(0.64523506, 2), 1 - Math.Pow(0.64523506, 3)], procs.ChancesOf(SwordAndBoard.ProcKey), (a, b) => Math.Abs(a - b) < 1e-6);
     }
 
+    [Theory]
+    [InlineData(2.0, 15.6)]
+    [InlineData(10.0, 14.0)]
+    public void Sweeping_Strikes_Bleed_Refreshes_To_12_Seconds_And_At_Most_3_6_Left_And_Keeps_Its_1_5_Second_Timer(double refreshAt, double seconds)
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        var bleed = hero.GetAbility<SweepingStrikeBleed>()!;
+        var ticks = new List<double>();
+        hero.OnDamageDealt += (in hit) => { if (hit.AbilityId == 1001276) ticks.Add(hit.Timestamp.TotalSeconds); };
+        var start = ctx.CurrentTime;
+        bleed.ApplyTo(ctx, enemy);
+        ctx.RunUntil(start + SimTime.FromSeconds(refreshAt));
+        var interval = ticks[0] - start.TotalSeconds;
+        bleed.ApplyTo(ctx, enemy);
+        Assert.Equal(seconds, (enemy.Auras.Get(SweepingStrikeBleed.Debuff, ctx.CurrentTime)!.ExpiresAt - ctx.CurrentTime).TotalSeconds, 0.1);
+        ctx.RunUntil(start + SimTime.FromSeconds(refreshAt + seconds - 0.2));
+        Assert.True(bleed.IsOn(enemy, ctx));
+        for (var i = 1; i < ticks.Count; i++) Assert.Equal(interval, ticks[i] - ticks[i - 1], 0.02);
+        ctx.RunUntil(start + SimTime.FromSeconds(refreshAt + seconds + 0.2));
+        Assert.False(bleed.IsOn(enemy, ctx));
+    }
+
     private readonly record struct ShieldMasteryFight(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits,
         ShieldThrow ShieldThrow, ShieldsUp ShieldsUp);
 
