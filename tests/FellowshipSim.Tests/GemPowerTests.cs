@@ -302,18 +302,20 @@ public class GemPowerTests
     }
 
     [Fact]
-    public void Gilded_Broach_Heals_40_Percent_Of_Max_Health_When_Dipping_Under_20_Percent_Once_Every_180_Seconds()
+    public void Gilded_Broach_Heals_40_Percent_Of_Max_Health_By_Expertise_When_Dipping_To_20_Percent_Once_Every_180_Seconds()
     {
         var (ctx, _) = Fight(new CharacterBuild { Relic1ItemId = GildedBroach.RelicItemId });
+        ctx.Outcomes = new ScriptedHeals(ctx.Outcomes);
+        var heal = 0.4 * (1.0 + ctx.Player.Expertise(SimTime.Zero));
 
         Lose(ctx, 0.7);
         Assert.Equal(0.3, Share(ctx), 9);
-        Lose(ctx, 0.15);
-        Assert.Equal(0.15 + GildedBroach.Constants.HealMaxHealthFraction, Share(ctx), 9);
+        Lose(ctx, 0.1);
+        Assert.Equal(0.2 + heal, Share(ctx), 9);
         Assert.Equal(0.4, GildedBroach.Constants.HealMaxHealthFraction);
         Assert.Equal(0.2, GildedBroach.Constants.HealthThreshold);
 
-        Lose(ctx, 0.4);
+        Lose(ctx, 0.05 + heal);
         Assert.Equal(0.15, Share(ctx), 9);
         ctx.RunUntil(SimTime.FromSeconds(179));
         ctx.HeroMember.Health.Restore(0.1 * ctx.HeroMember.Health.Max, ctx);
@@ -322,7 +324,7 @@ public class GemPowerTests
         ctx.RunUntil(SimTime.FromSeconds(181));
         ctx.HeroMember.Health.Restore(0.1 * ctx.HeroMember.Health.Max, ctx);
         Lose(ctx, 0.1);
-        Assert.Equal(0.55, Share(ctx), 9);
+        Assert.Equal(0.15 + heal, Share(ctx), 9);
         Assert.Equal(180, GildedBroach.RelicPassiveCooldown);
     }
 
@@ -353,5 +355,15 @@ public class GemPowerTests
         ctx.RunUntil(SimTime.FromSeconds(300));
         Assert.Equal(1.0, Share(ctx), 9);
         Assert.True(ctx.Player.Auras.HasAura(Ruby.AllNodes[5].Grants!, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void A_Hit_That_Kills_The_Hero_Gives_No_Gilded_Broach_Heal()
+    {
+        var (ctx, _) = Fight(new CharacterBuild { Relic1ItemId = GildedBroach.RelicItemId });
+
+        Lose(ctx, 1.1);
+        Assert.True(ctx.HeroMember.Health.IsDead);
+        Assert.Equal(0.0, Share(ctx));
     }
 }

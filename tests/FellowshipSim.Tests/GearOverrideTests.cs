@@ -372,18 +372,19 @@ public class GearOverrideTests
     [Fact]
     public void Gilded_Broachs_1_05_Main_Stat_And_Its_Heal_Of_0_4_Below_0_2_Of_Health_Change()
     {
-        static void Check(double mainStat, double health, double lost, params EngineOverride[] lines)
+        static void Check(double mainStat, double health, double healed, double lost, params EngineOverride[] lines)
         {
             var fight = Fight(WithRelic(GildedBroach.RelicItemId), lines);
             var plain = Fight(WithRelic(0));
             Assert.Equal(mainStat, fight.MainStat() / plain.MainStat(), 9);
+            fight.Context.Outcomes = new ScriptedHeals(fight.Context.Outcomes);
             var member = fight.Context.HeroMember.Health;
             member.Lose(member.Max * lost, fight.Context);
-            Assert.Equal(health, member.Current / member.Max, 6);
+            Assert.Equal(health + healed * (1.0 + fight.Context.Player.Expertise(SimTime.Zero)), member.Current / member.Max, 6);
         }
-        Check(1.05, 0.4, 0.6);
-        Check(1.05, 0.5, 0.9);
-        Check(1.5, 0.6, 0.6, Relic("gilded_broach", "power_scaler", 1.5), Relic("gilded_broach", "health_threshold", 0.5), Relic("gilded_broach", "heal_max_health_fraction", 0.2));
+        Check(1.05, 0.4, 0, 0.6);
+        Check(1.05, 0.1, 0.4, 0.9);
+        Check(1.5, 0.4, 0.2, 0.6, Relic("gilded_broach", "power_scaler", 1.5), Relic("gilded_broach", "health_threshold", 0.5), Relic("gilded_broach", "heal_max_health_fraction", 0.2));
     }
 
     [Theory]

@@ -24,11 +24,11 @@ public partial class GildedBroach : RelicPassive
             if (hero.FollowsLog) return;
             var health = ctx.HeroMember.Health;
             if (health.IsDead || health.Current >= before || health.Max <= 0) return;
-            if (before / health.Max < Tuned.HealthThreshold || health.Current / health.Max >= Tuned.HealthThreshold) return;
+            if (before / health.Max <= Tuned.HealthThreshold || health.Current / health.Max > Tuned.HealthThreshold) return;
             var now = ctx.CurrentTime;
             if (hero.Auras.HasAura(HealCooldown, now)) return;
             hero.Auras.Apply(HealCooldown, now);
-            MaxHealthHeal.Instant(ctx, hero, Tuned.HealMaxHealthFraction);
+            MaxHealthHeal.Direct(ctx, hero, Tuned.HealMaxHealthFraction);
         };
     }
 }
