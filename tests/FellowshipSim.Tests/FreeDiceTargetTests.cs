@@ -2,11 +2,14 @@ using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
 public class FreeDiceTargetTests
 {
+    private const int HitId = 7;
+
     [Fact]
     public async Task Time_Shards_The_Log_Shows_Landing_Nowhere_Count_Nothing()
     {
@@ -31,6 +34,45 @@ public class FreeDiceTargetTests
         Assert.Equal(1891, dice(ticks));
         Assert.Equal(157, log(remnant));
         Assert.Equal(157, dice(remnant));
+    }
+
+    [Fact]
+    public void The_Preferred_Enemy_Is_Struck_While_The_Log_Has_A_Hit_On_It()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+        var dice = Dice(enemies[0], enemies[2]);
+
+        for (var i = 0; i < 20; i++) Assert.Same(enemies[2], dice.ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[2]));
+    }
+
+    [Fact]
+    public void Without_A_Logged_Hit_On_The_Preferred_Enemy_The_Target_Is_One_The_Log_Has_A_Hit_On()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+        var dice = Dice(enemies[0], enemies[2]);
+
+        var struck = Enumerable.Range(0, 50).Select(_ => dice.ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[1])).ToHashSet();
+
+        Assert.Equal(new HashSet<EnemyTarget?> { enemies[0], enemies[2] }, struck);
+    }
+
+    [Fact]
+    public void Without_A_Logged_Hit_On_Any_Enemy_The_Preferred_Enemy_Is_Struck()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+
+        Assert.Same(enemies[1], Dice().ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[1]));
+        Assert.Null(Dice().ChooseTarget(HitId, enemies, fight.Context));
+    }
+
+    private static FreeDiceOutcomeSource Dice(params EnemyTarget[] hit)
+    {
+        var script = new ReplayScript();
+        script.Observations.Damage.AddRange(hit.Select(enemy => new LogDamage { AbilityId = HitId, Target = new UnitRef(enemy.Id, enemy.InstanceId), Amount = 1 }));
+        return new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions());
     }
 
     private readonly record struct HitCounts(Func<int, int> Log, Func<int, int> Dice);

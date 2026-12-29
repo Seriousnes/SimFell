@@ -170,8 +170,8 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
     {
-        if (preferred != null) return preferred;
         var engaged = Engaged(candidates, ctx);
+        if (preferred != null && (engaged.Count == 0 || engaged.Contains(preferred))) return preferred;
         return engaged.Count == 0 ? null : engaged[(int)(_rng.NextDouble() * engaged.Count) % engaged.Count];
     }
 
