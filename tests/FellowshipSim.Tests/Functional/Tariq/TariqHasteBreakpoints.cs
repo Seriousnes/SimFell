@@ -34,8 +34,10 @@ public class TariqHasteBreakpoints
     }
 
     [Theory]
-    [InlineData(1.0, 10)]
-    public void Bloodline_Fury_Ignores_Haste(double haste, int fury)
+    [InlineData(0.0, 10)]
+    [InlineData(0.35, 13)]
+    [InlineData(1.0, 20)]
+    public void Bloodline_Ticks_Every_Second_Divided_By_The_Haste_At_Its_Application_By_The_Binarys_Period(double haste, int fury)
     {
         var fight = StepFights.Tariq(haste: haste, talents: [Bloodline.TalentId]);
 

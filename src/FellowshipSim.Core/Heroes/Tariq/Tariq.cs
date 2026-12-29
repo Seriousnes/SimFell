@@ -30,7 +30,7 @@ public sealed partial class Tariq : Hero
 
     public double LightningCritChance { get; internal set; }
 
-    public double FuryPerSecond { get; internal set; }
+    public double FuryPerBloodlineTick { get; internal set; }
 
     public bool LosesFuryOutOfCombat { get; internal set; } = true;
 
@@ -66,7 +66,7 @@ public sealed partial class Tariq : Hero
 
     protected override void OnFightBegins(SimulationContext ctx)
     {
-        if (FuryPerSecond > 0) BeginFuryRegeneration(ctx);
+        if (FuryPerBloodlineTick > 0) BeginFuryRegeneration(ctx);
         if (!LosesFuryOutOfCombat) return;
         ctx.EnemyDemising += (demiseContext, enemy) =>
         {
@@ -76,13 +76,13 @@ public sealed partial class Tariq : Hero
 
     private void BeginFuryRegeneration(SimulationContext ctx)
     {
-        var period = SimTime.FromSeconds(Tunings.Of<Bloodline.Tuning>().PassiveResourceGenerationPeriod);
+        var periodAtApplication = SimTime.FromSeconds(Tunings.Of<Bloodline.Tuning>().PassiveResourceGenerationPeriod / (1.0 + GetHaste(ctx.CurrentTime)));
         void Regen(SimulationContext tickContext)
         {
-            if (tickContext.ActiveEnemies.Count > 0) GainFury(FuryPerSecond, tickContext);
-            tickContext.Schedule(period, Regen, Bloodline.TalentName);
+            GainFury(FuryPerBloodlineTick, tickContext);
+            tickContext.Schedule(periodAtApplication, Regen, Bloodline.TalentName);
         }
-        ctx.Schedule(period, Regen, Bloodline.TalentName);
+        ctx.Schedule(periodAtApplication, Regen, Bloodline.TalentName);
     }
 
     private void BeginFuryLoss(SimulationContext ctx)

@@ -92,15 +92,15 @@ public class TariqResourceEconomy
     }
 
     [Fact]
-    public void Bloodline_Keeps_Fury_Out_Of_Combat_By_Its_No_Decay_Tag()
+    public void Bloodline_Keeps_Fury_Out_Of_Combat_By_Its_No_Decay_Tag_And_Adds_1_A_Tick_By_Its_Infinite_Effect()
     {
         var fight = StepFights.Tariq(talents: [Bloodline.TalentId]);
         fight.Set(Tariq.Fury, 50);
 
         fight.Defeat(fight.Enemy);
-        fight.Wait(10);
+        fight.Wait(10.05);
 
-        Assert.Equal(50, fight.Amount(Tariq.Fury));
+        Assert.Equal(60, fight.Amount(Tariq.Fury));
     }
 
     [Theory]

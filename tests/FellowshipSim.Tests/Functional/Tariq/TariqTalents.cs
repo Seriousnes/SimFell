@@ -251,7 +251,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Bloodline_Generates_1_Fury_Every_Second_In_Combat()
+    public void Bloodline_Generates_1_Fury_Every_Second_At_0_Haste()
     {
         var fight = WithTalent(Bloodline.TalentId);
         fight.Set(Tariq.Fury, 0);
@@ -264,13 +264,28 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Bloodline_Generates_No_Fury_Out_Of_Combat()
+    public void Bloodline_Keeps_Its_Period_When_Haste_Changes_In_The_Fight_By_The_Binarys_Dot_And_Hot_Filter()
+    {
+        var fight = WithTalent(Bloodline.TalentId);
+        fight.Set(Tariq.Fury, 0);
+        fight.Wait(2.05);
+
+        var before = fight.Hero.GetHaste(fight.Now);
+        fight.Apply(Hero.SpiritOfHeroism);
+        Assert.True(fight.Hero.GetHaste(fight.Now) > before);
+        fight.Wait(8);
+
+        Assert.Equal(10, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
+    public void Bloodline_Generates_Fury_Out_Of_Combat_By_Its_Infinite_Effect()
     {
         var fight = StepFights.Tariq(enemies: 0, talents: [Bloodline.TalentId]);
 
-        fight.Wait(10);
+        fight.Wait(10.05);
 
-        Assert.Equal(0, fight.Amount(Tariq.Fury));
+        Assert.Equal(10, fight.Amount(Tariq.Fury));
     }
 
     [Fact]
