@@ -248,8 +248,8 @@ public class GearOverrideTests
             Assert.Equal(dune, Assert.Single(fight.Hero.Auras.Get(TheDune.BuffOf(heroId)!, fight.Now)!.Modifiers).Value);
         }
         Check(0.85, 12.0, 0.6);
-        Check(0.5, 20.0, 0.25, Enchant("the_wolf", "big_incoming_damage_multiplier", 0.5), Enchant("the_wolf", "duration", 20),
-            Enchant("the_dune", "magical_incoming_damage_multiplier", 0.25));
+        Check(0.5, 20.0, 0.25, Enchant("the_wolf", "rime_damage_reduction", 0.5), Enchant("the_wolf", "duration", 20),
+            Enchant("the_dune", "rime_magic_damage_reduction", 0.75));
     }
 
     [Theory]

@@ -14,19 +14,34 @@ internal sealed class TriggerAuraWatch
         _triggerAuras = triggerAuras;
     }
 
-    public static bool Bind(Hero hero, int triggerAbilityId, AuraDef buff)
+    public static bool BindToAbility(Hero hero, int abilityId, AuraDef buff)
     {
-        if (hero.Abilities.FirstOrDefault(a => a.Id == triggerAbilityId) is not { } trigger) return false;
+        if (hero.Abilities.FirstOrDefault(a => a.Id == abilityId) is not { } trigger) return false;
         var triggerAuras = AuraDef.DeclaredOn([trigger.GetType()]).Where(a => a.LogId > 0).Select(a => a.Id).ToHashSet();
         if (triggerAuras.Count == 0) return false;
+        var watch = Watch(hero, buff, triggerAuras);
+        hero.OnCastCompleted += (ability, _, now) =>
+        {
+            if (ability.Id == abilityId && hero.SimContext is { } ctx) watch.FollowParty(ctx, now);
+        };
+        return true;
+    }
+
+    public static bool BindToEffect(Hero hero, int effectId, AuraDef buff)
+    {
+        var logId = LogIds.Effect(effectId);
+        var triggerAuras = AuraDef.DeclaredOn(hero.Abilities.Select(a => a.GetType())).Where(a => a.LogId == logId).Select(a => a.Id).ToHashSet();
+        if (triggerAuras.Count == 0) return false;
+        Watch(hero, buff, triggerAuras);
+        return true;
+    }
+
+    private static TriggerAuraWatch Watch(Hero hero, AuraDef buff, HashSet<AuraId> triggerAuras)
+    {
         var watch = new TriggerAuraWatch(hero, buff, triggerAuras);
         hero.Auras.OnGained += watch.Gained;
         hero.Auras.OnRemoved += watch.Removed;
-        hero.OnCastCompleted += (ability, _, now) =>
-        {
-            if (ability.Id == triggerAbilityId && hero.SimContext is { } ctx) watch.FollowParty(ctx, now);
-        };
-        return true;
+        return watch;
     }
 
     private void FollowParty(SimulationContext ctx, SimTime now)

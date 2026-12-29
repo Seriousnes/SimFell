@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Fellowship.SDK;
 using Fellowship.SDK.Documents;
 using Microsoft.CodeAnalysis;
@@ -47,8 +48,8 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         "The class {0} or a base class has a member {1}, and {1} is a member of {2}; rename the class's member", "Codex", DiagnosticSeverity.Error, true);
 
     private static readonly DiagnosticDescriptor NoTriggerAbility = new(
-        "CODEX059", "A protective enchant's hero description names no ability of the hero",
-        "The protective enchant {0}'s description for {1} names {2}, and {1} has no ability record of that name", "Codex", DiagnosticSeverity.Warning, true);
+        "CODEX059", "A protective enchant's hero description names no ability or effect of the hero",
+        "The protective enchant {0}'s description for {1} names {2}, and {1} has no ability or effect record of that name", "Codex", DiagnosticSeverity.Warning, true);
 
     private const string HeroLineStart = "{\"$type\":\"hero\"";
     private const string DescriptionsByHeroProperty = "descriptionsByHero";
@@ -58,22 +59,43 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
     private const string CategoryProperty = "category";
     private const string TriggerTagStart = "<rt.absorb>";
     private const string TagEnd = "</>";
-    private const string TriggerMethod = "TriggerAbilityIdOf";
+    private const string TriggerAbilityMethod = "TriggerAbilityIdOf";
+    private const string TriggerEffectMethod = "TriggerEffectIdOf";
+    private const string HeroValueMethodSuffix = "Of";
+    private const string TagPattern = "<[^>]*>";
+    private const string PercentGroup = "percent";
+    private const double PercentPerShare = 100.0;
     private const string ProtectiveEnchantType = "ProtectiveEnchant";
+
+    private static readonly HeroValuePhrase[] HeroValuePhrases =
+    [
+        new("MagicDamageReduction", new Regex(@"(?<percent>\d+(\.\d+)?)% Magic Damage Reduction|Magic Damage taken by (?<percent>\d+(\.\d+)?)%", RegexOptions.CultureInvariant)),
+        new("MaxHealthHealShare", new Regex(@"heals you for (?<percent>\d+(\.\d+)?)% of your maximum health", RegexOptions.CultureInvariant)),
+        new("DamageReduction", new Regex(@"grants you (?<percent>\d+(\.\d+)?)% Damage Reduction", RegexOptions.CultureInvariant)),
+    ];
+
+    private readonly record struct HeroValuePhrase(string Name, Regex Pattern);
+
+    private sealed record HeroValue(string Hero, string Name, double Share);
+
+    private sealed record HeroValueConstant(int HeroId, string Method, string Constant);
 
     private sealed record Member(string Name, string Type, string Literal, string? Field = null);
 
-    private sealed record HeroTrigger(int HeroId, string Hero, int AbilityId, string Ability);
+    private sealed record HeroTrigger(int HeroId, int TriggerId);
 
     private sealed record UnresolvedTrigger(string Hero, string Ability);
 
-    private sealed record HeroAbility(int Id, string Name, string Hero, bool Castable);
+    private sealed record HeroEntity(int Id, string Name, string Hero, bool Castable);
 
     private sealed record DescribedTrigger(string Hero, string Ability);
 
+    private sealed record HeroDescriptions(List<DescribedTrigger> Triggers, List<HeroValue> Values);
+
     private sealed record Record(string Type, int Id, string Name, string ClassName,
         EquatableArray<Member> Fields, EquatableArray<TuningEntry> Tunings,
-        EquatableArray<HeroTrigger> Triggers = default, EquatableArray<UnresolvedTrigger> Unresolved = default);
+        EquatableArray<HeroTrigger> Triggers = default, EquatableArray<HeroTrigger> EffectTriggers = default,
+        EquatableArray<UnresolvedTrigger> Unresolved = default, EquatableArray<HeroValueConstant> HeroValues = default);
 
     private sealed record Export(EquatableArray<Record> Records, EquatableArray<HeroSegment> Segments, string? BuildDate);
 
@@ -144,9 +166,10 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         }
 
         var records = new List<Record>();
-        var described = new Dictionary<int, List<DescribedTrigger>>();
+        var described = new Dictionary<int, HeroDescriptions>();
         var heroIds = new Dictionary<string, int>(StringComparer.Ordinal);
-        var heroAbilities = new List<HeroAbility>();
+        var heroAbilities = new List<HeroEntity>();
+        var heroEffects = new List<HeroEntity>();
         if (entities != null)
         {
             foreach (var line in entities.Lines)
@@ -160,7 +183,12 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 }
                 if (text.StartsWith(ExportMarkers.AbilityLineStart, StringComparison.Ordinal))
                 {
-                    heroAbilities.AddRange(HeroAbilitiesOf(text));
+                    heroAbilities.AddRange(HeroEntitiesOf(text));
+                    continue;
+                }
+                if (text.StartsWith(ExportMarkers.EffectLineStart, StringComparison.Ordinal))
+                {
+                    heroEffects.AddRange(HeroEntitiesOf(text));
                     continue;
                 }
                 if (!text.Contains(AspectMarker) && !text.Contains(SigilMarker) && !text.Contains(ProtectiveEnchantMarker)) continue;
@@ -185,14 +213,14 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
                 var fields = FieldsOf(document, type);
                 var keys = FieldTuning.KeysOf(document, fields.Select(f => f.Field).OfType<string>(), document);
                 var merged = new HashSet<string>(keys.Values.SelectMany(k => k), StringComparer.Ordinal);
-                if (document is ProtectiveEnchantDocument) described[document.Id] = DescribedTriggersOf(text);
+                if (document is ProtectiveEnchantDocument) described[document.Id] = HeroDescriptionsOf(text);
                 records.Add(new Record(type, document.Id, name, PascalCase(name),
                     new([.. fields]),
                     new([.. TuningsOf(document).Where(t => !merged.Contains(t.Key)), .. RanksOf(document)])));
             }
         }
-        var resolved = records.Select(r => described.TryGetValue(r.Id, out var triggers) && r.Type == ProtectiveEnchantType
-            ? Resolve(r, triggers, heroIds, heroAbilities)
+        var resolved = records.Select(r => described.TryGetValue(r.Id, out var descriptions) && r.Type == ProtectiveEnchantType
+            ? Resolve(r, descriptions, heroIds, heroAbilities, heroEffects)
             : r);
         return new Export(new([.. resolved.OrderBy(r => r.Type, StringComparer.Ordinal).ThenBy(r => r.Id)]), HeroSegments.Of(entities, ct), buildDate);
     }
@@ -216,39 +244,42 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         }
     }
 
-    private static List<HeroAbility> HeroAbilitiesOf(string text)
+    private static List<HeroEntity> HeroEntitiesOf(string text)
     {
-        var abilities = new List<HeroAbility>();
-        if (!text.Contains("\"" + HeroesProperty + "\":[")) return abilities;
+        var entities = new List<HeroEntity>();
+        if (!text.Contains("\"" + HeroesProperty + "\":[")) return entities;
         try
         {
             using var document = JsonDocument.Parse(text);
             var root = document.RootElement;
             if (!root.TryGetProperty(IdProperty, out var id) || id.ValueKind != JsonValueKind.Number
-                || !root.TryGetProperty(NameProperty, out var name) || name.GetString() is not { Length: > 0 } abilityName
-                || !root.TryGetProperty(HeroesProperty, out var heroes) || heroes.ValueKind != JsonValueKind.Array) return abilities;
+                || !root.TryGetProperty(NameProperty, out var name) || name.GetString() is not { Length: > 0 } entityName
+                || !root.TryGetProperty(HeroesProperty, out var heroes) || heroes.ValueKind != JsonValueKind.Array) return entities;
             var castable = root.TryGetProperty(CategoryProperty, out _);
             foreach (var hero in heroes.EnumerateArray())
             {
-                if (hero.GetString() is { Length: > 0 } heroName) abilities.Add(new HeroAbility(id.GetInt32(), abilityName.Trim(), heroName, castable));
+                if (hero.GetString() is { Length: > 0 } heroName) entities.Add(new HeroEntity(id.GetInt32(), entityName.Trim(), heroName, castable));
             }
         }
         catch (JsonException)
         {
         }
-        return abilities;
+        return entities;
     }
 
-    private static List<DescribedTrigger> DescribedTriggersOf(string text)
+    private static HeroDescriptions HeroDescriptionsOf(string text)
     {
         var triggers = new List<DescribedTrigger>();
+        var values = new List<HeroValue>();
+        var described = new HeroDescriptions(triggers, values);
         try
         {
             using var document = JsonDocument.Parse(text);
-            if (!document.RootElement.TryGetProperty(DescriptionsByHeroProperty, out var byHero) || byHero.ValueKind != JsonValueKind.Object) return triggers;
+            if (!document.RootElement.TryGetProperty(DescriptionsByHeroProperty, out var byHero) || byHero.ValueKind != JsonValueKind.Object) return described;
             foreach (var hero in byHero.EnumerateObject())
             {
                 var description = hero.Value.GetString() ?? "";
+                values.AddRange(HeroValuesOf(hero.Name, Regex.Replace(description, TagPattern, "")));
                 var start = description.IndexOf(TriggerTagStart, StringComparison.Ordinal);
                 if (start < 0) continue;
                 start += TriggerTagStart.Length;
@@ -260,27 +291,55 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         catch (JsonException)
         {
         }
-        return triggers;
+        return described;
     }
 
-    private static Record Resolve(Record record, List<DescribedTrigger> triggers, Dictionary<string, int> heroIds, List<HeroAbility> heroAbilities)
+    private static IEnumerable<HeroValue> HeroValuesOf(string hero, string description)
     {
-        var resolved = new List<HeroTrigger>();
-        var unresolved = new List<UnresolvedTrigger>();
-        foreach (var trigger in triggers.OrderBy(t => t.Hero, StringComparer.Ordinal))
+        foreach (var (name, pattern) in HeroValuePhrases)
         {
-            var ability = heroAbilities
-                .Where(a => a.Hero == trigger.Hero && a.Name == trigger.Ability)
-                .OrderByDescending(a => a.Castable).ThenBy(a => a.Id)
-                .FirstOrDefault();
-            if (ability == null || !heroIds.TryGetValue(trigger.Hero, out var heroId))
-            {
-                unresolved.Add(new UnresolvedTrigger(trigger.Hero, trigger.Ability));
-                continue;
-            }
-            resolved.Add(new HeroTrigger(heroId, trigger.Hero, ability.Id, ability.Name));
+            if (pattern.Match(description) is not { Success: true } match) continue;
+            yield return new HeroValue(hero, name, double.Parse(match.Groups[PercentGroup].Value, CultureInfo.InvariantCulture) / PercentPerShare);
         }
-        return record with { Triggers = new([.. resolved.OrderBy(t => t.HeroId)]), Unresolved = new([.. unresolved]) };
+    }
+
+    private static int? TriggerIdOf(DescribedTrigger trigger, IEnumerable<HeroEntity> entities) => entities
+        .Where(e => e.Hero == trigger.Hero && e.Name == trigger.Ability)
+        .OrderByDescending(e => e.Castable).ThenBy(e => e.Id)
+        .FirstOrDefault()?.Id;
+
+    private static Record Resolve(Record record, HeroDescriptions descriptions, Dictionary<string, int> heroIds,
+        List<HeroEntity> heroAbilities, List<HeroEntity> heroEffects)
+    {
+        var abilities = new List<HeroTrigger>();
+        var effects = new List<HeroTrigger>();
+        var unresolved = new List<UnresolvedTrigger>();
+        foreach (var trigger in descriptions.Triggers.OrderBy(t => t.Hero, StringComparer.Ordinal))
+        {
+            if (heroIds.TryGetValue(trigger.Hero, out var heroId))
+            {
+                if (TriggerIdOf(trigger, heroAbilities) is { } abilityId)
+                {
+                    abilities.Add(new HeroTrigger(heroId, abilityId));
+                    continue;
+                }
+                if (TriggerIdOf(trigger, heroEffects) is { } effectId)
+                {
+                    effects.Add(new HeroTrigger(heroId, effectId));
+                    continue;
+                }
+            }
+            unresolved.Add(new UnresolvedTrigger(trigger.Hero, trigger.Ability));
+        }
+        var values = descriptions.Values.Where(v => heroIds.ContainsKey(v.Hero)).OrderBy(v => heroIds[v.Hero]).ToList();
+        return record with
+        {
+            Triggers = new([.. abilities.OrderBy(t => t.HeroId)]),
+            EffectTriggers = new([.. effects.OrderBy(t => t.HeroId)]),
+            Unresolved = new([.. unresolved]),
+            Tunings = new([.. record.Tunings, .. values.Select(v => new TuningEntry(v.Hero + "." + v.Name, v.Hero + "." + v.Name, CSharpTypes.Double, Number(v.Share), false))]),
+            HeroValues = new([.. values.Select(v => new HeroValueConstant(heroIds[v.Hero], v.Name + HeroValueMethodSuffix, TuningNames.Name(v.Hero + "." + v.Name, [], [])))]),
+        };
     }
 
     private static string Words(string pascal)
@@ -434,22 +493,14 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
             {
                 context.ReportDiagnostic(Diagnostic.Create(NoTriggerAbility, declaredClass.Location, record.Name, trigger.Hero, trigger.Ability));
             }
-            if (record.Triggers.Any())
+            WriteHeroSwitch(context, source, members, declaredClass, owner, TriggerAbilityMethod, "int? ", "int heroId",
+                record.Triggers.Select(t => new HeroCase(t.HeroId, t.TriggerId.ToString(CultureInfo.InvariantCulture))));
+            WriteHeroSwitch(context, source, members, declaredClass, owner, TriggerEffectMethod, "int? ", "int heroId",
+                record.EffectTriggers.Select(t => new HeroCase(t.HeroId, t.TriggerId.ToString(CultureInfo.InvariantCulture))));
+            foreach (var values in record.HeroValues.GroupBy(v => v.Method))
             {
-                if (members.Contains(TriggerMethod))
-                {
-                    context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, TriggerMethod, owner));
-                }
-                else
-                {
-                    source.Append("\n    public static int? ").Append(TriggerMethod).Append("(int heroId) => heroId switch\n    {\n");
-                    foreach (var trigger in record.Triggers)
-                    {
-                        source.Append("        ").Append(trigger.HeroId.ToString(CultureInfo.InvariantCulture)).Append(" => ")
-                            .Append(trigger.AbilityId.ToString(CultureInfo.InvariantCulture)).Append(",\n");
-                    }
-                    source.Append("        _ => null,\n    };\n");
-                }
+                WriteHeroSwitch(context, source, members, declaredClass, owner, values.Key, "double? ", "int heroId, Tuning tuned",
+                    values.Select(v => new HeroCase(v.HeroId, "tuned." + v.Constant)));
             }
             source.Append("}\n");
             context.AddSource($"{declaredClass.Namespace.Substring(CustomizationNamespace.Length)}.{declaredClass.Name}.g.cs", SourceText.From(source.ToString(), Encoding.UTF8));
@@ -463,6 +514,26 @@ public sealed class AugmentationGenerator : IIncrementalGenerator
         [
             new GameTable("Augmentations", CSharpTypes.Int, CSharpTypes.String, false, new([.. unmatched])),
         ], export.BuildDate), Encoding.UTF8));
+    }
+
+    private readonly record struct HeroCase(int HeroId, string Value);
+
+    private static void WriteHeroSwitch(SourceProductionContext context, StringBuilder source, HashSet<string> members, Declared declaredClass, string owner,
+        string method, string type, string parameters, IEnumerable<HeroCase> cases)
+    {
+        var rows = cases.ToList();
+        if (rows.Count == 0) return;
+        if (members.Contains(method))
+        {
+            context.ReportDiagnostic(Diagnostic.Create(DeclaredName, declaredClass.Location, declaredClass.Name, method, owner));
+            return;
+        }
+        source.Append("\n    public static ").Append(type).Append(method).Append('(').Append(parameters).Append(") => heroId switch\n    {\n");
+        foreach (var row in rows)
+        {
+            source.Append("        ").Append(row.HeroId.ToString(CultureInfo.InvariantCulture)).Append(" => ").Append(row.Value).Append(",\n");
+        }
+        source.Append("        _ => null,\n    };\n");
     }
 
     private static string PascalCase(string name)
