@@ -42,7 +42,7 @@ public class ElarionLegendaries
         for (var k = 1; k < 10; k++) check.Ratio(1.0, arrows[k].Value / arrows[0].Value, what: $"first barrage, arrow {k + 1}");
         for (var barrage = 1; barrage < 3; barrage++)
         for (var k = 1; k < 10; k++)
-            check.Ratio((1 + 0.1 * (k + 1)) / 1.1, arrows[barrage * 10 + k].Value / arrows[barrage * 10].Value,
+            check.Ratio(1 + 0.1 * k, arrows[barrage * 10 + k].Value / arrows[barrage * 10].Value,
                 what: $"barrage {barrage + 1}, arrow {k + 1}");
     }
 

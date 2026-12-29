@@ -25,7 +25,7 @@ public class ElarionTalents
     }
 
     [Fact]
-    public void Impending_Heartseeker_Raises_Each_Barrage_Arrow_By_10_Percent_Starting_With_The_First()
+    public void Impending_Heartseeker_Raises_Each_Barrage_Arrow_By_10_Percent_Starting_With_The_Second()
     {
         var plainScenario = StepFights.Elarion().WithoutDamageSpread();
 
@@ -40,8 +40,8 @@ public class ElarionTalents
 
         using var check = new Checks(impendingScenario);
         check.Equal(10, arrows.Count);
-        for (var k = 0; k < arrows.Count; k++) check.Ratio(1 + 0.1 * (k + 1), arrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
-        check.Ratio(15.5, arrows.Sum(arrow => arrow.Value) / plainArrowDamage);
+        for (var k = 0; k < arrows.Count; k++) check.Ratio(1 + 0.1 * k, arrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
+        check.Ratio(14.5, arrows.Sum(arrow => arrow.Value) / plainArrowDamage);
     }
 
     [Fact]
@@ -318,7 +318,7 @@ public class ElarionTalents
     }
 
     [Fact]
-    public void Strikers_Aim_Is_Not_Reapplied_When_The_Missed_Ricochets_Do_Not_Exceed_The_Stacks()
+    public void Strikers_Aim_Is_Reapplied_When_The_Missed_Ricochets_Equal_The_Stacks()
     {
         var fight = StepFights.Elarion(haste: 0.5, talents: [StrikersAim.TalentId]);
 
@@ -327,13 +327,31 @@ public class ElarionTalents
         fight.Wait(0.5);
         var arrows = fight.Damage<HighwindArrow>();
         var firstGained = arrows[0].Time.TotalSeconds;
+        var secondGained = arrows[1].Time.TotalSeconds;
 
         using var check = new Checks(fight);
-        check.True(arrows[1].Time.TotalSeconds < firstGained + 2.0, "the second arrow lands before a stack goes");
-        fight.WaitUntil(firstGained + 2.0 - 0.1);
+        check.True(secondGained < firstGained + 2.0, "the second arrow lands before a stack goes");
+        fight.WaitUntil(secondGained + 2.0 - 0.1);
         check.Equal(2, fight.Stacks(StrikersAim.Buff));
-        fight.WaitUntil(firstGained + 2.0 + 0.1);
+        fight.WaitUntil(secondGained + 2.0 + 0.1);
         check.Equal(1, fight.Stacks(StrikersAim.Buff));
+    }
+
+    [Fact]
+    public void Strikers_Aim_Is_Not_Reapplied_When_Fewer_Ricochets_Miss_Than_The_Stacks_Held()
+    {
+        var fight = StepFights.Elarion(haste: 0.5, talents: [StrikersAim.TalentId, FinalCrescendo.TalentId]);
+        fight.Apply(FinalCrescendo.Buff, stacks: 2);
+
+        fight.Cast<HighwindArrow>();
+        fight.Cast<HighwindArrow>();
+        fight.Wait(0.1);
+        var firstGained = fight.Damage<HighwindArrow>()[0].Time.TotalSeconds;
+
+        using var check = new Checks(fight);
+        check.Equal(8, fight.Stacks(StrikersAim.Buff));
+        fight.WaitUntil(firstGained + 2.0 + 0.1);
+        check.Equal(7, fight.Stacks(StrikersAim.Buff));
     }
 
     [Fact]
