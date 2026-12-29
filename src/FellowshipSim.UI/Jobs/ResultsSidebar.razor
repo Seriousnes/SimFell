@@ -188,8 +188,9 @@
         {
             _browser = await Results.ListAsync(Jobs.Visitor);
         }
-        catch (IOException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
+            ShowFailure("Read of the saved sims", exception);
         }
         var listed = SavedReports.SavesSims;
         if (!listed) _reports = [];
@@ -203,8 +204,9 @@
             _reports = await SavedReports.ListAsync();
             _listed = true;
         }
-        catch (SavedReportException)
+        catch (SavedReportException exception)
         {
+            ShowFailure("Read of the online reports", exception);
             _listed = false;
         }
         _listing = false;
@@ -220,14 +222,18 @@
 
     private bool HasReport(string id) => _reports.Any(report => report.Id == id);
 
-    private Task Edit(SavedSimSummary sim, SavedReportEdit edit) => Change(async () =>
+    private static bool IsStorageFailure(Exception exception) => exception is IOException or UnauthorizedAccessException or SavedReportException;
+
+    private void ShowFailure(string action, Exception exception) => Toasts.Show(MessageState.Error($"{action} failed: {exception.Message}"));
+
+    private Task Edit(string action, SavedSimSummary sim, SavedReportEdit edit) => Change(action, async () =>
     {
         if (HasReport(sim.Id)) await SavedReports.EditAsync(sim.Id, edit);
         await Results.UpdateAsync(Jobs.Visitor, sim);
     });
 
     private async Task ToggleFavorite(RecentResult result) =>
-        await Edit(result.Sim with { Favorite = !result.Sim.Favorite }, new SavedReportEdit(Favorite: !result.Sim.Favorite));
+        await Edit($"{(result.Sim.Favorite ? "Unfavorite" : "Favorite")} of {result.Title}", result.Sim with { Favorite = !result.Sim.Favorite }, new SavedReportEdit(Favorite: !result.Sim.Favorite));
 
     private void StartRename(RecentResult result)
     {
@@ -248,26 +254,24 @@
         _renaming = null;
         var title = _newTitle.Trim();
         if (title.Length == 0 || title == result.Title) return;
-        await Edit(result.Sim with { Title = title }, new SavedReportEdit(Title: title));
+        await Edit($"Rename of {result.Title}", result.Sim with { Title = title }, new SavedReportEdit(Title: title));
     }
 
-    private async Task Delete(RecentResult result) => await Change(async () =>
+    private async Task Delete(RecentResult result) => await Change($"Delete of {result.Title}", async () =>
     {
         if (HasReport(result.Sim.Id)) await SavedReports.DeleteAsync(result.Sim.Id);
         await Results.DeleteAsync(Jobs.Visitor, result.Sim.Id);
     });
 
-    private async Task Change(Func<Task> change)
+    private async Task Change(string action, Func<Task> change)
     {
         try
         {
             await change();
         }
-        catch (IOException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
-        }
-        catch (SavedReportException)
-        {
+            ShowFailure(action, exception);
         }
         await LoadRecent();
     }
@@ -287,20 +291,19 @@
 
     private async Task Show(RecentResult result)
     {
-        SavedSim? sim = null;
+        SavedSim? sim;
         try
         {
             sim = await Results.GetAsync(Jobs.Visitor, result.Sim.Id) ?? await SavedReports.GetAsync(result.Sim.Id);
         }
-        catch (IOException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
-        }
-        catch (SavedReportException)
-        {
+            ShowFailure($"Open of {result.Title}", exception);
             return;
         }
         if (sim == null)
         {
+            Toasts.Show(MessageState.Error($"Open of {result.Title} failed: its saved result is missing or unreadable."));
             await LoadRecent();
             return;
         }
