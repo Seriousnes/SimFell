@@ -75,6 +75,22 @@ public class TariqTalents
     }
 
     [Fact]
+    public void Ride_The_Lightning_Ends_At_The_Death_By_The_RemoveOnDeath_Tag_Of_Its_Effects()
+    {
+        var fight = WithTalent(RideTheLightning.TalentId);
+        fight.Cast<ThunderCall>();
+        fight.Wait(5);
+        Assert.Equal(0.05, fight.Haste(), 1e-9);
+
+        fight.Hero.TriggerDied(fight.Context);
+        var furyAtTheDeath = fight.Amount(Tariq.Fury);
+        fight.Wait(5);
+
+        Assert.Equal(0.0, fight.Haste(), 1e-9);
+        Assert.Equal(furyAtTheDeath, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
     public void Square_Hammer_Stacks_With_Heavy_Strike_Up_To_5_For_20_Seconds()
     {
         var fight = WithTalent(SquareHammer.TalentId);

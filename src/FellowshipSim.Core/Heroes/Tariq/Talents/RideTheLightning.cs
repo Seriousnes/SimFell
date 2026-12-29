@@ -18,6 +18,11 @@ public partial class RideTheLightning : Talent
         var hasteBuff = hero.Tunings.Aura(HasteBuff);
         var furyPerTick = Tuned.RageIncreaseRagePerTick * tariq.Tuned.HeroMaxResources;
         PeriodicEffect? ticks = null;
+        hero.OnDied += ctx =>
+        {
+            ticks?.Stop(ctx);
+            hero.Auras.Remove(hasteBuff, ctx.CurrentTime);
+        };
         hero.OnCastCompleted += (ability, _, now) =>
         {
             var seconds = ability switch
