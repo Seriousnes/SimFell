@@ -3,7 +3,6 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 public partial class Detonate : ArdeosAbility
 {
     public double CinderCost => Ardeos.Tuned.CindersPerBurningEmber;
-    public const double FirstHitSeconds = 0.1;
 
     public List<AuraDef> FreeCastBuffs { get; } = new();
 
@@ -48,6 +47,7 @@ public partial class Detonate : ArdeosAbility
 
         var dots = Ardeos.Dots;
         dots.TargetsInto(_targets);
+        var firstHitSeconds = Tuned.InitialDelay;
         foreach (var enemy in _targets)
         {
             var perSecond = 0.0;
@@ -59,11 +59,12 @@ public partial class Detonate : ArdeosAbility
             var critMultiplier = CritMultiplierAt(now);
             for (var i = 0; i < Tuned.NumHitsPerTarget; i++)
             {
-                ctx.Schedule(SimTime.FromSeconds(Tuned.FirstHitSeconds + i * Tuned.BetweenHitDelay), c =>
+                ctx.Schedule(SimTime.FromSeconds(firstHitSeconds + i * Tuned.BetweenHitDelay), c =>
                 {
                     if (!enemy.IsSleeping) c.ApplyDamage(Owner, enemy, damage, DamageLogId, TallyName, canCrit: true, critChance, critMultiplier);
                 }, Name);
             }
+            firstHitSeconds += Tuned.PerTargetHitDelay;
         }
     }
 }

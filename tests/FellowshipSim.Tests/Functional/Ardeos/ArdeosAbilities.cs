@@ -22,6 +22,7 @@ public class ArdeosAbilities
             fight.Set(Ardeos.Cinders, 100);
 
             fight.Cast<Detonate>();
+            fight.Wait(2);
 
             return fight.Damage<Detonate>();
         }
@@ -45,11 +46,32 @@ public class ArdeosAbilities
         fight.Set(Ardeos.Cinders, 100);
 
         fight.Cast<Detonate>(target: fight.Enemies()[0]);
+        fight.Wait(2);
 
         using var check = new Checks(fight);
         check.Equal(6, fight.Damage<Detonate>().Count);
         check.Equal(3, fight.Damage<Detonate>().Count(hit => hit.Target == fight.Enemies()[1].Name));
         check.Equal(3, fight.Damage<Detonate>().Count(hit => hit.Target == fight.Enemies()[2].Name));
+    }
+
+    [Fact]
+    public void Detonate_Hits_The_First_Enemy_After_0_5_Seconds_And_Each_Next_Enemy_0_4_Seconds_Later()
+    {
+        var fight = StepFights.Ardeos(enemies: 3);
+        foreach (var enemy in fight.Enemies()) fight.Cast<SearingBlaze>(target: enemy);
+        fight.Set(Ardeos.Cinders, 100);
+
+        fight.Cast<Detonate>();
+        var cast = fight.CompletedAt("Detonate");
+        fight.Wait(3);
+
+        using var check = new Checks(fight);
+        for (var i = 0; i < 3; i++)
+        {
+            var hits = fight.Damage<Detonate>().Where(hit => hit.Target == fight.Enemies()[i].Name).ToList();
+            check.Equal(3, hits.Count);
+            for (var hit = 0; hit < hits.Count; hit++) check.Seconds(cast + 0.5 + 0.4 * i + 0.3 * hit, hits[hit].Time.TotalSeconds, what: $"hit {hit + 1} on enemy {i + 1}");
+        }
     }
 
     [Fact]
@@ -64,6 +86,7 @@ public class ArdeosAbilities
             if (wildfire) fight.Cast<Wildfire>();
 
             fight.Cast<Detonate>();
+            fight.Wait(2);
 
             return fight.Damage<Detonate>();
         }

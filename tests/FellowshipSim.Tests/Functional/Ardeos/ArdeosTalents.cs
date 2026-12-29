@@ -293,6 +293,7 @@ public class ArdeosTalents
             fight.Set(Ardeos.Cinders, 100);
 
             fight.Cast<Detonate>(crit: false);
+            fight.Wait(2);
 
             return fight.Damage<Detonate>();
         }
