@@ -437,8 +437,8 @@ public class GundeOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, null, 0.4, 0.06, 6.0)]
-    [InlineData(0.7, 1.2, 9.0, 0.7, 0.2, 9.0)]
+    [InlineData(null, null, null, 0.235725, 0.06, 6.0)]
+    [InlineData(0.7, 1.2, 9.0, 0.626305, 0.2, 9.0)]
     public void Ancestral_Instincts_Chance_Strength_And_Duration_Are_The_Overridden_Ones(double? chance, double? strength, double? seconds,
         double rolled, double added, double duration)
     {
@@ -446,7 +446,7 @@ public class GundeOverrideTests
             Talent("ancestral_instinct", "strength_multiplier", strength), Talent("ancestral_instinct", "duration", seconds)));
         var procs = fight.ForceProcs(key => key == AncestralInstinct.ProcKey ? false : null);
         fight.Cast<ReaversEdge>();
-        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(AncestralInstinct.ProcKey)), 9);
+        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(AncestralInstinct.ProcKey)), 5);
         var before = fight.MainStat();
         AssertAura(fight.Hero, fight, AncestralInstinct.Buff, duration, 1);
         Assert.Equal(1.0 + added, fight.MainStat() / before, 6);

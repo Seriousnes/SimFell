@@ -7,6 +7,12 @@ namespace FellowshipSim.Tests.Functional;
 
 public class GundeTalents
 {
+    private static void AssertFirstChances(double first, int rolls, IReadOnlyList<double> chances)
+    {
+        Assert.Equal(rolls, chances.Count);
+        for (var i = 0; i < rolls; i++) Assert.Equal(1.0 - Math.Pow(1.0 - first, i + 1), chances[i], 1e-5);
+    }
+
     private static double PlainHit<T>() where T : Ability
     {
         var fight = StepFights.Gunde().WithoutDamageSpread();
@@ -23,13 +29,26 @@ public class GundeTalents
 
         fight.Cast<BloodArc>();
 
-        Assert.All(procs.ChancesOf(DeathsArc.ProcKey), chance => Assert.Equal(0.3, chance, 1e-9));
+        AssertFirstChances(0.136367, 1, procs.ChancesOf(DeathsArc.ProcKey));
         Assert.True(fight.IsReady<BloodArc>());
 
         fight.Cast<BloodArc>();
 
         var hits = fight.Damage<BloodArc>();
         Assert.Equal(1.0, hits[1].CritChance - hits[0].CritChance, 1e-9);
+    }
+
+    [Fact]
+    public void Deaths_Arc_Rolls_Its_30_Percent_On_A_Controlled_Random_Bool()
+    {
+        var fight = StepFights.Gunde(talents: [DeathsArc.TalentId]);
+        var procs = fight.ForceProcs(key => key == DeathsArc.ProcKey ? false : null);
+
+        fight.Cast<BloodArc>();
+        fight.Wait(10);
+        fight.Cast<BloodArc>();
+
+        AssertFirstChances(0.136367, 2, procs.ChancesOf(DeathsArc.ProcKey));
     }
 
     [Fact]
@@ -104,16 +123,15 @@ public class GundeTalents
     [InlineData("Reaver's Edge")]
     [InlineData("Blood Arc")]
     [InlineData("Rupture")]
-    public void Grim_Harvest_Rolls_A_6_Percent_Chance_On_Each_Cast(string ability)
+    public void Grim_Harvest_Rolls_Its_6_Percent_On_A_Controlled_Random_Bool_On_Each_Cast(string ability)
     {
         var fight = StepFights.Gunde(talents: [GrimHarvest.TalentId]);
-        var procs = fight.ForceProcs(_ => null);
+        var procs = fight.ForceProcs(key => key == GrimHarvest.ProcKey ? false : null);
 
         fight.Cast(ability);
+        fight.Cast<HeartSplitter>();
 
-        var chances = procs.ChancesOf(GrimHarvest.ProcKey);
-        Assert.Single(chances);
-        Assert.Equal(0.06, chances[0], 1e-9);
+        AssertFirstChances(0.0056466, 2, procs.ChancesOf(GrimHarvest.ProcKey));
     }
 
     [Fact]
@@ -553,7 +571,7 @@ public class GundeTalents
         fight.Cast<Warbound>();
 
         using var check = new Checks(fight);
-        foreach (var chance in procs.ChancesOf(AncestralInstinct.ProcKey)) check.Equal(0.4, chance, what: "Ancestral Instinct's chance");
+        check.Equal(0.235725, procs.ChancesOf(AncestralInstinct.ProcKey)[0], 1e-5, what: "Ancestral Instinct's first chance");
         check.Ratio(multiplier, fight.Damage<Warbound>().First().Value / plainWarboundDamage);
     }
 

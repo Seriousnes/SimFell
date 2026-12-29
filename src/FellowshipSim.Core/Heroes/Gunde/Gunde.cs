@@ -47,10 +47,27 @@ public sealed partial class Gunde : Hero
 
     private OwedInBlood _owedInBlood = null!;
 
-    private readonly ControlledRandomBool _featherPerTick = new();
-    private readonly ControlledRandomBool _feathersPerTickOfOneEnemy = new();
-    private readonly ControlledRandomBool _featherPerDeath = new();
+    private readonly List<ControlledRandomBool> _randomStreams = new();
+    private readonly ControlledRandomBool _featherPerTick;
+    private readonly ControlledRandomBool _feathersPerTickOfOneEnemy;
+    private readonly ControlledRandomBool _featherPerDeath;
     private int _feathersAlive;
+
+    public Gunde()
+    {
+        _featherPerTick = NewRandomStream();
+        _feathersPerTickOfOneEnemy = NewRandomStream();
+        _featherPerDeath = NewRandomStream();
+    }
+
+    internal ControlledRandomBool NewRandomStream()
+    {
+        var stream = new ControlledRandomBool();
+        _randomStreams.Add(stream);
+        return stream;
+    }
+
+    public bool HasDied { get; private set; }
 
     public double FeatherGroupChanceOnOneEnemy { get; set; }
 
@@ -144,9 +161,7 @@ public sealed partial class Gunde : Hero
     {
         ResetCombatState();
         Rend.Reset();
-        _featherPerTick.Reset();
-        _feathersPerTickOfOneEnemy.Reset();
-        _featherPerDeath.Reset();
+        foreach (var stream in _randomStreams) stream.Reset();
         _feathersAlive = 0;
     }
 }

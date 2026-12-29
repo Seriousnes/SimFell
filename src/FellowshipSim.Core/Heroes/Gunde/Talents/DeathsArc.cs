@@ -17,6 +17,7 @@ public partial class DeathsArc : Talent
     {
         var bloodArc = hero.GetAbility<BloodArc>();
         if (bloodArc == null) return;
+        var stream = ((Gunde)hero).NewRandomStream();
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability != bloodArc || !hero.Auras.HasAura(Buff, cast.Time)) return;
@@ -25,7 +26,7 @@ public partial class DeathsArc : Talent
         };
         bloodArc.Arced += (ctx, _) =>
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx)) return;
+            if (!stream.Roll(ctx, ProcKey, Tuned.Chance)) return;
             hero.CooldownOf(bloodArc).ResetAll();
             hero.Auras.Apply(Buff, ctx.CurrentTime);
         };
