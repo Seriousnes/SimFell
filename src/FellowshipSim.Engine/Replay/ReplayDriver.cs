@@ -613,6 +613,7 @@ public sealed class ReplayDriver
     private void Revive(double time)
     {
         if (_replaysHealth) _ctx.Revive(_ctx.HeroMember, Core.Customization.CommonAbilities.Revive.HealthShare);
+        else _hero.TriggerRevived(_ctx);
         foreach (var logged in LogResources.All.Where(l => _hero.ResourceDefs.Contains(l.Resource)))
         {
             SetFromFirstReading(logged, time);

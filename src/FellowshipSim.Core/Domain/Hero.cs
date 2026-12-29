@@ -292,6 +292,10 @@ public abstract class Hero : Actor
 
     public void TriggerDied(SimulationContext ctx) => OnDied?.Invoke(ctx);
 
+    public event Action<SimulationContext>? OnRevived;
+
+    public void TriggerRevived(SimulationContext ctx) => OnRevived?.Invoke(ctx);
+
     public event Action<HealingDone, Ability?, PartyMember, SimulationContext>? OnHealingDone;
 
     internal void RaiseHealingDone(in HealingDone heal, Ability? ability, PartyMember member, SimulationContext ctx) =>
