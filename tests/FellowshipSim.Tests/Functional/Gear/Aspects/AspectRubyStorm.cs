@@ -30,6 +30,20 @@ public class AspectRubyStorm
     }
 
     [Fact]
+    public void A_Ruby_Storm_Deals_Its_Share_Of_Max_Health_At_Half_Health()
+    {
+        var fight = Fight("Rime", rank: 1);
+        fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+        var health = fight.Context.HeroMember.Health;
+        health.Lose(0.5 * health.Max, fight.Context);
+
+        fight.Cast("Frost Bolt");
+        fight.Wait(1);
+
+        AssertRatio(0.024 * fight.Hero.ClassDamageTuning, fight.Damage(Storm)[0].Value / health.Max);
+    }
+
+    [Fact]
     public void A_Ruby_Storm_Gets_Bonus_Damage_From_Expertise()
     {
         double FirstStormDamage(double expertise)
