@@ -48,6 +48,6 @@ public partial class Incinerate : ArdeosAbility
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
         var enemies = ctx.ActiveEnemies.Count == 0 && target != null ? [target] : ctx.ActiveEnemies;
-        DealAoeDamage(ctx, enemies, damageMultiplier: fraction);
+        DealAoeDamage(ctx, enemies);
     }
 }

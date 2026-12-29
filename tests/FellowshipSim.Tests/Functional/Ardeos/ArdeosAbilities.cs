@@ -95,7 +95,7 @@ public class ArdeosAbilities
         Assert.False(fight.HasDebuff(effect));
     }
 
-    [Theory(Skip = "The engine deals half damage on the partial last hit: to check in game before changing it")]
+    [Theory]
     [InlineData(0.0)]
     [InlineData(0.2)]
     [InlineData(0.4)]
