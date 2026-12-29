@@ -147,8 +147,8 @@ public class TariqLegendaries
     }
 
     [Theory]
-    [InlineData(30, 15)]
-    public void Thundering_Vortex_Empowered_Chain_Lightning_Uses_20_Stacks(int stacks, int left)
+    [InlineData(30, 16)]
+    public void Thundering_Vortex_Empowered_Chain_Lightning_Uses_20_Stacks_And_Each_Hit_Adds_One(int stacks, int left)
     {
         var fight = StepFights.Tariq(legendaries: [ThunderingVortex.ChestItemId]);
         fight.Apply(ThunderingVortex.Buff, stacks: stacks);

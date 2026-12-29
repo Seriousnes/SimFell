@@ -13,8 +13,6 @@ public partial class ChainLightning : TariqAbility
 
     public double DamagePerOtherEnemy { get; internal set; }
 
-    public event Action<SimulationContext>? Bounced;
-
     public ChainLightning(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
@@ -59,7 +57,6 @@ public partial class ChainLightning : TariqAbility
             {
                 var next = NextTarget(c, target, first, last, hitSoFar);
                 if (next == null) return;
-                if (!first) Bounced?.Invoke(c);
                 last = next;
                 if (next != target) hitSoFar.Add(next);
                 var motherload = 1.0 + DamagePerOtherEnemy * hitSoFar.Count;
