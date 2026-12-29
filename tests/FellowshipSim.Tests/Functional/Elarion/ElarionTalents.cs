@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Elarion;
 using FellowshipSim.Core.Heroes.Elarion.Abilities;
 using FellowshipSim.Core.Heroes.Elarion.Talents;
@@ -221,6 +222,45 @@ public class ElarionTalents
         fight.Wait(1.0);
 
         Assert.Equal([1.0, 1.0, 1.0], fight.Damage<HighwindArrow>().Select(hit => hit.CritChance));
+    }
+
+    [Theory]
+    [InlineData(0.0)]
+    [InlineData(0.2)]
+    public void Highwind_Arrow_And_Its_Ricochets_Have_The_Casts_Damage_And_Crit_Bonuses_Once(double flightSeconds)
+    {
+        var plain = Arrow(1.0, 0.0);
+        var boosted = Arrow(2.0, 0.3);
+
+        using var check = new Checks();
+        check.Equal(3, plain.Count);
+        check.Equal(3, boosted.Count);
+        for (var i = 0; i < 3; i++)
+        {
+            check.Ratio(2.0, boosted[i].Value / plain[i].Value, what: $"damage of hit {i + 1}");
+            check.Equal(0.1, plain[i].CritChance, what: $"crit chance of hit {i + 1}");
+            check.Equal(0.4, boosted[i].CritChance, what: $"crit chance of hit {i + 1} with the bonus");
+        }
+
+        IReadOnlyList<StepEvent> Arrow(double castDamage, double castCrit)
+        {
+            var fight = StepFights.Elarion(enemies: 3, crit: 0.1).WithoutDamageSpread();
+            if (flightSeconds > 0) fight.Context.Outcomes = new LateHits(fight.Context.Outcomes, flightSeconds);
+            fight.Hero.OnCastResolving += cast =>
+            {
+                cast.DamageMultiplier *= castDamage;
+                cast.CritChance += castCrit;
+            };
+            fight.Cast<HighwindArrow>(crit: false);
+            fight.Wait(2.0);
+            return fight.Damage<HighwindArrow>().ToList();
+        }
+    }
+
+    private sealed class LateHits(IOutcomeSource inner, double seconds) : OutcomeSourceDecorator(inner)
+    {
+        public override HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) =>
+            Inner.ResolveHit(hit, ctx) with { LandingDelay = SimTime.FromSeconds(seconds) };
     }
 
     [Fact]
