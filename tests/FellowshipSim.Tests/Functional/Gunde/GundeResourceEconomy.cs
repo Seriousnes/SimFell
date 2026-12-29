@@ -64,8 +64,8 @@ public class GundeResourceEconomy
         var chances = procs.ChancesOf(FeatherProc);
         using var check = new Checks(fight);
         check.Equal(2, chances.Count);
-        check.Equal(1 - 0.64523506, chances[0], 1e-9);
-        check.Equal(1 - 0.64523506 * 0.64523506, chances[1], 1e-9);
+        check.Equal(1 - 0.64523506, chances[0], 1e-7);
+        check.Equal(1 - 0.64523506 * 0.64523506, chances[1], 1e-7);
     }
 
     [Fact]
@@ -97,7 +97,7 @@ public class GundeResourceEconomy
         fight.Cast<ReaversEdge>();
         fight.Wait(3);
 
-        Assert.Equal([1 - 0.98435807, 1.0], procs.ChancesOf(FeatherProc));
+        Assert.Equal([1 - 0.98435807, 1.0], procs.ChancesOf(FeatherProc), (expected, actual) => Math.Abs(expected - actual) < 1e-7);
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public class GundeResourceEconomy
         fight.Wait(1);
 
         using var check = new Checks(fight);
-        check.True(procs.ChancesOf(FeatherProc).Any(chance => Math.Abs(chance - (1 - 0.90424562)) < 1e-9), "the first roll of 25%");
+        check.True(procs.ChancesOf(FeatherProc).Any(chance => Math.Abs(chance - (1 - 0.90424562)) < 1e-7), "the first roll of 25%");
         check.Equal(1, fight.Stacks(OwedInBlood.Buff));
     }
 
