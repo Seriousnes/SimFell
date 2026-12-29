@@ -402,6 +402,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
             ? ClaimEnemyDebuffEvidence(evidence, now, target)
             : evidence.StackJump > 0
             ? ClaimStackEvidence(evidence.LogId, evidence.StackJump, now, target)
+            : evidence.OtherStackSpenders is { } otherSpenders
+            ? ClaimPlayerStackLoss(evidence.LogId, otherSpenders, now)
             : _playerAuraIds.Contains(evidence.LogId)
             ? ClaimAuraEvidence(evidence.LogId, now, evidence.NotCausedByAbilityId)
             : ClaimDamageEvidence(evidence, now, target);
@@ -472,6 +474,23 @@ public sealed class LogOutcomeSource : IOutcomeSource
             return true;
         }
         return false;
+    }
+
+    private readonly Dictionary<int, List<double>> _playerStackLosses = new();
+
+    private bool ClaimPlayerStackLoss(int logId, IReadOnlyList<int> otherSpenders, double now)
+    {
+        if (!_playerStackLosses.TryGetValue(logId, out var losses))
+        {
+            losses = ProcEvidence.StackChanges(_playerAuraEvents.Where(a => a.AbilityId == logId)).Losses
+                .Where(loss => !_script.Commands.Any(c => c.Kind is CommandKind.Cast or CommandKind.CompleteCast && otherSpenders.Contains(c.AbilityId) && Math.Abs(c.Time - loss) <= _options.SameTickSeconds))
+                .ToList();
+            _playerStackLosses[logId] = losses;
+        }
+        var claimed = losses.FindIndex(loss => Math.Abs(loss - now) <= _options.SameTickSeconds);
+        if (claimed < 0) return false;
+        losses.RemoveAt(claimed);
+        return true;
     }
 
     private bool ClaimDamageEvidence(ProcEvidence.Evidence evidence, double now, EnemyTarget? target)

@@ -218,7 +218,7 @@ public class RimeTalents
     {
         var fight = StepFights.Rime(talents: [IcyFlow.TalentId, ColdShower.TalentId, Avalanche.TalentId]);
         var thrown = false;
-        fight.ForceProcs(key => key == ColdShower.ProcKey ? !thrown && (thrown = true) : key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
+        fight.ForceProcs(key => key == ColdShower.ProcKey || key == ColdShower.IcyFlowProcKey ? !thrown && (thrown = true) : key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
 
         fight.Cast<ColdSnap>();
         fight.Cast<ColdSnap>();
@@ -243,7 +243,7 @@ public class RimeTalents
     {
         var fight = StepFights.Rime(haste: haste, talents: [IcyFlow.TalentId, ColdShower.TalentId]);
         var thrown = false;
-        fight.ForceProcs(key => key == ColdShower.ProcKey ? !thrown && (thrown = true) : null);
+        fight.ForceProcs(key => key == ColdShower.ProcKey || key == ColdShower.IcyFlowProcKey ? !thrown && (thrown = true) : null);
 
         if (icyFlow) fight.Cast<ColdSnap>();
         fight.Cast<FreezingTorrent>();

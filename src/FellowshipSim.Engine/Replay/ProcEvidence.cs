@@ -48,7 +48,7 @@ public static class ProcEvidence
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false, bool StrikesProofEnemy = false);
+        bool EachHitProves = false, bool StrikesProofEnemy = false, IReadOnlyList<int>? OtherStackSpenders = null);
 
     public static readonly Evidence[] All =
     [
@@ -79,6 +79,8 @@ public static class ProcEvidence
             MinDelaySeconds: EarliestFreeCometSeconds + IceComet.Constants.AoePeriod - PeriodicEffect.ServerFrameSeconds),
         new(ColdShower.ProcKey, IceComet.DamageId, DelaySeconds: ColdShower.ImpactDelaySeconds + PeriodicEffect.ServerFrameSeconds,
             MinDelaySeconds: ColdShower.ImpactDelaySeconds - PeriodicEffect.ServerFrameSeconds),
+        new(ColdShower.IcyFlowProcKey, IcyFlow.Buff.LogId,
+            OtherStackSpenders: [IceComet.AbilityId, RisingTalons.AbilityId, GlacialBlast.AbilityId, TalonStrike.AbilityId]),
         new(FrostweaversWrath.ProcKey, FrostweaversWrath.Buff.LogId),
         new(SoulfrostTorrent.ProcKey, SoulfrostTorrent.Buff.LogId),
         new(CoalescingFrost.DoubleStackProc, LogIds.Effect(CoalescingFrost.DebuffEffectId), StackJump: 2),
