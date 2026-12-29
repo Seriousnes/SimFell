@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Heroes.Xavian;
 using FellowshipSim.Core.Heroes.Xavian.Abilities;
@@ -6,8 +7,27 @@ namespace FellowshipSim.Tests.Functional;
 
 public class SpiritRefund
 {
+    private const double MissAt17 = 0.9551357;
+    private const double MissAt20 = 0.9381754;
+
+    private static StepDriver RimeWithMissedRefunds(out ForcedProcs procs, int[]? legendaries = null)
+    {
+        var fight = StepFights.Rime(spirit: 0.2, legendaries: legendaries);
+        procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        return fight;
+    }
+
+    private static void Spend(StepDriver fight)
+    {
+        fight.FillResources();
+        fight.CastWhenReady("Glacial Blast");
+    }
+
+    private static void Same(double[] expected, IEnumerable<double> rolled) =>
+        Assert.Equal(expected, rolled, (left, right) => Math.Abs(left - right) < 1e-6);
+
     [Fact]
-    public void Brilliant_Flashs_Chance_Is_Spirit()
+    public void Brilliant_Flashs_Chance_Is_Spirit_At_The_Row_Of_20_Percent()
     {
         var fight = StepFights.Of("Xavian", spirit: 0.2);
         var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
@@ -15,22 +35,44 @@ public class SpiritRefund
 
         fight.Cast<BrilliantFlash>();
 
-        Assert.Equal(0.2, Assert.Single(procs.ChancesOf(Hero.SpiritRefundProc)), 9);
+        Same([1 - MissAt20], procs.ChancesOf(Hero.SpiritRefundProc));
     }
 
-    [Theory]
-    [InlineData("Rime", "Glacial Blast")]
-    public void The_Chance_Is_Spirit_Over_1_Plus_Spirit(string hero, string spender)
+    [Fact]
+    public void The_Nth_Roll_Misses_By_The_Nth_Power_Of_The_Row_Of_Spirit_Over_1_Plus_Spirit_By_HeroUtils_RollForSpiritProc()
     {
-        var fight = StepFights.Of(hero, spirit: 0.2);
-        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
-        fight.FillResources();
+        var fight = RimeWithMissedRefunds(out var procs);
 
-        fight.Cast(spender);
+        Spend(fight);
+        Spend(fight);
 
-        using var check = new Checks(fight);
-        check.True(procs.ChancesOf(Hero.SpiritRefundProc).Count > 0, "the spender rolled a Spirit Refund");
-        check.True(procs.ChancesOf(Hero.SpiritRefundProc).All(chance => Math.Abs(chance - 0.2 / (1 + 0.2)) < 1e-9), "every roll at 0.2 / 1.2");
+        Same([1 - MissAt17, 1 - MissAt17 * MissAt17], procs.ChancesOf(Hero.SpiritRefundProc));
+    }
+
+    [Fact]
+    public void Each_Fight_Starts_The_Stream_Again()
+    {
+        var fight = RimeWithMissedRefunds(out var procs);
+
+        Spend(fight);
+        fight.Hero.ResetForIteration();
+        Spend(fight);
+
+        Same([1 - MissAt17, 1 - MissAt17], procs.ChancesOf(Hero.SpiritRefundProc));
+    }
+
+    [Fact]
+    public void A_Guaranteed_Refund_Has_No_Roll_And_Leaves_The_Stream_As_It_Is_By_HeroUtils_RollForSpiritProc()
+    {
+        var fight = RimeWithMissedRefunds(out var procs, [UndulatingSpirit.ChestItemId]);
+
+        Spend(fight);
+        fight.Apply(UndulatingSpirit.Buff);
+        Spend(fight);
+        Assert.Single(procs.ChancesOf(Hero.SpiritRefundProc));
+        Spend(fight);
+
+        Same([1 - MissAt17, 1 - MissAt17 * MissAt17], procs.ChancesOf(Hero.SpiritRefundProc));
     }
 
     [Theory]
