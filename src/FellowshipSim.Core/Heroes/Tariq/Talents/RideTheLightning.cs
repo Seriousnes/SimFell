@@ -30,11 +30,8 @@ public partial class RideTheLightning : Talent
             ticks?.Stop(ctx);
             hero.Auras.Apply(hasteBuff.WithDuration(seconds), now);
             var period = Tuned.RageIncreaseTickInterval / (1.0 + hero.GetHaste(now));
-            ticks = PeriodicEffect.Begin(ctx, TalentName, seconds, period, tickOnStart: false, partialFinalTick: false,
-                onTick: (c, _) =>
-                {
-                    if (tariq.IsCharged(c.CurrentTime)) tariq.GainFury(furyPerTick, c);
-                });
+            ticks = PeriodicEffect.Begin(ctx, TalentName, ability is ThunderCall ? thunderCallSeconds : Tuned.RageIncreaseDuration, period, tickOnStart: false, partialFinalTick: false,
+                onTick: (c, _) => tariq.GainFury(furyPerTick, c));
         };
     }
 }

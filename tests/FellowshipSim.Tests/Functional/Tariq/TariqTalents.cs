@@ -54,38 +54,24 @@ public class TariqTalents
         Assert.Equal(0.0, fight.Haste(), 1e-9);
     }
 
-    [Fact]
-    public void Ride_The_Lightning_Generates_About_30_Fury_Over_Thunder_Call()
+    [Theory]
+    [InlineData("Thunder Call", 0.05, 220)]
+    [InlineData("Raging Tempest", 0.35, 283)]
+    public void Ride_The_Lightning_Ticks_For_21_Seconds_At_The_Haste_Of_The_Cast_By_Its_Effect(string cast, double haste, int ticks)
     {
         var fight = StepFights.Tariq(talents: [RideTheLightning.TalentId]);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        fight.Cast<ThunderCall>();
-        var end = fight.CompletedAt("Thunder Call") + 21;
+        fight.Cast(cast);
+        Assert.Equal(haste, fight.Haste(), 1e-9);
+        var end = fight.CompletedAt(cast) + 21;
         fight.WaitUntil(end + 0.1);
         var furyAtTheEnd = fight.Amount(Tariq.Fury);
         fight.WaitUntil(end + 4.1);
 
         using var check = new Checks(fight);
-        check.True(furyAtTheEnd >= 30.0 && furyAtTheEnd <= 31.7);
+        check.Equal(ticks * 0.143, furyAtTheEnd, 1e-6);
         check.Equal(furyAtTheEnd, fight.Amount(Tariq.Fury));
-    }
-
-    [Fact]
-    public void Ride_The_Lightning_Generates_Fury_During_Raging_Tempest()
-    {
-        var fight = StepFights.Tariq(talents: [RideTheLightning.TalentId]);
-        fight.Set(Hero.SpiritPoints, 100);
-
-        fight.Cast<RagingTempest>();
-        var end = fight.CompletedAt("Raging Tempest") + 20;
-
-        fight.WaitUntil(end - 15);
-        Assert.True(fight.Amount(Tariq.Fury) > 5);
-
-        fight.WaitUntil(end + 0.1);
-        var furyAtTheEnd = fight.Amount(Tariq.Fury);
-        fight.WaitUntil(end + 5.1);
-        Assert.Equal(furyAtTheEnd, fight.Amount(Tariq.Fury), 1e-9);
     }
 
     [Fact]
