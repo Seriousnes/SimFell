@@ -212,6 +212,18 @@ public class ElarionTalents
     }
 
     [Fact]
+    public void Lethal_Shots_100_Percent_Crit_Chance_Is_The_Same_For_Each_Ricochet()
+    {
+        var fight = StepFights.Elarion(enemies: 3, talents: [LethalShots.TalentId]);
+        fight.ForceProcs(key => key == LethalShots.ProcKey ? true : null);
+
+        fight.Cast<HighwindArrow>();
+        fight.Wait(1.0);
+
+        Assert.Equal([1.0, 1.0, 1.0], fight.Damage<HighwindArrow>().Select(hit => hit.CritChance));
+    }
+
+    [Fact]
     public void Resurgent_Winds_Makes_The_Next_Highwind_Arrow_Deal_50_Percent_More()
     {
         var plainScenario = StepFights.Elarion().WithoutDamageSpread();
@@ -255,6 +267,7 @@ public class ElarionTalents
         check.Equal(3, hitsPerCast[1]);
         check.Equal(9, hitsPerCast[2]);
         check.Ratio(2.0, hits[6].Value / hits[0].Value);
+        for (var i = 7; i < hits.Count; i++) check.Ratio(0.5, hits[i].Value / hits[6].Value, what: $"ricochet {i - 6} of the empowered arrow");
     }
 
     [Fact]

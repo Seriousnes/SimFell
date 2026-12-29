@@ -52,7 +52,7 @@ public partial class HighwindArrow : ElarionAbility
         }
         var ricochets = CastRicochets;
         CastRicochets = Tuned.BaseRicochets;
-        var (castDamage, castCrit) = CastBonuses;
+        var castBonuses = CastBonuses;
         var struck = new HashSet<EnemyTarget>();
         if (target != null) struck.Add(target);
 
@@ -66,6 +66,7 @@ public partial class HighwindArrow : ElarionAbility
                 return;
             }
             struck.Add(next);
+            var (castDamage, castCrit) = AfterCast(castBonuses);
             DealDamage(ricochetContext, next, damageMultiplier: castDamage * multiplier * Tuned.BounceDamageMultiplierAfterFirstHit, extraCritChance: castCrit,
                 onLanded: (cc, _) => After(cc, left - 1));
         }
