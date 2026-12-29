@@ -121,7 +121,10 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         for (var i = 0; i < engaged.Length; i++) engaged[i] = new HashSet<EnemyInstance>();
         foreach (var hit in script.Observations.Damage)
         {
-            engaged[Window(castTimes, engaged.Length, hit.Time)].Add(new EnemyInstance(hit.Target.Id, hit.Target.Instance));
+            var enemy = new EnemyInstance(hit.Target.Id, hit.Target.Instance);
+            var landed = Window(castTimes, engaged.Length, hit.Time);
+            engaged[landed].Add(enemy);
+            if (landed > 0) engaged[landed - 1].Add(enemy);
         }
         return new Engagement(castTimes, engaged);
     }

@@ -68,12 +68,32 @@ public class FreeDiceTargetTests
         Assert.Null(Dice().ChooseTarget(HitId, enemies, fight.Context));
     }
 
-    private static FreeDiceOutcomeSource Dice(params EnemyTarget[] hit)
+    [Theory]
+    [InlineData(1.5, true)]
+    [InlineData(2.5, true)]
+    [InlineData(3.5, false)]
+    public void An_Enemy_Hit_After_The_Next_Cast_And_Before_The_One_After_It_Can_Be_Struck(double hitAt, bool struck)
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+        var script = Script(HitId, hitAt, enemies[1]);
+        script.Commands.AddRange(new[] { 0.0, 2.0, 3.0 }.Select(time => new ReplayCommand { Kind = CommandKind.Cast, Time = time }));
+        var dice = new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions());
+
+        Assert.Equal(struck ? enemies[1] : null, dice.ChooseTarget(HitId, enemies, fight.Context));
+    }
+
+    private static ReplayScript Script(int abilityId, double time, params EnemyTarget[] hit)
     {
         var script = new ReplayScript();
-        script.Observations.Damage.AddRange(hit.Select(enemy => new LogDamage { AbilityId = HitId, Target = new UnitRef(enemy.Id, enemy.InstanceId), Amount = 1 }));
-        return new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions());
+        script.Observations.Damage.AddRange(hit.Select(enemy => new LogDamage { AbilityId = abilityId, Time = time, Target = new UnitRef(enemy.Id, enemy.InstanceId), Amount = 1 }));
+        return script;
     }
+
+    private static FreeDiceOutcomeSource DiceOf(int abilityId, double time, params EnemyTarget[] hit) =>
+        new(Script(abilityId, time, hit), new SimulationRng(1), new ReplayOptions());
+
+    private static FreeDiceOutcomeSource Dice(params EnemyTarget[] hit) => DiceOf(HitId, 0.0, hit);
 
     private readonly record struct HitCounts(Func<int, int> Log, Func<int, int> Dice);
 
