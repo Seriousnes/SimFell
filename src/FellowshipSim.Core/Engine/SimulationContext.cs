@@ -235,6 +235,7 @@ public class SimulationContext
         {
             enemy = new EnemyTarget(id, instanceId, name)
             {
+                CreatureId = GameCreatures.ByName(name)?.Id,
                 SpiritPointValue = GameCreatures.Named(name).Select(c => c.SpiritPoints).DefaultIfEmpty().Max(),
             };
             enemy.Auras.Tunings = Player.Auras.Tunings;
