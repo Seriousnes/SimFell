@@ -453,7 +453,7 @@ public class GundeTalents
 
     [Theory]
     [InlineData(10)]
-    public void Bloodcraze_Pulses_Twice_For_150_Percent_More_Per_Stack(int stacks)
+    public void Bloodcraze_Pulses_At_Once_And_On_Its_Period_Of_3_Seconds_For_150_Percent_More_Per_Stack(int stacks)
     {
         StepDriver Fight(int stacks)
         {
@@ -467,12 +467,42 @@ public class GundeTalents
         var twoStacksPulses = Fight(2).Ticks(Bloodcraze.DamageEffectId);
 
         var pulses = fight.Ticks(Bloodcraze.DamageEffectId);
-        Assert.Equal(2, pulses.Count);
+        Assert.Equal(3, pulses.Count);
         using var check = new Checks(fight);
-        check.Equal(3.0, pulses[0].Time.TotalSeconds, 0.05);
-        check.Equal(6.0, pulses[1].Time.TotalSeconds, 0.05);
+        for (var i = 0; i < pulses.Count; i++) check.Equal(3.0 * i, pulses[i].Time.TotalSeconds, 0.05);
         for (var i = 0; i < pulses.Count; i++)
             check.Ratio((1 + 1.5 * stacks) / (1 + 1.5 * 2), pulses[i].Value / twoStacksPulses[i].Value, what: $"pulse {i + 1}");
+    }
+
+    [Fact]
+    public void A_New_Owed_In_Blood_Ends_The_Running_Bloodcraze()
+    {
+        var fight = StepFights.Gunde(talents: [Bloodcraze.TalentId]);
+        fight.Apply(OwedInBlood.Buff, stacks: 10);
+        fight.Cast<OwedInBlood>();
+        fight.Wait(2);
+        fight.Hero.CooldownOf(fight.Ability<OwedInBlood>()).ResetAll();
+        fight.Apply(OwedInBlood.Buff, stacks: 10);
+        fight.Cast<OwedInBlood>();
+        var second = fight.CompletedAt("Owed in Blood");
+        fight.Wait(8);
+
+        var pulses = fight.Ticks(Bloodcraze.DamageEffectId).Select(pulse => pulse.Time.TotalSeconds).ToList();
+        double[] expected = [0.0, second, second + 3.0, second + 6.0];
+        Assert.Equal(expected.Length, pulses.Count);
+        for (var i = 0; i < expected.Length; i++) Assert.Equal(expected[i], pulses[i], 0.05);
+    }
+
+    [Fact]
+    public void Ravens_Precision_Explodes_Half_A_Second_After_The_Pickup()
+    {
+        var fight = StepFights.Gunde(talents: [RavensPrecision.TalentId]);
+        fight.Wait(0.1);
+        var picked = fight.Seconds() + 0.5;
+        ((Core.Heroes.Gunde.Gunde)fight.Hero).CollectFeathers(fight.Context, 1);
+        fight.Wait(2.0);
+
+        Assert.Equal(picked + 0.5, Assert.Single(fight.Ticks(RavensPrecision.DamageEffectId)).Time.TotalSeconds, 0.01);
     }
 
     [Fact]

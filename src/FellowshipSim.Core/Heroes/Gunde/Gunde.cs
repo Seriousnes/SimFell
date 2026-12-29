@@ -17,6 +17,8 @@ public sealed partial class Gunde : Hero
 
     public const double FeatherPickupSeconds = 0.5;
 
+    private const string FeatherName = "Blood Feather";
+
     public static readonly ProcKey FeatherProcKey = ProcKey.Of("blood_feather");
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
@@ -122,7 +124,8 @@ public sealed partial class Gunde : Hero
         };
         Auras.OnGained += (aura, before, now) =>
         {
-            if (aura.Id == OwedInBlood.Buff.Id && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero) FeatherCollected?.Invoke(ctx);
+            if (aura.Id == OwedInBlood.Buff.Id && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero)
+                ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherSecondsAfterPickup), c => FeatherCollected?.Invoke(c), FeatherName);
         };
     }
 
@@ -149,8 +152,8 @@ public sealed partial class Gunde : Hero
         ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds), c =>
         {
             for (var i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
-        }, "Blood Feather");
-        ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds + Tuned.FeatherSecondsAfterPickup), _ => _feathersAlive -= count, "Blood Feather");
+        }, FeatherName);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds + Tuned.FeatherSecondsAfterPickup), _ => _feathersAlive -= count, FeatherName);
     }
 
     internal Action<SimulationContext, EnemyTarget, double>? SunderedFleshCheck { get; set; }

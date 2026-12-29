@@ -423,9 +423,9 @@ public class GundeOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, 2, 3.0)]
+    [InlineData(null, null, 3, 3.0)]
     [InlineData(4.0, 1.0, 4, 1.0)]
-    public void Bloodcrazes_Pulses_And_Period_Are_The_Overridden_Ones(double? pulses, double? period, int hits, double first)
+    public void Bloodcrazes_Pulses_And_Period_Are_The_Overridden_Ones(double? pulses, double? period, int hits, double gap)
     {
         var fight = Fight([Bloodcraze.TalentId], Lines(Talent("bloodcraze", "pulses", pulses), Talent("bloodcraze", "period", period)));
         fight.Apply(OwedInBlood.Buff, stacks: 10);
@@ -433,7 +433,7 @@ public class GundeOverrideTests
         fight.Wait(8.0);
         var found = fight.Ticks(Bloodcraze.DamageEffectId);
         Assert.Equal(hits, found.Count);
-        Assert.Equal(first, found[0].Time.TotalSeconds, 0.05);
+        Assert.Equal(gap, (found[1].Time - found[0].Time).TotalSeconds, 0.05);
     }
 
     [Theory]

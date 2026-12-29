@@ -46,7 +46,6 @@ public class GundeAbilities
     [InlineData("Heart Splitter")]
     [InlineData("Rupture")]
     [InlineData("Double Strike")]
-    [InlineData("Warbound")]
     [InlineData("Butcher's Hook")]
     public void Single_Target_Abilities_Hit_Only_Their_Target(string ability)
     {
@@ -55,6 +54,21 @@ public class GundeAbilities
         fight.Cast(ability);
 
         Assert.All(fight.Damage(ability), hit => Assert.Equal(fight.Enemy.Name, hit.Target));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Warbound_Hits_Each_Enemy_In_The_Dash_Attack_Aoe_Actors_Path(int enemies)
+    {
+        var fight = StepFights.Gunde(enemies: enemies).WithoutDamageSpread();
+
+        fight.Cast<Warbound>();
+
+        var hits = fight.Damage<Warbound>();
+        Assert.Equal(enemies, hits.Select(hit => hit.Target).Distinct().Count());
+        Assert.Equal(enemies, hits.Count);
+        Assert.All(hits, hit => Assert.Equal(hits[0].Value, hit.Value, 9));
     }
 
     [Theory]
