@@ -1,4 +1,5 @@
 using FellowshipSim.Engine.Simc;
+using System.Collections;
 using System.Text.Json.Nodes;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Editing;
@@ -679,6 +680,32 @@ public class SimcLanguageServerTests
         Assert.Contains(SimcLanguage.CompleteLines("override.ability.", 17, true, keys, build)!.Items, i => i.Text == "frost_bolt");
         Assert.Equal("override.", Assert.Single(SimcLanguage.CompleteLines("over", 4, true, keys, build)!.Items).Written);
         Assert.Null(SimcLanguage.CompleteLines("override.ability.", 17, true, [SimProfile.Seed], build));
+    }
+
+    [Fact]
+    public void A_Failed_Check_Is_A_Problem_On_The_First_Line()
+    {
+        var text = Base;
+        var card = SimcLanguage.CheckLines("seed=1", new FailingKeys());
+        const string failure = "The check failed with InvalidOperationException: no keys";
+        Assert.Equal([new SimProfileProblem(1, failure)], card.Problems);
+        Assert.Empty(card.Tokens);
+
+        var diagnostic = Assert.Single(SimcLanguageServer.Diagnostics(text, card))!;
+        Assert.Equal($"Line 1: {failure}.", (string?)diagnostic["message"]);
+        Assert.Equal(0, (int)diagnostic["range"]!["start"]!["line"]!);
+        Assert.Empty(SimcLanguageServer.SemanticTokenData(text, card));
+
+        Assert.StartsWith("The check failed with NullReferenceException", Assert.Single(Language.Check(null, null!).Problems).Problem);
+    }
+
+    private sealed class FailingKeys : IReadOnlyCollection<string>
+    {
+        public int Count => 1;
+
+        public IEnumerator<string> GetEnumerator() => throw new InvalidOperationException("no keys.");
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     [Fact]
