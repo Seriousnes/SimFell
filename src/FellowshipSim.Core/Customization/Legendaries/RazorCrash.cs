@@ -44,7 +44,7 @@ public partial class RazorCrash : Legendary
         public double Amount { get; set; }
 
         public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0) =>
-            Amount * Owner.DamageMultiplierAgainst(target, ctx.CurrentTime) * damageMultiplier;
+            Amount * damageMultiplier;
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
