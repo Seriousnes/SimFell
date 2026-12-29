@@ -319,6 +319,20 @@ public class GearOverrideTests
     }
 
     [Fact]
+    public void The_Monarchs_0_1_Percent_For_Each_Percent_Of_Haste_And_Its_Haste_Threshold_Of_50_Percent_Change()
+    {
+        static void Check(double acceleration, params EngineOverride[] lines)
+        {
+            var fight = Fight(WithGlyph(TheMonarch.GlyphId, 4), lines);
+            fight.Hero.Stats.BonusHaste += 0.6 - fight.Hero.GetHaste(fight.Now);
+            Assert.Equal(1.0 + acceleration, fight.Hero.CooldownRate(fight.Ability("Ice Blitz"), fight.Now) / fight.Hero.CooldownRate(fight.Ability("Bursting Ice"), fight.Now), 9);
+        }
+        Check(0.17);
+        Check(0.15, Glyph("the_monarch", "haste_threshold", 0.3));
+        Check(0.22, Glyph("the_monarch", "bonus_increase_per_haste_in_percentage", 0.2));
+    }
+
+    [Fact]
     public void The_Mystics_1_2_Percent_For_Each_3_Percent_Of_Spirit_Changes()
     {
         static void Check(double power, params EngineOverride[] lines)
