@@ -132,4 +132,39 @@ public class XavianRollTests
 
         Same([1 - MissAt30, 1 - MissAt30 * MissAt30], forced.ChancesOf(SolarGlare.ProcKey));
     }
+
+    [Fact]
+    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_By_An_Enemy_With_No_Cast_By_13706_Logged_Swings()
+    {
+        var fight = Fight();
+        var forced = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.CastWhenReady("Attack");
+
+        Same([0.05], forced.ChancesOf(Attack.MissedProcKey));
+        Same([0.05], forced.ChancesOf(Attack.DodgedProcKey));
+    }
+
+    [Fact]
+    public void An_Enemy_With_A_Cast_Dodges_No_Attack_By_1755_Logged_Swings()
+    {
+        var fight = Fight();
+        var forced = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.Enemy.BeginCast(fight.Context, "Test Cast", 5);
+        fight.CastWhenReady("Attack");
+
+        Same([0.0], forced.ChancesOf(Attack.DodgedProcKey));
+    }
+
+    [Fact]
+    public void A_Dodged_Attack_Deals_0_Damage()
+    {
+        var fight = Fight();
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? false : key == Attack.DodgedProcKey ? true : null);
+
+        fight.CastWhenReady("Attack");
+
+        Assert.All(fight.Damage<Attack>(), hit => Assert.Equal(0.0, hit.Value));
+    }
 }
