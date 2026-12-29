@@ -477,6 +477,21 @@ public class ElarionTalents
         for (var k = 0; k < empoweredArrows.Count; k++) check.Ratio(ratio, empoweredArrows[k].Value / plainArrowDamage, what: $"arrow {k + 1}");
     }
 
+    [Fact]
+    public void Focused_Expanse_20_Percent_Roll_Rises_With_Each_Miss_And_Starts_Again_At_A_Gain_And_With_Each_Fight()
+    {
+        var fight = StepFights.Elarion(talents: [FocusedExpanse.TalentId]);
+        var casts = 0;
+        var procs = fight.ForceProcs(key => key == FocusedExpanse.ProcKey ? ++casts == 3 : null);
+
+        for (var i = 0; i < 5; i++) fight.Cast<FocusedShot>();
+        fight.Hero.BeginFight(fight.Hero.SimContext!);
+        fight.Cast<FocusedShot>();
+
+        double[] expected = [1 - 0.9381754, 1 - Math.Pow(0.9381754, 2), 1 - Math.Pow(0.9381754, 3), 1 - 0.9381754, 1 - Math.Pow(0.9381754, 2), 1 - 0.9381754];
+        Assert.Equal(expected, procs.ChancesOf(FocusedExpanse.ProcKey), (one, other) => Math.Abs(one - other) < 1e-6);
+    }
+
     [Theory]
     [InlineData(true)]
     public void A_Supremacy_Empowers_A_Multishot_Before_A_Focused_Expanse_Charge(bool fervent)
