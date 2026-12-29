@@ -176,13 +176,34 @@ public class GemOverrideTests
     }
 
     [Fact]
-    public void Essence_Of_The_Conqueror_Of_A_Node_Residue_Activates_Is_Not_Up_Before_The_Next_Boss()
+    public void Essence_Of_The_Conqueror_Of_A_Node_Residue_Activates_Is_Not_Up_With_No_Boss_In_Combat()
     {
         var ctx = Fight(Build("Rime", 80, GemColor.Ruby));
         AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 1, ctx.CurrentTime);
         Assert.NotNull(ctx.Player.Gems[0].NodeInSlot(Ruby.BlessingOfTheConquerorSlot));
         Assert.False(Has(ctx, Ruby.AllNodes[4]));
         Assert.Contains(Ruby.AllNodes[4].Grants!, ctx.Player.BossAuras);
+    }
+
+    [Fact]
+    public void Essence_Of_The_Conqueror_Of_A_Node_Residue_Activates_Is_Up_At_Once_With_A_Boss_In_Combat()
+    {
+        var ctx = Fight(Build("Rime", 80, GemColor.Ruby));
+        ctx.Boss = true;
+        AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 1, ctx.CurrentTime);
+        Assert.True(Has(ctx, Ruby.AllNodes[4]));
+        AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 0, ctx.CurrentTime);
+        Assert.False(Has(ctx, Ruby.AllNodes[4]));
+    }
+
+    [Fact]
+    public void Essence_Of_The_Conqueror_Follows_The_Logs_Events_In_A_Replay()
+    {
+        var ctx = Fight(Build("Rime", 80, GemColor.Ruby));
+        ctx.Boss = true;
+        ctx.Player.FollowsLog = true;
+        AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 1, ctx.CurrentTime);
+        Assert.False(Has(ctx, Ruby.AllNodes[4]));
     }
 
     [Fact]

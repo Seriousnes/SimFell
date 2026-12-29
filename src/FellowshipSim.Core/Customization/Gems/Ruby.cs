@@ -152,7 +152,13 @@ public class Ruby : Gem
                 hero.SituationalAuras.Add(next);
                 if (slot == BlessingOfTheConquerorSlot) hero.BossAuras.Add(next);
             }
-            if (now is not { } time || slot != MightOfTheMinotaurSlot || nextNode is not { Grants: { } might }) continue;
+            if (now is not { } time) continue;
+            if (slot == BlessingOfTheConquerorSlot)
+            {
+                if (old == null && next != null && !hero.FollowsLog && hero.SimContext is { Boss: true }) hero.Auras.Apply(hero.Register(next), time);
+                continue;
+            }
+            if (nextNode is not { Grants: { } might }) continue;
             var threshold = nextNode.Value(GemValue.HealthThreshold);
             if (old != null && oldNode!.Value(GemValue.HealthThreshold) == threshold) continue;
             if (hero.FollowsLog || hero.SimContext?.HeroMember.Health is not { Max: > 0 } health || health.Current / health.Max > threshold)
