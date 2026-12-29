@@ -11,17 +11,20 @@ public partial class KillEmAll : Talent
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Kill Em All", EffectId,
         t.Of<Tuning>().AlwaysHitWindowBuffBuffDuration, t.Of<Tuning>().AlwaysHitWindowBuffBuffMaxStacks) with { IsProc = true });
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<HeavyStrike>() is not { } heavyStrike) return;
+        hero.FightBegun += _ => _stream.Reset();
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability is not (WildSwing or FaceBreaker or SkullCrusher or HammerStorm or CullingStrike or ChainLightning
                 or LeapSmash or RagingTempest) || hero.SimContext is not { } ctx) return;
-            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.AlwaysHitWindowBuffProcChance, ctx)) return;
+            if (hero.Auras.HasAura(Buff, now) || !_stream.Roll(ctx, ProcKey, Tuned.AlwaysHitWindowBuffProcChance)) return;
             hero.CooldownOf(heavyStrike).ResetAll();
             if (Tuned.AlwaysHitWindowBuffBuffMaxStacks > 0) hero.Auras.Apply(Buff, now, setStacks: Tuned.AlwaysHitWindowBuffBuffMaxStacks);
         };

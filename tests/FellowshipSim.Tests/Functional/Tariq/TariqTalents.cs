@@ -460,13 +460,29 @@ public class TariqTalents
         fight.Cast<WildSwing>();
 
         Assert.Equal(2, fight.Stacks(KillEmAll.Buff));
-        Assert.Equal(0.1, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-9);
+        Assert.Equal(0.0156419, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-6);
         Assert.Equal(0.0, fight.Hero.GetCooldownRemains(fight.Hero.GetAbility("Heavy Strike")!, fight.Now), 1e-9);
         var end = fight.CompletedAt("Wild Swing") + 8;
         fight.WaitUntil(end - 0.1);
         Assert.Equal(2, fight.Stacks(KillEmAll.Buff));
         fight.WaitUntil(end + 0.1);
         Assert.Equal(0, fight.Stacks(KillEmAll.Buff));
+    }
+
+    [Fact]
+    public void Kill_Em_All_Has_No_Roll_While_Its_Buff_Is_Up_And_A_Rising_10_Percent_By_Its_Graph_And_ControlledRandomBool()
+    {
+        var fight = WithTalent(KillEmAll.TalentId);
+        var roll = 0;
+        var procs = fight.ForceProcs(key => key == KillEmAll.ProcKey ? ++roll == 3 : null);
+
+        for (var i = 0; i < 5; i++) fight.CastWhenReady("Wild Swing");
+        Assert.Equal([0.0156419, 0.0310392, 0.0461956], procs.ChancesOf(KillEmAll.ProcKey), (expected, actual) => Math.Abs(expected - actual) < 1e-6);
+
+        fight.Remove(KillEmAll.Buff);
+        fight.CastWhenReady("Wild Swing");
+        Assert.Equal(0.0156419, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-6);
+        Assert.Equal(4, procs.ChancesOf(KillEmAll.ProcKey).Count);
     }
 
     [Fact]
