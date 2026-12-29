@@ -15,14 +15,21 @@ public partial class AceOfSpades : Talent
         chainLightning.SetCharges(Tuned.ChargedMaxCharges);
         var ppm = new RealPpm(ProcKey, Tuned.PPMChance);
         var freeChain = new FreeChainLightning(hero, chainLightning, this, Tuned.ActivationToLightningDelay);
+
+        void Roll(in DamageContext hit)
+        {
+            if (hit.SimContext is not { } ctx || hit.Target is not { } target) return;
+            if (ppm.Roll(hero, ctx, target)) freeChain.Cast(ctx, target);
+        }
+
         Ability?[] spenders = [hero.GetAbility<SkullCrusher>(), hero.GetAbility<HammerStorm>()];
         foreach (var spender in spenders.OfType<Ability>())
         {
             spender.Hit += (in hit) =>
             {
-                if (hit.SimContext is not { } ctx || hit.Target is not { } target) return;
-                if (ppm.Roll(hero, ctx, target)) freeChain.Cast(ctx, target);
+                if (hit.AbilityTallyName == spender.TallyName) Roll(in hit);
             };
         }
+        hero.OnDamageDealtBy(Sledgehammer.DamageId, Roll);
     }
 }

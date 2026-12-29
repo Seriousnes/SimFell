@@ -563,20 +563,32 @@ public class TariqTalents
         Assert.True(fight.TryCast<ChainLightning>().Succeeded);
     }
 
-    [Fact(Skip = "Whether Ace of Spades rolls for thunder bolts and each Hammer Storm spin separately is not known: to check in game")]
-    public void Ace_Of_Spades_Rolls_For_Every_Damage_Dealt_By_Skull_Crusher_And_Hammer_Storm()
+    [Theory]
+    [InlineData("Skull Crusher", 1, 1)]
+    [InlineData("Hammer Storm", 1, 3)]
+    [InlineData("Hammer Storm", 2, 6)]
+    public void Ace_Of_Spades_Rolls_For_Each_Physical_Hit_And_No_Thunder_Bolt_By_Its_Graph(string spender, int enemies, int rolls)
     {
-        var fight = WithTalent(AceOfSpades.TalentId);
+        var fight = WithTalent(AceOfSpades.TalentId, enemies: enemies);
         var procs = fight.ForceProcs(key => key == AceOfSpades.ProcKey ? false : null);
 
         fight.Cast<ThunderCall>();
-        fight.Cast<SkullCrusher>();
-        Assert.Equal(2, procs.ChancesOf(AceOfSpades.ProcKey).Count);
-
-        fight.Cast<HammerStorm>();
+        fight.Cast(spender);
         fight.Wait(1.5);
 
-        Assert.Equal(2 + 6, procs.ChancesOf(AceOfSpades.ProcKey).Count);
+        Assert.Equal(rolls, procs.ChancesOf(AceOfSpades.ProcKey).Count);
+    }
+
+    [Fact]
+    public void Ace_Of_Spades_Rolls_For_Each_Sledgehammer_Splash_By_Its_Damage_Tag()
+    {
+        var fight = StepFights.Tariq(enemies: 3, talents: [AceOfSpades.TalentId, Sledgehammer.TalentId]);
+        fight.Set(Tariq.Fury, 100);
+        var procs = fight.ForceProcs(key => key == AceOfSpades.ProcKey ? false : null);
+
+        fight.Cast<SkullCrusher>();
+
+        Assert.Equal(3, procs.ChancesOf(AceOfSpades.ProcKey).Count);
     }
 
     [Fact]
