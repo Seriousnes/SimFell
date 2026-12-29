@@ -232,22 +232,33 @@ public class HelenaDefensiveTests
     }
 
     [Fact]
-    public void Second_Wind_Comes_At_30_Percent_Of_Max_Health_Prevented()
+    public void Second_Wind_Comes_With_The_Hit_After_29_Percent_Of_Max_Health_Prevented_As_Effect_1214_Has_29_Stacks()
     {
         var (ctx, hero, enemy, _) = Fight(SecondWind.TalentId);
-        var max = ctx.HeroMember.Health.Max;
-        var perHit = 1000 * Passive * 0.65 * 0.35 / 0.65;
-        var needed = (int)Math.Ceiling(0.3 * max / perHit);
-        for (var i = 0; i < needed - 1; i++)
+        var needed = (int)Math.Ceiling(0.29 * ctx.HeroMember.Health.Max / (1000 * Passive * 0.35));
+        void Hit()
         {
             SetToughness(hero, 1.0);
+            ctx.HeroMember.Health.Restore(1e9, ctx);
             ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
         }
-        Assert.False(hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime));
-        SetToughness(hero, 1.0);
-        ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
-        Assert.True(hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime));
+        bool Up() => hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime);
+        void BuildUp()
+        {
+            for (var i = 0; i < needed; i++)
+            {
+                Hit();
+                Assert.False(Up());
+            }
+            Hit();
+            Assert.True(Up());
+        }
+        BuildUp();
+        for (var i = 0; i < needed; i++) Hit();
         Assert.Equal(14.0, SecondWind.Buff.Duration.TotalSeconds);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(14.1));
+        Assert.False(Up());
+        BuildUp();
     }
 
     private readonly record struct ShieldMasteryFight(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits,
