@@ -380,7 +380,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Sledgehammer_Falls_Off_Beyond_8_Enemies()
+    public void Sledgehammer_Falls_Off_Beyond_8_Enemies_Other_Than_Its_Target_By_Its_Graph_And_335_Logged_Casts()
     {
         double Splash(int enemies)
         {
