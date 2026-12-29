@@ -10,6 +10,8 @@ public class Ruby : Gem
 
     public const double UnyieldingVitalitySeconds = 2.0;
 
+    public const string UnyieldingVitalityName = "Unyielding Vitality";
+
     public const int MightOfTheMinotaurEffectId = 1921;
 
     public const int MightOfTheMinotaurIIEffectId = 1922;
@@ -37,7 +39,7 @@ public class Ruby : Gem
         new(296, MightOfTheMinotaurSlot, "Might of the Minotaur", 80, NodeValues(new(GemValue.PrimaryStatIncrease, 0.02), new(GemValue.HealthThreshold, 0.8)),
             values => MightOfTheMinotaur("Might of the Minotaur", MightOfTheMinotaurEffectId, values[GemValue.PrimaryStatIncrease])),
         new(278, ChampionsHeartSlot, "Champion's Heart", 150, NodeValues(new(GemValue.StaminaBonus, 6), new(GemValue.PrimaryStatBonus, 2))),
-        new(310, UnyieldingVitalitySlot, "Unyielding Vitality", 220, NodeValues(new(GemValue.HealPercent, 0.007), new(GemValue.Seconds, UnyieldingVitalitySeconds))),
+        new(310, UnyieldingVitalitySlot, UnyieldingVitalityName, 220, NodeValues(new(GemValue.HealPercent, 0.007), new(GemValue.Seconds, UnyieldingVitalitySeconds))),
         new(300, TitansBloodSlot, "Titan's Blood", 300, NodeValues(new GemNodeValue(GemValue.StaminaIncrease, 0.03))),
         new(330, BlessingOfTheConquerorSlot, "Blessing of the Conqueror", 450, NodeValues(new GemNodeValue(GemValue.DamageIncrease, 0.05)),
             values => Conqueror("Essence of the Conqueror", EssenceOfTheConquerorEffectId, values[GemValue.DamageIncrease])),
@@ -85,7 +87,9 @@ public class Ruby : Gem
 
     private bool _mightBound;
 
-    private GridChain? _unyielding;
+    private bool _unyieldingBound;
+
+    private HastedTimer? _unyielding;
 
     private static bool IsUpAtFullHealth(GemNode node) => node.Value(GemValue.HealthThreshold) < 1.0;
 
@@ -113,17 +117,20 @@ public class Ruby : Gem
 
     private void BindUnyielding(Hero hero)
     {
-        if (_unyielding != null) return;
-        var chain = new GridChain(hero, NodeInSlot(UnyieldingVitalitySlot)!.Value(GemValue.Seconds), (ctx, _) =>
-        {
-            if (NodeInSlot(UnyieldingVitalitySlot) is { } node) MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent), notReflectable: true);
-        }, "Unyielding Vitality", runsAtWindowStart: false);
-        _unyielding = chain;
+        if (_unyieldingBound) return;
+        _unyieldingBound = true;
+        hero.FightBegun += _ => _unyielding = null;
         hero.OnHealthChanged += (_, ctx) =>
         {
-            if (hero.FollowsLog) return;
-            chain.Start(ctx);
+            if (hero.FollowsLog || _unyielding != null || NodeInSlot(UnyieldingVitalitySlot) is not { } node) return;
+            _unyielding = HastedTimer.StartPeriod(ctx, hero, node.Value(GemValue.Seconds), c => TickUnyielding(c, hero), UnyieldingVitalityName, damageLogId: 0);
         };
+    }
+
+    private void TickUnyielding(SimulationContext ctx, Hero hero)
+    {
+        if (ctx.ActiveEnemies.Count > 0 && NodeInSlot(UnyieldingVitalitySlot) is { } node)
+            MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent), notReflectable: true);
     }
 
     protected override void BindLater(Hero hero, GemNode node, SimTime now)
@@ -134,7 +141,7 @@ public class Ruby : Gem
 
     protected override void NodesChanged(Hero hero, IReadOnlyList<GemNode> before, SimTime? now)
     {
-        if (_unyielding != null && NodeInSlot(UnyieldingVitalitySlot) is { } unyielding) _unyielding.Period = unyielding.Value(GemValue.Seconds);
+        if (NodeInSlot(UnyieldingVitalitySlot) is { } unyielding) _unyielding?.ChangeBaseSeconds(unyielding.Value(GemValue.Seconds));
         foreach (var slot in new[] { MightOfTheMinotaurSlot, BlessingOfTheConquerorSlot })
         {
             var oldNode = before.FirstOrDefault(n => n.Slot == slot);

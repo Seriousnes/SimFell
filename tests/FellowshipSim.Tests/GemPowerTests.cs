@@ -35,6 +35,30 @@ public class GemPowerTests
 
     private static void Lose(SimulationContext ctx, double share) => ctx.HeroMember.Health.Lose(share * ctx.HeroMember.Health.Max, ctx);
 
+    private static bool Within(double expected, double actual) => Math.Abs(expected - actual) <= 0.005;
+
+    private static CharacterBuild Hasted(GemColor color, double power)
+    {
+        var build = Gem(color, power);
+        build.HasteRating = 200;
+        build.ExpertiseRating = 200;
+        return build;
+    }
+
+    private static List<HealTick> Heals(SimulationContext ctx)
+    {
+        var ticks = new List<HealTick>();
+        ctx.Player.OnHealingDone += (done, _, member, at) =>
+            ticks.Add(new HealTick(at.CurrentTime.TotalSeconds, (done.Amount + done.Overheal) / member.Health.Max));
+        return ticks;
+    }
+
+    private static void Kill(SimulationContext ctx, EnemyTarget enemy)
+    {
+        ctx.Player.TriggerDamageDealt(new DamageContext(ctx.Player, enemy, 1, "Attack", default, 1, false, ctx.CurrentTime, ctx));
+        ctx.RemoveEnemy(enemy, defeated: true);
+    }
+
     private static double Share(SimulationContext ctx) => ctx.HeroMember.Health.Share;
 
     [Theory]
@@ -145,67 +169,95 @@ public class GemPowerTests
     [Theory]
     [InlineData(220, 0.007)]
     [InlineData(1000, 0.021)]
-    public void Unyielding_Vitality_Heals_A_Share_Of_Max_Health_Every_2_Seconds(double power, double share)
+    public void Unyielding_Vitality_Heals_A_Share_Of_Max_Health_Every_2_Seconds_Over_Haste_In_Combat(double power, double share)
     {
-        var (ctx, _) = Fight(Gem(GemColor.Ruby, power));
+        var (ctx, enemy) = Fight(Hasted(GemColor.Ruby, power));
+        var ticks = Heals(ctx);
         Lose(ctx, 0.5);
-        var max = ctx.HeroMember.Health.Max;
-        var healed = 0.0;
-        ctx.Player.OnHealingDone += (done, _, _, _) => healed += done.Amount;
+        var period = 2.0 / (1.0 + ctx.Player.GetHaste(SimTime.Zero));
+        Assert.InRange(period, 1.0, 1.9);
 
-        ctx.RunUntil(SimTime.FromSeconds(1.9));
-        Assert.Equal(0, healed);
-        ctx.RunUntil(SimTime.FromSeconds(2.1));
-        Assert.Equal(share * max, healed, 6);
-        ctx.RunUntil(SimTime.FromSeconds(6.5));
-        Assert.Equal(3 * share * max, healed, 6);
+        ctx.RunUntil(SimTime.FromSeconds(3 * period + 0.1));
+        Assert.Equal([period, 2 * period, 3 * period], ticks.Select(tick => tick.Seconds), Within);
+        Assert.All(ticks, tick => Assert.Equal(share, tick.Share, 9));
+        ctx.RemoveEnemy(enemy, defeated: true);
+        ctx.RunUntil(SimTime.FromSeconds(10 * period));
+        Assert.Equal(3, ticks.Count);
     }
 
     [Theory]
     [InlineData(220, 0.01)]
     [InlineData(1000, 0.03)]
-    public void Reapers_Reprieve_Heals_12_Ticks_Of_Max_Health_After_An_Enemy_Dies(double power, double tick)
+    public void Reapers_Reprieve_Heals_A_Share_Of_Max_Health_Times_Expertise_Every_1_5_Seconds_Over_Haste_For_18_Seconds(double power, double share)
     {
-        var (ctx, enemy) = Fight(Gem(GemColor.Amethyst, power));
+        var (ctx, enemy) = Fight(Hasted(GemColor.Amethyst, power));
         Lose(ctx, 0.9);
-        var max = ctx.HeroMember.Health.Max;
-        var healed = 0.0;
-        var ticks = 0;
-        ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
+        var ticks = Heals(ctx);
+        var tick = share * (1.0 + ctx.Player.Expertise(SimTime.Zero));
+        var period = Math.Round(1.5 / (1.0 + ctx.Player.GetHaste(SimTime.Zero)), 3);
+        Assert.InRange(period, 0.8, 1.4);
 
-        ctx.RemoveEnemy(enemy, defeated: true);
-        ctx.RunUntil(SimTime.FromSeconds(1.4));
-        Assert.Equal(0, ticks);
-        ctx.RunUntil(SimTime.FromSeconds(1.6));
-        Assert.Equal(tick * max, healed, 6);
+        Kill(ctx, enemy);
         ctx.RunUntil(SimTime.FromSeconds(30));
-        Assert.Equal(12, ticks);
-        Assert.Equal(12 * tick * max, healed, 6);
+        var full = (int)(18.0 / period);
+        Assert.Equal(full + 1, ticks.Count);
+        Assert.Equal(Enumerable.Range(1, full).Select(number => number * period), ticks.Take(full).Select(heal => heal.Seconds), Within);
+        Assert.All(ticks.Take(full), heal => Assert.Equal(tick, heal.Share, 9));
+        Assert.Equal(tick * (18.0 / period - full), ticks[^1].Share, 3);
+        Assert.Equal(18.0, ticks[^1].Seconds, 0.05);
     }
 
     [Fact]
-    public void Reapers_Reprieve_Of_A_Hero_Hurt_Later_Heals_The_Ticks_Still_To_Come()
+    public void A_Second_Death_Gives_Reapers_Reprieve_18_Seconds_More_And_Keeps_Its_Ticks_Times()
+    {
+        var (ctx, enemy) = Fight(Hasted(GemColor.Amethyst, 220));
+        var second = ctx.AddEnemy(2, 1, "Second");
+        Lose(ctx, 0.9);
+        var ticks = Heals(ctx);
+        var period = Math.Round(1.5 / (1.0 + ctx.Player.GetHaste(SimTime.Zero)), 3);
+
+        Kill(ctx, enemy);
+        ctx.RunUntil(SimTime.FromSeconds(4.7 * period));
+        Kill(ctx, second);
+        ctx.RunUntil(SimTime.FromSeconds(60));
+        Assert.Equal(5 * period, ticks[4].Seconds, 0.005);
+        Assert.Equal(4.7 * period + 18.0, ticks[^1].Seconds, 0.05);
+    }
+
+    [Fact]
+    public void An_Enemy_The_Hero_Has_Not_Damaged_Gives_No_Reapers_Reprieve()
     {
         var (ctx, enemy) = Fight(Gem(GemColor.Amethyst, 220));
+        Lose(ctx, 0.9);
+        var ticks = Heals(ctx);
+
         ctx.RemoveEnemy(enemy, defeated: true);
+        ctx.RunUntil(SimTime.FromSeconds(30));
+        Assert.Empty(ticks);
+    }
+
+    [Fact]
+    public void Reapers_Reprieve_Of_A_Hero_Hurt_Later_Heals_For_The_Time_Left()
+    {
+        var (ctx, enemy) = Fight(Hasted(GemColor.Amethyst, 220));
+        Kill(ctx, enemy);
         ctx.RunUntil(SimTime.FromSeconds(5.0));
-        var max = ctx.HeroMember.Health.Max;
-        var healed = 0.0;
-        var ticks = 0;
-        ctx.Player.OnHealingDone += (done, _, _, _) => { healed += done.Amount; ticks++; };
+        var ticks = Heals(ctx);
 
         Lose(ctx, 0.5);
         ctx.RunUntil(SimTime.FromSeconds(30));
-        Assert.Equal(9, ticks);
-        Assert.Equal(9 * 0.01 * max, healed, 6);
+        var period = Math.Round(1.5 / (1.0 + ctx.Player.GetHaste(SimTime.Zero)), 3);
+        Assert.Equal(0.01 * (1.0 + ctx.Player.Expertise(SimTime.Zero)) * 13.0 / period, ticks.Sum(heal => heal.Share), 3);
+        Assert.Equal(18.0, ticks[^1].Seconds, 0.05);
     }
 
     [Theory]
     [InlineData(220, 0.08)]
     [InlineData(1000, 0.24)]
-    public void Rogues_Resurgence_Heals_Under_Half_Health_Once_Every_20_Seconds(double power, double share)
+    public void Rogues_Resurgence_Heals_By_Expertise_Under_Half_Health_Once_Every_20_Seconds(double power, double percent)
     {
         var (ctx, _) = Fight(Gem(GemColor.Topaz, power));
+        var share = percent * (1.0 + ctx.Player.Expertise(SimTime.Zero));
         var max = ctx.HeroMember.Health.Max;
 
         Lose(ctx, 0.4);
