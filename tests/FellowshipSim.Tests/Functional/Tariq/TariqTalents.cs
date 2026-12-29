@@ -28,7 +28,7 @@ public class TariqTalents
         fight.Seconds() + fight.Hero.GetCooldownRemains(fight.Ability<T>(), fight.Now);
 
     [Fact]
-    public void Left_Hand_Path_Gives_Face_Breaker_40_Percent_Crit_Chance()
+    public void Left_Hand_Path_Gives_Face_Breaker_40_Percent_Crit_Chance_By_Its_Damage_Effect()
     {
         var fight = WithTalent(LeftHandPath.TalentId, crit: 0.1);
 
@@ -330,7 +330,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Pneuma_Gives_A_Spirit_Point_With_Each_Culling_Strike()
+    public void Pneuma_Gives_A_Spirit_Point_With_Each_Culling_Strike_By_Its_Graph()
     {
         var fight = WithTalent(Pneuma.TalentId);
         fight.Set(Tariq.Fury, 20);
@@ -765,7 +765,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Killing_In_The_Name_Gives_Culling_Strike_50_Percent_Crit_Chance()
+    public void Killing_In_The_Name_Gives_Culling_Strike_50_Percent_Crit_Chance_By_Its_Damage_Effect()
     {
         var fight = WithTalent(KillingInTheName.TalentId, crit: 0.1);
 
