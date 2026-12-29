@@ -35,12 +35,13 @@ public partial class Hemotoxin : Talent
         {
             if (!poison.ConsumeStack(ctx, target)) return;
             var hemorrhage = mara.Hemorrhage;
-            var bleed = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksIn(strike.BleedSeconds(points), ctx.CurrentTime);
-            burst.Strike(ctx, target, bleed * Tuned.BleedToPoisonDamageMultiplier);
+            var bleedSeconds = hemorrhage.AppliedSeconds(ctx, target, strike.BleedSeconds(points));
+            var damage = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksAtApplication(bleedSeconds, ctx.CurrentTime) * Tuned.BleedToPoisonDamageMultiplier;
+            burst.Strike(ctx, target, damage);
             var nearby = ctx.ActiveEnemiesExcept(target);
             if (nearby.Count == 0) return;
             var falloff = nearby.Count > Tuned.TargetScalingThreshold ? Math.Sqrt((double)Tuned.TargetScalingThreshold / nearby.Count) : 1.0;
-            foreach (var enemy in nearby) burst.Strike(ctx, enemy, bleed * Tuned.AreaDamageMultiplier * falloff);
+            foreach (var enemy in nearby) burst.Strike(ctx, enemy, damage * Tuned.AreaDamageMultiplier * falloff);
         };
     }
 

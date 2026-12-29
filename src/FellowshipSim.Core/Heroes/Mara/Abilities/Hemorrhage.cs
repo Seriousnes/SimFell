@@ -74,6 +74,6 @@ public partial class Hemorrhage : MaraDot
 
     public double TickDamage(SimulationContext ctx, EnemyTarget target) => BaseDamage(ctx, target);
 
-    public double TicksIn(double durationSeconds, SimTime now) =>
-        durationSeconds * (1.0 + Owner.GetHaste(now)) / (PeriodSeconds * ApplicationPeriodScaler());
+    public double TicksAtApplication(double durationSeconds, SimTime now) =>
+        durationSeconds * (1.0 + Owner.GetHaste(now)) / (PeriodSeconds * ListenerPeriodScaler());
 }

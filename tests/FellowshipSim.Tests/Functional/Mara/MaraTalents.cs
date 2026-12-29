@@ -377,9 +377,9 @@ public class MaraTalents
         check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
     }
 
-    private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0, bool gushingBlood = false)
+    private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0, int? talent = null)
     {
-        var fight = StepFights.Mara(haste: haste, enemies: 1 + others, talents: gushingBlood ? [Hemotoxin.TalentId, GushingBlood.TalentId] : [Hemotoxin.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Mara(haste: haste, enemies: 1 + others, talents: talent is { } added ? [Hemotoxin.TalentId, added] : [Hemotoxin.TalentId]).WithoutDamageSpread();
         var rolls = 0;
         fight.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ == 0 : null);
 
@@ -439,14 +439,14 @@ public class MaraTalents
     }
 
     [Fact]
-    public void Hemotoxins_Burst_Deals_50_Percent_Of_The_Bleed_To_A_Nearby_Enemy()
+    public void Hemotoxins_Burst_Deals_50_Percent_Of_The_Targets_Burst_To_A_Nearby_Enemy()
     {
         var fight = BurstFight(others: 1);
 
         var bursts = fight.Ticks(Hemotoxin.BurstEffectId);
         var nearby = bursts.Single(hit => hit.Target != fight.Enemy.Name);
 
-        AssertRatio(0.50, nearby.Value / BleedTotal(fight));
+        AssertRatio(0.75 * 0.5, nearby.Value / BleedTotal(fight));
     }
 
     [Fact]
@@ -489,9 +489,33 @@ public class MaraTalents
     public void Hemotoxins_Burst_Has_The_Bleeds_50_Percent_Of_Gushing_Blood()
     {
         var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        var poisoned = BurstFight(seethingPoison: true, gushingBlood: true).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var poisoned = BurstFight(seethingPoison: true, talent: GushingBlood.TalentId).Ticks(Hemotoxin.BurstEffectId).Single().Value;
 
         AssertRatio(1.5, poisoned / plain);
+    }
+
+    [Fact]
+    public void Hemotoxins_Burst_Has_No_Bonus_From_The_Period_Bloodrush_Sets_After_The_Application()
+    {
+        var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var faster = BurstFight(talent: Bloodrush.TalentId).Ticks(Hemotoxin.BurstEffectId).Single().Value;
+
+        AssertRatio(1.0, faster / plain);
+    }
+
+    [Fact]
+    public void Hemotoxins_Burst_On_A_Refreshed_Bleed_Has_Its_Duration_With_The_30_Percent_Carried_Over()
+    {
+        var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? true : null);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>();
+        fight.Cast<Backstab>();
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>();
+
+        AssertRatio(1.3, fight.Ticks(Hemotoxin.BurstEffectId).Single().Value / plain);
     }
 
     [Theory]
