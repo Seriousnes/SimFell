@@ -7,7 +7,7 @@ public partial class IceComet : RimeAbility
     public const double ImpactDelayFixedSeconds = 0.30;
     public const double ImpactDelayHastedSeconds = 1.0;
 
-    public event Action<SimulationContext, EnemyTarget>? Struck;
+    public event Action<SimulationContext, CometStrike>? Struck;
 
     public IceComet(Rime owner) : this(owner, AbilityId, AbilityName)
     {
@@ -63,21 +63,31 @@ public partial class IceComet : RimeAbility
         var now = ctx.CurrentTime;
         var damage = BaseDamage(ctx, null) * CastDamageMultiplier;
         var critChance = Owner.CritChance(now) + CritChanceBonus + (CurrentCast?.CritChance ?? 0.0);
-        var critMultiplier = CritMultiplierAt(now);
+        var strike = new CometStrike(target, damage, critChance, CritMultiplierAt(now));
         ctx.Schedule(SimTime.FromSeconds(delaySeconds), c =>
         {
-            var impactCrit = 0.0;
-            foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
-            Impact(c, target, damage, critChance + impactCrit, critMultiplier, fixedFalloff: null);
-            if (raisesStruck) RaiseStruck(c, target);
+            Land(c, strike);
+            if (raisesStruck) RaiseStruck(c, strike);
         }, Name);
+    }
+
+    public void Repeat(SimulationContext ctx, CometStrike strike, int pulse) =>
+        ctx.Schedule(SimTime.FromSeconds(PulseDelaySeconds(pulse)), c => Land(c, strike), Name);
+
+    public double PulseDelaySeconds(int pulse) => pulse * Tuned.AoePeriod - PeriodicEffect.ServerFrameSeconds;
+
+    private void Land(SimulationContext ctx, CometStrike strike)
+    {
+        var impactCrit = 0.0;
+        foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(ctx);
+        Impact(ctx, strike.Target, strike.Damage, strike.CritChance + impactCrit, strike.CritMultiplier, fixedFalloff: null);
     }
 
     public List<Func<SimulationContext, double>> ImpactCritChanceBonuses { get; } = new();
 
-    protected void RaiseStruck(SimulationContext ctx, EnemyTarget target)
+    protected void RaiseStruck(SimulationContext ctx, CometStrike strike)
     {
-        if (target != null) Struck?.Invoke(ctx, target);
+        if (strike.Target != null) Struck?.Invoke(ctx, strike);
     }
 
     protected void Impact(SimulationContext ctx, EnemyTarget target, double damage, double critChance, double critMultiplier, double? fixedFalloff)

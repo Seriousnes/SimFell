@@ -52,7 +52,7 @@ public partial class RisingTalons : IceComet
                 var impactCrit = 0.0;
                 foreach (var bonus in ImpactCritChanceBonuses) impactCrit += bonus(c);
                 Impact(c, target, damage, critChance + impactCrit, critMultiplier, fixedFalloff: 1.0);
-                if (first) RaiseStruck(c, target);
+                if (first) RaiseStruck(c, new CometStrike(target, damage, critChance, critMultiplier));
             }, Name);
         }
     }

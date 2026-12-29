@@ -729,7 +729,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void A_Talents_Values_Complete_With_The_Talent_And_A_Gear_Records_When_It_Is_Equipped()
     {
-        Assert.Equal(["comet_spacing_seconds", "comets_from_striking_trice", "comets_from_striking_twice", "multi_strike_chance_to_strike_trice", "multi_strike_chance_to_strike_twice"],
+        Assert.Equal(["comets_from_striking_trice", "comets_from_striking_twice", "multi_strike_chance_to_strike_trice", "multi_strike_chance_to_strike_twice"],
             Items(Base + "override.talent.avalanche.|"));
         Assert.Equal(["avalanche"], Items(Base + "override.talent.|"));
         Assert.Empty(Items("rime=\"x\"\noverride.talent.|"));

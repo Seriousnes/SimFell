@@ -214,7 +214,7 @@ public class RimeTalents
     }
 
     [Fact]
-    public void Icy_Flow_Applies_To_Cold_Shower_Comets_And_Not_To_Avalanche_Extras()
+    public void Avalanches_Extra_Comets_Have_The_First_Comets_Icy_Flow_Crit_Chance_And_Use_No_Stack_Of_Their_Own()
     {
         var fight = StepFights.Rime(talents: [IcyFlow.TalentId, ColdShower.TalentId, Avalanche.TalentId]);
         var thrown = false;
@@ -230,7 +230,7 @@ public class RimeTalents
         using var check = new Checks(fight);
         check.Equal(2, comets.Count);
         check.Equal(0.2, comets[0].CritChance, what: "the Cold Shower comet's crit chance");
-        check.Equal(0.0, comets[1].CritChance, what: "the Avalanche comet's crit chance");
+        check.Equal(0.2, comets[1].CritChance, what: "the Avalanche comet's crit chance");
         check.Equal(1, fight.Stacks(IcyFlow.Buff));
     }
 
@@ -414,6 +414,24 @@ public class RimeTalents
         using var check = new Checks(fight);
         check.Equal(comets, fight.Damage<IceComet>().Count);
         check.Equal(0, fight.RimeOf().WinterOrbs);
+    }
+
+    [Fact]
+    public void Avalanches_Extra_Comets_Land_5_And_11_Server_Frames_After_The_First()
+    {
+        var fight = StepFights.Rime(talents: [Avalanche.TalentId]);
+        fight.ForceProcs(key => key == Avalanche.ProcKey || key == Avalanche.SecondProcKey ? true : null);
+        fight.RimeOf().WinterOrbs = 2;
+
+        fight.Cast<IceComet>();
+        fight.Wait(4.0);
+
+        var comets = fight.Damage<IceComet>();
+        var first = comets[0].Time.TotalSeconds;
+
+        Assert.Equal(3, comets.Count);
+        AssertSeconds(first + 0.1667, comets[1].Time.TotalSeconds);
+        AssertSeconds(first + 0.3667, comets[2].Time.TotalSeconds);
     }
 
     [Fact]
