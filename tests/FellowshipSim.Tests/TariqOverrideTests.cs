@@ -231,17 +231,17 @@ public class TariqOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.157983098)]
-    [InlineData(0.5, 0.302103025)]
-    [InlineData(0.0, 0.0)]
-    public void Schisms_Average_Chance_Of_0_35_Changes_The_Chance_Of_Each_Cast(double? chance, double step)
+    [InlineData(null, new[] { 0.18324655, 0.33291380 })]
+    [InlineData(0.5, new[] { 0.35476494, 0.58367172 })]
+    [InlineData(0.0, new double[0])]
+    public void Schisms_Chance_Of_0_35_Changes_The_Chance_Of_Each_Cast(double? chance, double[] rolled)
     {
         var fight = Fight([Schism.TalentId], Lines(Talent("schism", "proc_chance", chance)));
         var procs = fight.ForceProcs(key => key == Schism.HammerStormProcKey ? false : null);
         fight.Cast<SkullCrusher>();
         fight.Wait(2.0);
         fight.Cast<SkullCrusher>();
-        Assert.Equal([step, 2 * step], procs.ChancesOf(Schism.HammerStormProcKey), (left, right) => Math.Abs(left - right) < 1e-8);
+        Assert.Equal(rolled, procs.ChancesOf(Schism.HammerStormProcKey), (left, right) => Math.Abs(left - right) < 1e-6);
     }
 
     [Theory]

@@ -599,9 +599,8 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Schism_Has_Bad_Luck_Protection()
+    public void Schisms_Third_Skull_Crusher_In_A_Row_Without_A_Proc_Has_A_45_5_Percent_Chance_By_Its_ControlledRandomBool()
     {
-        var step = BadLuckProtection.StepFor(0.35);
         var fight = WithTalent(Schism.TalentId);
         var roll = 0;
         var procs = fight.ForceProcs(key => key == Schism.HammerStormProcKey ? ++roll == 3 : null);
@@ -615,10 +614,27 @@ public class TariqTalents
         var chances = procs.ChancesOf(Schism.HammerStormProcKey);
         using var check = new Checks(fight);
         check.Equal(4, chances.Count);
-        check.Equal(step, chances[0]);
-        check.Equal(2 * step, chances[1]);
-        check.Equal(3 * step, chances[2]);
-        check.Equal(step, chances[3]);
+        check.Equal(0.18324655, chances[0], 1e-6);
+        check.Equal(0.33291380, chances[1], 1e-6);
+        check.Equal(0.45515505, chances[2], 1e-6);
+        check.Equal(0.18324655, chances[3], 1e-6);
+    }
+
+    [Fact]
+    public void Schism_Has_One_Stream_For_Skull_Crusher_And_One_For_Hammer_Storm_By_Its_Two_Stream_Tags()
+    {
+        var fight = WithTalent(Schism.TalentId);
+        var procs = fight.ForceProcs(key => key == Schism.SkullCrusherProcKey || key == Schism.HammerStormProcKey ? false : null);
+
+        foreach (var spender in new[] { "Skull Crusher", "Skull Crusher", "Hammer Storm" })
+        {
+            fight.Set(Tariq.Fury, 100);
+            fight.CastWhenReady(spender);
+        }
+        fight.Wait(3);
+
+        Assert.Equal(0.33291380, procs.ChancesOf(Schism.HammerStormProcKey).Last(), 1e-6);
+        Assert.Equal(0.18324655, Assert.Single(procs.ChancesOf(Schism.SkullCrusherProcKey)), 1e-6);
     }
 
     [Fact]
