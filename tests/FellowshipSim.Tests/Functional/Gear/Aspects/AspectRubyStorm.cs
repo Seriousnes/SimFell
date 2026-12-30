@@ -84,6 +84,20 @@ public class AspectRubyStorm
         Assert.Single(procs.ChancesOf(RubyStorm.ProcKey));
     }
 
+    [Theory]
+    [InlineData("Power Strike", 1)]
+    [InlineData("Sweeping Strike", 0)]
+    public void Helenas_Sweeping_Strike_Rolls_No_Ruby_Storm_As_Ability_981_Has_No_Targeted_Tag(string ability, int rolls)
+    {
+        var fight = Fight("Helena", rank: 1);
+        fight.FillResources();
+        var procs = fight.ForceProcs(key => key == RubyStorm.ProcKey ? false : null);
+
+        fight.Cast(ability);
+
+        Assert.Equal(rolls, procs.ChancesOf(RubyStorm.ProcKey).Count);
+    }
+
     [Fact]
     public void A_Ruby_Storm_Hits_Every_Enemy()
     {

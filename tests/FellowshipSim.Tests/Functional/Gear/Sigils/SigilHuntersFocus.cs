@@ -154,6 +154,12 @@ public class SigilHuntersFocus
     [InlineData("Tariq", "Thunder Call", false)]
     [InlineData("Tariq", "Focused Wrath", false)]
 
+    [InlineData("Helena", "Measured Strike", true)]
+    [InlineData("Helena", "Power Strike", true)]
+    [InlineData("Helena", "Shield Slam", true)]
+    [InlineData("Helena", "Shield Throw", true)]
+    [InlineData("Helena", "Sweeping Strike", false)]
+
     [InlineData("Rime", "Revive", false)]
     [InlineData("Rime", "Major Dispel", false)]
     [InlineData("Rime", "Chickenize!", false)]

@@ -20,7 +20,6 @@ public partial class SweepingStrike : HelenaAbility
 
     public SweepingStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        TargetedOffensive = true;
         var tuned = Tunings.Of<Tuning>();
         BaseCoefficient = Coefficient;
         SetCooldown(AbilityCooldown);
