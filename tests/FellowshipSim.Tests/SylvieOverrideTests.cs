@@ -731,9 +731,9 @@ public class SylvieOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 60.0)]
-    [InlineData(10.0, 10.0)]
-    public void Boomshrooms_Live_60_Seconds(double? life, double seconds)
+    [InlineData(null, 61.5)]
+    [InlineData(10.0, 11.5)]
+    public void Boomshrooms_Live_60_Seconds_After_Their_Growth_Of_1_5(double? life, double seconds)
     {
         var (ctx, hero, _) = Fight([], life is { } amount ? [Ability("shroomsplosion", "life_time", amount)] : []);
         hero.Shroomsplosion.Bud(ctx, 3);

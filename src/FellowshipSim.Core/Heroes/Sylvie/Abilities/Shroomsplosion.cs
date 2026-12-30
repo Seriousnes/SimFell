@@ -31,9 +31,11 @@ public partial class Shroomsplosion : SylvieAbility
 
     public void Bud(SimulationContext ctx, int count)
     {
-        Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, Tuned.GrowthDuration * Tuned.GrowthScale, Tuned.LifeTime);
-        ctx.Schedule(SimTime.FromSeconds(Tuned.GrowthDuration * Tuned.GrowthScale), ShowMature, "Boomshrooms mature");
-        ctx.Schedule(SimTime.FromSeconds(Tuned.LifeTime), ShowMature, "Boomshrooms wither");
+        var growth = Tuned.GrowthDuration * Tuned.GrowthScale;
+        var life = growth + Tuned.LifeTime;
+        Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, growth, life);
+        ctx.Schedule(SimTime.FromSeconds(growth), ShowMature, "Boomshrooms mature");
+        ctx.Schedule(SimTime.FromSeconds(life), ShowMature, "Boomshrooms wither");
     }
 
     private void ShowMature(SimulationContext ctx)
