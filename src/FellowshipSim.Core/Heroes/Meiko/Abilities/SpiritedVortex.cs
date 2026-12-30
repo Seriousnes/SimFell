@@ -79,6 +79,21 @@ public partial class SpiritedVortex : MeikoFinisher
         StartTicks(ctx);
     }
 
+    public void ActivateOrRefresh(SimulationContext ctx, EnemyTarget target)
+    {
+        var now = ctx.CurrentTime;
+        if (_vortex is not { IsActive: true } vortex || !Owner.Auras.HasAura(Buff, now))
+        {
+            Activate(ctx, target);
+            return;
+        }
+        Owner.Auras.Apply(Buff, now);
+        if (Owner.Auras.Get(EnhancedDodge, now) is { } enhanced) Owner.Auras.Apply(enhanced.Def, now);
+        _ticksBeforeRefresh += vortex.TicksFired;
+        vortex.Stop(ctx);
+        StartTicks(ctx);
+    }
+
     private void StartTicks(SimulationContext ctx)
     {
         var elapsed = (ctx.CurrentTime - _vortexStart).TotalSeconds;
