@@ -526,7 +526,7 @@ public sealed class ReplayDriver
         var def = ExternalAuraDef(cmd.AbilityId, cmd.Source?.Id ?? 0);
         if (removed)
         {
-            if (def != null) actor.Auras.Remove(def, _ctx.CurrentTime);
+            if (def != null) actor.Auras.Expire(def, _ctx.CurrentTime);
             if (onPlayer) _externalAurasOnPlayer.Remove(cmd.AbilityId);
             return;
         }
@@ -660,7 +660,7 @@ public sealed class ReplayDriver
             {
                 _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, auraEvent.Time)), c =>
                 {
-                    if (auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Remove(aura, c.CurrentTime);
+                    if (auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Expire(aura, c.CurrentTime);
                     else if (auraEvent.IsGain || auraEvent.Stack != null)
                     {
                         var held = c.Player.Auras.GetStacks(aura, c.CurrentTime);
@@ -685,7 +685,7 @@ public sealed class ReplayDriver
             {
                 _ctx.Schedule(SimTime.FromSeconds(auraEvent.Time + _options.SameTickSeconds), c =>
                 {
-                    if (auraEvent.IsLoss) c.Player.Auras.Remove(held, c.CurrentTime);
+                    if (auraEvent.IsLoss) c.Player.Auras.Expire(held, c.CurrentTime);
                     else if (auraEvent.IsGain) c.Player.Auras.Apply(held, c.CurrentTime);
                 }, $"{aura.Name} (log)");
             }
@@ -753,7 +753,7 @@ public sealed class ReplayDriver
             _hero.Auras.Apply(carried, SimTime.Zero);
             _ctx.ScheduleAt(SimTime.FromSeconds(first.Time), c =>
             {
-                if (_hero.Auras.Get(carried, c.CurrentTime) is { } aura && ReferenceEquals(aura.Def, carried)) _hero.Auras.Remove(carried, c.CurrentTime);
+                if (_hero.Auras.Get(carried, c.CurrentTime) is { } aura && ReferenceEquals(aura.Def, carried)) _hero.Auras.Expire(carried, c.CurrentTime);
             }, $"{def.Name} carried over");
         }
     }

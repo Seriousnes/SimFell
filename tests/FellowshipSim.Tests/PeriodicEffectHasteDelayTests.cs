@@ -96,6 +96,22 @@ public class PeriodicEffectHasteDelayTests
     }
 
     [Fact]
+    public void A_Logged_Expiry_Of_A_Haste_Aura_Has_No_Delay()
+    {
+        var (hero, ctx, enemy) = Fight("rime");
+        hero.Auras.Apply(Haste(), ctx.CurrentTime);
+        var held = hero.GetHaste(ctx.CurrentTime);
+        var ticks = Begin(ctx, hero, enemy, TickHaste.Delay, damageOverTime: true);
+        ctx.RunUntil(SimTime.FromSeconds(1.5));
+        hero.Auras.Expire(Haste(), ctx.CurrentTime);
+        Assert.True(hero.GetHaste(ctx.CurrentTime) < held);
+
+        ctx.RunUntil(SimTime.FromSeconds(Period + 0.2));
+
+        Assert.Equal(Period, ticks[0], 0.003);
+    }
+
+    [Fact]
     public void A_Haste_Change_In_Another_Effects_Tick_Has_No_Delay()
     {
         var (hero, ctx, enemy) = Fight("rime");

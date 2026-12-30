@@ -305,6 +305,15 @@ public class AuraContainer
     }
 
     public void Remove(AuraDef def, SimTime now = default) => Remove(def.Id, now);
+
+    public void Expire(AuraDef def, SimTime now)
+    {
+        var outerTimers = _fight?.InFrameTimers ?? false;
+        _fight?.InFrameTimers = true;
+        try { Remove(def, now); }
+        finally { _fight?.InFrameTimers = outerTimers; }
+    }
+
     public void ConsumeStack(AuraDef def, SimTime now = default, int count = 1) => ConsumeStack(def.Id, now, count);
     public void Extend(AuraDef def, SimTime duration) => Extend(def.Id, duration);
 
