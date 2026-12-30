@@ -568,9 +568,9 @@ public class AeonaOverrideTests
             hero.GainResource(Aeona.Chrona, 1, ctx);
             Assert.Equal(raised, Multiplier(), 9);
         }
-        Check(50, 1.15);
-        Check(100, 1.15, OfAeona("max_resources", 200));
-        Check(20, 1.5, Talent("synchronicity", "threshold", 0.2), Talent("synchronicity", "damage_multiplier", 1.5));
+        Check(49, 1.15);
+        Check(99, 1.15, OfAeona("max_resources", 200));
+        Check(19, 1.5, Talent("synchronicity", "threshold", 0.2), Talent("synchronicity", "damage_multiplier", 1.5));
     }
 
     [Theory]
