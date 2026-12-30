@@ -39,6 +39,7 @@ public class MeikoDefensiveTests
     {
         var (ctx, meiko, enemy, _) = Fight();
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
         Assert.Equal(0.9, enemy.DamageScale(ctx.CurrentTime), 9);
         Assert.Equal(5.0, SpiritedVortex.Enfeebled.Duration.TotalSeconds, 9);
         Assert.Equal(2487, SpiritedVortex.EnfeebledEffectId);
@@ -51,12 +52,14 @@ public class MeikoDefensiveTests
         var immune = ctx.AddEnemy(1_000_000_001, 1, "Boss");
         immune.CrowdControlImmune = true;
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
         Assert.Equal(0.8, enemy.AttackSpeed(ctx.CurrentTime), 9);
         Assert.Equal(1.0, immune.AttackSpeed(ctx.CurrentTime), 9);
         Assert.Equal(5.0, DebilitatingVortex.Debuff.Duration.TotalSeconds, 9);
         Assert.Equal(1_001_511, DebilitatingVortex.Debuff.LogId);
         Assert.True(DebilitatingVortex.Debuff.CrowdControl);
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
         Assert.Equal(0.8, enemy.AttackSpeed(ctx.CurrentTime), 9);
     }
 

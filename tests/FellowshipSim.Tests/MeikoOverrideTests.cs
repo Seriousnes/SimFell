@@ -306,6 +306,7 @@ public class MeikoOverrideTests
         {
             var fight = Fight([DebilitatingVortex.TalentId], lines);
             fight.Ability<SpiritedVortex>().Activate(fight.Context, fight.Enemy);
+            fight.Wait(0.1);
             Assert.Equal(speed, fight.Enemy.AttackSpeed(fight.Now), 9);
             Assert.Equal(seconds, fight.Enemy.Auras.Get(DebilitatingVortex.Debuff, fight.Now)!.Duration.TotalSeconds);
         }
