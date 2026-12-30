@@ -9,9 +9,13 @@ public partial class EdgeOfRuin : Talent
 
     private sealed class Ruin : Abilities.AeonaAbility
     {
-        public Ruin(Aeona owner, double coefficient) : base(owner, LogIds.Effect(EffectId), TalentName) => BaseCoefficient = coefficient;
+        public Ruin(Aeona owner, double coefficient) : base(owner, LogIds.Effect(EffectId), TalentName)
+        {
+            BaseCoefficient = coefficient;
+            Dealt += (ctx, _, dealt, _) => Aeona.Relay(ctx, this, dealt);
+        }
 
-        public void Strike(SimulationContext ctx, EnemyTarget target, double multiplier) => DealDamage(ctx, target, multiplier);
+        public void Strike(SimulationContext ctx, EnemyTarget target, double multiplier) => DealReported(ctx, target, multiplier);
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
@@ -21,13 +25,14 @@ public partial class EdgeOfRuin : Talent
         var aeona = (Aeona)hero;
         var splinters = aeona.EchoesOfRuin.Splinters;
         var ruin = new Ruin(aeona, Tuned.IntellectCoefficient);
-        var ticks = Tuned.TalentDuration / splinters.PeriodSeconds;
+        var ticks = Tuned.TalentDuration / splinters.PeriodSeconds + 1.0;
         aeona.FleetingHour.Cast += ctx =>
         {
             var struck = splinters.Targets(ctx).ToList();
             double threshold = Tuned.InstantSelfBuffDetonateAllActiveDotsTargetCountDamageThreshold;
             var falloff = struck.Count > threshold ? Math.Sqrt(threshold / struck.Count) : 1.0;
-            foreach (var enemy in struck) ruin.Strike(ctx, enemy, ticks * falloff);
+            var hasted = ticks * (1.0 + aeona.GetHaste(ctx.CurrentTime));
+            foreach (var enemy in struck) ruin.Strike(ctx, enemy, hasted * falloff);
         };
     }
 }

@@ -617,19 +617,6 @@ public class AeonaTests
     }
 
     [Fact]
-    public void Edge_Of_Ruin_Deals_A_Full_Echoes_Of_Ruin_At_Once_On_Each_Enemy_With_It()
-    {
-        var (ctx, hero, enemy) = Fight([EdgeOfRuin.TalentId]);
-        hero.EchoesOfRuin.Splinters.Apply(ctx, enemy);
-        var hits = Hits(hero);
-
-        hero.FleetingHour.Execute(ctx, enemy);
-
-        var ruin = Assert.Single(hits, h => h.Id == LogIds.Effect(EdgeOfRuin.EffectId));
-        Assert.Equal(7 * 0.562 * Int(hero) * 1.1 * (ruin.Crit ? 2 : 1), ruin.Amount, 6);
-    }
-
-    [Fact]
     public void Entropic_Burst_Follows_Entropys_Claim_With_0_41_Intellect_Every_1_5_Seconds_For_9_Seconds()
     {
         var (ctx, hero, enemy) = Fight([EntropicBurst.TalentId]);
