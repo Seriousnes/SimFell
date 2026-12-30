@@ -204,6 +204,9 @@ public class SimulationContext
     public ScheduledEvent Schedule(SimTime delay, Action<SimulationContext> action, string label = "") =>
         Kernel.ScheduleAt(CurrentTime + delay, action, label);
 
+    public ScheduledEvent ScheduleTimer(SimTime delay, Action<SimulationContext> action, string label = "") =>
+        Schedule(delay, c => c.RunInFrame(inTimers: true, () => action(c)), label);
+
     public ScheduledEvent ScheduleAt(SimTime time, Action<SimulationContext> action, string label = "") =>
         Kernel.ScheduleAt(time < CurrentTime ? CurrentTime : time, action, label);
 

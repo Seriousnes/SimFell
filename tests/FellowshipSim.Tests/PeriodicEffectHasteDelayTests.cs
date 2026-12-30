@@ -2,6 +2,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Ardeos;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
+using FellowshipSim.Core.Heroes.Gunde.Abilities;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Tests.Functional;
 
@@ -278,6 +279,24 @@ public class PeriodicEffectHasteDelayTests
         Assert.Equal(period, times[0], 0.003);
         Assert.Equal(2.0 * period, times[1], 0.005);
         Assert.All(amounts, amount => Assert.Equal((800.0 + 100.0 * 11.5 / 1.5) / 8.0, amount, 6));
+    }
+
+    [Fact]
+    public void Grim_Carves_Spins_From_A_Looping_Timer_Of_The_Projectile_Have_No_Delay()
+    {
+        var (hero, ctx, enemy) = Fight("gunde");
+        var carve = hero.GetAbility<GrimCarve>()!;
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == carve.DamageLogId && !hero.Auras.HasAura(Haste(), ctx.CurrentTime)) hero.Auras.Apply(Haste(), ctx.CurrentTime);
+        };
+        var ticks = Begin(ctx, hero, enemy, TickHaste.Delay, damageOverTime: true);
+        carve.Execute(ctx, enemy);
+
+        ctx.RunUntil(SimTime.FromSeconds(Period + 0.2));
+
+        Assert.True(hero.Auras.HasAura(Haste(), ctx.CurrentTime));
+        Assert.Equal(Period, ticks[0], 0.003);
     }
 
     [Theory]

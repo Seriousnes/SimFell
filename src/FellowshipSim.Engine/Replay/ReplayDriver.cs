@@ -532,7 +532,11 @@ public sealed class ReplayDriver
             return;
         }
 
-        if (def != null) actor.Auras.Apply(def, _ctx.CurrentTime, setStacks: cmd.Stack ?? 1);
+        if (def != null)
+        {
+            var byTimer = PartyBuffs.Find(cmd.AbilityId) is { GainedByTimer: true };
+            _ctx.RunInFrame(byTimer, () => actor.Auras.Apply(def, _ctx.CurrentTime, setStacks: cmd.Stack ?? 1));
+        }
         if (!onPlayer) return;
         _externalAurasOnPlayer[cmd.AbilityId] = cmd.AbilityName;
         if (def == null || def.Modifiers.Count == 0)
@@ -799,8 +803,11 @@ public sealed class ReplayDriver
         foreach (var check in step.Auras.Where(c => !c.Matches))
         {
             if (_sharedAuraIds.Contains(check.LogId) || !_modeledAuras.TryGetValue(check.LogId, out var def)) continue;
-            if (check.LogStacks == 0) _hero.Auras.Remove(def, now);
-            else _hero.Auras.Apply(def, now, setStacks: check.LogStacks);
+            _ctx.RunInFrame(inTimers: true, () =>
+            {
+                if (check.LogStacks == 0) _hero.Auras.Remove(def, now);
+                else _hero.Auras.Apply(def, now, setStacks: check.LogStacks);
+            });
             changes.Add($"{check.Aura} {check.EngineStacks} -> {check.LogStacks} stacks");
         }
         if (FindAbility(cmd)?.RecastEnds is { } toggled && _hero.Auras.HasAura(toggled, now)

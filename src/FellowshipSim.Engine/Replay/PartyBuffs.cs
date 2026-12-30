@@ -6,7 +6,7 @@ namespace FellowshipSim.Engine.Replay;
 public static class PartyBuffs
 {
     public sealed record PartyBuff(AuraDef Aura, IReadOnlyList<double>? ValueByGiverRank = null, string? SigilName = null, int SigilId = 0,
-        int? LoggedAs = null, int? GiverTalentId = null)
+        int? LoggedAs = null, int? GiverTalentId = null, bool GainedByTimer = false)
     {
         public int LogId => LoggedAs ?? Aura.LogId;
     }
@@ -81,7 +81,8 @@ public static class PartyBuffs
 
         new(EnemyDebuff(PillagerGameCreature.Abilities, CreepingFrostbiteEffectId)),
 
-        new(AuraDef.Effect("Greed's Embrace: Temptation", TemptationEffectId, maxStacks: 10, modifiers: StatModifier.Increased(StatType.Haste, TemptationHasteMultiplier))),
+        new(AuraDef.Effect("Greed's Embrace: Temptation", TemptationEffectId, maxStacks: 10, modifiers: StatModifier.Increased(StatType.Haste, TemptationHasteMultiplier)),
+            GainedByTimer: true),
 
         new(EnemyDebuff(DireWolfGameCreature.Abilities, FerociousBiteDebuffEffectId) with { LogId = LogIds.Effect(FerociousBiteBleedEffectId) }),
 
