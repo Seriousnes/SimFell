@@ -29,6 +29,13 @@ public sealed partial class Meiko : Hero
     public static readonly AuraDef SpiritArmor = AuraDef.Tuned(t => AuraDef.Effect("Spirit Armor", SpiritArmorEffectId,
         t.Of<Tuning>().SpiritArmorSeconds, modifiers: StatModifier.More(StatType.Armor, t.Of<Tuning>().SpiritArmorMultiplier)));
 
+    public const int SpiritOfHeroismTankEffectId = 1350;
+
+    public static readonly AuraDef SpiritOfHeroismBuff = AuraDef.Effect("Spirit of Heroism", SpiritOfHeroismTankEffectId, SpiritOfHeroismSeconds,
+        modifiers: StatModifier.Add(StatType.Haste, SpiritOfHeroismHaste)) with { KeepsOnDeath = true };
+
+    public override AuraDef SpiritOfHeroismAura => SpiritOfHeroismBuff;
+
     public static readonly AuraDef KickTechnique = AuraDef.Internal("Kick Technique", 0);
 
     public static readonly AuraDef FistTechnique = AuraDef.Internal("Fist Technique", 0);
