@@ -521,20 +521,21 @@ public class VigourOverrideTests
     [Fact]
     public void Divine_Lights_3_Blasts_4_Stacks_And_Twice_The_Healing_Change()
     {
-        static void Check(int blasts, int stacks, double power, params EngineOverride[] lines)
+        static void Check(int blasts, double power, params EngineOverride[] lines)
         {
             var (ctx, hero, enemy) = Fight([DivineLight.TalentId], lines);
             for (var i = 0; i < blasts - 1; i++) hero.RadiantBlast.Execute(ctx, enemy);
-            Assert.False(hero.Auras.HasAura(DivineLight.Buff, ctx.CurrentTime));
+            Assert.False(hero.Auras.HasAura(DivineLight.Proc, ctx.CurrentTime));
             for (var i = 0; i < 20; i++) hero.RadiantBlast.Execute(ctx, enemy);
-            Assert.Equal(stacks, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+            Assert.Equal(blasts, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+            Assert.Equal(1, hero.Auras.GetStacks(DivineLight.Proc, ctx.CurrentTime));
             var heals = Heals(hero, CircleOfLight.AbilityId);
             hero.CircleOfLight.Execute(ctx, enemy);
             Assert.NotEmpty(heals);
             Assert.All(heals, heal => Assert.Equal(11.466 * Int(hero) * power, heal.Raw, 6));
         }
-        Check(3, 4, 2);
-        Check(5, 2, 7, Talent("divine_light", "stacks_at_proc", 5), Talent("divine_light", "buff_max_stacks", 2), Talent("divine_light", "power_multiplier", 7));
+        Check(3, 2);
+        Check(5, 7, Talent("divine_light", "stacks_at_proc", 5), Talent("divine_light", "buff_max_stacks", 6), Talent("divine_light", "power_multiplier", 7));
     }
 
     [Theory]

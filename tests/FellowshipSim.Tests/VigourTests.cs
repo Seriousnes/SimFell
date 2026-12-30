@@ -421,22 +421,49 @@ public class VigourTests
     }
 
     [Fact]
-    public void Divine_Light_Stacks_To_4_Free_Circles_Of_Twice_The_Healing()
+    public void Divine_Lights_3_Stacks_Of_3103_Give_One_Proc_3104_And_A_Free_Circle_Of_Twice_The_Healing()
     {
         var (ctx, hero, _) = Fight(DivineLight.TalentId);
-        for (var i = 0; i < 2; i++) hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(0, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
-        hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(1, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
-        for (var i = 0; i < 12; i++) hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(4, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        var enemy = ctx.ActiveEnemies[0];
+        int Stacks() => hero.Auras.Active(ctx.CurrentTime).SingleOrDefault(a => a.Def.LogId == 1003103)?.Stacks ?? 0;
+        int Procs() => hero.Auras.Active(ctx.CurrentTime).SingleOrDefault(a => a.Def.LogId == 1003104)?.Stacks ?? 0;
+        for (var i = 1; i <= 2; i++)
+        {
+            hero.RadiantBlast.Execute(ctx, enemy);
+            Assert.Equal(i, Stacks());
+            Assert.Equal(0, Procs());
+            Assert.Equal(118, hero.CircleOfLight.ManaCostNow(ctx));
+        }
+        for (var i = 0; i < 7; i++)
+        {
+            hero.RadiantBlast.Execute(ctx, enemy);
+            Assert.Equal(3, Stacks());
+            Assert.Equal(1, Procs());
+        }
+        RunTo(ctx, 100);
+        Assert.Equal(1, Procs());
         var heals = Heals(hero);
+        var refunds = 0;
+        hero.OnSpiritRefund += (_, _, _) => refunds++;
+        hero.GuaranteedSpiritRefunds.Add(_ => true);
         var mana = hero.ManaHeld;
         Assert.Equal(0, hero.CircleOfLight.ManaCostNow(ctx));
-        hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.CircleOfLight.Execute(ctx, enemy);
         Assert.Equal(mana, hero.ManaHeld, 6);
-        Assert.All(heals.Where(h => h.Id == CircleOfLight.AbilityId), h => Assert.Equal(11.466 * Int(hero) * 2, h.Raw, 6));
-        Assert.Equal(3, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        Assert.Equal(0, refunds);
+        Assert.Equal(15, hero.GetCooldownRemains(hero.CircleOfLight, ctx.CurrentTime), 3);
+        var circle = heals.Where(h => h.Id == CircleOfLight.AbilityId).ToList();
+        Assert.NotEmpty(circle);
+        Assert.All(circle, h => Assert.Equal(11.466 * Int(hero) * 2, h.Raw, 6));
+        Assert.Equal(0, Stacks());
+        Assert.Equal(0, Procs());
+        heals.Clear();
+        Assert.Equal(118, hero.CircleOfLight.ManaCostNow(ctx));
+        hero.CircleOfLight.Execute(ctx, enemy);
+        Assert.Equal(1, refunds);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        Assert.Equal(1, Stacks());
+        Assert.Equal(0, Procs());
     }
 
     [Fact]

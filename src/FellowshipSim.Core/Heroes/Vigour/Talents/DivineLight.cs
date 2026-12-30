@@ -4,7 +4,9 @@ public partial class DivineLight : Talent
 {
     public const int BuffEffectId = 3103;
     public const int BuffMaxStacks = 4;
+    public const int ProcEffectId = 3104;
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, maxStacks: t.Of<Tuning>().BuffMaxStacks));
+    public static readonly AuraDef Proc = AuraDef.Effect("Divine Light: Proc", ProcEffectId);
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -12,20 +14,15 @@ public partial class DivineLight : Talent
     public override void Bind(Hero hero)
     {
         var vigour = (Vigour)hero;
-        vigour.CircleOfLight.Empowerment = Buff;
+        vigour.CircleOfLight.Empowerment = Proc;
         vigour.CircleOfLight.EmpoweredHealMultiplier = Tuned.PowerMultiplier;
-        var blasts = 0;
-        SimulationContext? fight = null;
+        vigour.CircleOfLight.EmpowermentSpent += ctx => vigour.Auras.Remove(Buff, ctx.CurrentTime);
         vigour.RadiantBlast.Blasted += ctx =>
         {
-            if (fight != ctx)
-            {
-                fight = ctx;
-                blasts = 0;
-            }
-            if (++blasts < Tuned.StacksAtProc) return;
-            blasts = 0;
-            vigour.Auras.Apply(Buff, ctx.CurrentTime);
+            var now = ctx.CurrentTime;
+            if (vigour.Auras.HasAura(Proc, now)) return;
+            vigour.Auras.Apply(Buff, now);
+            if (vigour.Auras.GetStacks(Buff, now) >= Tuned.StacksAtProc) vigour.Auras.Apply(Proc, now);
         };
     }
 }
