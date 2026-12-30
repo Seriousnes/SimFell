@@ -641,8 +641,17 @@ public class SimulationContext
         return inTick;
     }
 
-    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, TallyName abilityName, double amount, bool isCrit) =>
-        Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0);
+    public SimTime EffectStart => _loggedHitTime ?? CurrentTime;
+
+    private SimTime? _loggedHitTime;
+
+    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, TallyName abilityName, double amount, bool isCrit, SimTime loggedAt)
+    {
+        var outer = _loggedHitTime;
+        _loggedHitTime = loggedAt;
+        try { Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0); }
+        finally { _loggedHitTime = outer; }
+    }
 
     private void Deal(Hero source, EnemyTarget? target, int abilityId, TallyName tallyName, double dealt, bool isCrit, double critChance,
         TallyName? abilityGroup = null)

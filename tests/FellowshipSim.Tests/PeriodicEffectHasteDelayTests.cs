@@ -280,6 +280,50 @@ public class PeriodicEffectHasteDelayTests
         Assert.All(amounts, amount => Assert.Equal((800.0 + 100.0 * 11.5 / 1.5) / 8.0, amount, 6));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void An_Effect_Of_A_Hit_Dealt_From_The_Log_Starts_At_The_Hits_Logged_Time(bool damageOverTime)
+    {
+        const int hitId = 1_999_004;
+        var (hero, ctx, enemy) = Fight("rime");
+        var ticks = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == hitId) ticks = Begin(ctx, hero, enemy, TickHaste.Delay, damageOverTime);
+        };
+        ctx.RunUntil(SimTime.FromSeconds(1.15));
+        ctx.DealLoggedHit(hero, enemy, hitId, TallyName.Of("Logged"), 1.0, isCrit: false, loggedAt: SimTime.FromSeconds(1.0));
+
+        ctx.RunUntil(SimTime.FromSeconds(1.2 + 2.0 * Period));
+
+        Assert.Equal(2, ticks.Count);
+        Assert.Equal(1.0 + Period, ticks[0], 0.003);
+        Assert.Equal(1.0 + 2.0 * Period, ticks[1], 0.003);
+    }
+
+    [Fact]
+    public void An_Ardeos_Dot_Of_A_Hit_Dealt_From_The_Log_Starts_At_The_Hits_Logged_Time()
+    {
+        const int hitId = 1_999_004;
+        var (imported, ctx, enemy) = Fight("ardeos");
+        var hero = (Ardeos)imported;
+        var dot = hero.GetAbility<FireBall>()!.Dot;
+        var ticks = TicksOf(ctx, hero, dot);
+        DotInstance? applied = null;
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == hitId) applied = hero.Dots.Apply(ctx, dot, enemy, pool: 1_000.0);
+        };
+        ctx.RunUntil(SimTime.FromSeconds(1.15));
+        ctx.DealLoggedHit(hero, enemy, hitId, TallyName.Of("Logged"), 1.0, isCrit: false, loggedAt: SimTime.FromSeconds(1.0));
+        Assert.Equal(1.0 + dot.Duration + AuraContainer.ExpiryLagSeconds, applied!.ExpiresAt.TotalSeconds, 3);
+
+        ctx.RunUntil(SimTime.FromSeconds(1.1 + dot.BasePeriod));
+
+        Assert.Equal(1.0 + dot.BasePeriod, Assert.Single(ticks), 0.003);
+    }
+
     private static List<double> TicksOf(SimulationContext ctx, Hero hero, DamageOverTime dot, Action? onFirst = null)
     {
         var ticks = new List<double>();

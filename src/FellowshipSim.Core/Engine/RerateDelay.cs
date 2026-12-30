@@ -8,7 +8,7 @@ public sealed class RerateDelay
     public RerateDelay(SimulationContext ctx, TickHaste haste)
     {
         _haste = haste;
-        if (!ctx.InFrameTimers) _pendingFrame = FrameAt(ctx.CurrentTime);
+        if (!ctx.InFrameTimers) _pendingFrame = FrameAt(ctx.EffectStart);
     }
 
     public double SecondsAt(SimulationContext ctx)

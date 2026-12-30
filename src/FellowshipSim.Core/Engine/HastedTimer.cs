@@ -35,7 +35,7 @@ public sealed class HastedTimer
         _baseSeconds = baseSeconds;
         _period = period;
         _remainingBase = baseSeconds;
-        _lastUpdate = ctx.CurrentTime;
+        _lastUpdate = ctx.EffectStart;
         _tickHaste = tickHaste;
         _delay = new RerateDelay(ctx, tickHaste);
         _heroHaste = hero.GetHaste(ctx.CurrentTime);

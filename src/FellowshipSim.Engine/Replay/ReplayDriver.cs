@@ -339,7 +339,8 @@ public sealed class ReplayDriver
                 }
                 _verifier.LogHitWithoutEngineHit(c, log, enemy);
                 result.LoggedHitsDealt++;
-                c.DealLoggedHit(_hero, enemy, log.AbilityId, TallyName.Of(log.AbilityName), log.DealtAmount, log.Crit);
+                c.DealLoggedHit(_hero, enemy, log.AbilityId, TallyName.Of(log.AbilityName), log.DealtAmount, log.Crit,
+                    SimTime.FromSeconds(log.Time));
             }, log.AbilityName);
         }
     }

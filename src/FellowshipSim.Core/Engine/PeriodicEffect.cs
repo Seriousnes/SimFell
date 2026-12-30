@@ -93,7 +93,7 @@ public sealed class PeriodicEffect
     {
         if (periodSeconds <= 0) throw new ArgumentOutOfRangeException(nameof(periodSeconds));
 
-        var start = ctx.CurrentTime;
+        var start = ctx.EffectStart;
         var end = start + SimTime.FromSeconds(durationSeconds);
         var fullTicks = (int)Math.Floor((durationSeconds + Tolerance.Rounding) / periodSeconds);
         var firstTick = tickOnStart && tickDelaySeconds > 0 ? 0 : 1;
@@ -113,16 +113,16 @@ public sealed class PeriodicEffect
         for (var k = firstTick; k <= fullTicks; k++)
         {
             var at = start + SimTime.FromSeconds(Math.Min(k * periodSeconds + tickDelaySeconds, durationSeconds));
-            effect._events.Add(ctx.Kernel.ScheduleAt(at, fullTick, name));
+            effect._events.Add(ctx.ScheduleAt(at, fullTick, name));
         }
 
         if (partial)
         {
             var fraction = remainder / periodSeconds;
-            effect._events.Add(ctx.Kernel.ScheduleAt(end, c => effect.Tick(c, fraction), name));
+            effect._events.Add(ctx.ScheduleAt(end, c => effect.Tick(c, fraction), name));
         }
 
-        effect._events.Add(ctx.Kernel.ScheduleAt(end, c => effect.Finish(c, clipped: false), name));
+        effect._events.Add(ctx.ScheduleAt(end, c => effect.Finish(c, clipped: false), name));
 
         if (tickNow)
         {
@@ -143,10 +143,10 @@ public sealed class PeriodicEffect
         for (var k = firstTick; k <= fullTicks; k++)
         {
             var at = Start + SimTime.FromSeconds(Math.Min(k * Period + tickDelaySeconds, durationSeconds));
-            _events.Add(ctx.Kernel.ScheduleAt(at, _fireSlot, Name));
+            _events.Add(ctx.ScheduleAt(at, _fireSlot, Name));
         }
-        if (partial) _events.Add(ctx.Kernel.ScheduleAt(End, _fireSlot, Name));
-        _events.Add(ctx.Kernel.ScheduleAt(End, FinishAtEnd, Name));
+        if (partial) _events.Add(ctx.ScheduleAt(End, _fireSlot, Name));
+        _events.Add(ctx.ScheduleAt(End, FinishAtEnd, Name));
         if (_slotCount > 0) AskSlot(ctx, 0);
     }
 
@@ -218,7 +218,7 @@ public sealed class PeriodicEffect
         if (damageOverTime && damageLogId == 0) throw new ArgumentException("A damage over time needs its damage log ID.", nameof(damageLogId));
         if (basePeriodSeconds <= 0) throw new ArgumentOutOfRangeException(nameof(basePeriodSeconds));
 
-        var start = ctx.CurrentTime;
+        var start = ctx.EffectStart;
         var nominalEnd = start + SimTime.FromSeconds(durationSeconds);
         var end = nominalEnd + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
         var events = EndEvents + (retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
@@ -380,9 +380,9 @@ public sealed class PeriodicEffect
             durationEvent?.Cancel();
             endEvent?.Cancel();
             deferred = false;
-            durationEvent = context.Kernel.ScheduleAt(nominalEnd, DurationRunsOut, name);
+            durationEvent = context.ScheduleAt(nominalEnd, DurationRunsOut, name);
             effect.Track(durationEvent.Value);
-            endEvent = context.Kernel.ScheduleAt(end, EndFrame, name);
+            endEvent = context.ScheduleAt(end, EndFrame, name);
             effect.Track(endEvent.Value);
         }
         ScheduleEnd(ctx);
