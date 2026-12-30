@@ -155,6 +155,31 @@ public class PeriodicEffectHasteDelayTests
         Assert.Equal(expected, ticks[0], 0.003);
     }
 
+    [Fact]
+    public void A_Second_Heal_Joins_The_Running_Hot_And_Keeps_Its_Haste_Period_By_CrAddToAndRecalculatePeriodicEffect()
+    {
+        var (hero, ctx, _) = Fight("vigour");
+        hero.Auras.Apply(Haste(), ctx.CurrentTime);
+        var period = 1.5 / (1.0 + hero.GetHaste(ctx.CurrentTime));
+        var times = new List<double>();
+        var amounts = new List<double>();
+        var hot = new AccumulatingHot(hero, "Test Hot", 12.0, 1.5, TickHaste.Rate | TickHaste.Delay, (c, _, amount) =>
+        {
+            times.Add(c.CurrentTime.TotalSeconds);
+            amounts.Add(amount);
+        });
+        hot.Add(ctx, ctx.HeroMember, 800.0);
+        ctx.RunUntil(SimTime.FromSeconds(0.5));
+        hot.Add(ctx, ctx.HeroMember, 800.0);
+
+        ctx.RunUntil(SimTime.FromSeconds(2.0 * period + 0.1));
+
+        Assert.Equal(2, times.Count);
+        Assert.Equal(period, times[0], 0.003);
+        Assert.Equal(2.0 * period, times[1], 0.005);
+        Assert.All(amounts, amount => Assert.Equal((800.0 + 100.0 * 11.5 / 1.5) / 8.0, amount, 6));
+    }
+
     private static List<double> Begin(SimulationContext ctx, Hero hero, EnemyTarget enemy, TickHaste tickHaste, bool damageOverTime)
     {
         var ticks = new List<double>();

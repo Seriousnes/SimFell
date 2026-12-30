@@ -540,11 +540,11 @@ public class VigourOverrideTests
     [Theory]
     [InlineData(null, 0.0, 8, 0.5)]
     [InlineData("hot_duration", 6.0, 4, 0.5)]
-    [InlineData("hot_period", 5.0, 2, 0.5)]
+    [InlineData("hot_period", 5.0, 3, 0.5)]
     [InlineData("heal_to_hot_scaler", 0.8, 8, 0.8)]
     [InlineData("hot_duration", 0.0, 0, 0.0)]
-    [InlineData("hot_period", 24.0, 0, 0.0)]
-    public void Enduring_Light_Heals_0_5_Of_A_Circle_Each_1_5_Of_12_Seconds(string? value, double amount, int ticks, double share)
+    [InlineData("hot_period", 24.0, 1, 0.5)]
+    public void Enduring_Light_Heals_0_5_Of_A_Circle_Each_1_5_Of_12_Seconds_And_A_Hots_Partial_Last_Tick(string? value, double amount, int ticks, double share)
     {
         var (ctx, hero, enemy) = Fight([EnduringLight.TalentId], value != null ? [Talent("enduring_light", value, amount)] : []);
         var heals = Heals(hero, CircleOfLight.AbilityId);
