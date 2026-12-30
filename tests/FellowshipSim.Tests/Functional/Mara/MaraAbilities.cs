@@ -602,4 +602,41 @@ public class MaraAbilities
 
         Assert.Equal(1.4, HitOf(behind: true) / HitOf(behind: false), 6);
     }
+
+    [Fact]
+    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_By_An_Enemy_With_No_Cast()
+    {
+        var fight = StepFights.Mara();
+        var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.Cast<Attack>();
+
+        Assert.Equal([0.05], procs.ChancesOf(Attack.MissedProcKey));
+        Assert.Equal([0.05], procs.ChancesOf(Attack.DodgedProcKey));
+    }
+
+    [Fact]
+    public void An_Enemy_With_A_Cast_Dodges_No_Attack()
+    {
+        var fight = StepFights.Mara();
+        var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.Enemy.BeginCast(fight.Context, "Test Cast", 5);
+        fight.Cast<Attack>();
+
+        Assert.Equal([0.0], procs.ChancesOf(Attack.DodgedProcKey));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_Missed_Or_Dodged_Attack_Deals_0_Damage(bool missed)
+    {
+        var fight = StepFights.Mara();
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? missed : key == Attack.DodgedProcKey ? !missed : null);
+
+        fight.Cast<Attack>();
+
+        Assert.All(fight.Damage<Attack>(), hit => Assert.Equal(0.0, hit.Value));
+    }
 }
