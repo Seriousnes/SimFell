@@ -100,6 +100,7 @@ public static class ReplayScriptBuilder
         public static readonly JsonEncodedText Crit = JsonEncodedText.Encode(ReplayScriptFields.Crit);
         public static readonly JsonEncodedText HitType = JsonEncodedText.Encode(ReplayScriptFields.HitType);
         public static readonly JsonEncodedText Tick = JsonEncodedText.Encode(ReplayScriptFields.Tick);
+        public static readonly JsonEncodedText FromBehind = JsonEncodedText.Encode(ReplayScriptFields.FromBehind);
         public static readonly JsonEncodedText AbilityType = JsonEncodedText.Encode(ReplayScriptFields.AbilityType);
         public static readonly JsonEncodedText AbsorbLeft = JsonEncodedText.Encode(ReplayScriptFields.AbsorbLeft);
         public static readonly JsonEncodedText AbsorbBefore = JsonEncodedText.Encode(ReplayScriptFields.AbsorbBefore);
@@ -910,6 +911,7 @@ public static class ReplayScriptBuilder
                 writer.WritePropertyName(ScriptNames.HitType);
                 rawEvent.HitTypeText.WriteTo(writer, Raw);
                 writer.WriteBoolean(ScriptNames.Tick, rawEvent.Tick);
+                if (RawUnitResources.IsBehind(in rawEvent.SourceResources, in rawEvent.TargetResources) is { } fromBehind) writer.WriteBoolean(ScriptNames.FromBehind, fromBehind);
                 writer.WriteEndObject();
             }
 
