@@ -187,6 +187,7 @@ public class SimulationContext
             actor.Auras.Tunings = Player.Auras.Tunings;
             _party.Add(new PartyMember(spec, actor, record, healer));
         }
+        Player.OnPartyMade(this);
         foreach (var member in _party) member.Health.Fill();
     }
 

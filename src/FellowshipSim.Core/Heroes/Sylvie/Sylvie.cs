@@ -132,7 +132,14 @@ public sealed partial class Sylvie : Hero
         _fight = ctx;
         foreach (var member in ctx.Party)
         {
-            if (_watched.Add(member)) member.Died += (dead, c) => { if (c == _fight) MemberDied?.Invoke(c, dead); };
+            if (!_watched.Add(member)) continue;
+            member.Died += (dead, c) =>
+            {
+                if (c != _fight) return;
+                if (dead.IsHero) EndNaturalSelection(c);
+                MemberDied?.Invoke(c, dead);
+            };
+            member.Revived += (revived, c) => { if (c == _fight) ReturnNaturalSelection(c, revived); };
         }
     }
 
@@ -149,7 +156,36 @@ public sealed partial class Sylvie : Hero
             Stats.LoggedMaxHealth = Stats.MaxHealthWithoutStamina(imported, Stats.StaminaFactor(Auras.FoldOf(StatType.Stamina, ctx.CurrentTime)));
         }
         ctx.HeroMember.Health.Fill();
-        ctx.HeroMember.Revived += (_, revived) => Auras.Apply(NaturalSelection.Buff, revived.CurrentTime);
+    }
+
+    private void EndNaturalSelection(SimulationContext ctx)
+    {
+        if (FollowsLog) return;
+        foreach (var member in ctx.Party)
+        {
+            member.Actor.Auras.Remove(NaturalSelection.Buff, ctx.CurrentTime);
+            if (member.Health.Current > member.Health.Max) member.Health.Set(member.Health.Max, ctx);
+        }
+    }
+
+    private void ReturnNaturalSelection(SimulationContext ctx, PartyMember revived)
+    {
+        if (FollowsLog || ctx.HeroMember.Health.IsDead) return;
+        foreach (var member in ctx.Party)
+        {
+            if ((revived.IsHero || member == revived) && !member.Health.IsDead) member.Actor.Auras.Apply(NaturalSelection.Buff, ctx.CurrentTime);
+        }
+    }
+
+    public override void OnPartyMade(SimulationContext ctx)
+    {
+        WatchParty(ctx);
+        if (FollowsLog) return;
+        foreach (var member in ctx.Party.Where(m => !m.IsHero))
+        {
+            if (member.Spec.StaminaGiven) member.Actor.Stats.Stamina /= NaturalSelection.StaminaMultiplier;
+            member.Actor.Auras.Apply(NaturalSelection.Buff, ctx.CurrentTime);
+        }
     }
 
     protected override void OnFightBegins(SimulationContext ctx)

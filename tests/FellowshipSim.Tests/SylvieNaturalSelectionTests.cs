@@ -1,7 +1,10 @@
+using System.Text;
+using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
 
@@ -74,5 +77,113 @@ public class SylvieNaturalSelectionTests
         var ctx = Begin(hero);
         Assert.DoesNotContain(hero.Auras.Active(SimTime.Zero), a => a.LogId == 1002731);
         Assert.Equal(LoggedMaxHealth, ctx.HeroMember.Health.Max, 6);
+    }
+
+    private static readonly PartyMemberSpec Tank = new("Tanky", Role.Tank, "Helena", 600, 700);
+
+    private static readonly PartyMemberSpec Archer = new("Leafy", Role.Dps, "Rime", 1000, 300, StaminaGiven: true);
+
+    private static double MaxHealthOf(PartyMember member, double stamina) => member.Record.BaseMaxHealth(stamina);
+
+    private static void Simulate(Sylvie hero, Action<SimulationContext> fightBegun)
+    {
+        hero.FightBegun += fightBegun;
+        new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=nettlebolt"))
+            .RollFight(0, SimTime.FromSeconds(10), FightSeeds.Of(1), options: new FightOptions { Party = [Tank, Archer] });
+    }
+
+    private static void At(SimulationContext ctx, double seconds, Action<SimulationContext> action) => ctx.Schedule(SimTime.FromSeconds(seconds), action);
+
+    [Fact]
+    public void In_A_Sim_A_Member_Without_A_Stamina_Line_Has_1_25_Times_Its_Stamina_And_One_With_It_Has_The_Lines()
+    {
+        var checks = 0;
+        Simulate(Import(), ctx => At(ctx, 1, c =>
+        {
+            Assert.Equal(MaxHealthOf(c.Party[1], 750), c.Party[1].Health.Max, 6);
+            Assert.Equal(c.Party[1].Health.Max, c.Party[1].Health.Current, 6);
+            Assert.Equal(MaxHealthOf(c.Party[2], 1000), c.Party[2].Health.Max, 6);
+            Assert.All(c.Party, m => Assert.Single(m.Actor.Auras.Active(c.CurrentTime), a => a.LogId == 1002731));
+            checks++;
+        }));
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void In_A_Sim_A_Members_Death_Ends_It_On_That_Member()
+    {
+        var checks = 0;
+        Simulate(Import(), ctx => At(ctx, 1, c =>
+        {
+            c.Kill(c.Party[2]);
+            Assert.Equal(MaxHealthOf(c.Party[2], 800), c.Party[2].Health.Max, 6);
+            Assert.Equal(MaxHealthOf(c.Party[1], 750), c.Party[1].Health.Max, 6);
+            c.Revive(c.Party[2], 0.5);
+            Assert.Equal(MaxHealthOf(c.Party[2], 1000), c.Party[2].Health.Max, 6);
+            checks++;
+        }));
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void In_A_Sim_Sylvies_Death_Ends_It_For_All_Until_She_Is_Revived()
+    {
+        var checks = 0;
+        Simulate(Import(), ctx => At(ctx, 1, c =>
+        {
+            c.Kill(c.Party[2]);
+            c.Kill(c.HeroMember);
+            Assert.Equal(MaxHealthOf(c.Party[1], 600), c.Party[1].Health.Max, 6);
+            Assert.Equal(c.Party[1].Health.Max, c.Party[1].Health.Current, 6);
+            c.Revive(c.Party[2], 0.5);
+            Assert.Equal(MaxHealthOf(c.Party[2], 800), c.Party[2].Health.Max, 6);
+            c.Revive(c.HeroMember, 0.5);
+            Assert.Equal(MaxHealthOf(c.HeroMember, 750), c.HeroMember.Health.Max, 6);
+            Assert.Equal(MaxHealthOf(c.Party[1], 750), c.Party[1].Health.Max, 6);
+            Assert.Equal(MaxHealthOf(c.Party[2], 1000), c.Party[2].Health.Max, 6);
+            checks++;
+        }));
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void In_A_Sim_A_Members_Death_Frees_Its_Flutterfly()
+    {
+        var hero = Import();
+        var checks = 0;
+        Simulate(hero, ctx => At(ctx, 1, c =>
+        {
+            hero.FluttercallHeal.Assign(c, c.Party[1]);
+            Assert.True(hero.FluttercallHeal.HasFlutterfly(c.Party[1]));
+            c.Kill(c.Party[1]);
+            Assert.False(hero.FluttercallHeal.HasFlutterfly(c.Party[1]));
+            checks++;
+        }));
+        Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void Another_Heros_Party_Has_The_Stamina_Of_Its_Lines()
+    {
+        var ctx = new SimulationContext(HeroImporter.Import(new CharacterBuild { Hero = "Vigour", Stamina = GearStamina }));
+        ctx.MakeParty([Tank, Archer]);
+        Assert.Equal(MaxHealthOf(ctx.Party[1], 600), ctx.Party[1].Health.Max, 6);
+        Assert.Equal(MaxHealthOf(ctx.Party[2], 1000), ctx.Party[2].Health.Max, 6);
+    }
+
+    [Theory]
+    [InlineData("Sylvie", 1002731, null, 800)]
+    [InlineData("Sylvie", 1000001, null, 1000)]
+    [InlineData("Vigour", 1000001, "Sylvie", 1000)]
+    [InlineData("Vigour", 1000001, null, 800)]
+    [InlineData("Sylvie", 1002731, "Vigour", 800)]
+    public void An_Imported_Members_Stamina_Has_It_Once_In_A_Sylvie_Sim(string player, int memberAura, string? simulated, double expected)
+    {
+        var fight = Encoding.UTF8.GetBytes($$"""
+            {"fight":{"id":7,"difficultyLevel":1,"gameZone":{"id":1,"name":"z"},"friendlyPlayers":[1,2]},"master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"{{player}}"},
+            {"id":2,"name":"b","type":"Player","subType":"Rime"}]},"events":[{"timestamp":0,"type":"combatantinfo","sourceID":1,"stamina":700,"auras":[]},
+            {"timestamp":0,"type":"combatantinfo","sourceID":2,"stamina":800,"auras":[{"source":1,"ability":{{memberAura}},"stacks":1}]}]}
+            """);
+        Assert.Equal(expected, Assert.Single(PartyReader.FromFight(fight, 1, simulated)).Stamina);
     }
 }

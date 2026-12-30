@@ -152,6 +152,8 @@ public class SylvieTests
     public void Fluttercalls_Need_1_And_2_Flutterflies_That_Restore_Life_Has_Not_Beckoned()
     {
         var (ctx, hero, _) = Fight();
+        double[] shares = [0.2, 0.3, 0.8, 0.9];
+        for (var i = 0; i < shares.Length; i++) ctx.Party[i].Health.Set(ctx.Party[i].Health.Max * shares[i], ctx);
         var heal = hero.FluttercallHeal;
         foreach (var member in ctx.Party) heal.Assign(ctx, member);
         hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);

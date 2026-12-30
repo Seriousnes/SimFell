@@ -417,6 +417,8 @@ public abstract class Hero : Actor
 
     protected virtual void OnFightBegins(SimulationContext ctx) { }
 
+    public virtual void OnPartyMade(SimulationContext ctx) { }
+
     public virtual void RegenerateResources(SimTime now) { }
 
     public List<ResourceDef> ResourceDefs { get; } = new();
