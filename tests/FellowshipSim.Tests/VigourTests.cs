@@ -396,23 +396,35 @@ public class VigourTests
         Assert.Equal(ticks, gains.Select(at => Math.Round(at, 3)));
     }
 
-    [Fact]
-    public void Ruptured_Soul_Takes_Every_Tick_Left_Of_A_Brand()
+    [Theory]
+    [InlineData(0.0, 0.0, false, 0.1875, 1.6)]
+    [InlineData(5.5, 0.0, false, 0.16875, 1.3066666667)]
+    [InlineData(10.0, 0.3, false, 0.1298076923, 1.0666666667)]
+    [InlineData(3.5, 0.0, true, 0.16875, 1.4133333333)]
+    public void Ruptured_Souls_Graph_Gives_Half_The_Runes_Left_And_0_16_Intellect_For_Each_3_Seconds_Left_Of_30(double at, double haste, bool empowered, double runes, double coefficient)
     {
         var (ctx, hero, _) = Fight(RupturedSoul.TalentId, RunicRevelations.TalentId);
-        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
-        var hits = Hits(hero);
+        var plain = hero.GetHaste(ctx.CurrentTime);
+        hero.Auras.Apply(AuraDef.Internal("Test Haste", 0, 1, StatModifier.Add(StatType.Haste, haste - plain)), ctx.CurrentTime);
+        if (empowered) hero.Auras.Apply(RunicProliferation.Buff, ctx.CurrentTime);
         var branded = ctx.ActiveEnemies[0];
+        var hits = Hits(hero);
+        hero.Dawnflare.Execute(ctx, branded);
+        for (var i = 2; i <= 3; i++)
+        {
+            var other = ctx.AddEnemy(i, 1, "Other", maxHealth: 100_000_000);
+            other.Auras.Apply(AuraDef.Internal("Test Damage Taken", 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 1.5)), ctx.CurrentTime);
+        }
         hero.Soulbrand.Execute(ctx, branded);
-        var runes = hero.RunesHeld;
+        RunTo(ctx, at);
+        var held = hero.RunesHeld;
         ctx.RemoveEnemy(branded, defeated: true, died: true);
-        var ticks = 10 * (1 + hero.GetHaste(ctx.CurrentTime));
-        Assert.Equal(runes + 0.5 * ticks * 0.0375, hero.RunesHeld, 5);
-        var tick = 3.019 * PerCoefficient(hits, Soulbrand.RemnantLogId, 3 * 3.019);
-        var explosion = hits.Single(h => h.Id == RupturedSoul.TalentId);
-        Assert.Equal(0.16 * ticks * tick, explosion.Amount, 1e-4 * explosion.Amount);
-        Assert.DoesNotContain(branded, ctx.ActiveEnemies);
-        Assert.Contains(other, ctx.ActiveEnemies);
+        Assert.Equal(runes, hero.RunesHeld - held, 9);
+        var explosions = hits.Where(h => h.Id == RupturedSoul.TalentId).ToList();
+        Assert.Equal(2, explosions.Count);
+        Assert.All(explosions, e => Assert.False(e.Crit));
+        var perCoefficient = hits.Where(h => h.Id == Dawnflare.AbilityId).Select(h => (h.Crit ? h.Amount / 2 : h.Amount) / 3.795).Single();
+        Assert.All(explosions, e => Assert.Equal(coefficient, e.Amount / perCoefficient, 6));
     }
 
     [Fact]

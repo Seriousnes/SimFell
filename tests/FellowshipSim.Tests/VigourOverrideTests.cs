@@ -620,19 +620,19 @@ public class VigourOverrideTests
     }
 
     [Fact]
-    public void Ruptured_Soul_Takes_0_16_Of_The_Ticks_And_0_5_Of_The_Runes_Left()
+    public void Ruptured_Soul_Takes_0_16_Intellect_And_0_5_Of_The_Runes_For_Each_Of_The_8_Ticks_Left()
     {
         static void Check(double damage, double runes, params EngineOverride[] lines)
         {
             var (ctx, hero, enemy) = FightOf([RupturedSoul.TalentId], 2, lines);
-            var remnants = Hits(hero, Soulbrand.RemnantLogId);
+            var flares = Hits(hero, Dawnflare.AbilityId);
+            hero.Dawnflare.Execute(ctx, enemy);
             var bursts = Hits(hero, RupturedSoul.TalentId);
             hero.Soulbrand.Execute(ctx, enemy);
             var held = hero.RunesHeld;
             ctx.RemoveEnemy(enemy, defeated: true, died: true);
-            var ticks = 8 * (1 + hero.GetHaste(ctx.CurrentTime));
-            Assert.Equal(damage * ticks * remnants[0] / 3, Assert.Single(bursts), 1e-3 * bursts[0]);
-            Assert.Equal(runes * ticks, hero.RunesHeld - held, 4);
+            Assert.Equal(damage * 8, Assert.Single(bursts) / (flares[0] / 3.795), 6);
+            Assert.Equal(runes * 8, hero.RunesHeld - held, 6);
         }
         Check(0.16, 0.5 * 0.0375);
         Check(0.5, 0.2 * 0.0375, Talent("ruptured_soul", "damage_to_aoe_remaining_damage_multiplier", 0.5),

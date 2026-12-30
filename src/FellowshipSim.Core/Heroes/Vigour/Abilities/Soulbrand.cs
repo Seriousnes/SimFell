@@ -53,7 +53,7 @@ public partial class Soulbrand : RuneAbility
 
     protected override double ProliferationPower => Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
 
-    public event Action<SimulationContext, EnemyTarget, double, double>? BrandedEnemyDied;
+    public event Action<SimulationContext, EnemyTarget, double>? BrandedEnemyDied;
 
     public Soulbrand(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -79,9 +79,8 @@ public partial class Soulbrand : RuneAbility
         ctx.EnemyDemising += (c, enemy) =>
         {
             if (!_brands.Remove(enemy, out var brand) || !brand.Effect.IsActive) return;
-            var left = (brand.Effect.End - c.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds;
-            var ticksLeft = Math.Max(0.0, left) / brand.Effect.PeriodSecondsAt(c.CurrentTime);
-            BrandedEnemyDied?.Invoke(c, enemy, ticksLeft, _tick.BaseDamage(c, enemy, brand.Power));
+            var left = brand.Effect.End - c.CurrentTime - SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
+            BrandedEnemyDied?.Invoke(c, enemy, left.TotalSeconds);
             brand.Effect.Stop(c);
         };
     }
