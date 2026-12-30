@@ -285,4 +285,20 @@ public class ElarionAbilities
         for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
     }
+
+    [Fact]
+    public void Highwind_Arrow_Ricochets_To_The_Marked_Enemy_Whose_Mark_Ends_First_By_Its_Selection_Policy()
+    {
+        var fight = StepFights.Elarion(enemies: 8);
+        var struck = new List<EnemyTarget>();
+        fight.Ability<HighwindArrow>().Hit += (in hit) => struck.Add(hit.Target!);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemies()[6]);
+        fight.Wait(1.0);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemies()[3]);
+
+        fight.Cast<HighwindArrow>();
+        fight.Wait(3.0);
+
+        Assert.Equal([fight.Enemies()[0], fight.Enemies()[6], fight.Enemies()[3]], struck);
+    }
 }

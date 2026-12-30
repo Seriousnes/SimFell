@@ -61,7 +61,8 @@ public partial class HighwindArrow : ElarionAbility
         void Ricochet(SimulationContext ricochetContext, int left)
         {
             var candidates = ricochetContext.ActiveEnemies.Where(e => !struck.Contains(e)).ToList();
-            var next = candidates.Count == 0 ? null : ricochetContext.Outcomes.ChooseTarget(DamageLogId, candidates, ricochetContext);
+            var next = candidates.Count == 0 ? null : ricochetContext.Outcomes.ChooseTarget(DamageLogId, candidates, ricochetContext,
+                MarkEndingFirst(candidates, ricochetContext.CurrentTime));
             if (next == null || !candidates.Contains(next))
             {
                 RicochetsMissed?.Invoke(ricochetContext, left);
@@ -86,6 +87,19 @@ public partial class HighwindArrow : ElarionAbility
 
         if (target != null) DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: (c, _) => After(c, ricochets));
         Cast?.Invoke(ctx);
+    }
+
+    private static EnemyTarget? MarkEndingFirst(IReadOnlyList<EnemyTarget> candidates, SimTime now)
+    {
+        EnemyTarget? first = null;
+        var end = SimTime.Infinite;
+        foreach (var enemy in candidates)
+        {
+            if (enemy.Auras.Get(LunarlightMark.Debuff, now) is not { } mark || (first != null && mark.ExpiresAt >= end)) continue;
+            first = enemy;
+            end = mark.ExpiresAt;
+        }
+        return first;
     }
 
     public override void ResetState() => ResurgentWindsRoll.Reset();
