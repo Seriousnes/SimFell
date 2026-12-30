@@ -12,7 +12,7 @@ public class TariqLegendaries
     [Theory]
     [InlineData("Wild Swing")]
     [InlineData("Fated Strike")]
-    public void Executioners_Grin_Rolls_The_Controlled_Random_Bool_Of_6_Percent_On_Every_Cast(string ability)
+    public void Executioners_Grin_Rolls_The_Controlled_Random_Bool_Of_6_Percent_On_A_Skill(string ability)
     {
         var fight = StepFights.Tariq(enemies: 3, weaponAbilityId: FatedStrike.AbilityId, legendaries: [ExecutionersGrin.LegsItemId]);
         var procs = fight.ForceProcs(key => key == ExecutionersGrin.ProcKey ? false : null);
@@ -20,6 +20,20 @@ public class TariqLegendaries
         fight.Cast(ability);
 
         Assert.Equal(1.0 - 0.99435335, Assert.Single(procs.ChancesOf(ExecutionersGrin.ProcKey)), 1e-7);
+    }
+
+    [Theory]
+    [InlineData("Revive")]
+    [InlineData("Major Dispel")]
+    [InlineData("Making Camp")]
+    public void Executioners_Grin_Leaves_Out_The_AbilityType_Skill_Secondary_Tag_Of_Its_Graph(string ability)
+    {
+        var fight = StepFights.Tariq(legendaries: [ExecutionersGrin.LegsItemId]);
+        var procs = fight.ForceProcs(key => key == ExecutionersGrin.ProcKey ? false : null);
+
+        fight.Cast(ability);
+
+        Assert.Empty(procs.ChancesOf(ExecutionersGrin.ProcKey));
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Heroes.Tariq.Abilities;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
 
@@ -21,7 +22,7 @@ public partial class ExecutionersGrin : Legendary
         SimulationContext? fight = null;
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (hero.SimContext is not { } ctx) return;
+            if (!GameAbilityTags.PrimarySkills.Contains(ability.Id) || hero.SimContext is not { } ctx) return;
             if (fight != ctx)
             {
                 fight = ctx;
