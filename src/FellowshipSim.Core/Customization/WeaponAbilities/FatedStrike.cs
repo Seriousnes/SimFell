@@ -14,7 +14,6 @@ public partial class FatedStrike : Ability
     {
         BaseCoefficient = Coefficient;
         SetCooldown(AbilityCooldown);
-        TargetedOffensive = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

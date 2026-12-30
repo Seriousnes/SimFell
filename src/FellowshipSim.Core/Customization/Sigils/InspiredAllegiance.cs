@@ -22,7 +22,7 @@ public partial class InspiredAllegiance : Sigil
         var rppm = new RealPpm(ProcKey, Tuned.SigilProcsPerMinute);
         hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (!GameOffensiveAbilities.Ids.Contains(ability.Id)) return;
+            if (!GameAbilityTags.Offensive.Contains(ability.Id)) return;
             if (hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;
             hero.Auras.Apply(buff, now);
             if (hero.WeaponAbility is { } weapon) hero.ReduceCooldown(weapon, SimTime.FromSeconds(cooldownSeconds), now);

@@ -169,8 +169,8 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Obsidian Skin", false)]
     [InlineData("Rime", "Sanctuary", false)]
 
-    [InlineData("Rime", "Al'zerac's Shackle", true)]
-    [InlineData("Rime", "Fated Strike", true)]
+    [InlineData("Rime", "Al'zerac's Shackle", false)]
+    [InlineData("Rime", "Fated Strike", false)]
     [InlineData("Rime", "Nature's Fury", true)]
     [InlineData("Rime", "Voidbringer's Touch", true)]
     [InlineData("Rime", "Zeraleth's Hunger", true)]

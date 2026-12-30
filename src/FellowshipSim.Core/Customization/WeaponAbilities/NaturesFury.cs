@@ -8,7 +8,6 @@ public partial class NaturesFury : Ability
 
     public NaturesFury(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        TargetedOffensive = true;
         BaseCoefficient = Coefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);
