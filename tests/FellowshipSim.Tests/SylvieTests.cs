@@ -220,6 +220,36 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Heart_Bloom_Pulses_From_1_Health_And_In_Bloom_Raises_The_First_4_Pulses_That_Heal()
+    {
+        var (ctx, hero, _) = Fight(InBloom.TalentId);
+        var heals = Heals(hero);
+        hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 5.5);
+        hero.RaiseFlutterflyHealed(ctx, ctx.Party[1], new HealingDone(0.99 / 0.12, 0, false, true));
+        RunTo(ctx, 6.5);
+        Assert.Empty(heals);
+        hero.RaiseFlutterflyHealed(ctx, ctx.Party[1], new HealingDone(99.01 / 0.12, 0, false, true));
+        RunTo(ctx, 16.5);
+        var pulses = heals.Where(h => h.Id == 1075).GroupBy(h => Math.Round(h.Time)).Select(p => Math.Round(p.First().Raw, 6)).ToList();
+        Assert.Equal([150, 150, 150, 150, 100], pulses);
+    }
+
+    [Fact]
+    public void Heart_Blooms_Last_Pulse_Is_Its_Store_Times_The_Time_Since_The_Pulse_Before_Over_2_Seconds()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 15);
+        hero.RaiseFlutterflyHealed(ctx, ctx.Party[1], new HealingDone(100 / 0.12, 0, false, true));
+        RunTo(ctx, 16.5);
+        Assert.NotEmpty(heals);
+        Assert.All(heals, h => Assert.Equal(800, h.Raw, 6));
+        Assert.All(heals, h => Assert.Equal(16.0, h.Time, 3));
+    }
+
+    [Fact]
     public void Prickly_Vine_Throws_From_1_305_Seconds_And_Raises_Flutterfly_Healing()
     {
         var (ctx, hero, _) = Fight();

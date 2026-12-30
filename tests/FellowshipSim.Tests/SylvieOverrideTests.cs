@@ -356,7 +356,7 @@ public class SylvieOverrideTests
     [Theory]
     [InlineData(null, 0.0, 8, 16.0, 4)]
     [InlineData("duration", 20.0, 10, 20.0, 4)]
-    [InlineData("duration", 5.0, 2, 5.0, 4)]
+    [InlineData("duration", 5.0, 3, 5.0, 4)]
     [InlineData("duration", 0.0, 0, 0.0, 4)]
     [InlineData("period", 4.0, 4, 16.0, 4)]
     [InlineData("amount_of_boomshrooms", 7.0, 8, 16.0, 7)]
