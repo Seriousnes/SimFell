@@ -244,7 +244,7 @@ public class ElarionAbilities
     {
         StepDriver Fight(int enemyCount)
         {
-            var fight = StepFights.Elarion(enemies: enemyCount).WithoutDamageSpread();
+            var fight = StepFights.Elarion(enemies: enemyCount).WithoutDamageSpread().WithMultishotCharges();
 
             fight.Cast<Multishot>();
             return fight;

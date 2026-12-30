@@ -39,7 +39,7 @@ public class ElarionLunarlightMark
     [InlineData("Highwind Arrow")]
     public void Every_Hit_Of_An_Ability_On_A_Marked_Enemy_Can_Call_Down_A_Salvo(string ability)
     {
-        var fight = StepFights.Elarion();
+        var fight = StepFights.Elarion().WithMultishotCharges();
         var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? false : null);
         fight.Set(Elarion.Focus, 100);
         fight.Apply(LunarlightMark.Debuff, stacks: LunarlightMark.Constants.MaxStacks, on: fight.Enemy);

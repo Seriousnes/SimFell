@@ -103,7 +103,7 @@ public class ElarionResourceEconomy
     [InlineData("Starfall Volley", 30.0)]
     public void Each_Spender_Costs_Its_Focus(string ability, double cost)
     {
-        var fight = StepFights.Elarion();
+        var fight = StepFights.Elarion().WithMultishotCharges();
 
         fight.Cast(ability);
 
@@ -187,7 +187,7 @@ public class ElarionResourceEconomy
             "Fervent Supremacy" => [FerventSupremacy.TalentId],
             "Focused Expanse" => [FocusedExpanse.TalentId],
             _ => [],
-        });
+        }).WithMultishotCharges();
 
         if (empowerment == "Focused Expanse") fight.Apply(FocusedExpanse.Buff, stacks: 2);
         else fight.Cast<SkystridersSupremacy>();

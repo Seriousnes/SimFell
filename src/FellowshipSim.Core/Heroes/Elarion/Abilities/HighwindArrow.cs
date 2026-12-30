@@ -18,6 +18,8 @@ public partial class HighwindArrow : ElarionAbility
 
     public event Action<SimulationContext, int>? RicochetsMissed;
 
+    public event Action<SimulationContext>? StruckEnoughForCharge;
+
     public HighwindArrow(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         var tuned = Tunings.Of<Tuning>();
@@ -73,6 +75,7 @@ public partial class HighwindArrow : ElarionAbility
 
         void After(SimulationContext ricochetContext, int left)
         {
+            if (struck.Count == Tuned.DamageBounceSelfBuffBounceHitsForProc) StruckEnoughForCharge?.Invoke(ricochetContext);
             if (left <= 0)
             {
                 RicochetsMissed?.Invoke(ricochetContext, 0);

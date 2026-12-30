@@ -10,7 +10,7 @@ public class ElarionTalents
 {
     private static double PlainMultishotArrow()
     {
-        var fight = StepFights.Elarion().WithoutDamageSpread();
+        var fight = StepFights.Elarion().WithoutDamageSpread().WithMultishotCharges();
 
         fight.Cast<Multishot>();
         return fight.Damage<Multishot>().First().Value;
@@ -95,7 +95,7 @@ public class ElarionTalents
     [InlineData("Lunarlight Mark", 0)]
     public void Resurgent_Winds_Rolls_On_The_5_Abilities_Its_Monitor_Waits_For(string ability, int rolls)
     {
-        var fight = StepFights.Elarion(talents: [ResurgentWinds.TalentId]);
+        var fight = StepFights.Elarion(talents: [ResurgentWinds.TalentId]).WithMultishotCharges();
         var procs = fight.ForceProcs(key => key == ResurgentWinds.ProcKey ? false : null);
         fight.Set(Elarion.Focus, 100);
         fight.Set(Hero.SpiritPoints, 100);

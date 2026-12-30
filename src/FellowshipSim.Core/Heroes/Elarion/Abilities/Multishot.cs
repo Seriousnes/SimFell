@@ -4,6 +4,9 @@ public partial class Multishot : ElarionAbility
 {
     public const double EmpoweredCostMultiplier = 0.5;
     public const int EmpoweredMinimumArrows = 3;
+    public const int MaxCharges = 5;
+
+    public static readonly AuraDef Charge = AuraDef.Tuned(t => AuraDef.Internal("Multishot Charge", 0, t.Of<Tuning>().MaxCharges));
 
     public List<EmpoweringBuff> EmpoweringBuffs { get; } = new();
 
@@ -18,13 +21,28 @@ public partial class Multishot : ElarionAbility
         BaseCoefficient = tuned.AgilityCoefficient;
         FocusCost = tuned.AbilityCost;
         AoeTargetThreshold = tuned.TargetCountThreshold;
+        owner.OnDied += ctx => owner.Auras.Remove(Charge, ctx.CurrentTime);
     }
 
     public sealed record EmpoweringBuff(Func<SimTime, bool> IsUp, Action<SimTime> Use);
 
+    public override void Connect() =>
+        Elarion.GetAbility<HighwindArrow>()!.StruckEnoughForCharge += ctx => Owner.Auras.Apply(Charge, ctx.CurrentTime);
+
     public bool IsEmpowered(SimTime now) => EmpoweringBuffs.Any(b => b.IsUp(now));
 
     public override double CostAt(SimTime now) => base.CostAt(now) * (IsEmpowered(now) ? Tuned.EmpoweredCostMultiplier : 1.0);
+
+    protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
+    {
+        var now = ctx.CurrentTime;
+        if (!Owner.Auras.HasAura(Charge, now) && !IsEmpowered(now))
+        {
+            refusal = new(CastRefusalKind.Requirement, explain ? $"{Name} needs a Multishot Charge, Skystrider's Supremacy or Focused Expanse" : null);
+            return false;
+        }
+        return base.CanCast(ctx, explain, out refusal);
+    }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
@@ -34,7 +52,8 @@ public partial class Multishot : ElarionAbility
         var empowered = empowering != null;
         var multiplier = 1.0;
         foreach (var damageMultiplier in DamageMultipliers) multiplier *= damageMultiplier(now, empowered);
-        empowering?.Use(now);
+        if (empowering != null) empowering.Use(now);
+        else Owner.Auras.ConsumeStack(Charge, now);
         var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
         var falloff = struck.Count > Tuned.TargetCountThreshold ? Math.Sqrt((double)Tuned.TargetCountThreshold / struck.Count) : 1.0;

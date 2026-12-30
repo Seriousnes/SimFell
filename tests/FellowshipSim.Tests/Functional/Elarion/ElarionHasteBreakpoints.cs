@@ -78,7 +78,7 @@ public class ElarionHasteBreakpoints
     {
         var gcd = 1.5 / (1 + haste);
         var empowered = 1 + FullTicks(4.0, gcd);
-        var fight = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste).WithMultishotCharges();
 
         fight.Cast<SkystridersSupremacy>();
         for (var i = 0; i < empowered; i++) fight.Cast<Multishot>();

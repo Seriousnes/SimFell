@@ -172,7 +172,7 @@ public class ElarionLegendaries
     [InlineData(3)]
     public void Each_Multishot_Extends_Starfall_Volley_By_A_Quarter_Of_A_Second(int multishots)
     {
-        var fight = StepFights.Elarion(legendaries: [AstronomersHail.LegsItemId]);
+        var fight = StepFights.Elarion(legendaries: [AstronomersHail.LegsItemId]).WithMultishotCharges();
 
         fight.Cast<StarfallVolley>();
         var end = fight.CompletedAt("Starfall Volley") + 11.0 + 0.25 * multishots;

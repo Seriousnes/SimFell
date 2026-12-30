@@ -42,6 +42,7 @@ public class CountNamesTests
         ability.hammer_storm.target_threshold_for_damage_scale
         ability.heart_bloom.amount_of_boomshrooms
         ability.highwind_arrow.base_ricochets
+        ability.highwind_arrow.damage_bounce_self_buff_bounce_hits_for_proc
         ability.hold_the_line.empowered_max_stacks
         ability.ice_comet.target_count_threshold
         ability.icicles_of_anzhyr.aoe_number_of_volleys
@@ -58,6 +59,7 @@ public class CountNamesTests
         ability.matriarch_macabre.clones
         ability.measured_strike.damage_scaling_target_count_threshold
         ability.multishot.empowered_minimum_arrows
+        ability.multishot.max_charges
         ability.multishot.target_count_threshold
         ability.natures_fury.hits
         ability.omega_reprieval.buff_max_stacks
