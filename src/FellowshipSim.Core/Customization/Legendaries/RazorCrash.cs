@@ -13,6 +13,9 @@ public partial class RazorCrash : Legendary
     public static readonly AuraDef AgonizingWound = AuraDef.Tuned(t => AuraDef.Effect("Agonizing Wound", AgonizingWoundEffectId,
         t.Of<Tuning>().FirstHitAoeDamageDebuffDuration));
 
+    public static readonly AuraDef LeftByAvoidedAttack = AuraDef.Tuned(t => AuraDef.Internal("Agonizing Wound: Reduced Damage", 0, 1,
+        StatModifier.More(StatType.DamageScale, 1.0 / t.Of<Tuning>().DamageDivision)) with { ExpiryLagSeconds = 0 });
+
     public override void Bind(Hero hero)
     {
         if (hero is not Helena helena || hero.GetAbility<ShieldThrow>() is not { } shieldThrow) return;
@@ -34,6 +37,15 @@ public partial class RazorCrash : Legendary
                 enemy.Auras.Apply(AgonizingWound, ctx.CurrentTime);
             }
         };
+        hero.OnDamageDealt += (in hit) => hit.Target?.Auras.Remove(LeftByAvoidedAttack, hit.Timestamp);
+        if (hero.GetAbility<Attack>() is { } attack) attack.Avoided += LeaveReduction;
+    }
+
+    private void LeaveReduction(SimulationContext ctx, EnemyTarget enemy)
+    {
+        var now = ctx.CurrentTime;
+        if (enemy.Auras.Get(AgonizingWound, now) is not { } wound) return;
+        enemy.Auras.Apply(Tunings.Aura(LeftByAvoidedAttack).WithDuration((wound.ExpiresAt - now).TotalSeconds), now);
     }
 
     private sealed class RazorShrapnel : Ability

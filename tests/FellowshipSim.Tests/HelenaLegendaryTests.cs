@@ -45,6 +45,69 @@ public class HelenaLegendaryTests
         Assert.All(shrapnel, hit => Assert.Equal(0.4 * first, hit.Value, 6));
     }
 
+    private static StepDriver WoundedFight(bool misses, bool dodges)
+    {
+        var fight = Fight(RazorCrash.ChestItemId, 2);
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? misses : key == Attack.DodgedProcKey ? dodges : null);
+        fight.Apply(RazorCrash.AgonizingWound, on: fight.Enemy);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        return fight;
+    }
+
+    private static double DamageScale(StepDriver fight) => fight.Enemy.DamageScale(fight.Now);
+
+    [Theory]
+    [InlineData(true, false, 1 / 1.2)]
+    [InlineData(false, true, 1 / 1.2)]
+    [InlineData(false, false, 1.0)]
+    public void Agonizing_Wound_Divides_An_Enemys_Damage_By_1_2_After_A_Miss_Or_A_Dodge_Alone_As_Effect_3097(bool misses, bool dodges, double scale)
+    {
+        var fight = WoundedFight(misses, dodges);
+        Assert.Equal(scale, DamageScale(fight), 9);
+        Assert.Equal(1.0, fight.Enemies().Last().DamageScale(fight.Now), 9);
+    }
+
+    [Fact]
+    public void Agonizing_Wounds_Reduction_Ends_With_Helenas_Next_Landed_Hit_On_That_Enemy_As_Effect_3097()
+    {
+        var fight = WoundedFight(misses: true, dodges: false);
+        fight.Ability<PowerStrike>().DealDamage(fight.Context, fight.Enemies().Last());
+        Assert.Equal(1 / 1.2, DamageScale(fight), 9);
+        fight.Ability<PowerStrike>().DealDamage(fight.Context, fight.Enemy);
+        Assert.Equal(1.0, DamageScale(fight), 9);
+    }
+
+    [Fact]
+    public void Agonizing_Wounds_Reduction_Stays_1_2_After_A_Second_Miss()
+    {
+        var fight = WoundedFight(misses: true, dodges: false);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        Assert.Equal(1 / 1.2, DamageScale(fight), 9);
+    }
+
+    [Fact]
+    public void Agonizing_Wounds_Reduction_Ends_With_Effect_2361_After_5_Seconds()
+    {
+        var fight = Fight(RazorCrash.ChestItemId, 1);
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? true : null);
+        fight.Apply(RazorCrash.AgonizingWound, on: fight.Enemy);
+        fight.Wait(3.0);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        fight.Wait(1.9);
+        Assert.Equal(1 / 1.2, DamageScale(fight), 9);
+        fight.Wait(0.2);
+        Assert.Equal(1.0, DamageScale(fight), 9);
+    }
+
+    [Fact]
+    public void A_Miss_On_An_Enemy_With_No_Agonizing_Wound_Leaves_No_Reduction()
+    {
+        var fight = Fight(RazorCrash.ChestItemId, 1);
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? true : null);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        Assert.Equal(1.0, DamageScale(fight), 9);
+    }
+
     [Fact]
     public void Vanguards_Advances_Shockwave_Raises_Toughness_By_0_25_And_Leaves_The_Cooldown_As_Ability_Graph_ToughnessMonitor()
     {
