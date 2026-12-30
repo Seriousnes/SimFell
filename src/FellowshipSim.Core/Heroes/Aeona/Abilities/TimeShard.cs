@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 public partial class TimeShard : AeonaAbility
 {
+    public event Action<SimulationContext, EnemyTarget>? Cast;
+
     public event Action<SimulationContext, EnemyTarget, bool>? Landed;
 
     public Func<SimTime, bool> Enhanced { get; set; } = _ => false;
@@ -38,6 +40,7 @@ public partial class TimeShard : AeonaAbility
         if (enhanced) EnhancedCast?.Invoke(ctx);
         var chrona = enhanced ? Tuned.DamageAbilityBuffCastedSingleTargetProjectileResourceMultiplier : 1.0;
         GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain * chrona, Tuned.ResourceGainCrit * chrona, target);
+        Cast?.Invoke(ctx, target);
         DealDamage(ctx, target, enhanced ? Tuned.DamageAbilityBuffCastedSingleTargetProjectileDamageMultiplier : 1.0,
             onLanded: (c, dealt) => OnLanded(c, target, dealt, enhanced), extraCritChance: ExtraCritChance(ctx));
     }

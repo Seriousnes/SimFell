@@ -8,7 +8,7 @@ public partial class KindRewind : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
-        aeona.TimeShard.Landed += (ctx, target, _) =>
+        aeona.TimeShard.Cast += (ctx, target) =>
         {
             if (aeona.EchoesOfRuin.Splinters.IsOn(target, ctx))
                 aeona.ReduceCooldown(aeona.TemporalBarrage,
