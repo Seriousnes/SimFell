@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Domain;
@@ -35,6 +36,10 @@ public class TariqLegendaries
 
         Assert.Empty(procs.ChancesOf(ExecutionersGrin.ProcKey));
     }
+
+    [Fact]
+    public void Executioners_Grins_Tag_Query_Takes_Tariqs_Auto_Attack_1227_By_Its_AbilityType_Skill_Offensive_Tag() =>
+        Assert.Contains(1227, GameAbilityTags.PrimarySkills);
 
     [Fact]
     public void Executioners_Grins_Chance_Is_1_Minus_0_99435335_To_The_Nth_On_The_Nth_Cast_Since_A_Proc_From_The_Controlled_Random_Bool_Table()
