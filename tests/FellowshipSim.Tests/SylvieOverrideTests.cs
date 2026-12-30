@@ -50,13 +50,15 @@ public class SylvieOverrideTests
 
     private static SylvieFight Fight(int[] talents, params EngineOverride[] lines) => FightOf(Build(talents), 1, lines);
 
-    private static SylvieFight FightOf(CharacterBuild build, int enemies, params EngineOverride[] lines)
+    private static SylvieFight FightOf(CharacterBuild build, int enemies, params EngineOverride[] lines) => FightOf(build, enemies, delayShare: 0.0, lines);
+
+    private static SylvieFight FightOf(CharacterBuild build, int enemies, double delayShare, params EngineOverride[] lines)
     {
         Assert.All(lines, line => Assert.Contains(SylvieValues, value => value.IsNamedBy(line) && value.InRange(line.Amount)));
         var hero = (Sylvie)HeroImporter.Import(build, EngineOverrides.Of(lines));
         var ctx = new SimulationContext(hero) { Deaths = true };
         ctx.MakeParty(Others);
-        ctx.Outcomes = new ScriptedHeals(new NoDamageSpread(ctx.Outcomes)) { Outcome = new HealOutcome(false, 1.0) };
+        ctx.Outcomes = new ScriptedHeals(new ScriptedDelays(new NoDamageSpread(ctx.Outcomes)) { Share = delayShare }) { Outcome = new HealOutcome(false, 1.0) };
         for (var i = 1; i <= enemies; i++) ctx.AddEnemy(i, 1, $"Enemy {i}", maxHealth: 100_000_000);
         if (enemies > 0) hero.CurrentTarget = ctx.AllEnemies[0];
         hero.ResetForIteration();
@@ -405,11 +407,11 @@ public class SylvieOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.0, 10, 1.6, 31.6)]
-    [InlineData("vine_seconds", 12.0, 5, 1.6, 16.6)]
-    [InlineData("throw_period", 9.0, 4, 1.6, 31.6)]
+    [InlineData(null, 0.0, 10, 1.305, 31.305)]
+    [InlineData("vine_seconds", 12.0, 5, 1.305, 16.305)]
+    [InlineData("throw_period", 9.0, 4, 1.305, 31.305)]
     [InlineData("first_throw_seconds", 5.0, 10, 5.0, 35.0)]
-    [InlineData("wither_seconds", 6.0, 10, 1.6, 35.6)]
+    [InlineData("wither_seconds", 6.0, 10, 1.305, 35.305)]
     public void Prickly_Vine_Throws_Each_3_Of_Its_27_Seconds_And_Withers_For_2(string? value, double amount, int throws, double first, double gone)
     {
         var (ctx, hero, enemy) = Fight([], AbilityLine("prickly_vine", value, amount));
@@ -424,6 +426,20 @@ public class SylvieOverrideTests
         Assert.Equal(first, times[0], 3);
         RunTo(ctx, gone + 1.6);
         Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+    }
+
+    [Theory]
+    [InlineData(0.0, null, 1.305)]
+    [InlineData(1.0, null, 1.705)]
+    [InlineData(1.0, 2.0, 3.305)]
+    public void Prickly_Vines_Spawn_Delay_Of_Up_To_0_4_Seconds_Moves_Its_10_Throws(double share, double? delay, double first)
+    {
+        var (ctx, hero, enemy) = FightOf(Build([]), 1, share, delay is { } amount ? [Ability("prickly_vine", "most_spawn_delay_seconds", amount)] : []);
+        var times = new List<double>();
+        hero.PricklyVine.Thrown += c => times.Add(c.CurrentTime.TotalSeconds);
+        hero.PricklyVine.Execute(ctx, enemy);
+        RunTo(ctx, 40);
+        Assert.Equal(Enumerable.Range(0, 10).Select(launch => Math.Round(first + 3 * launch, 3)), times.Select(time => Math.Round(time, 3)));
     }
 
     [Fact]
@@ -667,7 +683,7 @@ public class SylvieOverrideTests
             hero.LifePetal.Execute(ctx, enemy);
             hero.PricklyVine.Execute(ctx, enemy);
             RunTo(ctx, 1.7);
-            Assert.Equal(extra * 5.899 * 300 * (1 - 0.68 * 1.6 / 14.0), Assert.Single(heals).Raw, 6);
+            Assert.Equal(extra * 5.899 * 300 * (1 - 0.68 * 1.305 / 14.0), Assert.Single(heals).Raw, 6);
             hero.RestoreLife.Execute(ctx, enemy);
             RunTo(ctx, 4);
             hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);

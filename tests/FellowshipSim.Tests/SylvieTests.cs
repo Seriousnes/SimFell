@@ -33,7 +33,7 @@ public class SylvieTests
             new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
             new PartyMemberSpec("Leafy", Role.Dps, "Rime", 500, 300),
             new PartyMemberSpec("Sparky", Role.Dps, "Ardeos", 500, 300)]);
-        var script = new ScriptedHeals(ctx.Outcomes) { Outcome = new HealOutcome(false, 1.0) };
+        var script = new ScriptedHeals(new ScriptedDelays(ctx.Outcomes)) { Outcome = new HealOutcome(false, 1.0) };
         ctx.Outcomes = script;
         ctx.AddEnemy(1, 1, "Enemy");
         hero.CurrentTarget = ctx.ActiveEnemies[0];
@@ -176,7 +176,7 @@ public class SylvieTests
     }
 
     [Fact]
-    public void Prickly_Vine_Throws_From_1_6_Seconds_And_Raises_Flutterfly_Healing()
+    public void Prickly_Vine_Throws_From_1_305_Seconds_And_Raises_Flutterfly_Healing()
     {
         var (ctx, hero, _) = Fight();
         var damage = 0.0;
@@ -185,10 +185,10 @@ public class SylvieTests
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(1.5 * 1.03, hero.FlutterflyHealing(ctx.Party[1], ctx.CurrentTime), 9);
-        RunTo(ctx, 29.5);
+        RunTo(ctx, 29.0);
         Assert.Equal(10, throws);
         Assert.Equal(1, hero.Garden.UncommandedVines(ctx.CurrentTime));
-        RunTo(ctx, 31.5);
+        RunTo(ctx, 31.0);
         Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
         Assert.Equal(1.5 * 1.03, hero.FlutterflyHealing(ctx.Party[1], ctx.CurrentTime), 9);
         Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
