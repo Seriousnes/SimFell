@@ -71,10 +71,11 @@ public class LogTypeReadingTests
         var kinds = Enum.GetValues<CommandKind>().Where(k => k != CommandKind.Other).ToList();
         var commands = string.Join(",", kinds.Select(k => $$"""{"t":1,"kind":"{{k.LogText()}}"}"""));
         var script = Read($$"""{"schema":"fellowship-replay/2","commands":[{{commands}}]}""");
-        Assert.Equal(16, kinds.Select(k => k.LogText()).Distinct().Count());
+        Assert.Equal(17, kinds.Select(k => k.LogText()).Distinct().Count());
         Assert.Equal(kinds, script.Commands.Select(c => c.Kind));
         Assert.Equal("member_death", CommandKind.MemberDeath.LogText());
         Assert.Equal("member_revive", CommandKind.MemberRevive.LogText());
+        Assert.Equal("harmonious_soul", CommandKind.HarmoniousSoul.LogText());
     }
 
     [Fact]
