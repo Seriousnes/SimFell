@@ -49,7 +49,7 @@ public abstract class RuneAbility : VigourAbility
 
     protected double KeptPower(SimulationContext ctx, bool grandDesign)
     {
-        var power = grandDesign && !Proliferates(ctx.CurrentTime) ? GrandDesignPower : 1.0;
+        var power = grandDesign && !GrandProliferationNow(ctx.CurrentTime) ? GrandDesignPower : 1.0;
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         return power;
     }

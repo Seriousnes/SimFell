@@ -809,6 +809,31 @@ public class VigourTests
         Assert.Equal(3.019, Normal(hits.Single(h => h.Id == 1001315)) / perCoefficient, 6);
     }
 
+    [Theory]
+    [InlineData(false, 1.2, 0.6 * 1.2)]
+    [InlineData(true, 0.0, 1.2)]
+    public void A_Grand_Design_With_A_Cast_Time_Has_The_0_6_Of_Overcharged_And_The_1_2_Of_1334(bool grandProliferation, double castSeconds, double power)
+    {
+        var (ctx, hero, _) = Fight(grandProliferation ? [GrandProliferation.TalentId] : []);
+        var hits = Hits(hero);
+        var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+        hero.GainRunes(6, ctx);
+        hero.Auras.Apply(RunicProliferation.Buff, ctx.CurrentTime);
+        foreach (var rune in hero.Abilities.OfType<RuneAbility>()) rune.Held = true;
+        Assert.Equal(castSeconds, hero.LuminousBarrier.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds, 9);
+        var heals = Heals(hero);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        var runes = heals.Where(h => h.Id == RuneOfRenewal.AbilityId).ToList();
+        Assert.Equal(4, runes.Count);
+        Assert.All(runes, h => Assert.Equal(8.971 * Int(hero) * power, h.Raw, 6));
+        hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.All(ctx.Party, m => Assert.Equal(12.128 * Int(hero) * power, m.AbsorbAmount(ctx.CurrentTime), 6));
+        hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(3 * 3.019 * power, Normal(hits.Single(h => h.Id == 1002432)) / perCoefficient, 6);
+        RunTo(ctx, 3.1);
+        Assert.Equal(3.019 * power, Normal(hits.Single(h => h.Id == 1001315)) / perCoefficient, 6);
+    }
+
     [Fact]
     public void The_Grand_Designs_0_6_Stays_On_Each_Tick_Of_Soulbrands_Dot_1315()
     {
