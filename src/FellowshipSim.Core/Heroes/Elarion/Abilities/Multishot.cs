@@ -60,7 +60,8 @@ public partial class Multishot : ElarionAbility
         for (var i = 0; i < struck.Count; i++) DealDamage(ctx, struck[i], damageMultiplier: multiplier * falloff);
         if (empowered && struck.Count > 0)
         {
-            for (var i = struck.Count; i < Tuned.EmpoweredMinimumArrows; i++) DealDamage(ctx, struck[i % struck.Count], damageMultiplier: multiplier);
+            var main = target is { IsSleeping: false } ? target : struck[0];
+            for (var i = struck.Count; i < Tuned.EmpoweredMinimumArrows; i++) DealDamage(ctx, main, damageMultiplier: multiplier);
         }
         Cast?.Invoke(ctx, empowered);
     }

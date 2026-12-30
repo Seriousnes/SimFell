@@ -165,4 +165,18 @@ public class ElarionMultishotCharges
 
         Assert.Equal(acts, list.TryAct(fight.Context));
     }
+
+    [Fact]
+    public void The_3rd_Arrow_Of_An_Empowered_Multishot_On_2_Enemies_Goes_To_The_Main_Target()
+    {
+        var fight = StepFights.Elarion(enemies: 2);
+        var main = fight.Enemies()[1];
+        var arrows = new List<EnemyTarget>();
+        fight.Ability<Multishot>().Hit += (in hit) => arrows.Add(hit.Target!);
+        fight.Cast<SkystridersSupremacy>();
+
+        fight.Cast<Multishot>(target: main);
+
+        Assert.Equal([fight.Enemies()[0], main, main], arrows);
+    }
 }
