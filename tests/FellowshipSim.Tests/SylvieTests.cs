@@ -553,9 +553,11 @@ public class SylvieTests
     {
         var (ctx, hero, _) = Fight(NaturalProtector.TalentId);
         hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.All(ctx.Party, m => Assert.Equal(1.4, ctx.MemberStat(m, StatType.IncomingHealMultiplier), 9));
-        var shields = ctx.Party.SelectMany(m => m.Absorbs).Where(a => a.EffectId == NaturalProtector.AbsorbEffectId).ToList();
-        Assert.NotEmpty(shields);
+        var covered = ctx.Party.Where(m => m.Actor.Auras.HasAura(SafeHaven.Buff, ctx.CurrentTime)).ToList();
+        Assert.InRange(covered.Count, 2, 3);
+        Assert.All(ctx.Party, m => Assert.Equal(covered.Contains(m) ? 1.4 : 1.0, ctx.MemberStat(m, StatType.IncomingHealMultiplier), 9));
+        Assert.All(ctx.Party, m => Assert.Equal(covered.Contains(m) ? 1 : 0, m.Absorbs.Count(a => a.EffectId == NaturalProtector.AbsorbEffectId)));
+        var shields = covered.SelectMany(m => m.Absorbs).ToList();
         Assert.All(shields, a => Assert.Equal(5265, a.Amount, 6));
         hero.IronleafWard.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(0.8, ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier), 9);
@@ -700,7 +702,7 @@ public class SylvieTests
         Assert.Equal(4, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(0.3, hero.LifePetal.CritChanceBonus, 9);
         hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(0.1, ctx.MemberStat(ctx.Party[1], StatType.PhysicalDamageReduction), 9);
+        Assert.All(ctx.Party, m => Assert.Equal(m.Actor.Auras.HasAura(SafeHaven.Buff, ctx.CurrentTime) ? 0.1 : 0.0, ctx.MemberStat(m, StatType.PhysicalDamageReduction), 9));
         RunTo(ctx, 15.1);
         Assert.Equal(1, hero.LifePetal.Alive);
     }

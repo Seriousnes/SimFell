@@ -168,9 +168,12 @@ public class SylvieNaturalSelectionTests
     {
         var hero = (Sylvie)HeroImporter.Import(new CharacterBuild { Hero = "Sylvie", PrimaryStat = 200, Stamina = GearStamina, Talents = [NaturalProtector.TalentId] });
         var shielded = new List<string>();
-        hero.OnAbsorbApplied += (absorb, member, _) => { if (absorb.EffectId == 2240 && !member.IsHero) shielded.Add(member.Spec.Name); };
+        List<string> covered = [];
+        hero.OnAbsorbApplied += (absorb, member, _) => { if (absorb.EffectId == 2240) shielded.Add(member.Spec.Name); };
+        hero.SafeHaven.Covered += (_, member) => covered.Add(member.Spec.Name);
         Simulate(hero, ctx => At(ctx, 1, c => hero.SafeHaven.Execute(c, c.AllEnemies[0])));
-        Assert.Equal(["Leafy", "Tanky"], shielded.Order());
+        Assert.InRange(covered.Count, 2, 3);
+        Assert.Equal(covered.Order(), shielded.Order());
     }
 
     [Fact]

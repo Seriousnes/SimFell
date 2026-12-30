@@ -480,6 +480,55 @@ public class SylvieOverrideTests
             Talent("rowdy_rootsap", "attack_speed_divider", 5));
     }
 
+    private static EngineOverride WholeParty => Ability("safe_haven", "members_covered", 4);
+
+    private static SylvieFight FightOfLine(string line)
+    {
+        var read = SimProfile.Parse($"{line}\nsylvie=\"x\"\nstamina=500\nactions=nettlebolt\n");
+        return FightOf(read.Profile.Build, 1, [.. read.Settings.Overrides ?? []]);
+    }
+
+    [Theory]
+    [InlineData("override.ability.safe_haven.members_covered=0", 0)]
+    [InlineData("override.ability.safe_haven.members_covered=1", 1)]
+    [InlineData("override.ability.safe_haven.members_covered=4", 4)]
+    public void A_Profile_Line_Sets_The_Members_In_Safe_Haven(string line, int covered)
+    {
+        var (ctx, hero, enemy) = FightOfLine(line);
+        hero.SafeHaven.Execute(ctx, enemy);
+        Assert.Equal(covered, ctx.Party.Count(m => m.Actor.Auras.HasAura(SafeHaven.Buff, ctx.CurrentTime)));
+    }
+
+    [Fact]
+    public void Safe_Haven_Covers_2_72_Members_On_Average()
+    {
+        var (ctx, hero, enemy) = Fight([]);
+        const int casts = 2000;
+        var covered = 0;
+        hero.SafeHaven.Covered += (_, _) => covered++;
+        for (var i = 0; i < casts; i++)
+        {
+            hero.GainMana(200, ctx);
+            hero.SafeHaven.Execute(ctx, enemy);
+        }
+        Assert.Equal(2.72, covered / (double)casts, 0.05);
+    }
+
+    [Theory]
+    [InlineData("override.ability.heart_bloom.members_per_pulse=1", 1)]
+    [InlineData("override.ability.heart_bloom.members_per_pulse=4", 4)]
+    public void A_Profile_Line_Sets_The_Members_Of_A_Heart_Bloom_Pulse(string line, int healed)
+    {
+        var (ctx, hero, enemy) = FightOfLine(line);
+        var pulses = new List<SimTime>();
+        hero.HeartBloom.PulseHealed += (c, _, _) => pulses.Add(c.CurrentTime);
+        hero.HeartBloom.Execute(ctx, enemy);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);
+        RunTo(ctx, 10);
+        Assert.NotEmpty(pulses);
+        Assert.All(pulses.GroupBy(time => time), pulse => Assert.Equal(healed, pulse.Count()));
+    }
+
     [Fact]
     public void Safe_Havens_15_Seconds_And_1_4_Change_With_Dryads_Haven_And_Natural_Protector()
     {
@@ -501,8 +550,8 @@ public class SylvieOverrideTests
             RunTo(ctx, seconds + 0.1);
             Assert.Equal(1, hero.LifePetal.Alive);
         }
-        Check(15.0, 1.4, 17.55, 18.0, 0.5);
-        Check(5.0, 2.0, 10.0, 30.0, 0.8, Ability("safe_haven", "duration", 5), Ability("safe_haven", "buff_incoming_heal_multiplier", 2),
+        Check(15.0, 1.4, 17.55, 18.0, 0.5, WholeParty);
+        Check(5.0, 2.0, 10.0, 30.0, 0.8, WholeParty, Ability("safe_haven", "duration", 5), Ability("safe_haven", "buff_incoming_heal_multiplier", 2),
             Talent("natural_protector", "target_absorb_intellect_coefficient", 10), Talent("natural_protector", "target_absorb_duration", 30),
             Talent("natural_protector", "target_absorb_absorb_damage_mitigation", 0.8));
     }
@@ -512,7 +561,7 @@ public class SylvieOverrideTests
     [InlineData(5.0, 2)]
     public void Natural_Protector_Shields_A_Member_Once_In_Safe_Havens_15_Seconds(double? duration, int shields)
     {
-        var (ctx, hero, enemy) = Fight([NaturalProtector.TalentId], duration is { } amount ? [Ability("safe_haven", "duration", amount)] : []);
+        var (ctx, hero, enemy) = Fight([NaturalProtector.TalentId], duration is { } amount ? [WholeParty, Ability("safe_haven", "duration", amount)] : [WholeParty]);
         var member = ctx.Party[2];
         var applied = 0;
         hero.OnAbsorbApplied += (_, on, _) => { if (on == member) applied++; };
