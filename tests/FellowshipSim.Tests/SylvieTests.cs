@@ -294,7 +294,7 @@ public class SylvieTests
     }
 
     [Fact]
-    public void Bloomin_Boomshrooms_Heals_For_The_First_5_Boomshrooms_Of_A_Cast()
+    public void Bloomin_Boomshrooms_Heals_The_Ally_Of_The_Cast_For_2_31_With_5_Boomshrooms_And_Leaves_The_Rest_Ready()
     {
         var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
         var heals = Heals(hero);
@@ -302,12 +302,66 @@ public class SylvieTests
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
         hero.Shroomsplosion.Bud(ctx, 7);
         RunTo(ctx, 1.6);
-        hero.Shroomsplosion.Execute(ctx, ctx.ActiveEnemies[0]);
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true, member: ctx.Party[2]);
+        Assert.Same(ctx.Party[2], hero.Shroomsplosion.HealedAlly);
+        Assert.Equal(2, hero.Auras.GetStacks(Shroomsplosion.Mature, ctx.CurrentTime));
         RunTo(ctx, 2.5);
-        Assert.Equal(7, hits);
+        Assert.Equal(5, hits);
         var shroomHeals = heals.Where(h => h.Id == 1002241).ToList();
-        Assert.Equal(5, shroomHeals.Count);
+        Assert.Equal([1.6, 1.7, 1.8, 1.9, 2.0], shroomHeals.Select(h => Math.Round(h.Time, 3)));
         Assert.All(shroomHeals, h => Assert.Equal(693, h.Raw, 6));
+        Assert.All(shroomHeals, h => Assert.Same(ctx.Party[2], h.Member));
+        Assert.Equal(2, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Bloomin_Boomshrooms_Heals_Nobody_When_Its_7_Boomshrooms_Go_To_An_Enemy_Or_Expire()
+    {
+        var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
+        var heals = Heals(hero);
+        var hits = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
+        hero.Shroomsplosion.Bud(ctx, 7);
+        RunTo(ctx, 1.6);
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true);
+        Assert.Null(hero.Shroomsplosion.HealedAlly);
+        hero.Shroomsplosion.Bud(ctx, 2);
+        RunTo(ctx, 70);
+        Assert.Equal(7, hits);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        Assert.Empty(heals);
+    }
+
+    [Fact]
+    public void Bloomin_Boomshrooms_Deals_Its_Damage_And_Heals_Nobody_When_The_Ally_Has_Died()
+    {
+        var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
+        var heals = Heals(hero);
+        var hits = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
+        hero.Shroomsplosion.Bud(ctx, 3);
+        RunTo(ctx, 1.6);
+        var member = ctx.Party[2];
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true, member: member);
+        member.Health.Lose(member.Health.Max, ctx);
+        Assert.True(member.Health.IsDead);
+        RunTo(ctx, 2.5);
+        Assert.Equal(3, hits);
+        Assert.Single(heals);
+    }
+
+    [Fact]
+    public void Shroomsplosion_Takes_No_Ally_Without_Bloomin_Boomshrooms()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        hero.Shroomsplosion.Bud(ctx, 7);
+        RunTo(ctx, 1.6);
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true, member: ctx.Party[2]);
+        Assert.Null(hero.Shroomsplosion.HealedAlly);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        RunTo(ctx, 2.5);
+        Assert.Empty(heals);
     }
 
     [Fact]

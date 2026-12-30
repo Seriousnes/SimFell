@@ -24,6 +24,7 @@ public class SylvieOverrideTests
         actions+=/safe_haven
         actions+=/life_petal
         actions+=/heart_bloom
+        actions+=/shroomsplosion,target_ally=1,target_if=min:member.health.pct,if=time<25
         actions+=/shroomsplosion
         actions+=/fluttercall_heal,target_if=min:member.health.pct,if=!buff.flutterswift.up
         actions+=/prickly_vine
@@ -717,14 +718,14 @@ public class SylvieOverrideTests
             var heals = Heals(hero);
             var struck = 0.0;
             hero.Shroomsplosion.Exploded += (c, _) => struck = c.CurrentTime.TotalSeconds;
-            hero.Shroomsplosion.Execute(ctx, enemy);
+            ctx.BeginCast(hero, hero.Shroomsplosion, enemy, force: true, member: ctx.Party[2]);
             RunTo(ctx, grown + 5);
             Assert.Equal(healing, heals.Count);
             Assert.All(heals, found => Assert.Equal(heal * 300, found.Raw, 6));
             Assert.Equal(last, struck - grown - 0.01, 3);
         }
-        Check(1.5, 5, 2.31, 0.6);
-        Check(6.0, 2, 1.0, 0.3, Ability("shroomsplosion", "growth_duration", 6), Ability("shroomsplosion", "growth_scale", 1),
+        Check(1.5, 5, 2.31, 0.4);
+        Check(6.0, 2, 1.0, 0.05, Ability("shroomsplosion", "growth_duration", 6), Ability("shroomsplosion", "growth_scale", 1),
             Ability("shroomsplosion", "send_out_delay_between_minion", 0.05), Talent("bloomin_boomshrooms", "ally_target_heal_max_num_of_minions_to_ally", 2),
             Talent("bloomin_boomshrooms", "ally_target_heal_heal_intellect_coefficient", 1));
     }
