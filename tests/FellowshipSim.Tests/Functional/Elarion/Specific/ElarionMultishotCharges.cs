@@ -1,9 +1,11 @@
 using FellowshipSim.Core.APL;
+using FellowshipSim.Core.APL.Editing;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Elarion.Abilities;
 using FellowshipSim.Core.Heroes.Elarion.Talents;
 using FellowshipSim.Core.Import;
+using FellowshipSim.UI.Apl;
 
 namespace FellowshipSim.Tests.Functional;
 
@@ -179,4 +181,8 @@ public class ElarionMultishotCharges
 
         Assert.Equal([fight.Enemies()[0], main, main], arrows);
     }
+
+    [Fact]
+    public void The_Editors_Complete_The_Charges_Name() =>
+        Assert.Contains("multishot_charge", Completions.For(AplVocabulary.For("Elarion"), "buff.multi").Select(item => item.Text));
 }
