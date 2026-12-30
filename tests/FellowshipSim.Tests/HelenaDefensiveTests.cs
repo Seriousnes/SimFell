@@ -278,7 +278,7 @@ public class HelenaDefensiveTests
     [InlineData(false, false, false)]
     [InlineData(true, false, true)]
     [InlineData(false, true, true)]
-    public void Attack_Rolls_A_Miss_Of_0_05_Then_A_Dodge_Of_0_05_And_Either_Deals_No_Damage_As_16646_Logged_Swings(bool misses, bool dodges, bool avoided)
+    public void Attack_Rolls_A_Miss_Of_0_05_Then_A_Dodge_Of_0_05_And_Either_Deals_No_Damage_As_Attribute_Gather_145095CF5(bool misses, bool dodges, bool avoided)
     {
         var (ctx, hero, enemy, _) = Fight();
         var procs = new ForcedProcs(ctx.Outcomes, key => key == Attack.MissedProcKey ? misses : key == Attack.DodgedProcKey ? dodges : null);
