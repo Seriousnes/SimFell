@@ -31,40 +31,34 @@ public sealed partial class DeferredFate(Aeona owner)
 
     public event Action<SimulationContext, PartyMember, double>? Ticked;
 
-    private sealed class Part
+    private sealed class Pool(int buckets, SimTime period)
     {
-        public double PerTick;
-        public double FirstTick;
-        public int TicksLeft;
-    }
-
-    private sealed class Pool
-    {
-        public readonly List<Part> Parts = new();
-        public bool Ticking;
+        public readonly double[] Buckets = new double[buckets];
+        public SimTime Left = period;
+        public SimTime Due;
+        public ScheduledEvent Next;
+        public bool Running;
     }
 
     private readonly Dictionary<PartyMember, Pool> _pools = new();
     private SimulationContext? _fight;
-    private SimTime _clockStart;
 
     public void Begin(SimulationContext ctx)
     {
         if (!ReferenceEquals(_fight, ctx)) _bound.Clear();
         _fight = ctx;
         _pools.Clear();
-        _clockStart = ctx.CurrentTime;
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Tuned.TickSeconds);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(Period.Milliseconds);
         if (Tuned.Buckets <= 0) return;
         foreach (var member in ctx.Party)
         {
-            _pools[member] = new Pool();
+            _pools[member] = new Pool(Tuned.Buckets, Period);
             member.Actor.Auras.Apply(Aura, ctx.CurrentTime);
             if (!_bound.Add(member)) continue;
             member.HitReductions += (m, amount, c) => c == _fight ? Stagger(c, m, amount) : 0.0;
             member.Died += (m, c) =>
             {
-                if (c == _fight && _pools.TryGetValue(m, out var held)) held.Parts.Clear();
+                if (c == _fight && _pools.TryGetValue(m, out var held)) Empty(held, c.CurrentTime);
             };
         }
     }
@@ -78,8 +72,32 @@ public sealed partial class DeferredFate(Aeona owner)
     private static double Held(Pool pool)
     {
         var sum = 0.0;
-        foreach (var part in pool.Parts) sum += part.FirstTick + part.PerTick * (part.TicksLeft - 1);
+        foreach (var bucket in pool.Buckets) sum += bucket;
         return sum;
+    }
+
+    private SimTime Period => SimTime.FromSeconds(Tuned.TickSeconds);
+
+    private static void Pause(Pool pool, SimTime now)
+    {
+        if (!pool.Running) return;
+        pool.Next.Cancel();
+        pool.Left = pool.Due - now;
+        pool.Running = false;
+    }
+
+    private static void Empty(Pool pool, SimTime now)
+    {
+        Array.Clear(pool.Buckets);
+        Pause(pool, now);
+    }
+
+    private void Run(SimulationContext ctx, PartyMember member, Pool pool)
+    {
+        if (pool.Running) return;
+        pool.Running = true;
+        pool.Due = ctx.CurrentTime + pool.Left;
+        pool.Next = ctx.ScheduleAt(pool.Due, c => Tick(c, member, pool), "Stagger");
     }
 
     private double Stagger(SimulationContext ctx, PartyMember member, double amount)
@@ -102,15 +120,16 @@ public sealed partial class DeferredFate(Aeona owner)
     private void Add(SimulationContext ctx, PartyMember member, Pool pool, double amount)
     {
         if (amount <= 0) return;
-        var now = ctx.CurrentTime;
-        var elapsed = (now - _clockStart).TotalSeconds;
-        var next = _clockStart.TotalSeconds + (Math.Floor(elapsed / Tuned.TickSeconds) + 1) * Tuned.TickSeconds;
-        var fraction = Math.Clamp((next - now.TotalSeconds) / Tuned.TickSeconds, 0.0, 1.0);
-        var perTick = amount / (Tuned.Buckets - 1 + fraction);
-        pool.Parts.Add(new Part { PerTick = perTick, FirstTick = perTick * fraction, TicksLeft = Tuned.Buckets });
-        if (pool.Ticking) return;
-        pool.Ticking = true;
-        ctx.ScheduleAt(SimTime.FromSeconds(next), c => Tick(c, member, pool), "Stagger");
+        Run(ctx, member, pool);
+        var fraction = (pool.Due - ctx.CurrentTime).TotalSeconds / Period.TotalSeconds;
+        var shares = pool.Buckets.Length - 1 + fraction;
+        if (shares <= 0)
+        {
+            pool.Buckets[0] += amount;
+            return;
+        }
+        pool.Buckets[0] += amount * fraction / shares;
+        for (var i = 1; i < pool.Buckets.Length; i++) pool.Buckets[i] += amount / shares;
     }
 
     private void Tick(SimulationContext ctx, PartyMember member, Pool pool)
@@ -118,29 +137,20 @@ public sealed partial class DeferredFate(Aeona owner)
         if (ctx != _fight) return;
         if (member.Health.IsDead)
         {
-            pool.Parts.Clear();
-            pool.Ticking = false;
+            Empty(pool, ctx.CurrentTime);
             return;
         }
-        var amount = 0.0;
-        for (var i = pool.Parts.Count - 1; i >= 0; i--)
-        {
-            var part = pool.Parts[i];
-            amount += part.FirstTick;
-            part.FirstTick = part.PerTick;
-            if (--part.TicksLeft <= 0) pool.Parts.RemoveAt(i);
-        }
+        pool.Running = false;
+        pool.Left = Period;
+        var amount = pool.Buckets[0];
+        Array.Copy(pool.Buckets, 1, pool.Buckets, 0, pool.Buckets.Length - 1);
+        pool.Buckets[^1] = 0.0;
         if (amount > 0)
         {
             Ticked?.Invoke(ctx, member, amount);
             member.TakeSelfDamage(amount, StaggerCause, ctx);
         }
-        if (pool.Parts.Count == 0)
-        {
-            pool.Ticking = false;
-            return;
-        }
-        ctx.Schedule(SimTime.FromSeconds(Tuned.TickSeconds), c => Tick(c, member, pool), "Stagger");
+        if (Held(pool) > 0) Run(ctx, member, pool);
     }
 
     public double Cleanse(PartyMember member, double amount)
@@ -148,14 +158,13 @@ public sealed partial class DeferredFate(Aeona owner)
         if (amount <= 0 || !_pools.TryGetValue(member, out var pool)) return 0.0;
         var held = Held(pool);
         if (held <= 0) return 0.0;
-        var taken = Math.Min(amount, held);
-        var keep = (held - taken) / held;
-        foreach (var part in pool.Parts)
+        if (amount >= held)
         {
-            part.FirstTick *= keep;
-            part.PerTick *= keep;
+            Empty(pool, _fight!.CurrentTime);
+            return held;
         }
-        if (keep <= 0) pool.Parts.Clear();
-        return taken;
+        var keep = (held - amount) / held;
+        for (var i = 0; i < pool.Buckets.Length; i++) pool.Buckets[i] *= keep;
+        return amount;
     }
 }

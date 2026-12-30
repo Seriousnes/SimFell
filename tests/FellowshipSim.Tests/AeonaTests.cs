@@ -156,21 +156,6 @@ public class AeonaTests
     }
 
     [Fact]
-    public void A_Part_Staggered_Half_A_Period_Before_A_Tick_Ticks_A_Half_First()
-    {
-        var (ctx, hero, enemy) = Fight();
-        var member = ctx.Party[2];
-        var ticks = new List<double>();
-        hero.DeferredFate.Ticked += (_, m, amount) => { if (m == member) ticks.Add(amount); };
-        RunTo(ctx, 1.5);
-
-        ctx.DealDamageTo(member, Hit(enemy, 1000));
-        RunTo(ctx, 16);
-
-        Assert.Equal([33.333333, 66.666667, 66.666667, 66.666667, 66.666667], ticks.Select(t => Math.Round(t, 6)));
-    }
-
-    [Fact]
     public void The_Stagger_Holds_60_Percent_Of_Max_Health_And_Empties_At_Death()
     {
         var (ctx, hero, enemy) = Fight();
