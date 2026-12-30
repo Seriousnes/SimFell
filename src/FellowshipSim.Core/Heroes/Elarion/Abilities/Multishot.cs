@@ -4,9 +4,9 @@ public partial class Multishot : ElarionAbility
 {
     public const double EmpoweredCostMultiplier = 0.5;
     public const int EmpoweredMinimumArrows = 3;
-    public const int MaxCharges = 5;
+    public const int ChargeMaxStacks = 5;
 
-    public static readonly AuraDef Charge = AuraDef.Tuned(t => AuraDef.Internal("Multishot Charge", 0, t.Of<Tuning>().MaxCharges));
+    public static readonly AuraDef Charge = AuraDef.Tuned(t => AuraDef.Internal("Multishot Charge", 0, t.Of<Tuning>().ChargeMaxStacks));
 
     public List<EmpoweringBuff> EmpoweringBuffs { get; } = new();
 

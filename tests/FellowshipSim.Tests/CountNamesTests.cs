@@ -58,8 +58,8 @@ public class CountNamesTests
         ability.lunarlight_salvo.aoe_target_count_threshold
         ability.matriarch_macabre.clones
         ability.measured_strike.damage_scaling_target_count_threshold
+        ability.multishot.charge_max_stacks
         ability.multishot.empowered_minimum_arrows
-        ability.multishot.max_charges
         ability.multishot.target_count_threshold
         ability.natures_fury.hits
         ability.omega_reprieval.buff_max_stacks
