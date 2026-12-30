@@ -3,6 +3,7 @@ using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Mara;
 using FellowshipSim.Core.Heroes.Mara.Abilities;
 using FellowshipSim.Core.Heroes.Mara.Talents;
+using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests.Functional;
 
@@ -580,6 +581,41 @@ public class MaraTalents
         }
 
         AssertRatio(1.0, Assert.Single(Bursts(Bloodrush.TalentId)).Value / Assert.Single(Bursts()).Value);
+    }
+
+    [Fact]
+    public void In_An_Exact_Replay_Gushing_Blood_Copies_To_The_Enemies_With_A_Logged_Bleed_Alone_And_No_Other_Enemy_Bursts()
+    {
+        const int player = 1;
+        var fight = StepFights.Mara(enemies: 5, talents: [Hemotoxin.TalentId, GushingBlood.TalentId]).WithoutDamageSpread();
+        var rolls = 0;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ < 2 : null);
+        var enemies = fight.Enemies().ToList();
+        fight.Cast<MaidenOfDeath>();
+        fight.Cast<Backstab>(enemies[1]);
+        fight.Cast<Backstab>(enemies[2]);
+        LogAura Line(LogAuraType type, EnemyTarget enemy) => new()
+        {
+            Time = fight.Context.CurrentTime.TotalSeconds, Type = type, AbilityId = 1001724, Source = new UnitRef(player, 1), Target = new UnitRef(enemy.Id, enemy.InstanceId),
+        };
+        var script = new ReplayScript
+        {
+            Player = new ReplayPlayer { Id = player },
+            Observations = new ReplayObservations
+            {
+                Auras = [Line(LogAuraType.ApplyDebuff, enemies[0]), Line(LogAuraType.RefreshDebuff, enemies[1]), Line(LogAuraType.RemoveDebuff, enemies[2]), Line(LogAuraType.ApplyDebuff, enemies[3])],
+            },
+        };
+        fight.Context.Outcomes = new LoggedApplicationTargets(fight.Context.Outcomes, script, 1001724);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>(enemies[0]);
+
+        var bleed = fight.MaraOf().Hemorrhage;
+        using var check = new Checks(fight);
+        check.Equal(5, fight.Ticks(Hemotoxin.BurstEffectId).Count, what: "burst hits of the one poisoned enemy with a logged bleed");
+        Assert.Equal([true, true, false, true, false], enemies.Select(enemy => bleed.IsOn(enemy, fight.Context)));
+        check.False(fight.HasDebuff("Hemotoxin", on: enemies[1]), what: "the copy takes the stack");
+        check.True(fight.HasDebuff("Hemotoxin", on: enemies[2]), what: "an enemy with no logged bleed keeps its stack");
     }
 
     [Fact]
