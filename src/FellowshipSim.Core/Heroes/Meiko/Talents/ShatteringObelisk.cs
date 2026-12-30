@@ -50,13 +50,10 @@ public partial class ShatteringObelisk : Talent
     private bool CrossesThreshold(double before, double after)
     {
         var difference = Tuned.IncomingDamageToDamageHealthThresholdDifference;
-        for (var count = 1; 1.0 - count * difference > 0; count++)
-        {
-            var threshold = 1.0 - count * difference;
-            if (before > threshold && after <= threshold) return true;
-        }
-        return false;
+        return difference > 0 && ThresholdsPassed(after, difference) > ThresholdsPassed(before, difference);
     }
+
+    private static double ThresholdsPassed(double health, double difference) => Math.Floor((1.0 - health) / difference + Tolerance.Rounding);
 
     private static double WindMultiplier(Hero hero) =>
         hero.Legendaries.OfType<EarthenSkin>().FirstOrDefault()?.Tuned.BuffAfterDestroyedWindDamageIncrease ?? 1.0;
