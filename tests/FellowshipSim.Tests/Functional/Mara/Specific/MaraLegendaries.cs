@@ -31,25 +31,24 @@ public class MaraLegendaries
     }
 
     [Fact]
-    public void From_The_Shadows_Has_A_15_Percent_Chance_On_Each_Hit_On_A_Bleeding_Enemy()
+    public void From_The_Shadows_Rolls_A_15_Percent_Controlled_Chance_On_Each_Bleed_Tick_Alone()
     {
         var fight = StepFights.Mara(legendaries: [FromTheShadows.HeadItemId]);
         var procs = fight.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
 
         fight.Cast<Backstab>();
-        var rollsBeforeTheBleed = procs.ChancesOf(FromTheShadows.ProcKey).Count;
         fight.Set(Mara.ComboPoints, 1);
         fight.Cast<HemorrhagingStrike>();
-        var bleedStart = fight.Damage<HemorrhagingStrike>().Single().Time;
-        fight.Wait(6);
-        var hitsOnTheBleedingEnemy = fight.DamageBetween(after: bleedStart);
+        fight.Cast<Backstab>();
+        fight.Wait(9);
+        var bleedTicks = fight.Damage("Hemorrhage").Count;
         var chances = procs.ChancesOf(FromTheShadows.ProcKey);
 
         using var check = new Checks(fight);
-        check.Equal(0, rollsBeforeTheBleed);
-        check.True(hitsOnTheBleedingEnemy.Count > 0);
-        check.Equal(hitsOnTheBleedingEnemy.Count, chances.Count);
-        check.True(chances.All(chance => chance == 0.15));
+        check.True(bleedTicks > 1);
+        check.Equal(bleedTicks, chances.Count);
+        for (var roll = 0; roll < chances.Count; roll++)
+            check.Equal(1 - Math.Pow(0.9649663, roll + 1), chances[roll], 1e-6);
     }
 
     [Fact]
