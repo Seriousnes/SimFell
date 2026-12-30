@@ -560,11 +560,11 @@ public class VigourOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.0, 4, 0.02, 12.0, 0.2)]
-    [InlineData("mana_regen_buff_duration", 6.0, 2, 0.02, 6.0, 0.2)]
-    [InlineData("mana_regen_buff_tick_interval", 6.0, 2, 0.02, 12.0, 0.2)]
-    [InlineData("mana_regen_buff_mana_regen_per_tick_in_percentage", 0.01, 4, 0.01, 12.0, 0.2)]
-    [InlineData("mana_regen_buff_stat_bonus_increase", 0.5, 4, 0.02, 12.0, 0.5)]
+    [InlineData(null, 0.0, 5, 0.02, 12.0, 0.2)]
+    [InlineData("mana_regen_buff_duration", 6.0, 3, 0.02, 6.0, 0.2)]
+    [InlineData("mana_regen_buff_tick_interval", 6.0, 3, 0.02, 12.0, 0.2)]
+    [InlineData("mana_regen_buff_mana_regen_per_tick_in_percentage", 0.01, 5, 0.01, 12.0, 0.2)]
+    [InlineData("mana_regen_buff_stat_bonus_increase", 0.5, 5, 0.02, 12.0, 0.5)]
     public void Expansive_Mind_Gives_0_02_Of_The_Tuned_Maximum_Mana_Each_3_Of_12_Seconds(string? value, double amount, int ticks, double share, double seconds, double spirit)
     {
         var fight = Fight([ExpansiveMind.TalentId],

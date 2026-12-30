@@ -365,6 +365,37 @@ public class VigourTests
         Assert.Equal(12, ExpansiveMind.Buff.Duration.TotalSeconds, 9);
     }
 
+    [Theory]
+    [InlineData(0.0, null, null, new[] { 0.033, 3.0, 6.0, 9.0, 12.0 })]
+    [InlineData(0.25, null, null, new[] { 0.033, 2.4, 4.8, 7.2, 9.6, 12.0 })]
+    [InlineData(0.0, 4.0, null, new[] { 0.033, 3.0, 4.033, 7.0, 10.0, 13.0, 16.0 })]
+    [InlineData(0.0, null, 4.0, new[] { 0.033, 3.0, 6.0, 9.0, 12.0 })]
+    public void Expansive_Minds_Effect_1294_Ticks_At_Application_And_Each_3_Seconds_Over_The_Haste_Of_Its_Application(double haste, double? refresh, double? hasteChange, double[] ticks)
+    {
+        var (ctx, hero, _) = Fight(ExpansiveMind.TalentId);
+        ctx.Outcomes = new ForcedProcs(ctx.Outcomes, key => key == ExpansiveMind.ProcKey ? true : null);
+        var plain = hero.GetHaste(ctx.CurrentTime);
+        AuraDef Hasted(double to) => AuraDef.Internal("Test Haste", 0, 1, StatModifier.Add(StatType.Haste, to - plain));
+        hero.Auras.Apply(Hasted(haste), ctx.CurrentTime);
+        Assert.Equal(haste, hero.GetHaste(ctx.CurrentTime), 9);
+        hero.SpendMana(1000, ctx);
+        var gains = new List<double>();
+        hero.OnResourceGained += (resource, amount, _, c) => { if (resource == Vigour.Mana && Math.Abs(amount - 28.8) < 1e-6) gains.Add(c.CurrentTime.TotalSeconds); };
+        hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        if (refresh is { } again)
+        {
+            RunTo(ctx, again);
+            hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        }
+        if (hasteChange is { } change)
+        {
+            RunTo(ctx, change);
+            hero.Auras.Apply(Vigour.SpiritOfHeroismBuff, ctx.CurrentTime);
+        }
+        RunTo(ctx, 30);
+        Assert.Equal(ticks, gains.Select(at => Math.Round(at, 3)));
+    }
+
     [Fact]
     public void Ruptured_Soul_Takes_Every_Tick_Left_Of_A_Brand()
     {

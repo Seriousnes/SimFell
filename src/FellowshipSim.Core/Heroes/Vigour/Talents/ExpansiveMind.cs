@@ -21,13 +21,14 @@ public partial class ExpansiveMind : Talent
             if (!ppm.Roll(hero, ctx)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime);
             var mine = ++application;
-            for (var t = Tuned.ManaRegenBuffTickInterval; t <= Tuned.ManaRegenBuffDuration + Tolerance.Comparison; t += Tuned.ManaRegenBuffTickInterval)
+            ScheduleTick(ctx, PeriodicEffect.ServerFrameSeconds);
+            var period = Tuned.ManaRegenBuffTickInterval / (1.0 + hero.GetHaste(ctx.CurrentTime));
+            for (var t = period; t <= Tuned.ManaRegenBuffDuration + Tolerance.Comparison; t += period) ScheduleTick(ctx, t);
+
+            void ScheduleTick(SimulationContext context, double seconds) => context.Schedule(SimTime.FromSeconds(seconds), c =>
             {
-                ctx.Schedule(SimTime.FromSeconds(t), c =>
-                {
-                    if (mine == application) vigour.GainMana(Tuned.ManaRegenBuffManaRegenPerTickInPercentage * vigour.ManaMax, c);
-                }, TalentName);
-            }
+                if (mine == application) vigour.GainMana(Tuned.ManaRegenBuffManaRegenPerTickInPercentage * vigour.ManaMax, c);
+            }, TalentName);
         };
     }
 }
