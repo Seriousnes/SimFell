@@ -638,6 +638,27 @@ public class VigourTests
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Each_Levitate_With_Talent_181_Resets_Circle_Of_Light_And_Radiant_Blast(bool talent)
+    {
+        var (ctx, hero, _) = Fight(talent ? [AscendingAvatar.TalentId] : []);
+        double Remains(Ability ability) => hero.GetCooldownRemains(ability, ctx.CurrentTime);
+        for (var cast = 0; cast < 2; cast++)
+        {
+            RunTo(ctx, cast * 20.0);
+            hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+            hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+            Assert.True(Remains(hero.CircleOfLight) > 0);
+            Assert.True(Remains(hero.RadiantBlast) > 0);
+            hero.Levitate.Execute(ctx, ctx.ActiveEnemies[0]);
+            Assert.Equal(talent, Remains(hero.CircleOfLight) == 0);
+            Assert.Equal(talent, Remains(hero.RadiantBlast) == 0);
+            hero.Auras.Remove(AvatarOfLight.Buff, ctx.CurrentTime);
+        }
+    }
+
+    [Theory]
     [InlineData(9.0, 1.0, 6.0)]
     [InlineData(5.0, 3.0, 8.0)]
     public void Levitates_Graph_Refreshes_Avatar_Of_Light_1333_To_5_Seconds(double held, double at, double end)
