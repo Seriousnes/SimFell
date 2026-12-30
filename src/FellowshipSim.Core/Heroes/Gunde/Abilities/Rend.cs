@@ -6,19 +6,10 @@ public sealed partial class Rend : GundeAbility
 
     public static readonly AuraDef Debuff = AuraDef.Effect(AbilityName, DebuffEffectId, maxStacks: 9999) with { Duration = SimTime.Infinite };
 
-    private static readonly ulong HasteStats = AuraDef.MaskOf(StatType.Haste);
-
     private readonly Dictionary<EnemyTarget, Bleed> _bleeds = new();
     private SimulationContext? _fight;
-    private SimTime _delayedAt;
 
-    public Rend(Gunde owner) : base(owner, AbilityId, AbilityName)
-    {
-        owner.Auras.OnGained += (aura, before, now) =>
-        {
-            if (aura.Stacks > before && aura.Def.Changes(HasteStats)) DelayTicks(now);
-        };
-    }
+    public Rend(Gunde owner) : base(owner, AbilityId, AbilityName) { }
 
     public double TickRate { get; set; } = 1.0;
 
@@ -28,7 +19,7 @@ public sealed partial class Rend : GundeAbility
 
     private int Ticks => (int)Math.Round(TicksPerApplication * TickRate);
 
-    private double TickPeriodSeconds => TickSeconds / TickRate;
+    private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - Tolerance.Rounding) * PeriodicEffect.ServerFrameSeconds;
 
     public event Action<SimulationContext, EnemyTarget, int>? Ticked;
 
@@ -60,18 +51,6 @@ public sealed partial class Rend : GundeAbility
 
     public bool IsOn(EnemyTarget target) => _bleeds.ContainsKey(target);
 
-    private void DelayTicks(SimTime now)
-    {
-        if (_bleeds.Count == 0 || _fight is not { } ctx || now == _delayedAt) return;
-        _delayedAt = now;
-        foreach (var (target, bleed) in _bleeds)
-        {
-            if (bleed.NextTick is not { IsPending: true } next) continue;
-            next.Cancel();
-            bleed.NextTick = ctx.ScheduleAt(next.Time + SimTime.FromSeconds(PeriodicEffect.ServerFrameSeconds), c => Tick(c, target), AbilityName);
-        }
-    }
-
     public double Consume(SimulationContext ctx, EnemyTarget target)
     {
         var left = Remaining(target);
@@ -84,7 +63,6 @@ public sealed partial class Rend : GundeAbility
     {
         _bleeds.Clear();
         _fight = null;
-        _delayedAt = SimTime.Zero;
     }
 
     private void NewFight(SimulationContext ctx)
@@ -92,7 +70,6 @@ public sealed partial class Rend : GundeAbility
         if (_fight == ctx) return;
         _bleeds.Clear();
         _fight = ctx;
-        _delayedAt = SimTime.Zero;
         ctx.EnemyDemising += (_, enemy) =>
         {
             if (_bleeds.Remove(enemy, out var bleed)) bleed.NextTick?.Cancel();
