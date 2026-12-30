@@ -301,4 +301,25 @@ public class ElarionAbilities
 
         Assert.Equal([fight.Enemies()[0], fight.Enemies()[6], fight.Enemies()[3]], struck);
     }
+
+    [Fact]
+    public void Highwind_Arrow_Ricochets_To_Any_Enemy_When_None_Is_Marked()
+    {
+        var first = new HashSet<EnemyTarget>();
+        var fight = StepFights.Elarion(enemies: 4);
+        var struck = new List<EnemyTarget>();
+        fight.Ability<HighwindArrow>().Hit += (in hit) => struck.Add(hit.Target!);
+
+        for (var i = 0; i < 40; i++)
+        {
+            struck.Clear();
+            fight.ResetCooldown<HighwindArrow>();
+            fight.Set(Core.Heroes.Elarion.Elarion.Focus, 100);
+            fight.Cast<HighwindArrow>();
+            fight.Wait(1.0);
+            first.Add(struck[1]);
+        }
+
+        Assert.Equal(3, first.Count);
+    }
 }

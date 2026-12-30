@@ -185,4 +185,41 @@ public class ElarionMultishotCharges
     [Fact]
     public void The_Editors_Complete_The_Charges_Name() =>
         Assert.Contains("multishot_charge", Completions.For(AplVocabulary.For("Elarion"), "buff.multi").Select(item => item.Text));
+
+    [Fact]
+    public void The_Last_Fervent_Supremacy_And_Focused_Expanse_Stacks_Spend_No_Charge_By_Multishots_End_Graph()
+    {
+        var fight = StepFights.Elarion(talents: [FerventSupremacy.TalentId, FocusedExpanse.TalentId]);
+        fight.Apply(Multishot.Charge, stacks: 2);
+        fight.Cast<SkystridersSupremacy>();
+        fight.Apply(FocusedExpanse.Buff);
+        var charges = new List<int>();
+
+        for (var i = 0; i < 6; i++)
+        {
+            fight.Set(Core.Heroes.Elarion.Elarion.Focus, 100);
+            fight.Cast<Multishot>();
+            charges.Add(fight.Stacks(Multishot.Charge));
+        }
+
+        Assert.Equal([2, 2, 2, 2, 2, 1], charges);
+    }
+
+    [Fact]
+    public void Skystriders_Supremacy_Allows_Every_Multishot_For_4_Seconds_Without_A_Charge()
+    {
+        var fight = StepFights.Elarion();
+        var empowered = new List<bool>();
+        fight.Ability<Multishot>().Cast += (_, wasEmpowered) => empowered.Add(wasEmpowered);
+        fight.Cast<SkystridersSupremacy>();
+
+        fight.Cast<Multishot>();
+        fight.Cast<Multishot>();
+        fight.WaitUntil(3.9);
+        Assert.Equal(1, fight.Stacks(SkystridersSupremacy.Buff));
+        fight.WaitUntil(4.5);
+
+        Assert.Equal([true, true], empowered);
+        Assert.Equal(CastRefusalKind.Requirement, fight.TryCast(Multishot.AbilityName).Refusal.Kind);
+    }
 }
