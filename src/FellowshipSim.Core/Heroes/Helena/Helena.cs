@@ -71,6 +71,8 @@ public sealed partial class Helena : Hero
         BindToughness();
     }
 
+    public Func<SimTime, double> MartialCommandDamage { get; set; } = _ => 1.0;
+
     public double ToughnessShare => ResourceAmount(Toughness) / Toughness.Max;
 
     public double ToughnessStatMultiplier(SimTime now) =>

@@ -459,4 +459,35 @@ public class HelenaDefensiveTests
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(10));
         Assert.Equal(0.48, hero.ToughnessShare, 9);
     }
+
+    [Theory]
+    [InlineData(1, 1.15)]
+    [InlineData(4, 0.65)]
+    [InlineData(16, 0.4)]
+    public void Effect_1239_Adds_15_Percent_To_Effect_1274s_Falloff(int enemies, double damageScale)
+    {
+        var (ctx, hero, enemy, _) = Fight(MartialCommand.TalentId);
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(i + 1, 1, "Enemy");
+        hero.Auras.Apply(Siegebreaker.Buff, ctx.CurrentTime);
+        var scales = DamageScales(ctx, hero, hero.GetAbility<SweepingStrike>()!, enemy, 981, 3.756);
+        Assert.Equal(enemies, scales.Count);
+        Assert.All(scales, scale => Assert.Equal(damageScale, scale, 9));
+    }
+
+    private sealed class EvenHits(IOutcomeSource inner) : OutcomeSourceDecorator(inner)
+    {
+        public override HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) => Inner.ResolveHit(hit, ctx) with { IsCrit = false, Spread = 1.0 };
+    }
+
+    private static List<double> DamageScales(SimulationContext ctx, Helena hero, Ability ability, EnemyTarget enemy, int logId, double coefficient)
+    {
+        ctx.Outcomes = new EvenHits(ctx.Outcomes);
+        var scales = new List<double>();
+        hero.OnDamageDealt += (in hit) =>
+        {
+            if (hit.AbilityId == logId) scales.Add(hit.Amount / (coefficient * hero.PrimaryAttribute(hit.Timestamp)));
+        };
+        Cast(ctx, ability, enemy);
+        return scales;
+    }
 }

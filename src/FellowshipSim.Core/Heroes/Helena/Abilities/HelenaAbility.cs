@@ -11,6 +11,10 @@ public abstract class HelenaAbility : Ability
 
     protected void ApplyVeteranOfWar(SimulationContext ctx) => Helena.VeteranOfWar(ctx, this);
 
+    public bool AddsMartialCommand { get; protected init; }
+
+    protected double WithMartialCommand(double damageScale, SimTime now) => damageScale + Helena.MartialCommandDamage(now) - 1.0;
+
     protected static IReadOnlyList<EnemyTarget> Enemies(SimulationContext ctx, EnemyTarget target) =>
         ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
 }

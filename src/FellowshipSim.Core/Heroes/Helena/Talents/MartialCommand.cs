@@ -33,7 +33,9 @@ public partial class MartialCommand : Talent
     public override void Bind(Hero hero)
     {
         hero.PassiveAuras.Add(Passive);
-        hero.AbilityDamageMultipliers.Add((_, now) => hero.Auras.HasAura(Siegebreaker.Buff, now) ? Tuned.SiegebreakerDamage : 1.0);
+        double Damage(SimTime now) => hero.Auras.HasAura(Siegebreaker.Buff, now) ? Tuned.SiegebreakerDamage : 1.0;
+        hero.AbilityDamageMultipliers.Add((ability, now) => ability is HelenaAbility { AddsMartialCommand: true } ? 1.0 : Damage(now));
+        if (hero is Helena helena) helena.MartialCommandDamage = Damage;
         if (hero.GetAbility<ShieldThrow>() is { } shieldThrow)
         {
             shieldThrow.Thrown += ctx => hero.GainResource(Hero.SpiritPoints, Tuned.SpiritPointGainNumPoints, ctx);
