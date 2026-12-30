@@ -48,7 +48,7 @@ public class LogTypeReadingTests
             {"schema":"fellowship-replay/2","commands":[{"t":1.5,"kind":"external_aura","type":"applydebuffstack","ability_name":"Rend"},
               {"t":2.5,"kind":"external_aura","type":"applybuffpartial","ability_name":"Rend"}]}
             """);
-        Assert.Equal(["1.500 applydebuffstack Rend ( -> )", "2.500  Rend ( -> )"], script.Commands.Select(c => c.ToString()));
+        Assert.Equal([$"{1.5:F3} applydebuffstack Rend ( -> )", $"{2.5:F3}  Rend ( -> )"], script.Commands.Select(c => c.ToString()));
     }
 
     [Fact]
