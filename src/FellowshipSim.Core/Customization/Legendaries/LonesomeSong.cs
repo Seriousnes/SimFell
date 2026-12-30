@@ -14,10 +14,7 @@ public partial class LonesomeSong : Legendary
         if (hero is not Aeona aeona) return;
         aeona.ChronaSpent += (ctx, ability) =>
         {
-            if (ability != aeona.Oblivion) return;
-            var now = ctx.CurrentTime;
-            aeona.Auras.Remove(Heroes.Aeona.Abilities.ConvergingTimelines.Buff, now);
-            aeona.Auras.Apply(Buff, now);
+            if (ability == aeona.Oblivion) aeona.Auras.Apply(Buff, ctx.CurrentTime);
         };
     }
 }

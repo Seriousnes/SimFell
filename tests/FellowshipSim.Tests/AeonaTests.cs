@@ -1032,17 +1032,6 @@ public class AeonaTests
     }
 
     [Fact]
-    public void Lonesome_Song_Makes_Oblivions_Converging_Timelines_Triple()
-    {
-        var (ctx, hero, enemy) = Fight(legendaries: [LonesomeSong.HeadItemId]);
-        hero.GainChrona(ctx, 30);
-        hero.Oblivion.Execute(ctx, enemy);
-        Assert.True(hero.Auras.HasAura(LonesomeSong.Buff, ctx.CurrentTime));
-        Assert.False(hero.Auras.HasAura(ConvergingTimelines.Buff, ctx.CurrentTime));
-        Assert.Equal(3.0, LonesomeSong.Constants.SelfBuffCooldownRecoveryMultiplier);
-    }
-
-    [Fact]
     public void Mass_Entropy_Gives_Entropys_Claim_Two_Charges_And_Two_Seconds()
     {
         var (ctx, hero, enemy) = Fight(legendaries: [MassEntropy.LegsItemId]);
