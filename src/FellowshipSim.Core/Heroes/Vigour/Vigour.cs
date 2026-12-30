@@ -63,6 +63,15 @@ public sealed partial class Vigour : Hero
         return power;
     }
 
+    public List<Func<SimulationContext, double>> RereadPowers { get; } = new();
+
+    public double RereadPower(SimulationContext ctx)
+    {
+        var power = 1.0;
+        foreach (var multiplier in RereadPowers) power *= multiplier(ctx);
+        return power;
+    }
+
     public event Action<SimulationContext, double>? RunesSpent;
 
     public event Action<SimulationContext, int>? RunesGenerated;

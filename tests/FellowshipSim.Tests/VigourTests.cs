@@ -651,6 +651,89 @@ public class VigourTests
     }
 
     [Fact]
+    public void Harmonizing_Refractions_1_5_Stays_On_The_Echoes_Until_A_New_Rune_Of_Renewal()
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        var heals = Heals(hero);
+        hero.Auras.Apply(HarmonizingRefractions.Buff, ctx.CurrentTime);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(8.971 * Int(hero) * 1.5, heals.Single(h => h.Id == RuneOfRenewal.AbilityId).Raw, 6);
+        Assert.False(hero.Auras.HasAura(HarmonizingRefractions.Buff, ctx.CurrentTime));
+        double Echo(double at)
+        {
+            RunTo(ctx, at);
+            heals.Clear();
+            hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+            RunTo(ctx, at + 0.1);
+            return heals.Single(h => h.Id == RuneOfRenewal.EchoLogId).Raw / heals.Single(h => h.Id == GreaterHeal.AbilityId).Raw;
+        }
+        Assert.Equal(0.35 * 1.5, Echo(25), 6);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0.35, Echo(26), 6);
+    }
+
+    [Theory]
+    [InlineData(1002294, 1.5)]
+    [InlineData(1001334, 1.2)]
+    public void Soulbrands_Dot_1315_Rereads_The_Buffs_Of_1_5_And_1_2_At_Each_Tick_And_Its_Remnant_2432_Keeps_Them(int buff, double power)
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        var aura = buff == 1001334 ? RunicProliferation.Buff : HarmonizingRefractions.Buff;
+        var enemy = ctx.ActiveEnemies[0];
+        var hits = new List<RecordedHit>();
+        hero.OnDamageDealt += (in DamageContext hit) => hits.Add(new RecordedHit(hit.AbilityId, hit.IsCrit ? hit.Amount / 2 : hit.Amount, hit.IsCrit));
+        double Last(int id) => hits.Last(h => h.Id == id).Amount;
+        hero.Dawnflare.Execute(ctx, enemy);
+        var perCoefficient = Last(1004) / 3.795;
+        hero.Auras.Apply(aura, ctx.CurrentTime);
+        hero.Soulbrand.Execute(ctx, enemy);
+        hero.Auras.Remove(aura, ctx.CurrentTime);
+        Assert.Equal(3 * 3.019 * power, Last(1002432) / perCoefficient, 6);
+        RunTo(ctx, 3.1);
+        Assert.Equal(3.019, Last(1001315) / perCoefficient, 6);
+        hero.Auras.Apply(aura, ctx.CurrentTime);
+        RunTo(ctx, 6.1);
+        Assert.Equal(3.019 * power, Last(1001315) / perCoefficient, 6);
+        hero.Auras.Remove(aura, ctx.CurrentTime);
+        RunTo(ctx, 9.1);
+        Assert.Equal(3.019, Last(1001315) / perCoefficient, 6);
+        Assert.Equal(3, hits.Count(h => h.Id == 1001315));
+    }
+
+    [Theory]
+    [InlineData(1, 0, 1.5, 1.0)]
+    [InlineData(2, 0, 1.5, 1.5)]
+    [InlineData(0, 1, 1.2, 1.2)]
+    [InlineData(0, 0, 1.0, 1.0)]
+    public void Dawnbreaker_Orbs_Damage_1311_Keeps_The_Buffs_And_Its_Heal_1310_Rereads_Them(int stacks, int proliferation, double damage, double heal)
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        for (var i = 2; i <= 9; i++) ctx.AddEnemy(i, 1, "Enemy", maxHealth: 100_000_000);
+        var enemy = ctx.ActiveEnemies[0];
+        var hits = new List<double>();
+        var flares = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) => (hit.AbilityId == 992 ? hits : flares).Add(hit.IsCrit ? hit.Amount / 2 : hit.Amount);
+        hero.Dawnflare.Execute(ctx, enemy);
+        var perCoefficient = flares.Single() / 3.795;
+        var heals = Heals(hero);
+        if (stacks > 0) hero.Auras.Apply(HarmonizingRefractions.Buff, ctx.CurrentTime, stacks: stacks);
+        if (proliferation > 0) hero.Auras.Apply(RunicProliferation.Buff, ctx.CurrentTime);
+        hero.DawnbreakerOrb.Execute(ctx, enemy);
+        RunTo(ctx, 3);
+        Assert.NotEmpty(hits);
+        Assert.NotEmpty(heals);
+        Assert.All(hits, h => Assert.Equal(5.328 * 2.5 * damage, h / perCoefficient, 6));
+        Assert.All(heals, h => Assert.Equal(7.225 * hero.DawnbreakerOrb.HealScale(h.Member) * heal, h.Raw / Int(hero), 6));
+        hits.Clear();
+        heals.Clear();
+        hero.Auras.Remove(HarmonizingRefractions.Buff, ctx.CurrentTime);
+        hero.Auras.Remove(RunicProliferation.Buff, ctx.CurrentTime);
+        RunTo(ctx, 6);
+        Assert.All(hits, h => Assert.Equal(5.328 * 2.5 * damage, h / perCoefficient, 6));
+        Assert.All(heals, h => Assert.Equal(7.225 * hero.DawnbreakerOrb.HealScale(h.Member), h.Raw / Int(hero), 6));
+    }
+
+    [Fact]
     public void Resplendent_Dawn_Raises_Dawnflare_Heals_The_Runes_And_Shortens_Its_Cast()
     {
         var (ctx, hero, _) = Fight([], [5900]);
