@@ -99,6 +99,17 @@ public class ArdeosLegendaries
     }
 
     [Fact]
+    public void Fire_Toads_Area_Leaves_Out_Its_Target_As_AddActorIgnoreFilterToCollection_Of_Its_Graph()
+    {
+        var fight = StepFights.Ardeos(enemies: 3, legendaries: [FireToad.HeadItemId]);
+        fight.Context.Outcomes = new LoggedTargets(fight.Context.Outcomes, fight.Ability<FireFrogs>().Attack.DamageLogId);
+
+        Explode(fight, fight.Enemy);
+
+        Assert.Equal(3, FrogAndToadHits(fight).Count);
+    }
+
+    [Fact]
     public void Frog_Squad_Makes_Fire_Toads_Explosion_On_Its_Target_Deal_20_Percent_More()
     {
         double ExplosionHit(params int[] talents)
