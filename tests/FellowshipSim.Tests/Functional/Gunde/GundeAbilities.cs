@@ -160,7 +160,7 @@ public class GundeAbilities
     }
 
     [Fact]
-    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_Of_The_29_Percent_From_The_Front_By_21908_Logged_Swings()
+    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_Of_The_34_Percent_From_The_Front_By_The_Binary_And_Logged_Swings()
     {
         var fight = StepFights.Gunde();
         var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
@@ -168,7 +168,19 @@ public class GundeAbilities
         fight.CastWhenReady("Attack");
 
         Assert.Equal(0.05, Assert.Single(procs.ChancesOf(Attack.MissedProcKey)), 9);
-        Assert.Equal(0.0145, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+        Assert.Equal(0.017, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+    }
+
+    [Fact]
+    public void An_Enemy_With_A_Cast_Dodges_No_Attack_By_The_Binary()
+    {
+        var fight = StepFights.Gunde();
+        var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.Enemy.BeginCast(fight.Context, "Test Cast", 5);
+        fight.CastWhenReady("Attack");
+
+        Assert.Equal(0.0, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
     }
 
     [Theory]
