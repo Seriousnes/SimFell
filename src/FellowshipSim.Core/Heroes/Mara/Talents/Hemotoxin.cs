@@ -31,17 +31,17 @@ public partial class Hemotoxin : Talent
         if (mara.GetAbility<Attack>() is { } attack) attack.Swung += Roll;
 
         var hemorrhage = mara.Hemorrhage;
-        hemorrhage.Applied += (ctx, application) =>
+        hemorrhage.ApplicationListeners.Add((ctx, application) =>
         {
             var target = application.Target;
-            if (!poison.ConsumeStack(ctx, target)) return;
+            if (!application.Effect.IsActive || !poison.ConsumeStack(ctx, target)) return;
             var damage = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksOf(application, ctx.CurrentTime) * Tuned.BleedToPoisonDamageMultiplier;
             burst.Strike(ctx, target, damage);
             var nearby = ctx.ActiveEnemiesExcept(target);
             if (nearby.Count == 0) return;
             var falloff = nearby.Count > Tuned.TargetScalingThreshold ? Math.Sqrt((double)Tuned.TargetScalingThreshold / nearby.Count) : 1.0;
             foreach (var enemy in nearby) burst.Strike(ctx, enemy, damage * Tuned.AreaDamageMultiplier * falloff);
-        };
+        });
     }
 
     private sealed class Poison : MaraDot

@@ -586,6 +586,39 @@ public class MaraTalents
         check.False(fight.HasDebuff("Hemotoxin", on: struck), what: "the burst takes the struck enemy's stack");
     }
 
+    private static List<StepEvent> BurstsOnTheStruckEnemy(int stacks, params int[] talents)
+    {
+        var fight = StepFights.Mara(talents: talents).WithoutDamageSpread();
+        var rolls = 0;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ < stacks : null);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>();
+        for (var i = 0; i < stacks; i++) fight.Cast<Backstab>();
+        fight.Cast<MaidenOfDeath>();
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>();
+        return fight.Ticks(Hemotoxin.BurstEffectId).ToList();
+    }
+
+    [Theory]
+    [InlineData(new[] { Hemotoxin.TalentId, GushingBlood.TalentId }, 1.0)]
+    [InlineData(new[] { GushingBlood.TalentId, Hemotoxin.TalentId }, 1.2)]
+    public void The_Later_Talent_Of_Gushing_Blood_And_Hemotoxin_Reacts_First_And_Hemotoxin_First_Has_The_Refreshed_Bleeds_Bloodrush_Rate(int[] talents, double ratio)
+    {
+        var plain = BurstsOnTheStruckEnemy(1, talents).Single().Value;
+        var faster = BurstsOnTheStruckEnemy(1, [.. talents, Bloodrush.TalentId]).Single().Value;
+
+        AssertRatio(ratio, faster / plain);
+    }
+
+    [Theory]
+    [InlineData(new[] { Hemotoxin.TalentId, GushingBlood.TalentId }, 1)]
+    [InlineData(new[] { GushingBlood.TalentId, Hemotoxin.TalentId }, 2)]
+    public void Two_Hemotoxin_Stacks_Burst_On_The_Strikes_Bleed_And_On_Its_Copy_Only_With_Hemotoxin_The_Later_Talent(int[] talents, int bursts)
+    {
+        Assert.Equal(bursts, BurstsOnTheStruckEnemy(2, talents).Count);
+    }
+
     [Fact]
     public void Hemotoxins_Burst_Has_The_Targets_Damage_Taken_In_The_Bleeds_Tick_And_In_The_Explosion()
     {
