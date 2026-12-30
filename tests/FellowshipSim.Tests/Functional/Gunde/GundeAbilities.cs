@@ -160,6 +160,31 @@ public class GundeAbilities
     }
 
     [Fact]
+    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_Of_The_29_Percent_From_The_Front_By_21908_Logged_Swings()
+    {
+        var fight = StepFights.Gunde();
+        var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.CastWhenReady("Attack");
+
+        Assert.Equal(0.05, Assert.Single(procs.ChancesOf(Attack.MissedProcKey)), 9);
+        Assert.Equal(0.0145, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_Missed_Or_Dodged_Attack_Deals_0_Damage(bool missed)
+    {
+        var fight = StepFights.Gunde();
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? missed : key == Attack.DodgedProcKey ? true : null);
+
+        fight.CastWhenReady("Attack");
+
+        Assert.All(fight.Damage<Attack>(), hit => Assert.Equal(0.0, hit.Value));
+    }
+
+    [Fact]
     public void Butchers_Hook_Applies_No_Rend()
     {
         var fight = StepFights.Gunde();

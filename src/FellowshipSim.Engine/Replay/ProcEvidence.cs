@@ -65,6 +65,10 @@ public static class ProcEvidence
         new(DeathsArc.ProcKey, DeathsArc.Buff.LogId),
         new(GrimHarvest.ProcKey, GrimHarvest.Buff.LogId),
         new(AncestralInstinct.ProcKey, AncestralInstinct.Buff.LogId),
+        new(Core.Heroes.Gunde.Abilities.Attack.MissedProcKey, Core.Heroes.Gunde.Abilities.Attack.AbilityId, DelaySeconds: 0.05,
+            HitTypes: [ReplayScriptBuilder.HitTypeMiss]),
+        new(Core.Heroes.Gunde.Abilities.Attack.DodgedProcKey, Core.Heroes.Gunde.Abilities.Attack.AbilityId, DelaySeconds: 0.05,
+            HitTypes: [ReplayScriptBuilder.HitTypeDodge]),
 
         new(BurstingSwallows.ProcKey, LogIds.Effect(BurstingIce.PulseEffectId)),
         new(Avalanche.ProcKey, IceComet.DamageId, DelaySeconds: 0.25, MinDelaySeconds: 0.1),
