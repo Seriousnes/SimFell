@@ -67,4 +67,24 @@ public class HighwindArrowReplayTargetTests
 
         Assert.Same(logged, log.ChooseTarget(hitId, [first, logged], ctx, prefersACandidate ? first : null));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void With_Logged_Hits_Only_Outside_The_Candidates_There_Is_No_Target(bool prefersACandidate)
+    {
+        const int hitId = 1_999_001;
+        var hero = HeroImporter.Import(new CharacterBuild { Hero = "Elarion", PrimaryStat = 1000 });
+        var ctx = new SimulationContext(hero);
+        hero.ResetForIteration();
+        hero.BeginFight(ctx);
+        ctx.AddEnemy(MainTarget, 1, "Struck enemy", 1e12);
+        var candidate = ctx.AddEnemy(SecondEnemy, 1, "Candidate", 1e12);
+        var script = new ReplayScript { Player = new ReplayPlayer { Id = 1, Hero = "Elarion" } };
+        var options = new ReplayOptions { StopOnFirstFailure = false };
+        var hit = new LogDamage { Time = options.DefaultTravelSeconds, AbilityId = hitId, Target = new UnitRef(MainTarget, 1), Amount = 100 };
+        var log = new LogOutcomeSource(script, options, new HitLedger([hit]), new ReplayVerifier(script, options, hero));
+
+        Assert.Null(log.ChooseTarget(hitId, [candidate], ctx, prefersACandidate ? candidate : null));
+    }
 }

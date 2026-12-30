@@ -128,17 +128,20 @@ public sealed class LogOutcomeSource : IOutcomeSource
             if (proof.LogId == damageLogId && proof.Time == ctx.CurrentTime.TotalSeconds
                 && ctx.FindEnemy(proof.Enemy.Id, proof.Enemy.Instance) is { } proven) return proven;
         }
+        bool onlyOutside;
         if (preferred != null)
         {
             var now = ctx.CurrentTime.TotalSeconds;
             var unitRef = new UnitRef(preferred.Id, preferred.InstanceId);
             if (_hits.HasUnclaimed(damageLogId, unitRef, now - PeriodicEffect.ServerFrameSeconds, now + PeriodicEffect.ServerFrameSeconds)) return preferred;
-            var next = _hits.NextUnclaimedTarget(damageLogId, now, _options, candidates, prefer: unitRef);
+            var next = _hits.NextUnclaimedTarget(damageLogId, now, _options, candidates, out onlyOutside, prefer: unitRef);
+            if (onlyOutside) return null;
             return (next == null ? null : ctx.FindEnemy(next.Id, next.Instance)) ?? preferred;
         }
         var current = ctx.Player.CurrentTarget;
         var avoid = current == null ? null : new UnitRef(current.Id, current.InstanceId);
-        var unit = _hits.NextUnclaimedTarget(damageLogId, ctx.CurrentTime.TotalSeconds, _options, candidates, avoid);
+        var unit = _hits.NextUnclaimedTarget(damageLogId, ctx.CurrentTime.TotalSeconds, _options, candidates, out onlyOutside, avoid);
+        if (onlyOutside) return null;
         var enemy = unit == null ? null : ctx.FindEnemy(unit.Id, unit.Instance);
         return enemy ?? (candidates.Count > 0 ? candidates[0] : null);
     }
@@ -728,8 +731,9 @@ public sealed class HitLedger
     }
 
     public UnitRef? NextUnclaimedTarget(int logId, double engineTime, ReplayOptions options, IReadOnlyList<EnemyTarget> candidates,
-        UnitRef? avoid = null, UnitRef? prefer = null)
+        out bool onlyOutside, UnitRef? avoid = null, UnitRef? prefer = null)
     {
+        onlyOutside = false;
         if (!_byAbility.TryGetValue(logId, out var list)) return null;
         var expected = engineTime + (options.HitLateSecondsById.ContainsKey(logId) ? 0.0 : TypicalTravel(logId, options));
         LogDamage? best = null;
@@ -739,13 +743,18 @@ public sealed class HitLedger
             if (damage.Time < engineTime - options.HitEarlySeconds) continue;
             if (damage.Time > engineTime + options.LateSecondsOf(logId)) break;
             if (_matched.Contains(damage) || _targetChoices.Contains(damage) || _dealt.Contains(damage) || OwnedByOther(damage, null)) continue;
-            if (!candidates.Any(e => e.Id == damage.Target.Id && e.InstanceId == damage.Target.Instance)) continue;
+            if (!candidates.Any(e => e.Id == damage.Target.Id && e.InstanceId == damage.Target.Instance))
+            {
+                onlyOutside = best == null;
+                continue;
+            }
             var score = Math.Abs(damage.Time - expected) + (avoid != null && damage.Target == avoid ? options.AvoidedTargetPenaltySeconds : 0.0)
                            - (prefer != null && damage.Target == prefer ? options.SameTickSeconds : 0.0);
             if (score < bestScore)
             {
                 best = damage;
                 bestScore = score;
+                onlyOutside = false;
             }
         }
         if (best == null) return null;
