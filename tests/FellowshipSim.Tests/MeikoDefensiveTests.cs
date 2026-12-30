@@ -162,7 +162,7 @@ public class MeikoDefensiveTests
         for (var i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max / 2, ctx);
         var restored = 0.0;
-        meiko.OnHealingDone += (done, _, _, _) => restored += done.Amount;
+        meiko.OnHealingDone += (done, _, _, _) => restored += done.Raw;
         meiko.GetAbility<Serenity>()!.Execute(ctx, enemy);
         Assert.Equal(ctx.CurrentTime + SimTime.FromSeconds(1.0), shield.NoLossUntil);
         Assert.Equal(Math.Min(stone, stone - 350 * 0.85 + 0.1 * restored), shield.StoneHealth[2], 6);

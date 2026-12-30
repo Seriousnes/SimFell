@@ -96,4 +96,47 @@ public class MeikoStoneTests
         fight.Wait(2.0);
         Assert.Equal(2, hits);
     }
+
+    [Fact]
+    public void Stone_Guard_Heals_The_Stones_By_A_Tenth_Of_A_Heal_And_Its_Overheal_By_Its_TotalHealthChange()
+    {
+        var fight = Shielded(StoneGuard.TalentId);
+        fight.Soak(0.5 * fight.Stone);
+        fight.Heal(0.2 * fight.Stone);
+        AssertShares(fight, 1.0, 1.0, 0.7);
+        Assert.Equal(fight.Ctx.HeroMember.Health.Max, fight.Ctx.HeroMember.Health.Current, 6);
+    }
+
+    [Fact]
+    public void Stone_Guards_Surplus_Over_The_Last_Stone_Is_A_New_Stone_By_The_Monitors_Modify_Stone_Health()
+    {
+        var fight = Shielded(StoneGuard.TalentId);
+        fight.Soak(1.1 * fight.Stone);
+        AssertShares(fight, 1.0, 0.9);
+        fight.Heal(0.4 * fight.Stone);
+        AssertShares(fight, 1.0, 1.0, 0.3);
+    }
+
+    [Fact]
+    public void A_Stone_Guard_Heal_Below_The_Last_Stones_Loss_Leaves_Its_Remainder_Whole_By_Update_Health()
+    {
+        var fight = Shielded(StoneGuard.TalentId);
+        fight.Soak(1.5 * fight.Stone);
+        fight.Heal(0.2 * fight.Stone);
+        AssertShares(fight, 1.0, 0.7);
+        fight.Heal(0.2 * fight.Stone);
+        AssertShares(fight, 1.0, 1.0, 0.2);
+    }
+
+    [Fact]
+    public void Stone_Guard_Has_3_Stones_At_Most_And_Needs_One()
+    {
+        var fight = Shielded(StoneGuard.TalentId);
+        fight.Soak(0.1 * fight.Stone);
+        fight.Heal(5 * fight.Stone);
+        AssertShares(fight, 1.0, 1.0, 1.0);
+        fight.Soak(100 * fight.Stone);
+        fight.Heal(5 * fight.Stone);
+        Assert.Equal(0, fight.Shield.StoneCount);
+    }
 }

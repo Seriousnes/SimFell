@@ -103,19 +103,16 @@ public partial class StoneShield : MeikoAbility
             tickDelaySeconds: PeriodicEffect.ServerFrameSeconds, damageLogId: DamageLogId);
     }
 
-    public void Replenish(double amount, SimTime now)
+    public void Replenish(double amount, SimulationContext ctx)
     {
         if (_count == 0 || amount <= 0) return;
-        for (var i = _count - 1; i >= 0 && amount > 0; i--)
+        for (var i = _count - 1; i >= 0; i--)
         {
-            var room = MaxStoneHealth - _stones[i];
-            var add = Math.Min(room, amount);
-            _stones[i] += add;
-            amount -= add;
+            var healed = _stones[i] + amount;
+            _stones[i] = Math.Min(healed, MaxStoneHealth);
+            if (healed > MaxStoneHealth) amount = healed - MaxStoneHealth;
         }
-        if (amount <= 0 || _count >= Tuned.MaxNumStones) return;
-        _stones[_count++] = Math.Min(amount, MaxStoneHealth);
-        Owner.Auras.Apply(Stones, now, setStacks: _count);
+        if (_count < Tuned.MaxNumStones && _stones[_count - 1] + amount > MaxStoneHealth) AddStone(ctx, amount / MaxStoneHealth);
     }
 
     private void Soaked(DamageTaken taken, IncomingHit hit, SimulationContext ctx)
