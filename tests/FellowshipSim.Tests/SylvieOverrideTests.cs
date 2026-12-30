@@ -563,17 +563,18 @@ public class SylvieOverrideTests
     [InlineData(null, 0.0, 12.0, 8, 6)]
     [InlineData("duration", 6.0, 6.0, 4, 6)]
     [InlineData("duration", 0.0, 0.0, 0, 6)]
-    [InlineData("sync_interval", 5.0, 12.0, 2, 6)]
+    [InlineData("sync_interval", 5.0, 12.0, 3, 6)]
     [InlineData("num_of_turrets", 2.0, 12.0, 8, 2)]
     public void Jubilee_Evens_The_Party_Every_1_5_Of_Its_12_Seconds_And_Spawns_6_Vines(string? value, double amount, double seconds, int evened, int vines)
     {
         var fight = Fight([], [OfSylvie("mana_regen_rate", 0), .. AbilityLine("fluttercall_jubilee", value, amount)]);
         var (ctx, hero, enemy) = fight;
         hero.GainResource(Hero.SpiritPoints, 100, ctx);
+        ctx.Party[1].Health.Set(ctx.Party[1].Health.Max, ctx);
         hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, enemy);
         Assert.Equal(vines, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(seconds, SecondsOf(fight, FluttercallJubilee.Buff, ctx.Party[2].Actor));
-        var times = 0;
+        var times = Math.Abs(ctx.Party[1].Health.Share - ctx.Party[2].Health.Share) < 0.01 ? 1 : 0;
         for (var at = 0.25; at < 20.0; at += 0.5)
         {
             ctx.Party[1].Health.Set(ctx.Party[1].Health.Max, ctx);

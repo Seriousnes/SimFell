@@ -396,12 +396,59 @@ public class SylvieTests
     [Fact]
     public void Jubilee_Evens_The_Partys_Health_Share()
     {
-        var (ctx, _, _) = Fight();
+        var (ctx, hero, _) = Fight();
         ctx.Party[1].Health.Restore(ctx.Party[1].Health.Max, ctx);
         var current = ctx.Party.Sum(m => m.Health.Current);
         var max = ctx.Party.Sum(m => m.Health.Max);
-        FluttercallJubilee.Even(ctx);
+        hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.All(ctx.Party, m => Assert.Equal(current / max, m.Health.Share, 9));
+    }
+
+    [Fact]
+    public void Jubilee_Evens_The_First_4_Living_Members_At_Its_Start_And_Every_1_5_Seconds_Without_Haste()
+    {
+        var hero = (Sylvie)HeroImporter.Import(new CharacterBuild { Hero = "Sylvie", PrimaryStat = 200, Stamina = 500 });
+        var ctx = new SimulationContext(hero) { Deaths = true };
+        ctx.MakeParty([
+            new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
+            new PartyMemberSpec("Fallen", Role.Dps, "Rime", 500, 300),
+            new PartyMemberSpec("Leafy", Role.Dps, "Rime", 500, 300),
+            new PartyMemberSpec("Sparky", Role.Dps, "Ardeos", 500, 300),
+            new PartyMemberSpec("Fifth", Role.Dps, "Ardeos", 500, 300)]);
+        ctx.AddEnemy(1, 1, "Enemy");
+        hero.ResetForIteration();
+        hero.BeginFight(ctx);
+        var fallen = ctx.Party[2];
+        var fifth = ctx.Party[5];
+        fallen.Health.Lose(fallen.Health.Max, ctx);
+        var buffed = ctx.Party.Where(m => m != fallen && m != fifth).ToList();
+        foreach (var member in buffed) member.Health.Set(member.Health.Max * 0.5, ctx);
+        fifth.Health.Set(fifth.Health.Max * 0.25, ctx);
+        hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.True(hero.GetHaste(ctx.CurrentTime) > 0);
+        Assert.False(fifth.Actor.Auras.HasAura(FluttercallJubilee.Buff, ctx.CurrentTime));
+        Assert.All(buffed, m => Assert.Equal(0.5, m.Health.Share, 9));
+        buffed[1].Health.Set(buffed[1].Health.Max, ctx);
+        RunTo(ctx, 1.49);
+        Assert.Equal(1.0, buffed[1].Health.Share, 9);
+        var share = buffed.Sum(m => m.Health.Current) / buffed.Sum(m => m.Health.Max);
+        RunTo(ctx, 1.51);
+        Assert.All(buffed, m => Assert.Equal(share, m.Health.Share, 9));
+        Assert.Equal(0.25, fifth.Health.Share, 9);
+        Assert.True(fallen.Health.IsDead);
+        RunTo(ctx, 11);
+        buffed[1].Health.Set(buffed[1].Health.Max, ctx);
+        RunTo(ctx, 13);
+        Assert.Equal(1.0, buffed[1].Health.Share, 9);
+    }
+
+    [Fact]
+    public void Jubilee_Sets_A_Health_Share_Of_At_Least_0_0001()
+    {
+        var (ctx, hero, _) = Fight();
+        foreach (var member in ctx.Party) member.Health.Set(1.0, ctx);
+        hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.All(ctx.Party, m => Assert.Equal(Math.Max(1.0, 0.0001 * m.Health.Max), m.Health.Current, 9));
     }
 
     [Fact]
