@@ -22,9 +22,10 @@ public partial class ShatterEarthQuake : MeikoAbility
 
     public void Begin(SimulationContext ctx, IReadOnlyList<EnemyTarget> struck)
     {
+        var period = Tuned.PeriodSeconds / (1.0 + Owner.GetHaste(ctx.CurrentTime));
         foreach (var enemy in struck)
         {
-            PeriodicEffect.BeginHasted(ctx, Owner, Name, Tuned.DurationSeconds, Tuned.PeriodSeconds, tickOnStart: false, partialFinalTick: false,
+            PeriodicEffect.Begin(ctx, Name, Tuned.DurationSeconds, period, tickOnStart: false, partialFinalTick: false,
                 onTick: (c, _) =>
                 {
                     if (enemy is { IsSleeping: false } && c.ActiveEnemies.Contains(enemy)) DealDamage(c, enemy);
