@@ -274,14 +274,15 @@ public class MeikoOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.25)]
-    [InlineData(0.6, 0.6)]
-    public void Perfect_Storms_Chance_Of_0_25_Changes_Its_Roll(double? chance, double rolled)
+    [InlineData(null, 0.0957544)]
+    [InlineData(0.6, 0.48746324)]
+    public void Perfect_Storms_Chance_Of_0_25_Changes_Its_Controlled_Roll(double? chance, double rolled)
     {
         var fight = Fight([PerfectStorm.TalentId], chance is { } amount ? [Talent("perfect_storm", "chance", amount)] : []);
         var procs = fight.ForceProcs(_ => null);
         fight.Ability<LashingStormkick>().Execute(fight.Context, fight.Enemy);
-        Assert.Equal(rolled * (1.0 + fight.Haste()), Assert.Single(procs.ChancesOf(PerfectStorm.ProcKey)), 12);
+        Assert.Equal(0.0, fight.Haste());
+        Assert.Equal(rolled, Assert.Single(procs.ChancesOf(PerfectStorm.ProcKey)), 6);
     }
 
     [Fact]

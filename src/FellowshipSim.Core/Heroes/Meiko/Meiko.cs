@@ -57,6 +57,8 @@ public sealed partial class Meiko : Hero
     public Technique? FirstBuilder { get; private set; }
     public Technique? SecondBuilder { get; private set; }
 
+    internal ControlledRandomBool PerfectStormRepeat { get; } = new();
+
     public event Action<SimulationContext, MeikoFinisher, EnemyTarget>? Finished;
 
     public event Action<SimulationContext, AuraDef>? ChargeConsumed;
@@ -151,6 +153,7 @@ public sealed partial class Meiko : Hero
         ResetCombatState();
         FirstBuilder = null;
         SecondBuilder = null;
+        PerfectStormRepeat.Reset();
         GetAbility<TwinSoulsBulwark>()?.Reset();
         GetAbility<StoneShield>()?.Reset();
         GetAbility<LashingStormkick>()?.Reset();
