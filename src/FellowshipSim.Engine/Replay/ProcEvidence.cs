@@ -101,7 +101,7 @@ public static class ProcEvidence
             FollowingSlackSeconds: PeriodicEffect.ServerFrameSeconds / 2, QuietBeforeSeconds: 0.1),
 
         new(PerfectStorm.ProcKey, PerfectStorm.DamageId, DelaySeconds: 0.45, MinDelaySeconds: 0.35),
-        new(ShatteringObelisk.ProcKey, ShatteringObelisk.PulseLogId),
+        new(ShatteringObelisk.PulseProcKey, ShatteringObelisk.PulseLogId),
 
         new(VenomousDelight.ProcKey, 0, Resource: Mara.Energy, ResourceGain: VenomousDelight.Constants.EnergyAdded,
             ResourceRegen: (hero, now) => ((Mara)hero).EnergyRate(now), ResourceSpent: (hero, abilityId) => ((Mara)hero).EnergySpentBy(abilityId),

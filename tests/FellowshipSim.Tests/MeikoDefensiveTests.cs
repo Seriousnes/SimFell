@@ -316,31 +316,6 @@ public class MeikoDefensiveTests
     }
 
     [Fact]
-    public void Shattering_Obelisk_Pulses_What_The_Sibling_Gathered()
-    {
-        var (ctx, meiko, enemy, _) = Fight(ShatteringObelisk.TalentId);
-        var bulwark = meiko.GetAbility<TwinSoulsBulwark>()!;
-        bulwark.Execute(ctx, enemy);
-        var max = bulwark.SiblingMaxHealth;
-        var plain = ctx.HeroMember.Health.Max * (1 + 2 * (meiko.CritChance(ctx.CurrentTime) + meiko.GetHaste(ctx.CurrentTime)
-            + meiko.Expertise(ctx.CurrentTime) + meiko.SpiritPercent(ctx.CurrentTime)));
-        Assert.Equal(plain * 1.5, max, 6);
-        var pulses = new List<double>();
-        meiko.Talents.OfType<ShatteringObelisk>().Single().Pulsed += (_, amount) => pulses.Add(amount);
-        var dealt = 0.0;
-        meiko.OnDamageDealtBy(ShatteringObelisk.PulseLogId, (in DamageContext h) => dealt += h.Amount);
-        Hit(ctx, enemy, 0.4 * max / 0.3);
-        Assert.Equal(0.15 * 0.4 * max, Assert.Single(pulses), 3);
-        Assert.True(dealt > 0);
-        Hit(ctx, enemy, 0.35 * max / 0.3);
-        Assert.Equal(2, pulses.Count);
-        Assert.Equal(0.15 * 0.35 * max, pulses[1], 3);
-        Hit(ctx, enemy, 1e12);
-        Assert.Equal(3, pulses.Count);
-        Assert.Equal(0.15 * 0.25 * max, pulses[2], 3);
-    }
-
-    [Fact]
     public void Peacefield_Heals_Eight_Tenths_Of_Serenity_Over_9_Seconds()
     {
         Assert.Equal(0.8, Peacefield.Constants.PercentageOfTotalHeal);

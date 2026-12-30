@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization.Legendaries;
 using FellowshipSim.Core.Heroes.Meiko.Abilities;
 
 namespace FellowshipSim.Core.Heroes.Meiko.Talents;
@@ -6,9 +7,8 @@ public partial class ShatteringObelisk : Talent
 {
     private static readonly TallyName TalentTallyName = TallyName.Of(TalentName);
 
-    public static readonly ProcKey ProcKey = ProcKey.Of("shattering_obelisk");
+    public static readonly ProcKey PulseProcKey = ProcKey.Of("shattering_obelisk_pulse");
     public const int PulseEffectId = 2261;
-    public const int MaxPulses = 2;
 
     public static int PulseLogId => LogIds.Effect(PulseEffectId);
 
@@ -17,7 +17,7 @@ public partial class ShatteringObelisk : Talent
 
     public override void Bind(Hero hero)
     {
-        hero.AddDefensiveProc(ProcKey, (ctx, _) =>
+        hero.AddLoggedPulse(PulseProcKey, (ctx, _) =>
         {
             foreach (var enemy in ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx))
             {
@@ -28,39 +28,46 @@ public partial class ShatteringObelisk : Talent
         bulwark.SiblingScale = Tuned.TauntTotemTalentIncreasedHealthAndDurationMaxHealthMultiplier;
         bulwark.SiblingDurationScale = Tuned.TauntTotemTalentIncreasedHealthAndDurationDurationMultiplier;
         var gathered = 0.0;
-        var pulses = 0;
         hero.OnCastCompleted += (ability, _, _) =>
         {
-            if (ability != bulwark) return;
-            gathered = 0;
-            pulses = 0;
+            if (ability == bulwark) gathered = 0;
         };
         bulwark.SiblingHit += (ctx, taken) =>
         {
-            gathered += Tuned.IncomingDamageToDamagePercentageOfDamageTaken * taken;
-            var share = bulwark.SiblingHealth / bulwark.SiblingMaxHealth;
-            if (pulses < Tuned.MaxPulses && share > 0 && share <= 1 - (pulses + 1) * Tuned.IncomingDamageToDamageHealthThresholdDifference)
-            {
-                pulses++;
-                Pulse(hero, ctx, gathered);
-                gathered = 0;
-            }
+            if (bulwark.SiblingHealth <= 0) return;
+            gathered += taken;
+            if (!CrossesThreshold((bulwark.SiblingHealth + taken) / bulwark.SiblingMaxHealth, bulwark.SiblingHealth / bulwark.SiblingMaxHealth)) return;
+            Pulse(hero, ctx, gathered);
+            gathered = 0;
         };
         bulwark.SiblingEnded += (ctx, _, left) =>
         {
-            Pulse(hero, ctx, left > 0 ? Tuned.IncomingDamageToDamagePercentageOfDamageTaken * left : gathered);
+            Pulse(hero, ctx, left > 0 ? left : gathered);
             gathered = 0;
         };
     }
 
-    public event Action<SimulationContext, double>? Pulsed;
-
-    private void Pulse(Hero hero, SimulationContext ctx, double amount)
+    private bool CrossesThreshold(double before, double after)
     {
-        if (amount <= 0) return;
-        Pulsed?.Invoke(ctx, amount);
+        var difference = Tuned.IncomingDamageToDamageHealthThresholdDifference;
+        for (var count = 1; 1.0 - count * difference > 0; count++)
+        {
+            var threshold = 1.0 - count * difference;
+            if (before > threshold && after <= threshold) return true;
+        }
+        return false;
+    }
+
+    private static double WindMultiplier(Hero hero) =>
+        hero.Legendaries.OfType<EarthenSkin>().FirstOrDefault()?.Tuned.BuffAfterDestroyedWindDamageIncrease ?? 1.0;
+
+    private void Pulse(Hero hero, SimulationContext ctx, double gathered)
+    {
+        if (gathered <= 0) return;
         var enemies = ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx);
         if (enemies.Count == 0) return;
+        var now = ctx.CurrentTime;
+        var amount = gathered * Tuned.IncomingDamageToDamagePercentageOfDamageTaken * WindMultiplier(hero) * (1.0 + hero.Expertise(now)) * hero.DamageScale(now);
         double threshold = Tuned.IncomingDamageToDamageTargetCountDamageScalingThreshold;
         var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
         foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentTallyName, canCrit: false, 0.0, 1.0);
