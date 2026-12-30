@@ -9,7 +9,7 @@ public class BackstabFacingLogTests
 {
     private static readonly UnitRef Dummy = new(100, 1);
 
-    private static HitPair Replayed(bool? fromBehind)
+    private static HitPair Replayed(bool? fromBehind, string enemy = "Dummy")
     {
         var script = new ReplayScript
         {
@@ -22,7 +22,7 @@ public class BackstabFacingLogTests
             Character = new CharacterBuild { Hero = "Mara", PrimaryStat = 1000 },
             Commands =
             [
-                new ReplayCommand { Time = 0.5, Kind = CommandKind.EnemyArise, Enemy = Dummy, Name = "Dummy", MaxHp = 1e9, Hp = 1e9 },
+                new ReplayCommand { Time = 0.5, Kind = CommandKind.EnemyArise, Enemy = Dummy, Name = enemy, MaxHp = 1e9, Hp = 1e9 },
                 new ReplayCommand { Time = 1.0, Kind = CommandKind.Cast, AbilityId = Backstab.AbilityId, AbilityName = "Backstab", Target = Dummy },
             ],
             Observations = new ReplayObservations
@@ -43,5 +43,11 @@ public class BackstabFacingLogTests
         var hit = Replayed(fromBehind);
         Assert.NotNull(hit.Log);
         Assert.Equal(multiplier, hit.EngineAmount / Replayed(false).EngineAmount, 6);
+    }
+
+    [Fact]
+    public void A_Backstab_On_Godfall_Titan_Has_The_1_4_From_Every_Side_By_Its_CharacterStatus_AlwaysBehind()
+    {
+        Assert.Equal(1.4, Replayed(false, "Godfall Titan").EngineAmount / Replayed(false).EngineAmount, 6);
     }
 }
