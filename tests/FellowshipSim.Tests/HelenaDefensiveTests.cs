@@ -490,4 +490,21 @@ public class HelenaDefensiveTests
         Cast(ctx, ability, enemy);
         return scales;
     }
+
+    [Theory]
+    [InlineData(1, false, 1.15)]
+    [InlineData(12, false, 0.65)]
+    [InlineData(1, true, 2.15)]
+    [InlineData(12, true, 1.65)]
+    public void Effect_1239_And_The_Punishing_Strikes_Factor_Of_2_Add_To_Measured_Strikes_Falloff_As_GE_Warmaster_LightMelee_Damage(
+        int enemies, bool punishingStrikes, double damageScale)
+    {
+        var (ctx, hero, enemy, _) = Fight(MartialCommand.TalentId, PunishingStrikes.TalentId);
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(i + 1, 1, "Enemy");
+        hero.Auras.Apply(Siegebreaker.Buff, ctx.CurrentTime);
+        if (punishingStrikes) hero.Auras.Apply(PunishingStrikes.Buff, ctx.CurrentTime);
+        var scales = DamageScales(ctx, hero, hero.GetAbility<MeasuredStrike>()!, enemy, 980, 0.71);
+        Assert.Equal(enemies, scales.Count);
+        Assert.All(scales, scale => Assert.Equal(damageScale, scale, 9));
+    }
 }

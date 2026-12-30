@@ -26,10 +26,14 @@ public partial class PunishingStrikes : Talent
         var empowered = false;
         hero.OnCastResolving += cast =>
         {
-            empowered = cast.Ability is MeasuredStrike && hero.Auras.HasAura(Buff, cast.Time);
-            if (!empowered) return;
-            hero.Auras.ConsumeStack(Buff, cast.Time);
-            cast.DamageMultiplier *= Tuned.DamageMultiplier;
+            if (cast.Ability is not MeasuredStrike measuredStrike)
+            {
+                empowered = false;
+                return;
+            }
+            empowered = hero.Auras.HasAura(Buff, cast.Time);
+            measuredStrike.PunishingStrikesDamage = empowered ? Tuned.DamageMultiplier : 1.0;
+            if (empowered) hero.Auras.ConsumeStack(Buff, cast.Time);
         };
         helena.VeteranOfWarMultipliers.Add((_, source) => source is MeasuredStrike && empowered ? Tuned.CooldownReducementMultiplier : 1.0);
     }
