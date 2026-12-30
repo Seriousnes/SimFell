@@ -111,6 +111,8 @@ public static class ProcEvidence
         new(CorrosiveSpill.ProcKey, LogIds.Effect(CorrosiveSpill.DamageEffectId), DelaySeconds: 0.1),
         new(SeethingBurst.ProcKey, SeethingBurst.DamageAbilityId),
         new(FromTheShadows.ProcKey, QueensFang.AbilityId, DelaySeconds: 0.5),
+        new(Backstab.FromBehindProcKey, Backstab.AbilityId, DelaySeconds: 0.05, FromBehind: true),
+        new(StealthBackstab.StealthFromBehindProcKey, StealthBackstab.AbilityId, DelaySeconds: 0.05, FromBehind: true),
 
         new(LunarlightSalvo.ProcKey, LogIds.Effect(LunarlightSalvo.DamageEffectId), StackLossLogId: LunarlightMark.Debuff.LogId,
             ReservesHit: true),

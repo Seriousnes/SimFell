@@ -2,7 +2,11 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public partial class Backstab : MaraAbility
 {
+    public static readonly ProcKey FromBehindProcKey = ProcKey.Of("backstab_from_behind");
+
     public event Action<SimulationContext, EnemyTarget>? Struck;
+
+    protected virtual ProcKey BehindProcKey => FromBehindProcKey;
 
     public Backstab(Mara owner) : this(owner, AbilityId, AbilityName)
     {
@@ -25,7 +29,8 @@ public partial class Backstab : MaraAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         Pay(ctx);
-        DealDamage(ctx, target, damageMultiplier: Tuned.DamageMultiplierBehind);
+        var behind = ctx.Outcomes.RollProc(BehindProcKey, Mara.Tuned.BehindShare, ctx, target);
+        DealDamage(ctx, target, damageMultiplier: behind ? Tuned.DamageMultiplierBehind : 1.0);
         Struck?.Invoke(ctx, target);
     }
 }

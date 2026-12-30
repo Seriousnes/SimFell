@@ -565,4 +565,41 @@ public class MaraAbilities
 
         AssertRatio(1.0, Hit(0.4) / Hit(0));
     }
+
+    [Fact]
+    public void Each_Backstab_Has_A_Flat_63_Percent_Chance_From_Behind_By_The_Facing_Of_1445_Logged_Hits()
+    {
+        var fight = StepFights.Mara();
+        var procs = fight.ForceProcs(key => key == Backstab.FromBehindProcKey || key == StealthBackstab.StealthFromBehindProcKey ? false : null);
+
+        fight.Cast<Backstab>();
+        fight.Cast<Backstab>();
+        fight.Cast<BroodingShadows>();
+        fight.Cast<StealthBackstab>();
+
+        Assert.Equal([0.63, 0.63], procs.ChancesOf(Backstab.FromBehindProcKey));
+        Assert.Equal([0.63], procs.ChancesOf(StealthBackstab.StealthFromBehindProcKey));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_Backstab_From_Behind_Deals_1_4_Times_One_From_The_Front_By_StrongerBehindAttackBuilder(bool stealth)
+    {
+        double HitOf(bool behind)
+        {
+            var fight = StepFights.Mara().WithoutDamageSpread();
+            fight.ForceProcs(key => key == Backstab.FromBehindProcKey || key == StealthBackstab.StealthFromBehindProcKey ? behind : null);
+            if (!stealth)
+            {
+                fight.Cast<Backstab>(crit: false);
+                return fight.Damage<Backstab>().First().Value;
+            }
+            fight.Cast<BroodingShadows>();
+            fight.Cast<StealthBackstab>(crit: false);
+            return fight.Damage<StealthBackstab>().First().Value;
+        }
+
+        Assert.Equal(1.4, HitOf(behind: true) / HitOf(behind: false), 6);
+    }
 }

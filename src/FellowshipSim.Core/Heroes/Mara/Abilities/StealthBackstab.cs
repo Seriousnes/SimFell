@@ -5,6 +5,9 @@ public partial class StealthBackstab
 {
     public new const string AbilityName = "Stealth Backstab";
     public const double StealthComboPoints = 6;
+    public static readonly ProcKey StealthFromBehindProcKey = ProcKey.Of("stealth_backstab_from_behind");
+
+    protected override ProcKey BehindProcKey => StealthFromBehindProcKey;
 
     public StealthBackstab(Mara owner) : base(owner, AbilityId, AbilityName)
     {

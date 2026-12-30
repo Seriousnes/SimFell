@@ -146,8 +146,31 @@ public class MaraOverrideTests
     [InlineData(2.8, 2.8)]
     public void Backstabs_Multiplier_From_Behind_Of_2_8_In_Place_Of_1_4_Doubles_Its_Hit(double? multiplier, double ratio)
     {
-        var unmultiplied = Hit<Backstab>(Fight([], Lines(Ability("backstab", "damage_multiplier_behind", 1))));
-        Assert.Equal(ratio, Hit<Backstab>(Fight([], Lines(Ability("backstab", "damage_multiplier_behind", multiplier)))) / unmultiplied, 6);
+        var unmultiplied = Hit<Backstab>(Fight([], Lines(OfHero("behind_share", 1), Ability("backstab", "damage_multiplier_behind", 1))));
+        Assert.Equal(ratio, Hit<Backstab>(Fight([], Lines(OfHero("behind_share", 1), Ability("backstab", "damage_multiplier_behind", multiplier)))) / unmultiplied, 6);
+    }
+
+    [Theory]
+    [InlineData(null, 0.63)]
+    [InlineData(1.0, 1.0)]
+    [InlineData(0.0, 0.0)]
+    public void The_Share_From_Behind_Of_1_Or_0_In_Place_Of_0_63_Is_The_Chance_Of_Both_Backstabs(double? share, double chance)
+    {
+        var fight = Fight([], Lines(OfHero("behind_share", share)));
+        var procs = fight.ForceProcs(_ => null);
+        fight.Cast<Backstab>(crit: false);
+        fight.Cast<BroodingShadows>();
+        fight.Cast<StealthBackstab>(crit: false);
+
+        Assert.Equal([chance], procs.ChancesOf(Backstab.FromBehindProcKey));
+        Assert.Equal([chance], procs.ChancesOf(StealthBackstab.StealthFromBehindProcKey));
+    }
+
+    [Fact]
+    public void A_Backstabs_Hit_With_A_Share_From_Behind_Of_1_Is_1_4_Times_Its_Hit_With_0()
+    {
+        double HitAt(double share) => Hit<Backstab>(Fight([], Lines(OfHero("behind_share", share))));
+        Assert.Equal(1.4, HitAt(1) / HitAt(0), 6);
     }
 
     [Theory]
@@ -391,7 +414,7 @@ public class MaraOverrideTests
     public void Maiden_Of_Deaths_Duration_Damage_Energy_And_Combo_Points_Are_The_Overridden_Ones(double? seconds, double? damage, double? energy,
         double? points, double duration, double multiplier, double rate, double generated)
     {
-        var fight = Fight([], Lines(Ability("maiden_of_death", "duration", seconds), Ability("maiden_of_death", "buff_damage", damage),
+        var fight = Fight([], Lines(OfHero("behind_share", 1), Ability("maiden_of_death", "duration", seconds), Ability("maiden_of_death", "buff_damage", damage),
             Ability("maiden_of_death", "energy_gain_multiplier", energy), Ability("maiden_of_death", "combo_points_per_generator", points)));
         var plain = Hit<Backstab>(fight);
         fight.Cast<MaidenOfDeath>();
@@ -469,7 +492,7 @@ public class MaraOverrideTests
     public void Macabre_Stratagem_Has_Its_Own_Seconds_And_The_Overridden_Damage_Of_Matriarch_Macabre(double? seconds, double? damage, double? matriarch,
         double duration, double multiplier, double extended)
     {
-        var lines = Lines(Ability("macabre_stratagem", "duration", seconds), Ability("matriarch_macabre", "damage_increase_buff_damage_scaler", damage),
+        var lines = Lines(OfHero("behind_share", 1), Ability("macabre_stratagem", "duration", seconds), Ability("matriarch_macabre", "damage_increase_buff_damage_scaler", damage),
             Ability("matriarch_macabre", "duration", matriarch));
         var fight = Fight([MacabreStratagemTalent.TalentId], lines);
         var plain = Hit<Backstab>(fight);
