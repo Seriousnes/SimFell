@@ -222,4 +222,34 @@ public class ElarionMultishotCharges
         Assert.Equal([true, true], empowered);
         Assert.Equal(CastRefusalKind.Requirement, fight.TryCast(Multishot.AbilityName).Refusal.Kind);
     }
+
+    [Theory]
+    [InlineData(20, false, 20)]
+    [InlineData(24, false, 20)]
+    [InlineData(24, true, 20)]
+    public void A_Multishot_Hits_At_Most_20_Enemies_By_Its_Selections_MaxNumberOfTargets(int enemies, bool empowered, int hits)
+    {
+        var fight = StepFights.Elarion(enemies: enemies).WithoutDamageSpread().WithMultishotCharges();
+        if (empowered) fight.Cast<SkystridersSupremacy>();
+        var struck = new List<EnemyTarget>();
+        fight.Ability<Multishot>().Hit += (in hit) => struck.Add(hit.Target!);
+
+        fight.Cast<Multishot>();
+
+        Assert.Equal(hits, struck.Count);
+        Assert.Equal(hits, struck.Distinct().Count());
+    }
+
+    [Fact]
+    public void A_Multishot_On_24_Enemies_Has_The_Falloff_Of_20()
+    {
+        Assert.Equal(PlainHit(20), PlainHit(24), 6);
+
+        static double PlainHit(int enemies)
+        {
+            var fight = StepFights.Elarion(enemies: enemies).WithoutDamageSpread().WithMultishotCharges();
+            fight.Cast<Multishot>(crit: false);
+            return fight.Damage<Multishot>()[0].Value;
+        }
+    }
 }

@@ -5,6 +5,7 @@ public partial class Multishot : ElarionAbility
     public const double EmpoweredCostMultiplier = 0.5;
     public const int EmpoweredMinimumArrows = 3;
     public const int ChargeMaxStacks = 5;
+    public const int MaxTargets = 20;
 
     public static readonly AuraDef Charge = AuraDef.Tuned(t => AuraDef.Internal("Multishot Charge", 0, t.Of<Tuning>().ChargeMaxStacks));
 
@@ -56,6 +57,7 @@ public partial class Multishot : ElarionAbility
         else Owner.Auras.ConsumeStack(Charge, now);
         var enemies = ctx.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : ctx.ActiveEnemies;
         var struck = ctx.Outcomes.SelectTargets(DamageLogId, enemies, ctx);
+        if (struck.Count > Tuned.MaxTargets) struck = struck.Take(Tuned.MaxTargets).ToList();
         var falloff = struck.Count > Tuned.TargetCountThreshold ? Math.Sqrt((double)Tuned.TargetCountThreshold / struck.Count) : 1.0;
         for (var i = 0; i < struck.Count; i++) DealDamage(ctx, struck[i], damageMultiplier: multiplier * falloff);
         if (empowered && struck.Count > 0)
