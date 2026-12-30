@@ -66,4 +66,19 @@ public class WeaponSahrilsWrath
         fight.WaitUntil(start + 20 + 0.1);
         Assert.False(fight.Has(SahrilsWrath.SunderingWrath));
     }
+
+    [Fact]
+    public void Sahrils_Wraths_Hits_Lack_The_Crit_Chance_Of_The_Sundering_Wrath_Its_Graph_Applies_After_Them()
+    {
+        var fight = StepFights.Of("Gunde", enemies: 3, weaponAbilityId: SahrilsWrath.AbilityId);
+        fight.Context.Outcomes = new LateLanding(fight.Context.Outcomes, seconds: 0.001);
+
+        fight.Cast<SahrilsWrath>();
+        fight.Wait(1);
+
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Stacks(SahrilsWrath.SunderingWrath));
+        check.Equal(3, fight.Damage<SahrilsWrath>().Count);
+        foreach (var hit in fight.Damage<SahrilsWrath>()) check.Equal(0.0, hit.CritChance);
+    }
 }
