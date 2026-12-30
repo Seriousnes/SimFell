@@ -170,9 +170,10 @@ public sealed class DotTracker
             var hasteChanged = Math.Abs(dot.HeroHaste - haste) >= Tolerance.Change;
             if (!hasteChanged && Math.Abs(dot.Rate - rate) < Tolerance.Change) continue;
             Advance(dot, now);
-            if (hasteChanged) dot.Progress -= dot.Delay.SecondsAt(_fight) * dot.Rate;
+            dot.Progress -= dot.Delay.SecondsAt(_fight) * dot.Rate;
             dot.HeroHaste = haste;
             dot.Rate = rate;
+            if (dot.IsTicking && dot.Effect.TickHaste.HasFlag(TickHaste.Delay)) dot.RepeatAt = now + SimTime.FromSeconds(PeriodicEffect.ServerFrameSeconds);
             Schedule(_fight, dot);
         }
     }
@@ -186,6 +187,13 @@ public sealed class DotTracker
 
     private void Schedule(SimulationContext ctx, DotInstance dot)
     {
+        if (dot.IsTicking) return;
+        if (dot.RepeatAt is { } repeatAt)
+        {
+            dot.Event?.Cancel();
+            dot.Event = ctx.ScheduleAt(repeatAt, dot.RepeatAction ??= c => Repeat(c, dot), dot.Effect.Name);
+            return;
+        }
         var toTick = Math.Max(0.0, dot.Effect.BasePeriod - dot.Progress) / dot.Rate;
         var tickAt = dot.LastUpdate + SimTime.FromSeconds(toTick);
         var ticks = tickAt < dot.ExpiresAt;
@@ -210,6 +218,16 @@ public sealed class DotTracker
         if (dot.IsActive) Schedule(ctx, dot);
     }
 
+    private void Repeat(SimulationContext ctx, DotInstance dot)
+    {
+        if (!dot.IsActive) return;
+        Advance(dot, ctx.CurrentTime);
+        dot.RepeatAt = null;
+        dot.LastTickAt = ctx.CurrentTime;
+        TickInFrameTimers(ctx, dot, 1.0);
+        if (dot.IsActive) Schedule(ctx, dot);
+    }
+
     private void Expire(SimulationContext ctx, DotInstance dot)
     {
         if (!dot.IsActive) return;
@@ -225,10 +243,18 @@ public sealed class DotTracker
 
     private static void TickInFrameTimers(SimulationContext ctx, DotInstance dot, double fraction)
     {
-        var outer = ctx.InFrameTimers;
+        var outer = ctx.TickingDamageLogId;
+        var outerTimers = ctx.InFrameTimers;
+        ctx.TickingDamageLogId = dot.Effect.DamageLogId;
         ctx.InFrameTimers = true;
+        dot.IsTicking = true;
         try { dot.Effect.Tick(ctx, dot, fraction); }
-        finally { ctx.InFrameTimers = outer; }
+        finally
+        {
+            dot.IsTicking = false;
+            ctx.TickingDamageLogId = outer;
+            ctx.InFrameTimers = outerTimers;
+        }
     }
 
     private void End(SimulationContext ctx, DotInstance dot)

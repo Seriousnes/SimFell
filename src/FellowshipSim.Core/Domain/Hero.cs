@@ -523,8 +523,11 @@ public abstract class Hero : Actor
         ctx.ScheduleAt(applied.ExpiresAt, c =>
         {
             if (Auras.HasAura(heroism, c.CurrentTime)) return;
-            foreach (var aura in SpiritOfHeroismAuras) Auras.Remove(aura, c.CurrentTime);
-            SpiritOfHeroismEnded?.Invoke(c);
+            c.RunInFrame(inTimers: true, () =>
+            {
+                foreach (var aura in SpiritOfHeroismAuras) Auras.Remove(aura, c.CurrentTime);
+                SpiritOfHeroismEnded?.Invoke(c);
+            });
         }, "Spirit of Heroism ends");
     }
 

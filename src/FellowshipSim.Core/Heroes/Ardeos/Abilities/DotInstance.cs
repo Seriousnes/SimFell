@@ -29,7 +29,9 @@ public sealed class DotInstance
     internal double HeroHaste;
     internal readonly RerateDelay Delay;
     internal ScheduledEvent? Event;
-    internal Action<SimulationContext>? TickAction, ExpireAction;
+    internal Action<SimulationContext>? TickAction, ExpireAction, RepeatAction;
+    internal bool IsTicking;
+    internal SimTime? RepeatAt;
 
     public double FullDurationSeconds { get; internal set; }
 

@@ -327,6 +327,16 @@ public class SimulationContext
 
     public bool InFrameTimers { get; internal set; }
 
+    internal int TickingDamageLogId { get; set; }
+
+    public void RunInFrame(bool inTimers, Action action)
+    {
+        var outer = InFrameTimers;
+        InFrameTimers = inTimers;
+        try { action(); }
+        finally { InFrameTimers = outer; }
+    }
+
     public double AbilityQueueWindowSeconds { get; set; }
     private SimTime _lastAbilityEnd = SimTime.FromSeconds(-1.0);
 
@@ -558,6 +568,7 @@ public class SimulationContext
         if (outcome.LandingDelay > SimTime.Zero)
         {
             hit.Tick = ExecutingTick is { } tick && tick.DamageLogId == hit.AbilityId ? tick : null;
+            hit.LandsInTimers = InFrameTimers && (IsTickOf(hit.AbilityId) || outcome.LandingDelay.TotalSeconds < PeriodicEffect.ServerFrameSeconds);
             Kernel.ScheduleAt(CurrentTime + outcome.LandingDelay, hit, hit.AbilityName);
             return released.BaseDamage * (outcome.IsCrit ? released.CritMultiplier : 1.0);
         }
@@ -582,8 +593,18 @@ public class SimulationContext
             hit.ForcedCrit);
     }
 
+    private bool IsTickOf(int damageLogId) =>
+        TickingDamageLogId == damageLogId || ExecutingTick?.DamageLogId == damageLogId || CurrentPeriodicEffect?.DamageLogId == damageLogId;
+
     private double Land(PendingHit hit)
     {
+        if (hit.LandsInTimers)
+        {
+            hit.LandsInTimers = false;
+            var inTimers = 0.0;
+            RunInFrame(inTimers: true, () => inTimers = Land(hit));
+            return inTimers;
+        }
         if (hit.Tick is { } tick)
         {
             hit.Tick = null;

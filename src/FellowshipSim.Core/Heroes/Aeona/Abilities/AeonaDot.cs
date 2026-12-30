@@ -169,7 +169,7 @@ public class AeonaDot : AeonaAbility
                     if (periodScaler != dot.PeriodScaler)
                     {
                         dot.PeriodScaler = periodScaler;
-                        running.ChangePeriod(PeriodSeconds * periodScaler);
+                        running.ChangeTickRate(PeriodSeconds * periodScaler);
                     }
                     target.Auras.Apply(Debuff, now, setStacks: stacks);
                     return;
@@ -272,7 +272,7 @@ public class AeonaDot : AeonaAbility
     {
         if (dot.PeriodScaler == periodScaler || dot.Effect is not { IsActive: true } running) return;
         dot.PeriodScaler = periodScaler;
-        running.ChangePeriod(PeriodSeconds * periodScaler);
+        running.ChangeTickRate(PeriodSeconds * periodScaler);
     }
 
     public void Remove(SimulationContext ctx, EnemyTarget target)

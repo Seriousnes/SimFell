@@ -120,12 +120,13 @@ public sealed class HastedTimer
         Finish();
     }
 
-    public void ChangeBaseSeconds(double baseSeconds)
+    public void ChangeBaseSeconds(double baseSeconds, bool delayed = false)
     {
         if (!IsActive) return;
         var now = _ctx.CurrentTime;
         _remainingBase -= (now - _lastUpdate).TotalSeconds * (1.0 + _haste);
         _lastUpdate = now;
+        if (delayed && !_executing) _remainingBase += _delay.SecondsAt(_ctx) * (1.0 + _haste);
         _remainingBase *= baseSeconds / _baseSeconds;
         _baseSeconds = baseSeconds;
         Reschedule();

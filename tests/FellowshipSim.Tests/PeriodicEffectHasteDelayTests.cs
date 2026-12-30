@@ -20,6 +20,12 @@ public class PeriodicEffectHasteDelayTests
             tick.DamageLogId == LogId && tick.Scheduled.TotalSeconds <= Period + 0.5 ? SimTime.FromSeconds(at) : base.TickAt(tick, ctx);
     }
 
+    private sealed class LateHits(IOutcomeSource inner, int hitId, double seconds) : OutcomeSourceDecorator(inner)
+    {
+        public override HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) =>
+            hit.AbilityId == hitId ? base.ResolveHit(hit, ctx) with { LandingDelay = SimTime.FromSeconds(seconds) } : base.ResolveHit(hit, ctx);
+    }
+
     [Fact]
     public void Haste_Tags_Of_Dot_And_Hot_Effects_By_The_EffectTags_Of_The_Export()
     {
@@ -171,6 +177,84 @@ public class PeriodicEffectHasteDelayTests
         Assert.Equal(expected, ticks[0], 0.003);
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void A_Tick_Rate_Change_Delays_The_Tick_Outside_The_Frames_Timers(bool inTimers, int delays)
+    {
+        var (hero, ctx, enemy) = Fight("rime");
+        var ticks = new List<double>();
+        var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 20.0, Period, tickOnStart: false, partialFinalTick: false,
+            onTick: (c, _) => ticks.Add(c.CurrentTime.TotalSeconds), damageLogId: LogId, target: enemy, tickHaste: TickHaste.Delay);
+        ctx.RunUntil(SimTime.FromSeconds(0.5));
+        ctx.RunInFrame(inTimers, () => effect.ChangeTickRate(Period / 2.0));
+
+        ctx.RunUntil(SimTime.FromSeconds(4.0));
+
+        Assert.Equal(0.5 + (Period - 0.5 + delays * Frame) / 2.0, ticks[0], 0.003);
+        Assert.Equal(Period / 2.0, ticks[1] - ticks[0], 0.003);
+    }
+
+    [Fact]
+    public void Wildfires_Start_Delays_A_Running_Dot_By_The_Scaler_Setter()
+    {
+        var (imported, ctx, enemy) = Fight("ardeos");
+        var hero = (Ardeos)imported;
+        var dot = hero.GetAbility<FireBall>()!.Dot;
+        var ticks = TicksOf(ctx, hero, dot);
+        hero.Dots.Apply(ctx, dot, enemy, pool: 1_000.0);
+        const double at = 0.1;
+        ctx.RunUntil(SimTime.FromSeconds(at));
+        hero.Auras.Apply(Wildfire.Buff, ctx.CurrentTime);
+
+        ctx.RunUntil(SimTime.FromSeconds(dot.BasePeriod + 0.2));
+
+        Assert.Equal(at + (dot.BasePeriod - at + Frame) / 1.3, ticks[0], 0.003);
+    }
+
+    [Fact]
+    public void An_Ardeos_Dot_Repeats_The_Tick_That_Changes_Haste_One_Server_Frame_Later()
+    {
+        var (imported, ctx, enemy) = Fight("ardeos");
+        var hero = (Ardeos)imported;
+        var dot = hero.GetAbility<FireBall>()!.Dot;
+        var ticks = TicksOf(ctx, hero, dot, () => hero.Auras.Apply(Haste(), ctx.CurrentTime));
+        hero.Dots.Apply(ctx, dot, enemy, pool: 1_000.0);
+
+        ctx.RunUntil(SimTime.FromSeconds(2.0 * dot.BasePeriod + 0.02));
+
+        Assert.Equal(3, ticks.Count);
+        Assert.Equal(Frame, ticks[1] - ticks[0], 0.003);
+        Assert.Equal(dot.BasePeriod, ticks[2] - ticks[0], 0.003);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public void A_Late_Landing_Keeps_A_Ticks_Place_In_The_Frame(bool tickHit, int delays)
+    {
+        const int hitId = 1_999_004;
+        var (hero, ctx, enemy) = Fight("rime");
+        ctx.Outcomes = new LateHits(ctx.Outcomes, hitId, 0.2);
+        var ticks = Begin(ctx, hero, enemy, TickHaste.Delay, damageOverTime: true);
+        void Hit(SimulationContext context) => context.ApplyDamage(hero, enemy, 1.0, hitId, TallyName.Of("Late"), canCrit: false, 0.0, 1.0);
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == hitId) hero.Auras.Apply(Haste(), ctx.CurrentTime);
+        };
+        if (tickHit)
+        {
+            PeriodicEffect.BeginHasted(ctx, hero, "Other", 1.0, 0.7, tickOnStart: false, partialFinalTick: false, onTick: (c, _) => Hit(c),
+                damageLogId: hitId, target: enemy);
+        }
+        else ctx.Schedule(SimTime.FromSeconds(0.7), Hit, "Other");
+
+        ctx.RunUntil(SimTime.FromSeconds(4.0));
+
+        Assert.Equal(1, hero.Auras.GetStacks(Haste(), ctx.CurrentTime));
+        Assert.Equal(Period + delays * Frame, ticks[0], 0.003);
+    }
+
     [Fact]
     public void A_Second_Heal_Joins_The_Running_Hot_And_Keeps_Its_Haste_Period_By_CrAddToAndRecalculatePeriodicEffect()
     {
@@ -194,6 +278,18 @@ public class PeriodicEffectHasteDelayTests
         Assert.Equal(period, times[0], 0.003);
         Assert.Equal(2.0 * period, times[1], 0.005);
         Assert.All(amounts, amount => Assert.Equal((800.0 + 100.0 * 11.5 / 1.5) / 8.0, amount, 6));
+    }
+
+    private static List<double> TicksOf(SimulationContext ctx, Hero hero, DamageOverTime dot, Action? onFirst = null)
+    {
+        var ticks = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId != dot.DamageLogId) return;
+            ticks.Add(ctx.CurrentTime.TotalSeconds);
+            if (ticks.Count == 1) onFirst?.Invoke();
+        };
+        return ticks;
     }
 
     private static List<double> Begin(SimulationContext ctx, Hero hero, EnemyTarget enemy, TickHaste tickHaste, bool damageOverTime)
