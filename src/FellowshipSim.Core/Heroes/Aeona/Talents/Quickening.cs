@@ -14,9 +14,11 @@ public partial class Quickening : Talent
     public override void Bind(Hero hero)
     {
         var aeona = (Aeona)hero;
+        var procs = new ControlledRandomBool();
+        aeona.FightBegun += _ => procs.Reset();
         aeona.TimeShard.Landed += (ctx, target, _) =>
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx, target) && Tuned.ProcsPerHit > 0) aeona.Auras.Apply(Buff, ctx.CurrentTime, Tuned.ProcsPerHit);
+            if (procs.Roll(ctx, ProcKey, Tuned.ProcChance, target) && Tuned.ProcsPerHit > 0) aeona.Auras.Apply(Buff, ctx.CurrentTime, Tuned.ProcsPerHit);
         };
         aeona.FlashRevision.Quickened = now => aeona.Auras.GetStacks(Buff, now) > 0;
         aeona.FlashRevision.QuickenedCast += ctx => aeona.Auras.ConsumeStack(Buff, ctx.CurrentTime);

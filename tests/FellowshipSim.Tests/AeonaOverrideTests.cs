@@ -546,13 +546,13 @@ public class AeonaOverrideTests
     [InlineData(null, 1)]
     [InlineData(2, 2)]
     [InlineData(0, 0)]
-    public void Quickening_Gives_1_Proc_At_A_Chance_Of_0_25(int? procs, int held)
+    public void Quickening_Gives_1_Proc_At_The_First_Roll_Of_A_Controlled_0_25(int? procs, int held)
     {
         var (ctx, hero, enemy) = Fight([Quickening.TalentId], procs is { } amount ? [Talent("quickening", "procs_per_hit", amount)] : []);
         var rolls = new ForcedProcs(ctx.Outcomes, _ => true);
         ctx.Outcomes = rolls;
         hero.TimeShard.Execute(ctx, enemy);
-        Assert.Equal(0.25, Assert.Single(rolls.ChancesOf(Quickening.ProcKey)));
+        Assert.Equal(0.0957544, Assert.Single(rolls.ChancesOf(Quickening.ProcKey)), 6);
         Assert.Equal(held, hero.Auras.GetStacks(Quickening.Buff, ctx.CurrentTime));
     }
 
