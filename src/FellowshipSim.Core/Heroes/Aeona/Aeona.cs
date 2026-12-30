@@ -48,6 +48,8 @@ public sealed partial class Aeona : Hero
 
     public List<Func<SimTime, double>> RelayHealMultipliers { get; } = new();
 
+    public event Action<SimulationContext, HealingDone>? Relayed;
+
     public event Action<SimulationContext, AeonaAbility>? ChronaSpent;
 
     internal void RaiseChronaSpent(SimulationContext ctx, AeonaAbility ability) => ChronaSpent?.Invoke(ctx, ability);
@@ -147,7 +149,7 @@ public sealed partial class Aeona : Hero
     {
         if (damage <= 0) return;
         var member = RelayMember(ctx, ability);
-        if (member != null) ability.HealAmount(ctx, member, damage * RelayHealMultiplier(ctx.CurrentTime));
+        if (member != null) RelayTo(ctx, ability, member, damage * RelayHealMultiplier(ctx.CurrentTime));
     }
 
     public void MassRelay(SimulationContext ctx, Ability ability, double damage, double share)
@@ -157,8 +159,14 @@ public sealed partial class Aeona : Hero
         var party = ctx.Party;
         for (var i = 0; i < party.Count; i++)
         {
-            if (!party[i].Health.IsDead) ability.HealAmount(ctx, party[i], heal);
+            if (!party[i].Health.IsDead) RelayTo(ctx, ability, party[i], heal);
         }
+    }
+
+    private void RelayTo(SimulationContext ctx, Ability ability, PartyMember member, double heal)
+    {
+        var done = ability.HealAmount(ctx, member, heal);
+        Relayed?.Invoke(ctx, done);
     }
 
     private PartyMember? RelayMember(SimulationContext ctx, Ability ability)

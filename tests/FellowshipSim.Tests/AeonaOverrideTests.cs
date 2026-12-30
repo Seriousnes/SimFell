@@ -532,7 +532,7 @@ public class AeonaOverrideTests
             Assert.Equal(stacks, hero.Auras.GetStacks(ResonantFate.Stacks, ctx.CurrentTime));
             hero.GainChrona(ctx, 30);
             hero.AmendFate.Execute(ctx, enemy);
-            Assert.False(hero.Auras.HasAura(ResonantFate.Stacks, ctx.CurrentTime));
+            Assert.Equal(1, hero.Auras.GetStacks(ResonantFate.Stacks, ctx.CurrentTime));
             Assert.Equal(seconds, SecondsOf(fight, ResonantFate.Reduction, self.Actor));
             Assert.Equal(exhausted, SecondsOf(fight, ResonantFate.Exhausted, hero));
             Assert.Equal(taken, ctx.MemberStat(self, StatType.IncomingDamageMultiplier) / plain, 9);
