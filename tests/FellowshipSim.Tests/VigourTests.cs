@@ -541,6 +541,52 @@ public class VigourTests
     }
 
     [Fact]
+    public void Free_Greater_Heals_1347_Pick_The_Lowest_Health_Percentage_Again_For_Each_Heal_Without_An_Echo()
+    {
+        var (ctx, hero, script) = Fight(MasterOfTriage.TalentId, AlacritousHealing.TalentId);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1);
+        var first = ctx.HeroMember;
+        var second = ctx.Party[2];
+        foreach (var member in ctx.Party) member.Health.Set(member.Health.Max, ctx);
+        first.Health.Set(first.Health.Max * 0.5, ctx);
+        second.Health.Set(second.Health.Max * 0.501, ctx);
+        var heals = Heals(hero);
+        script.Requests.Clear();
+        var mana = hero.ManaHeld;
+        hero.GainRunes(2, ctx);
+        Assert.Equal([first, second], heals.Select(h => h.Member));
+        Assert.Equal(mana, hero.ManaHeld, 9);
+        var crit = hero.CritChance(ctx.CurrentTime);
+        Assert.All(script.Requests, r => Assert.Equal(crit + 0.2, r.CritChance, 9));
+        RunTo(ctx, 1.1);
+        Assert.DoesNotContain(heals, h => h.Id == RuneOfRenewal.EchoLogId);
+        hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1.2);
+        Assert.Contains(heals, h => h.Id == RuneOfRenewal.EchoLogId);
+    }
+
+    [Fact]
+    public void Free_Greater_Heals_1347_Pick_At_Random_Among_Tied_Living_Members()
+    {
+        var (ctx, hero, _) = Fight(MasterOfTriage.TalentId);
+        ctx.Party[1].Health.Lose(ctx.Party[1].Health.Max, ctx);
+        Assert.True(ctx.Party[1].Health.IsDead);
+        var picked = new int[4];
+        var heals = Heals(hero);
+        for (var i = 0; i < 300; i++)
+        {
+            foreach (var member in ctx.Party.Where(m => !m.Health.IsDead)) member.Health.Set(member.Health.Max, ctx);
+            hero.SpendRunes(hero.RunesHeld, ctx);
+            hero.GainRunes(1, ctx);
+            picked[ctx.Party.ToList().IndexOf(heals[^1].Member)]++;
+        }
+        Assert.Equal(300, heals.Count);
+        Assert.Equal(0, picked[1]);
+        Assert.All(new[] { picked[0], picked[2], picked[3] }, count => Assert.InRange(count, 70, 130));
+    }
+
+    [Fact]
     public void Enduring_Light_Heals_Half_Of_Each_Circle_Heal_Over_12_Seconds()
     {
         var (ctx, hero, _) = Fight(EnduringLight.TalentId);
