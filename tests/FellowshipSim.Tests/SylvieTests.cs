@@ -161,6 +161,50 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Life_Petal_Keeps_The_Heal_Period_Of_2_Seconds_Over_The_Haste_At_Its_Spawn()
+    {
+        static List<double> Times(double hastedFrom)
+        {
+            var (ctx, hero, _) = Fight();
+            var heals = Heals(hero);
+            RunTo(ctx, 1.0);
+            if (hastedFrom <= 1.0) hero.ActivateSpiritOfHeroism(ctx);
+            hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+            if (hastedFrom > 1.0)
+            {
+                RunTo(ctx, hastedFrom);
+                hero.ActivateSpiritOfHeroism(ctx);
+            }
+            RunTo(ctx, 17);
+            return heals.Where(h => h.Id == 1072).Select(h => Math.Round(h.Time - 1.0, 2)).ToList();
+        }
+        Assert.Equal([2, 4, 6, 8, 10, 12, 14], Times(4.0));
+        var hasted = Times(1.0);
+        Assert.Equal(Math.Round(2 / 1.3, 2), hasted[0]);
+        Assert.Equal(9, hasted.Count);
+    }
+
+    [Fact]
+    public void Life_Petal_1072_Heals_At_Random_Among_Tied_Living_Members_And_Dryads_Havens_Petal_The_First()
+    {
+        static int[] Healed(bool randomAmongTied)
+        {
+            var (ctx, hero, _) = Fight();
+            ctx.Party[1].Health.Lose(ctx.Party[1].Health.Max, ctx);
+            foreach (var member in ctx.Party.Where(m => !m.Health.IsDead)) member.Health.Set(member.Health.Max, ctx);
+            var heals = Heals(hero);
+            for (var i = 0; i < 40; i++) hero.LifePetal.Sprout(ctx, randomAmongTied);
+            RunTo(ctx, 17);
+            return ctx.Party.Select(m => heals.Count(h => h.Member == m)).ToArray();
+        }
+        var random = Healed(true);
+        Assert.Equal(280, random.Sum());
+        Assert.Equal(0, random[1]);
+        Assert.All(new[] { random[0], random[2], random[3] }, healed => Assert.InRange(healed, 60, 130));
+        Assert.Equal([280, 0, 0, 0], Healed(false));
+    }
+
+    [Fact]
     public void Heart_Bloom_Pulses_Its_Store_Of_Flutterfly_Healing()
     {
         var (ctx, hero, _) = Fight(FlowerPower.TalentId);
