@@ -637,6 +637,21 @@ public class VigourTests
         Assert.False(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
     }
 
+    [Theory]
+    [InlineData(9.0, 1.0, 6.0)]
+    [InlineData(5.0, 3.0, 8.0)]
+    public void Levitates_Graph_Refreshes_Avatar_Of_Light_1333_To_5_Seconds(double held, double at, double end)
+    {
+        var (ctx, hero, _) = Fight(AscendingAvatar.TalentId);
+        hero.Auras.Apply(AvatarOfLight.Buff.WithDuration(held), ctx.CurrentTime);
+        RunTo(ctx, at);
+        hero.Levitate.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, end - 0.1);
+        Assert.True(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+        RunTo(ctx, end + 0.1);
+        Assert.False(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+    }
+
     [Fact]
     public void Beacon_In_The_Dark_Resets_Radiant_Blast_And_Gives_The_Next_50_Percent_Crit()
     {
