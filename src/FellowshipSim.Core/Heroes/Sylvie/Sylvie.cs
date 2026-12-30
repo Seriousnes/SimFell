@@ -136,9 +136,26 @@ public sealed partial class Sylvie : Hero
         }
     }
 
+    private double? _importedMaxHealth;
+
+    public override void FinalizeBuild() => _importedMaxHealth = Stats.LoggedMaxHealth;
+
+    private void BeginNaturalSelection(SimulationContext ctx)
+    {
+        if (FollowsLog) return;
+        Auras.Apply(NaturalSelection.Buff, ctx.CurrentTime);
+        if (_importedMaxHealth is { } imported)
+        {
+            Stats.LoggedMaxHealth = Stats.MaxHealthWithoutStamina(imported, Stats.StaminaFactor(Auras.FoldOf(StatType.Stamina, ctx.CurrentTime)));
+        }
+        ctx.HeroMember.Health.Fill();
+        ctx.HeroMember.Revived += (_, revived) => Auras.Apply(NaturalSelection.Buff, revived.CurrentTime);
+    }
+
     protected override void OnFightBegins(SimulationContext ctx)
     {
         WatchParty(ctx);
+        BeginNaturalSelection(ctx);
         ManaRegeneration.Start(ctx);
         Protect.BeginFight(ctx);
     }
