@@ -522,6 +522,24 @@ public class VigourTests
         Assert.All(free, h => Assert.Equal(16.524 * Int(hero) * 0.2, h.Raw, 6));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_Spirit_Proc_Handlers_1_Rune_After_0_2_Seconds_Triggers_Master_Of_Triage(bool legendary)
+    {
+        var (ctx, hero, _) = Fight([MasterOfTriage.TalentId], legendary ? [5898] : []);
+        var heals = Heals(hero);
+        hero.GuaranteedSpiritRefunds.Add(_ => true);
+        hero.SpendMana(1, ctx);
+        Assert.Equal(legendary ? 1 : 0, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
+        RunTo(ctx, 0.19);
+        Assert.Empty(heals);
+        Assert.Equal(3, hero.RunesHeld, 9);
+        RunTo(ctx, 0.21);
+        Assert.Equal(4, hero.RunesHeld, 9);
+        Assert.Equal(16.524 * 0.2 * hero.PrimaryAttribute(ctx.CurrentTime), Assert.Single(heals).Raw, 6);
+    }
+
     [Fact]
     public void Enduring_Light_Heals_Half_Of_Each_Circle_Heal_Over_12_Seconds()
     {

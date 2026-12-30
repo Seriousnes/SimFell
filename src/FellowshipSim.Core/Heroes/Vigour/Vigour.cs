@@ -103,7 +103,7 @@ public sealed partial class Vigour : Hero
         Abilities.Add(Levitate = new Levitate(this));
         Abilities.Add(new RemoveMagic(this));
 
-        OnSpiritRefund += (_, _, ctx) => GainRunes(Tuned.SpiritRefundRunes, ctx);
+        OnSpiritRefund += (_, _, ctx) => ctx.Schedule(SimTime.FromSeconds(SpiritRefundDelaySeconds), c => GainRunes(Tuned.SpiritRefundRunes, c), "Spirit Refund");
     }
 
     public void GainRunes(double runes, SimulationContext ctx)

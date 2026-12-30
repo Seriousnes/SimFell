@@ -170,6 +170,9 @@ public class VigourOverrideTests
         var held = hero.RunesHeld;
         hero.GuaranteedSpiritRefunds.Add(_ => true);
         hero.SpendMana(1, ctx);
+        RunTo(ctx, 0.19);
+        Assert.Equal(held, hero.RunesHeld, 9);
+        RunTo(ctx, 0.21);
         Assert.Equal(held + gained, hero.RunesHeld, 9);
     }
 
