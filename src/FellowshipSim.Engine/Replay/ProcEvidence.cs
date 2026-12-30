@@ -108,8 +108,8 @@ public static class ProcEvidence
             ResourceGainsAtOnce: 2),
         new(CausticWounds.ProcKey, LogIds.Effect(CausticPoison.EffectId)),
         new(Hemotoxin.ProcKey, LogIds.Effect(Hemotoxin.PoisonEffectId), StackJump: 1),
-        new(CorrosiveSpill.ProcKey, LogIds.Effect(CorrosiveSpill.DamageEffectId), DelaySeconds: 1.6, MinDelaySeconds: 0.8),
-        new(SeethingBurst.ProcKey, LogIds.Effect(SeethingBurst.DamageEffectId)),
+        new(CorrosiveSpill.ProcKey, LogIds.Effect(CorrosiveSpill.DamageEffectId), DelaySeconds: 0.1),
+        new(SeethingBurst.ProcKey, SeethingBurst.DamageAbilityId),
         new(FromTheShadows.ProcKey, QueensFang.AbilityId, DelaySeconds: 0.5),
 
         new(LunarlightSalvo.ProcKey, LogIds.Effect(LunarlightSalvo.DamageEffectId), StackLossLogId: LunarlightMark.Debuff.LogId,

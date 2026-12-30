@@ -4,7 +4,7 @@ namespace FellowshipSim.Core.Heroes.Mara.Talents;
 
 public partial class SeethingBurst : Talent
 {
-    public const int DamageEffectId = 3144;
+    public const int DamageAbilityId = 1131;
     public static readonly ProcKey ProcKey = ProcKey.Of("seething_burst");
 
     public override string Name => TalentName;
@@ -25,7 +25,7 @@ public partial class SeethingBurst : Talent
 
     private sealed class Burst : MaraAbility
     {
-        public Burst(Mara owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
+        public Burst(Mara owner) : base(owner, DamageAbilityId, TalentName)
         {
             var tuned = Tunings.Of<Tuning>();
             BaseCoefficient = tuned.AoeDamageAgilityCoefficient;
