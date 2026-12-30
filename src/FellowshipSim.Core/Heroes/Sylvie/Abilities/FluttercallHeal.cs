@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 public partial class FluttercallHeal : SylvieAbility
@@ -68,7 +70,7 @@ public partial class FluttercallHeal : SylvieAbility
 
         var fast = FastStart;
         var ticks = PeriodicEffect.BeginHasted(ctx, Owner, Name, AssignedSeconds, fast?.Period ?? BasePeriod, tickOnStart: false,
-            partialFinalTick: false, onTick: (c, _) => Tick(c, member));
+            partialFinalTick: false, onTick: (c, _) => Tick(c, member), tickHaste: GamePeriodicEffects.HasteByEffect[HealEffectId]);
         if (fast is { } fastStart) ctx.Schedule(SimTime.FromSeconds(fastStart.Seconds), _ => { if (ticks.IsActive) ticks.ChangePeriod(BasePeriod); }, "Flutterswift ends");
         _assigned.Add(new(member, ticks, ctx.CurrentTime));
         member.Actor.Auras.Apply(Assigned, ctx.CurrentTime);

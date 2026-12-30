@@ -1,5 +1,6 @@
-using FellowshipSim.Core.Heroes.Mara;
 using FellowshipSim.Core.Heroes.Mara.Abilities;
+using FellowshipSim.Core.Heroes.Mara;
+using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Customization.Legendaries;
@@ -90,7 +91,7 @@ public partial class VexirasVenom : Legendary
                     _active.Remove(target);
                     target.Auras.Remove(Debuff, c.CurrentTime);
                 },
-                damageLogId: DamageLogId, target: target, damageOverTime: true);
+                damageLogId: DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[EffectId]);
         }
     }
 

@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.WeaponAbilities;
 
 public partial class IciclesOfAnzhyr : Ability
@@ -88,7 +90,8 @@ public partial class IciclesOfAnzhyr : Ability
             tickContext.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseTallyName, canCrit: true,
                 snap.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), snap.CritMultiplier, snapshot: true);
         }
-        timer = HastedTimer.StartPeriod(ctx, Owner, Tuned.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId);
+        timer = HastedTimer.StartPeriod(ctx, Owner, Tuned.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId,
+            GamePeriodicEffects.HasteByEffect[CurseEffectId]);
     }
 
     private sealed class CurseTick : Ability

@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Heroes.Meiko.Abilities;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Heroes.Meiko.Talents;
 
@@ -18,7 +19,8 @@ public partial class Peacefield : Talent
             if (done.Raw <= 0) return;
             var perTick = Tuned.PercentageOfTotalHeal * done.Raw * Tuned.TickInterval / Tuned.TalentDuration;
             PeriodicEffect.BeginHasted(ctx, hero, TalentName, Tuned.TalentDuration, Tuned.TickInterval, tickOnStart: false, partialFinalTick: true,
-                onTick: (c, fraction) => hot.HealAmount(c, c.HeroMember, perTick * fraction, periodic: true));
+                onTick: (c, fraction) => hot.HealAmount(c, c.HeroMember, perTick * fraction, periodic: true),
+                tickHaste: GamePeriodicEffects.HasteByEffect[HotEffectId]);
         };
     }
 

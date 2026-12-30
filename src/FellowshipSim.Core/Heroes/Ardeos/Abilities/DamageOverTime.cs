@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public abstract class DamageOverTime : Ability
@@ -10,7 +12,7 @@ public abstract class DamageOverTime : Ability
         BasePeriod = periodSeconds;
         Duration = durationSeconds;
         Stacking = stacking;
-        TicksScaleWithHaste = stacking != DotStacking.Accumulate;
+        TickHaste = GamePeriodicEffects.HasteByEffect[effectId];
         Debuff = DebuffOf(effectId);
         AplName = AuraSlots.NameOfAura(name);
         owner.AddDot(this);
@@ -26,7 +28,7 @@ public abstract class DamageOverTime : Ability
 
     public double RefreshCarryoverFraction { get; protected set; }
 
-    public bool TicksScaleWithHaste { get; protected set; }
+    public TickHaste TickHaste { get; private set; }
 
     public double BaseTicks => Duration / BasePeriod;
 
@@ -61,6 +63,7 @@ public abstract class DamageOverTime : Ability
     protected void UseEffect(int effectId)
     {
         DamageLogId = LogIds.Effect(effectId);
+        TickHaste = GamePeriodicEffects.HasteByEffect[effectId];
         Debuff = DebuffOf(effectId);
     }
 

@@ -297,11 +297,11 @@ public class SimulationContext
 
     public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false, PartyMember? member = null, bool? hold = null)
     {
-        var outer = AbilityActivation;
-        if (ExecutingTick == null && (CurrentTime - _lastAbilityEnd).TotalSeconds > AbilityQueueWindowSeconds) AbilityActivation = ++_activations;
+        var outer = InFrameTimers;
+        InFrameTimers = outer || (CurrentTime - _lastAbilityEnd).TotalSeconds <= AbilityQueueWindowSeconds;
         using var version = new HoldScope(ability, hold);
         try { return Activate(hero, ability, target, force, CastMemberOf(hero, ability, member), hold); }
-        finally { AbilityActivation = outer; }
+        finally { InFrameTimers = outer; }
     }
 
     private PartyMember? CastMemberOf(Hero hero, Ability ability, PartyMember? member) => ability.TargetKind switch
@@ -325,8 +325,7 @@ public class SimulationContext
 
     public Ability? PreviousGcdCast { get; private set; }
 
-    public int AbilityActivation { get; private set; }
-    private int _activations;
+    public bool InFrameTimers { get; internal set; }
 
     public double AbilityQueueWindowSeconds { get; set; }
     private SimTime _lastAbilityEnd = SimTime.FromSeconds(-1.0);
@@ -408,7 +407,13 @@ public class SimulationContext
         var cast = hero.CurrentCast;
         if (cast == null) return false;
         cast.CompletionEvent?.Cancel();
-        using (new HoldScope(cast.Ability, cast.Hold)) FinishCast(hero, cast.Ability, cast.Target, cast.Member);
+        var outer = InFrameTimers;
+        InFrameTimers = true;
+        try
+        {
+            using (new HoldScope(cast.Ability, cast.Hold)) FinishCast(hero, cast.Ability, cast.Target, cast.Member);
+        }
+        finally { InFrameTimers = outer; }
         _lastAbilityEnd = CurrentTime;
         return true;
     }
@@ -807,6 +812,7 @@ public class SimulationContext
     {
         CurrentTime = SimTime.Zero;
         _lastAbilityEnd = SimTime.FromSeconds(-1.0);
+        InFrameTimers = false;
         PreviousCast = null;
         PreviousGcdCast = null;
         Kernel.Clear();

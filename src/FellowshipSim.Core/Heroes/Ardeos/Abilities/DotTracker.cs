@@ -15,6 +15,7 @@ public sealed class DotTracker
         _hero = hero;
         hero.Auras.OnGained += (aura, _, now) => AuraChanged(aura, now);
         hero.Auras.OnRemoved += (aura, now) => AuraChanged(aura, now);
+        hero.Auras.OnStacksLost += (aura, _, now) => AuraChanged(aura, now);
     }
 
     public List<Func<SimTime, double>> RateMultipliers { get; } = new();
@@ -29,7 +30,7 @@ public sealed class DotTracker
 
     public double Rate(DamageOverTime effect, SimTime now)
     {
-        var rate = effect.TicksScaleWithHaste ? 1.0 + _hero.GetHaste(now) : 1.0;
+        var rate = effect.TickHaste.HasFlag(TickHaste.Rate) ? 1.0 + _hero.GetHaste(now) : 1.0;
         foreach (var multiplier in RateMultipliers) rate *= multiplier(now);
         return rate;
     }
@@ -85,9 +86,10 @@ public sealed class DotTracker
         }
         else
         {
-            dot = new DotInstance(effect, target, now)
+            dot = new DotInstance(effect, target, now, new RerateDelay(ctx, effect.TickHaste))
             {
                 TickAmount = pool / effect.BaseTicks, Stacks = Math.Min(effect.MaxStacks, stacks), Rate = Rate(effect, now),
+                HeroHaste = _hero.GetHaste(now),
             };
             _active.Add(dot);
             var on = (List<DotInstance>)On(target);
@@ -161,11 +163,15 @@ public sealed class DotTracker
     {
         if (_fight == null || _active.Count == 0) return;
         if (!aura.Def.Changes(HasteStats) && !RateAuraIds.Contains(aura.Id)) return;
+        var haste = _hero.GetHaste(now);
         foreach (var dot in _active)
         {
             var rate = Rate(dot.Effect, now);
-            if (Math.Abs(dot.Rate - rate) < Tolerance.Change) continue;
+            var hasteChanged = Math.Abs(dot.HeroHaste - haste) >= Tolerance.Change;
+            if (!hasteChanged && Math.Abs(dot.Rate - rate) < Tolerance.Change) continue;
             Advance(dot, now);
+            if (hasteChanged) dot.Progress -= dot.Delay.SecondsAt(_fight) * dot.Rate;
+            dot.HeroHaste = haste;
             dot.Rate = rate;
             Schedule(_fight, dot);
         }
@@ -200,7 +206,7 @@ public sealed class DotTracker
         Advance(dot, now);
         dot.Progress = 0.0;
         dot.LastTickAt = now;
-        dot.Effect.Tick(ctx, dot, 1.0);
+        TickInFrameTimers(ctx, dot, 1.0);
         if (dot.IsActive) Schedule(ctx, dot);
     }
 
@@ -212,9 +218,17 @@ public sealed class DotTracker
         var fraction = Math.Min(1.0, dot.Progress / dot.Effect.BasePeriod);
         if (dot.Effect.PartialFinalTick && fraction > 0 && (now - dot.LastTickAt).TotalSeconds >= PeriodicEffect.MinHastedPartialTickSeconds - Tolerance.Comparison)
         {
-            dot.Effect.Tick(ctx, dot, fraction);
+            TickInFrameTimers(ctx, dot, fraction);
         }
         End(ctx, dot);
+    }
+
+    private static void TickInFrameTimers(SimulationContext ctx, DotInstance dot, double fraction)
+    {
+        var outer = ctx.InFrameTimers;
+        ctx.InFrameTimers = true;
+        try { dot.Effect.Tick(ctx, dot, fraction); }
+        finally { ctx.InFrameTimers = outer; }
     }
 
     private void End(SimulationContext ctx, DotInstance dot)

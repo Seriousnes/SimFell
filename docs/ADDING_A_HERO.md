@@ -164,7 +164,7 @@ public partial class StealthBackstab
 | A heal over time | `BeginPeriodicHeal(ctx, member, coefficientPerTick, seconds, period)` |
 | An absorb | `ctx.ApplyAbsorb(member, Owner, effectId, amount, seconds, consumptionScaler, this)` |
 | Damage logged under an effect ID | `DamageLogId = LogIds.Effect(effectId)` |
-| A hasted damage over time or pulse | `PeriodicEffect.BeginHasted(...)`, with `damageLogId` and, on one enemy, `target`: an exact replay needs both |
+| A hasted damage over time or pulse | `PeriodicEffect.BeginHasted(...)`, with `damageLogId` and, on one enemy, `target`: an exact replay needs both. A Dot or Hot also passes `tickHaste: GamePeriodicEffects.HasteByEffect[EffectId]`, the Haste rule of its tags: a new rate, and one server frame of delay for each change of Haste |
 | A buff | `public static readonly AuraDef Buff = AuraDef.Effect(name, effectId, seconds, maxStacks, modifiers)`, then `Owner.Auras.Apply(Buff, ctx.CurrentTime)`. Pass an aura built at runtime to `hero.Register(aura)` |
 | An aura's state | `Owner.Auras.GetStacks(Buff, now)`, `Get`, `HasAura`, `Remove`, `ConsumeStack`, `Extend` |
 | A cooldown's state | `Owner.IsCooldownReady(ability, now)`, `GetCooldownRemains`, `ReduceCooldown` |

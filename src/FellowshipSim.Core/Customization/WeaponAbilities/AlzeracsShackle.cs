@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.WeaponAbilities;
 
 public partial class AlzeracsShackle : Ability
@@ -68,7 +70,7 @@ public partial class AlzeracsShackle : Ability
                 target.Auras.Remove(Freeze, c.CurrentTime);
                 if (!clipped && !target.IsSleeping) Explode(c, target);
             },
-            damageLogId: _freezeTick.DamageLogId, target: target, damageOverTime: true);
+            damageLogId: _freezeTick.DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[FreezeEffectId]);
         freeze.TicksAfterTargetDies = true;
         _freezes[target] = freeze;
     }
@@ -99,7 +101,7 @@ public partial class AlzeracsShackle : Ability
                 _slows.Remove(enemy);
                 enemy.Auras.Remove(Slow, c.CurrentTime);
             },
-            damageLogId: _slowTick.DamageLogId, target: enemy, damageOverTime: true);
+            damageLogId: _slowTick.DamageLogId, target: enemy, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[SlowEffectId]);
         slow.TicksAfterTargetDies = true;
         _slows[enemy] = slow;
     }

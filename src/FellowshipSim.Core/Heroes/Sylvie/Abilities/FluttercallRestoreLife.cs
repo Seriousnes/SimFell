@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Sylvie.Abilities;
 
 public partial class FluttercallRestoreLife : SylvieAbility
@@ -57,7 +59,7 @@ public partial class FluttercallRestoreLife : SylvieAbility
                 var factor = fraction;
                 for (var i = 0; i < HotMultipliers.Count; i++) factor *= HotMultipliers[i](member, c.CurrentTime);
                 FlutterflyHeal(c, member, Tuned.HotIntellectCoefficientPerTick * factor, periodic: true, LogIds.Effect(HotEffectId));
-            });
+            }, tickHaste: GamePeriodicEffects.HasteByEffect[HotEffectId]);
         member.Actor.Auras.Apply(_hot.WithDuration(HotSeconds), ctx.CurrentTime);
     }
 

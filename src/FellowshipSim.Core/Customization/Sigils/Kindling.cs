@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.Sigils;
 
 public partial class Kindling : Sigil
@@ -64,7 +66,8 @@ public partial class Kindling : Sigil
                 burn = new Burn { Active = true };
                 burning[target] = burn;
                 var started = burn;
-                burn.NextTick = HastedTimer.StartPeriod(ctx, hero, Tuned.TickSeconds, c => Tick(c, target, started), SigilName, dot.DamageLogId);
+                burn.NextTick = HastedTimer.StartPeriod(ctx, hero, Tuned.TickSeconds, c => Tick(c, target, started), SigilName, dot.DamageLogId,
+                    GamePeriodicEffects.HasteByEffect[DamageEffectId]);
             }
             burn.End?.Cancel();
             burn.EndsAt = now + SimTime.FromSeconds(Tuned.DurationSeconds);

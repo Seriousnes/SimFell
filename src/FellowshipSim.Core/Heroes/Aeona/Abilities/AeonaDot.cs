@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Aeona.Abilities;
 
 public class AeonaDot : AeonaAbility
@@ -6,6 +8,7 @@ public class AeonaDot : AeonaAbility
         int maxStacks = 1)
         : base(owner, LogIds.Effect(effectId), name)
     {
+        _effectId = effectId;
         BaseCoefficient = coefficient;
         PeriodSeconds = periodSeconds;
         DurationSeconds = durationSeconds;
@@ -13,6 +16,8 @@ public class AeonaDot : AeonaAbility
         Debuff = owner.Register(AuraDef.Effect(name, effectId, durationSeconds, maxStacks));
         owner.DotDamageIds.Add(DamageLogId);
     }
+
+    private readonly int _effectId;
 
     public double PeriodSeconds { get; }
 
@@ -204,7 +209,7 @@ public class AeonaDot : AeonaAbility
                 finally { _ticking = outer; }
             },
             (c, stopped) => End(c, fresh),
-            damageLogId: DamageLogId, target: target, damageOverTime: true);
+            damageLogId: DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[_effectId]);
     }
 
     private void End(SimulationContext ctx, Instance ended)
