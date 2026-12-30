@@ -139,4 +139,36 @@ public class MeikoStoneTests
         fight.Heal(5 * fight.Stone);
         Assert.Equal(0, fight.Shield.StoneCount);
     }
+
+    [Theory]
+    [InlineData(1_000_007)]
+    [InlineData(1_000_144)]
+    [InlineData(1_000_145)]
+    [InlineData(1_000_146)]
+    [InlineData(1_000_149)]
+    [InlineData(1_000_150)]
+    [InlineData(1_000_152)]
+    [InlineData(1_002_135)]
+    [InlineData(1_002_696)]
+    [InlineData(1_003_066)]
+    public void The_Stones_Soak_No_Hit_With_EffectType_StaggerDamage_Or_EffectType_Environmental(int logId)
+    {
+        var fight = Shielded();
+        fight.Ctx.DealDamageTo(fight.Ctx.HeroMember, new IncomingHit(fight.Enemy, logId, "Hit", 0.5 * fight.Stone, DamageSchool.Magic, TestFlags.NoRoll));
+        AssertShares(fight, 1.0, 1.0, 1.0);
+        fight.Soak(0.5 * fight.Stone);
+        AssertShares(fight, 1.0, 1.0, 0.5);
+    }
+
+    [Theory]
+    [InlineData(1.14, 1.0)]
+    [InlineData(1.16, 0.5)]
+    public void The_Stones_Soak_From_1_15_Seconds_After_The_Cast_By_Can_Take_Damage(double seconds, double share)
+    {
+        var fight = Fight();
+        fight.Shield.Execute(fight.Ctx, fight.Enemy);
+        fight.Wait(seconds);
+        fight.Soak(0.5 * fight.Stone);
+        AssertShares(fight, 1.0, 1.0, share);
+    }
 }

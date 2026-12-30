@@ -11,6 +11,8 @@ public partial class StoneShield : MeikoAbility
 
     public const double SecondaryStatScale = 2.0;
 
+    public const double SecondsFromHitsToSoak = 0.05;
+
     public static readonly AuraDef Soak = AuraDef.Tuned(t => AuraDef.Internal("Stone Shield Soak", 0, 1,
         StatModifier.More(StatType.IncomingDamageMultiplier, t.Of<Tuning>().IncomnigDamageMultiplier)));
 
@@ -93,7 +95,7 @@ public partial class StoneShield : MeikoAbility
         MaxStoneHealth = StoneHealthAt(now);
         _count = Tuned.MaxNumStones;
         Array.Fill(_stones, MaxStoneHealth);
-        _soaksFrom = now + SimTime.FromSeconds(Tuned.DamageDuration);
+        _soaksFrom = now + SimTime.FromSeconds(Tuned.DamageDuration + Tuned.SecondsFromHitsToSoak);
         Owner.Auras.Apply(Soak, now);
         Owner.Auras.Apply(Stones, now, setStacks: _count);
         Activated?.Invoke(ctx);
@@ -118,7 +120,7 @@ public partial class StoneShield : MeikoAbility
     private void Soaked(DamageTaken taken, IncomingHit hit, SimulationContext ctx)
     {
         var now = ctx.CurrentTime;
-        if (_count == 0 || now < _soaksFrom || now < NoLossUntil) return;
+        if (_count == 0 || now < _soaksFrom || now < NoLossUntil || Enum.IsDefined((UnsoakedEffect)(hit.AbilityId - LogIds.EffectOffset))) return;
         var share = Tuned.IncomnigDamageMultiplier;
         var loss = (taken.Amount + taken.Absorbed) / share * (1.0 - share);
         foreach (var multiplier in LossMultipliers) loss *= multiplier(ctx);
