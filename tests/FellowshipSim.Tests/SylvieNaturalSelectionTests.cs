@@ -3,6 +3,7 @@ using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Sylvie;
+using FellowshipSim.Core.Heroes.Sylvie.Talents;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
 
@@ -160,6 +161,16 @@ public class SylvieNaturalSelectionTests
             checks++;
         }));
         Assert.Equal(1, checks);
+    }
+
+    [Fact]
+    public void In_A_Sim_Natural_Protector_Shields_The_Other_Members_In_Safe_Haven()
+    {
+        var hero = (Sylvie)HeroImporter.Import(new CharacterBuild { Hero = "Sylvie", PrimaryStat = 200, Stamina = GearStamina, Talents = [NaturalProtector.TalentId] });
+        var shielded = new List<string>();
+        hero.OnAbsorbApplied += (absorb, member, _) => { if (absorb.EffectId == 2240 && !member.IsHero) shielded.Add(member.Spec.Name); };
+        Simulate(hero, ctx => At(ctx, 1, c => hero.SafeHaven.Execute(c, c.AllEnemies[0])));
+        Assert.Equal(["Leafy", "Tanky"], shielded.Order());
     }
 
     [Fact]

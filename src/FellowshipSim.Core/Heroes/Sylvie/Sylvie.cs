@@ -122,6 +122,8 @@ public sealed partial class Sylvie : Hero
 
     public event Action<SimulationContext, PartyMember>? MemberDied;
 
+    public event Action<PartyMember>? MemberJoined;
+
     private readonly HashSet<PartyMember> _watched = new(ReferenceEqualityComparer.Instance);
 
     private SimulationContext? _fight;
@@ -133,6 +135,7 @@ public sealed partial class Sylvie : Hero
         foreach (var member in ctx.Party)
         {
             if (!_watched.Add(member)) continue;
+            MemberJoined?.Invoke(member);
             member.Died += (dead, c) =>
             {
                 if (c != _fight) return;

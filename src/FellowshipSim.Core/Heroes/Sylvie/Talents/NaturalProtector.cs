@@ -34,8 +34,10 @@ public partial class NaturalProtector : Talent
             _fight = ctx;
             _havenEnds = SimTime.Zero;
             _shielded.Clear();
-            foreach (var member in ctx.Party)
-                if (!member.IsHero) member.Actor.Auras.OnGained += (aura, before, _) => Gained(aura, before, member);
+        };
+        sylvie.MemberJoined += member =>
+        {
+            if (!member.IsHero) member.Actor.Auras.OnGained += (aura, before, _) => Gained(aura, before, member);
         };
         hero.Auras.OnGained += (aura, before, _) =>
         {
