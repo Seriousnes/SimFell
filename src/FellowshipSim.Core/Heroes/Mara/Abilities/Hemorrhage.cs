@@ -70,8 +70,8 @@ public partial class Hemorrhage : MaraDot
         {
             Remove(ctx, enemy);
             Apply(ctx, enemy, duration, scaler);
+            Applied?.Invoke(ctx, new BleedApplication(enemy, duration, ListenerPeriodScaler() * ListenerPeriodScaler()));
         }
-        Applied?.Invoke(ctx, new BleedApplication(struck, duration, ListenerPeriodScaler() * ListenerPeriodScaler()));
     }
 
     protected override void DealTick(SimulationContext ctx, Instance dot, double fraction)

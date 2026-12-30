@@ -542,6 +542,34 @@ public class MaraTalents
     }
 
     [Fact]
+    public void Each_Copy_Of_Gushing_Blood_Bursts_On_An_Enemy_With_Hemotoxin_And_The_Struck_Enemys_Copy_Bursts_Last()
+    {
+        var fight = StepFights.Mara(enemies: 3, talents: [Hemotoxin.TalentId, GushingBlood.TalentId]).WithoutDamageSpread();
+        var rolls = 0;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ < 2 : null);
+        var struck = fight.Enemies()[0];
+        var poisoned = fight.Enemies()[1];
+        var clean = fight.Enemies()[2];
+        fight.Cast<MaidenOfDeath>();
+        fight.Cast<Backstab>(struck);
+        fight.Cast<Backstab>(poisoned);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>(struck);
+
+        var bursts = fight.Ticks(Hemotoxin.BurstEffectId);
+
+        using var check = new Checks(fight);
+        check.Equal(6, bursts.Count, what: "burst hits");
+        check.True(bursts[0].Target == poisoned.Name, what: "the other enemy's burst is first");
+        check.True(bursts[3].Target == struck.Name, what: "the struck enemy's burst is last");
+        check.Ratio(1.0, bursts[0].Value / bursts[3].Value, what: "the copy's burst against the struck enemy's");
+        foreach (var hit in bursts.Where(hit => hit.Target == clean.Name))
+            check.Ratio(0.5 / Math.Sqrt(2), hit.Value / bursts[0].Value, what: "a nearby hit");
+        check.False(fight.HasDebuff("Hemotoxin", on: poisoned), what: "the copy takes the other enemy's stack");
+        check.False(fight.HasDebuff("Hemotoxin", on: struck), what: "the burst takes the struck enemy's stack");
+    }
+
+    [Fact]
     public void Hemotoxins_Burst_Has_The_Targets_Damage_Taken_In_The_Bleeds_Tick_And_In_The_Explosion()
     {
         var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
