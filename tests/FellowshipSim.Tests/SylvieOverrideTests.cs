@@ -626,9 +626,38 @@ public class SylvieOverrideTests
         Assert.Equal(chance, rolls.ChancesOf(SproutingNettles.ProcKey)[0], 9);
         Assert.True(hero.Auras.HasAura(SproutingNettles.Buff, ctx.CurrentTime));
         var hits = Hits(hero, Nettlebolt.AbilityId);
-        hero.Nettlebolt.Execute(ctx, enemy);
-        RunTo(ctx, 4);
+        ctx.BeginCast(hero, hero.Nettlebolt, enemy, force: true);
+        RunTo(ctx, 5);
         Assert.Equal(bolts, hits.Count);
+    }
+
+    [Fact]
+    public void Sprouting_Nettles_Takes_The_Proc_Present_At_The_Start_Of_A_Nettlebolt_Cast()
+    {
+        var (ctx, hero, enemy) = Fight([SproutingNettles.TalentId]);
+        var hits = Hits(hero, Nettlebolt.AbilityId);
+        ctx.BeginCast(hero, hero.Nettlebolt, enemy, force: true);
+        hero.Auras.Apply(SproutingNettles.Buff, ctx.CurrentTime);
+        RunTo(ctx, 3);
+        Assert.Single(hits);
+        Assert.True(hero.Auras.HasAura(SproutingNettles.Buff, ctx.CurrentTime));
+        ctx.BeginCast(hero, hero.Nettlebolt, enemy, force: true);
+        RunTo(ctx, 6);
+        Assert.Equal(4, hits.Count);
+        Assert.False(hero.Auras.HasAura(SproutingNettles.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Sprouting_Nettles_Rolls_On_The_Direct_And_The_Periodic_Heals_Of_Restore_Life()
+    {
+        var (ctx, hero, enemy) = Fight([SproutingNettles.TalentId]);
+        var rolls = new ForcedProcs(ctx.Outcomes, _ => false);
+        ctx.Outcomes = rolls;
+        hero.RestoreLife.Execute(ctx, enemy);
+        RunTo(ctx, 2.01);
+        Assert.Single(rolls.ChancesOf(SproutingNettles.ProcKey));
+        RunTo(ctx, 20);
+        Assert.Equal(11, rolls.ChancesOf(SproutingNettles.ProcKey).Count);
     }
 
     [Fact]
