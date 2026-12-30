@@ -136,6 +136,22 @@ public class PerkEnchantTests
     }
 
     [Fact]
+    public void Sylvies_Life_Petal_1072_Triggers_The_Viper_And_Her_Hidden_Trail_1071_The_Dragon()
+    {
+        var (ctx, enemy) = Fight("Sylvie", TheDragon.ProtectiveEnchantId, TheViper.ProtectiveEnchantId);
+        var max = ctx.HeroMember.Health.Max;
+        Assert.Equal(1072, ctx.Player.PerkRow!.TriggerAbilityId);
+
+        Cast(ctx, ctx.Player.GetAbility<Core.Heroes.Sylvie.Abilities.HiddenTrail>()!, enemy);
+        Assert.False(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        Assert.Equal(0.1 * max, Assert.Single(ctx.HeroMember.Absorbs).Amount, 6);
+
+        Cast(ctx, ctx.Player.GetAbility<Core.Heroes.Sylvie.Abilities.LifePetal>()!, enemy);
+        Assert.True(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        Assert.Single(ctx.HeroMember.Absorbs);
+    }
+
+    [Fact]
     public void Sylvies_Viper_Trigger_Is_Life_Petal_And_Aeonas_Dragon_Absorb_Is_6_Percent_For_8_Seconds()
     {
         Assert.Equal(Core.Heroes.Sylvie.Abilities.LifePetal.AbilityId, TheViper.TriggerAbilityIdOf(Core.Heroes.Sylvie.Sylvie.HeroId));

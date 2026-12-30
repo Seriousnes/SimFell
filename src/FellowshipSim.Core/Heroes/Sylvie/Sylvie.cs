@@ -28,7 +28,7 @@ public sealed partial class Sylvie : Hero
 
     public static readonly double DragonMaxHealthShare = 0.10;
 
-    public override PerkHeroRow PerkRow { get; } = new(HiddenTrail.AbilityId, DragonMaxHealthShare);
+    public override PerkHeroRow PerkRow { get; } = new(LifePetal.AbilityId, DragonMaxHealthShare);
 
     public override MainStat MainStat => HeroMainStat;
 
