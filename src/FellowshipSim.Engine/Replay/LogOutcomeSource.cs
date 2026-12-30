@@ -304,6 +304,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
             }
             if (ticks.LastAt is { } reservedAt)
             {
+                effect.NextTickIsLogged = true;
                 ticks.Group = ticks.LastGroup;
                 return SimTime.FromSeconds(reservedAt);
             }
@@ -325,6 +326,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
         }
         ticks.TicksFiredAtLastAsk = effect.TicksFired;
         ticks.LastAt = at;
+        effect.NextTickIsLogged = at.HasValue;
         if (at.HasValue) ticks.ReservedCount++;
         ticks.Reserved.AddLast(at);
         PairTicks(ctx, effect, ticks);

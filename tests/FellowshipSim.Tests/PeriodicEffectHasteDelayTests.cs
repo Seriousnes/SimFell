@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Ardeos;
@@ -15,10 +16,14 @@ public class PeriodicEffectHasteDelayTests
     private const double Gain = 0.1;
     private const int LogId = 1_999_003;
 
-    private sealed class LoggedTicks(IOutcomeSource inner, double at) : OutcomeSourceDecorator(inner)
+    private sealed class LoggedTicks(IOutcomeSource inner, double at, int damageLogId = LogId, double before = Period + 0.5) : OutcomeSourceDecorator(inner)
     {
-        public override SimTime TickAt(in TickRequest tick, SimulationContext ctx) =>
-            tick.DamageLogId == LogId && tick.Scheduled.TotalSeconds <= Period + 0.5 ? SimTime.FromSeconds(at) : base.TickAt(tick, ctx);
+        public override SimTime TickAt(in TickRequest tick, SimulationContext ctx)
+        {
+            if (tick.DamageLogId != damageLogId || tick.Scheduled.TotalSeconds > before) return base.TickAt(tick, ctx);
+            ctx.CurrentPeriodicEffect!.NextTickIsLogged = true;
+            return SimTime.FromSeconds(at);
+        }
     }
 
     private sealed class LateHits(IOutcomeSource inner, int hitId, double seconds) : OutcomeSourceDecorator(inner)
@@ -146,6 +151,40 @@ public class PeriodicEffectHasteDelayTests
         ctx.RunUntil(SimTime.FromSeconds(2.95));
 
         Assert.Equal(2.9, Assert.Single(ticks), 3);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_Logged_Tick_At_Its_Due_Time_Keeps_That_Time_After_A_Haste_Change(bool damageOverTime)
+    {
+        var (hero, ctx, enemy) = Fight("rime");
+        ctx.Outcomes = new LoggedTicks(ctx.Outcomes, Period);
+        var ticks = Begin(ctx, hero, enemy, TickHaste.Delay, damageOverTime);
+        ctx.RunUntil(SimTime.FromSeconds(0.5));
+        hero.Auras.Apply(Haste(), ctx.CurrentTime);
+
+        ctx.RunUntil(SimTime.FromSeconds(Period + 0.1));
+
+        Assert.Equal(Period, Assert.Single(ticks), 3);
+    }
+
+    [Fact]
+    public void Rend_Ticks_At_Its_Logged_Time()
+    {
+        const double logged = 2.8;
+        var (hero, ctx, enemy) = Fight("gunde");
+        ctx.Outcomes = new LoggedTicks(ctx.Outcomes, logged, Rend.AbilityId);
+        var ticks = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == Rend.AbilityId) ticks.Add(ctx.CurrentTime.TotalSeconds);
+        };
+        ((Core.Heroes.Gunde.Gunde)hero).Rend.Apply(ctx, enemy, 1_000.0);
+
+        ctx.RunUntil(SimTime.FromSeconds(logged + 0.1));
+
+        Assert.Equal(logged, Assert.Single(ticks), 3);
     }
 
     [Theory]
@@ -341,6 +380,25 @@ public class PeriodicEffectHasteDelayTests
         ctx.RunUntil(SimTime.FromSeconds(1.1 + dot.BasePeriod));
 
         Assert.Equal(1.0 + dot.BasePeriod, Assert.Single(ticks), 0.003);
+    }
+
+    [Fact]
+    public void Curse_Of_Anzhyr_Ticks_At_Its_Logged_Time()
+    {
+        const double logged = 5.0;
+        var curseId = LogIds.Effect(IciclesOfAnzhyr.CurseEffectId);
+        var (hero, ctx, enemy) = Fight("rime");
+        ctx.Outcomes = new LoggedTicks(ctx.Outcomes, logged, curseId, before: 5.5);
+        var ticks = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == curseId) ticks.Add(ctx.CurrentTime.TotalSeconds);
+        };
+        new IciclesOfAnzhyr(hero).Execute(ctx, enemy);
+
+        ctx.RunUntil(SimTime.FromSeconds(logged + 0.05));
+
+        Assert.Equal(logged, Assert.Single(ticks), 3);
     }
 
     private static List<double> TicksOf(SimulationContext ctx, Hero hero, DamageOverTime dot, Action? onFirst = null)

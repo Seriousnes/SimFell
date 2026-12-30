@@ -41,6 +41,7 @@ public sealed class PeriodicEffect
     public EnemyTarget? Target { get; }
     public bool TicksAfterTargetDies { get; set; }
     public SimTime LastTickTime { get; private set; }
+    public bool NextTickIsLogged { get; set; }
 
     public double PeriodSecondsAt(SimTime now) => _hastedBy == null ? Period : Period / (1.0 + _hastedBy.GetHaste(now));
 
@@ -195,6 +196,7 @@ public sealed class PeriodicEffect
     {
         var outer = ctx.CurrentPeriodicEffect;
         ctx.CurrentPeriodicEffect = this;
+        NextTickIsLogged = false;
         try { return ctx.Outcomes.TickAt(new TickRequest(Source, Target, DamageLogId, Name, scheduled, fraction), ctx); }
         finally { ctx.CurrentPeriodicEffect = outer; }
     }
@@ -219,9 +221,10 @@ public sealed class PeriodicEffect
         if (basePeriodSeconds <= 0) throw new ArgumentOutOfRangeException(nameof(basePeriodSeconds));
 
         var start = ctx.EffectStart;
-        var nominalEnd = start + SimTime.FromSeconds(durationSeconds);
-        var end = nominalEnd + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
-        var events = EndEvents + (retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
+        var permanent = double.IsPositiveInfinity(durationSeconds);
+        var nominalEnd = permanent ? SimTime.Infinite : start + SimTime.FromSeconds(durationSeconds);
+        var end = permanent ? SimTime.Infinite : nominalEnd + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
+        var events = EndEvents + (permanent || retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
         var effect = new PeriodicEffect(name, start, end, basePeriodSeconds, onTick, onEnd, hero, damageLogId, target, hastedBy: hero,
             events);
         var lastTick = start;
@@ -269,7 +272,7 @@ public sealed class PeriodicEffect
             if (!effect.IsActive || effect._nextHastedTick is not { IsActive: true } timer) return;
             var due = timer.DueTime;
             var at = effect.AskTick(context, due, 1.0);
-            if (at == due) return;
+            if (at == due && !effect.NextTickIsLogged) return;
             tickMoved = true;
             if (timer.RepeatPending) effect.TickPredicted?.Invoke(context, effect, due);
             else predictor = HastedTimer.Start(context, hero, basePeriodSeconds, predict ??= Predict, name, tickHaste);
@@ -294,7 +297,7 @@ public sealed class PeriodicEffect
                 if (damageLogId == 0) return;
                 var due = timer.DueTime;
                 var at = effect.AskTick(context, due, 1.0);
-                if (at == due) return;
+                if (at == due && !effect.NextTickIsLogged) return;
                 timer.Cancel();
                 effect._nextHastedTick = HastedTimer.Start(context, hero, basePeriodSeconds, predict ??= Predict, name, tickHaste);
                 effect.AddMovedTick(context.ScheduleAt(at, fireMoved ??= FireTick, name));
@@ -385,7 +388,7 @@ public sealed class PeriodicEffect
             endEvent = context.ScheduleAt(end, EndFrame, name);
             effect.Track(endEvent.Value);
         }
-        ScheduleEnd(ctx);
+        if (!permanent) ScheduleEnd(ctx);
         effect._refresh = (c, seconds) =>
         {
             nominalEnd = c.CurrentTime + SimTime.FromSeconds(seconds);

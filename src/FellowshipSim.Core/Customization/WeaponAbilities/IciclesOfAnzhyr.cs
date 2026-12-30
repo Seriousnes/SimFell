@@ -78,20 +78,21 @@ public partial class IciclesOfAnzhyr : Ability
     private void Afflict(SimulationContext ctx, EnemyTarget enemy)
     {
         enemy.Auras.Apply(Curse, ctx.CurrentTime);
-        HastedTimer? timer = null;
+        PeriodicEffect? effect = null;
         void Tick(SimulationContext tickContext)
         {
             if (enemy.IsSleeping || !_curses.TryGetValue(enemy, out var snap))
             {
-                timer!.Cancel();
+                effect!.Stop(tickContext);
                 return;
             }
             var now = tickContext.CurrentTime;
             tickContext.ApplyDamage(Owner, enemy, snap.Damage * Owner.DamageMultiplierAgainst(enemy, now), _curse.DamageLogId, CurseTallyName, canCrit: true,
                 snap.CritChance + Owner.CritChanceAgainst(enemy, now) - Owner.CritChance(now), snap.CritMultiplier, snapshot: true);
         }
-        timer = HastedTimer.StartPeriod(ctx, Owner, Tuned.DebuffTickInterval, Tick, CurseName, _curse.DamageLogId,
-            GamePeriodicEffects.HasteByEffect[CurseEffectId]);
+        effect = PeriodicEffect.BeginHasted(ctx, Owner, CurseName, double.PositiveInfinity, Tuned.DebuffTickInterval, tickOnStart: false,
+            partialFinalTick: false, (c, _) => Tick(c), damageLogId: _curse.DamageLogId, target: enemy, damageOverTime: true,
+            tickHaste: GamePeriodicEffects.HasteByEffect[CurseEffectId]);
     }
 
     private sealed class CurseTick : Ability

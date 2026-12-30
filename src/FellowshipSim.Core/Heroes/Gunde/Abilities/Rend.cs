@@ -37,8 +37,9 @@ public sealed partial class Rend : GundeAbility
             _bleeds[target] = bleed;
         }
         bleed.Applications.Add(new Application(damage / TicksPerApplication, ticks));
-        bleed.Timer ??= HastedTimer.StartPeriod(ctx, Gunde, TickPeriodSeconds, c => Tick(c, target), AbilityName, AbilityId,
-            GamePeriodicEffects.HasteByEffect[DebuffEffectId]);
+        bleed.Effect ??= PeriodicEffect.BeginHasted(ctx, Gunde, AbilityName, double.PositiveInfinity, TickPeriodSeconds, tickOnStart: false,
+            partialFinalTick: false, (c, _) => Tick(c, target), damageLogId: AbilityId, target: target, damageOverTime: true,
+            tickHaste: GamePeriodicEffects.HasteByEffect[DebuffEffectId]);
         UpdateDebuff(target, ctx.CurrentTime);
     }
 
@@ -57,7 +58,7 @@ public sealed partial class Rend : GundeAbility
     public double Consume(SimulationContext ctx, EnemyTarget target)
     {
         var left = Remaining(target);
-        if (_bleeds.Remove(target, out var bleed)) bleed.Timer?.Cancel();
+        if (_bleeds.Remove(target, out var bleed)) bleed.Effect?.Stop(ctx);
         target.Auras.Remove(Debuff, ctx.CurrentTime);
         return left;
     }
@@ -73,9 +74,9 @@ public sealed partial class Rend : GundeAbility
         if (_fight == ctx) return;
         _bleeds.Clear();
         _fight = ctx;
-        ctx.EnemyDemising += (_, enemy) =>
+        ctx.EnemyDemising += (c, enemy) =>
         {
-            if (_bleeds.Remove(enemy, out var bleed)) bleed.Timer?.Cancel();
+            if (_bleeds.Remove(enemy, out var bleed)) bleed.Effect?.Stop(c);
         };
     }
 
@@ -94,7 +95,7 @@ public sealed partial class Rend : GundeAbility
         applications.RemoveAll(a => a.TicksLeft <= 0);
         if (applications.Count == 0)
         {
-            bleed.Timer?.Cancel();
+            bleed.Effect?.Stop(ctx);
             _bleeds.Remove(target);
             target.Auras.Remove(Debuff, ctx.CurrentTime);
         }
@@ -119,7 +120,7 @@ public sealed partial class Rend : GundeAbility
     private sealed class Bleed
     {
         public List<Application> Applications { get; } = new();
-        public HastedTimer? Timer { get; set; }
+        public PeriodicEffect? Effect { get; set; }
     }
 
     private readonly record struct Application(double PerTick, int TicksLeft);
