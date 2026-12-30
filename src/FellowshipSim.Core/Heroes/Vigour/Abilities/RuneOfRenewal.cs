@@ -79,6 +79,7 @@ public partial class RuneOfRenewal : RuneAbility
 
     public override void Connect()
     {
+        base.Connect();
         Owner.Register(Buff);
         Owner.OnHealingDone += (done, ability, member, ctx) =>
         {
