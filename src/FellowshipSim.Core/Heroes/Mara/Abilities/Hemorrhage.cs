@@ -29,6 +29,8 @@ public partial class Hemorrhage : MaraDot
 
     public Func<SimulationContext, EnemyTarget, IEnumerable<EnemyTarget>?>? ReapplicationTargets { get; set; }
 
+    public event Action<SimulationContext, BleedApplication>? Applied;
+
     public void ApplyFromStrike(SimulationContext ctx, EnemyTarget target, double durationSeconds)
     {
         if (ReapplicationTargets?.Invoke(ctx, target)?.ToList() is { } others)
@@ -36,8 +38,13 @@ public partial class Hemorrhage : MaraDot
             Reapply(ctx, Apply(ctx, target, durationSeconds), others);
             return;
         }
+        var application = new BleedApplication(target, AppliedSeconds(ctx, target, durationSeconds), RunningPeriodScaler(ctx, target));
         Apply(ctx, target, durationSeconds, ApplicationPeriodScaler());
+        Applied?.Invoke(ctx, application);
     }
+
+    private double RunningPeriodScaler(SimulationContext ctx, EnemyTarget target) =>
+        ApplicationPeriodMultipliers.Count == 0 && IsOn(target, ctx) ? Get(target)!.PeriodScaler : ListenerPeriodScaler();
 
     private double ApplicationPeriodScaler()
     {
@@ -64,6 +71,7 @@ public partial class Hemorrhage : MaraDot
             Remove(ctx, enemy);
             Apply(ctx, enemy, duration, scaler);
         }
+        Applied?.Invoke(ctx, new BleedApplication(struck, duration, ListenerPeriodScaler() * ListenerPeriodScaler()));
     }
 
     protected override void DealTick(SimulationContext ctx, Instance dot, double fraction)
@@ -74,6 +82,6 @@ public partial class Hemorrhage : MaraDot
 
     public double TickDamage(SimulationContext ctx, EnemyTarget target) => BaseDamage(ctx, target);
 
-    public double TicksAtApplication(double durationSeconds, SimTime now) =>
-        durationSeconds * (1.0 + Owner.GetHaste(now)) / (PeriodSeconds * ListenerPeriodScaler());
+    public double TicksOf(BleedApplication application, SimTime now) =>
+        application.DurationSeconds * (1.0 + Owner.GetHaste(now)) / (PeriodSeconds * application.PeriodScaler);
 }

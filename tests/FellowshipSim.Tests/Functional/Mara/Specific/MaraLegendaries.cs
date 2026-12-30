@@ -147,22 +147,21 @@ public class MaraLegendaries
         return new BurstDamage(bursts.Single(hit => hit.Target == fight.Enemy.Name).Value, bursts.Single(hit => hit.Target != fight.Enemy.Name).Value);
     }
 
-    [Theory]
-    [InlineData(true)]
-    public void Hemotoxins_Burst_Takes_From_The_Shadows_Once_And_Maiden_Of_Death_Once(bool gushingBlood)
+    [Fact]
+    public void Hemotoxins_Burst_Has_The_Tick_Rate_Of_The_Copy_And_Maiden_Of_Death_Once()
     {
-        var withFts = HemotoxinBurst(gushingBlood, fromTheShadows: true, maiden: true);
-        var withoutFts = HemotoxinBurst(gushingBlood, fromTheShadows: false, maiden: true);
-        var withoutMaiden = HemotoxinBurst(gushingBlood, fromTheShadows: true, maiden: false);
+        var withFts = HemotoxinBurst(gushingBlood: true, fromTheShadows: true, maiden: true);
+        var withoutFts = HemotoxinBurst(gushingBlood: true, fromTheShadows: false, maiden: true);
+        var withoutMaiden = HemotoxinBurst(gushingBlood: true, fromTheShadows: true, maiden: false);
         var withoutGushingBlood = HemotoxinBurst(gushingBlood: false, fromTheShadows: true, maiden: true);
 
         using var check = new Checks();
-        check.Ratio(1 / 0.87, withFts.Target / withoutFts.Target, what: "From the Shadows on the target's burst");
-        check.Ratio(1 / 0.87, withFts.Nearby / withoutFts.Nearby, what: "From the Shadows on the other enemy's burst");
-        check.Ratio(1.2, withFts.Target / withoutMaiden.Target, what: "Maiden of Death on the target's burst");
-        check.Ratio(1.2, withFts.Nearby / withoutMaiden.Nearby, what: "Maiden of Death on the other enemy's burst");
-        check.Ratio(1.0, withFts.Target / withoutGushingBlood.Target, what: "Gushing Blood on the target's burst");
-        check.Ratio(1.0, withFts.Nearby / withoutGushingBlood.Nearby, what: "Gushing Blood on the other enemy's burst");
+        check.Ratio(1 / 0.87 / 0.87, withFts.Target / withoutFts.Target, what: "From the Shadows on the target's burst");
+        check.Ratio(1 / 0.87 / 0.87, withFts.Nearby / withoutFts.Nearby, what: "From the Shadows on the other enemy's burst");
+        check.Ratio(1.2 / 0.87, withFts.Target / withoutMaiden.Target, what: "Maiden of Death on the target's burst");
+        check.Ratio(1.2 / 0.87, withFts.Nearby / withoutMaiden.Nearby, what: "Maiden of Death on the other enemy's burst");
+        check.Ratio(1 / 0.87, withFts.Target / withoutGushingBlood.Target, what: "Gushing Blood on the target's burst");
+        check.Ratio(1 / 0.87, withFts.Nearby / withoutGushingBlood.Nearby, what: "Gushing Blood on the other enemy's burst");
     }
 
     [Theory]

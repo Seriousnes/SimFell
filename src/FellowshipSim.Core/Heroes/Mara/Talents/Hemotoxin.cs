@@ -30,13 +30,12 @@ public partial class Hemotoxin : Talent
         if (mara.GetAbility<WidowsBite>() is { } widowsBite) widowsBite.Struck += Roll;
         if (mara.GetAbility<Attack>() is { } attack) attack.Swung += Roll;
 
-        if (mara.GetAbility<HemorrhagingStrike>() is not { } strike) return;
-        strike.Struck += (ctx, target, points) =>
+        var hemorrhage = mara.Hemorrhage;
+        hemorrhage.Applied += (ctx, application) =>
         {
+            var target = application.Target;
             if (!poison.ConsumeStack(ctx, target)) return;
-            var hemorrhage = mara.Hemorrhage;
-            var bleedSeconds = hemorrhage.AppliedSeconds(ctx, target, strike.BleedSeconds(points));
-            var damage = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksAtApplication(bleedSeconds, ctx.CurrentTime) * Tuned.BleedToPoisonDamageMultiplier;
+            var damage = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksOf(application, ctx.CurrentTime) * Tuned.BleedToPoisonDamageMultiplier;
             burst.Strike(ctx, target, damage);
             var nearby = ctx.ActiveEnemiesExcept(target);
             if (nearby.Count == 0) return;
@@ -67,7 +66,7 @@ public partial class Hemotoxin : Talent
         public Burst(Mara owner) : base(owner, LogIds.Effect(BurstEffectId), TalentName) { }
 
         public void Strike(SimulationContext ctx, EnemyTarget target, double damage) =>
-            ctx.ApplyDamage(Owner, target, damage, DamageLogId, TallyName, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
+            ctx.ApplyDamage(Owner, target, damage * target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, ctx.CurrentTime), DamageLogId, TallyName, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
                 CritMultiplierAt(ctx.CurrentTime));
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Mara;
 using FellowshipSim.Core.Heroes.Mara.Abilities;
 using FellowshipSim.Core.Heroes.Mara.Talents;
@@ -503,11 +505,13 @@ public class MaraTalents
         AssertRatio(1.0, faster / plain);
     }
 
-    [Fact]
-    public void Hemotoxins_Burst_On_A_Refreshed_Bleed_Has_Its_Duration_With_The_30_Percent_Carried_Over()
+    [Theory]
+    [InlineData(null, 1.3)]
+    [InlineData(Bloodrush.TalentId, 1.56)]
+    public void Hemotoxins_Burst_On_A_Refreshed_Bleed_Has_The_30_Percent_Carried_Over_And_The_Last_Casts_Bloodrush_Rate(int? talent, double ratio)
     {
         var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
-        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
+        var fight = StepFights.Mara(talents: talent is { } added ? [Hemotoxin.TalentId, added] : [Hemotoxin.TalentId]).WithoutDamageSpread();
         fight.ForceProcs(key => key == Hemotoxin.ProcKey ? true : null);
         fight.Set(Mara.ComboPoints, 1);
         fight.Cast<HemorrhagingStrike>();
@@ -515,7 +519,41 @@ public class MaraTalents
         fight.Set(Mara.ComboPoints, 1);
         fight.Cast<HemorrhagingStrike>();
 
-        AssertRatio(1.3, fight.Ticks(Hemotoxin.BurstEffectId).Single().Value / plain);
+        AssertRatio(ratio, fight.Ticks(Hemotoxin.BurstEffectId).Single().Value / plain);
+    }
+
+    [Fact]
+    public void Hemotoxins_Burst_Has_The_New_Copys_Rate_Without_Bloodrush_When_Gushing_Blood_Reapplies_The_Bleed_During_Maiden_Of_Death()
+    {
+        double Burst(params int[] talents)
+        {
+            var fight = StepFights.Mara(talents: [Hemotoxin.TalentId, GushingBlood.TalentId, .. talents]).WithoutDamageSpread();
+            fight.ForceProcs(key => key == Hemotoxin.ProcKey ? true : null);
+            fight.Set(Mara.ComboPoints, 1);
+            fight.Cast<HemorrhagingStrike>();
+            fight.Cast<Backstab>();
+            fight.Cast<MaidenOfDeath>();
+            fight.Set(Mara.ComboPoints, 1);
+            fight.Cast<HemorrhagingStrike>();
+            return fight.Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        }
+
+        AssertRatio(1.0, Burst(Bloodrush.TalentId) / Burst());
+    }
+
+    [Fact]
+    public void Hemotoxins_Burst_Has_The_Targets_Damage_Taken_In_The_Bleeds_Tick_And_In_The_Explosion()
+    {
+        var plain = BurstFight().Ticks(Hemotoxin.BurstEffectId).Single().Value;
+        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
+        var rolls = 0;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? rolls++ == 0 : null);
+        fight.Cast<Backstab>();
+        fight.Enemy.Auras.Apply(AuraDef.Internal("Test Damage Taken", 60, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 1.1)), fight.Context.CurrentTime);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>();
+
+        AssertRatio(1.21, fight.Ticks(Hemotoxin.BurstEffectId).Single().Value / plain);
     }
 
     [Theory]
