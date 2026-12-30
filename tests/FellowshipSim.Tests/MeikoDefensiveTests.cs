@@ -249,7 +249,8 @@ public class MeikoDefensiveTests
         meiko.Auras.Apply(RisingStorm.Stormfall, ctx.CurrentTime);
         Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
         Assert.Equal(1, shield.StoneCount);
-        Assert.Equal(stone, shield.StoneHealth[0], 6);
+        Assert.Equal(shield.StoneHealthAt(ctx.CurrentTime), shield.StoneHealth[0], 6);
+        Assert.True(shield.StoneHealth[0] >= stone);
         Assert.Equal(1, meiko.Auras.GetStacks(StoneShield.Stones, ctx.CurrentTime));
         Assert.Equal(650, Hit(ctx, enemy, 1000).Amount, 6);
         for (var i = 0; i < 3; i++)

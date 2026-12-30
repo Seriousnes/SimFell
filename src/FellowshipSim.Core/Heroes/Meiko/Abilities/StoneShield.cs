@@ -20,6 +20,7 @@ public partial class StoneShield : MeikoAbility
     private readonly double[] _stones;
     private int _count;
     private SimTime _soaksFrom;
+    private PeriodicEffect? _hits;
 
     public event Action<SimulationContext>? Activated;
 
@@ -44,14 +45,21 @@ public partial class StoneShield : MeikoAbility
         DamageLogId = LogIds.Effect(DamageEffectId);
         owner.OnDamageTaken += Soaked;
         owner.OnIncomingHit += (_, ctx) => FollowStonesAura(ctx.CurrentTime);
-        owner.OnSpiritRefund += (_, _, ctx) => AddStone(ctx.CurrentTime);
+        owner.OnSpiritRefund += (_, _, ctx) => AddStone(ctx);
     }
 
-    public void AddStone(SimTime now)
+    public void AddStone(SimulationContext ctx) => AddStone(ctx, _count > 0 ? _stones[_count - 1] / MaxStoneHealth : 0.0);
+
+    private void AddStone(SimulationContext ctx, double lastShare)
     {
-        if (_count >= Tuned.MaxNumStones) return;
-        if (MaxStoneHealth <= 0) MaxStoneHealth = StoneHealthAt(now);
-        _stones[_count++] = MaxStoneHealth;
+        var now = ctx.CurrentTime;
+        _hits?.Stop(ctx);
+        _soaksFrom = now;
+        var keepsLastShare = _count > 0 && _count < Tuned.MaxNumStones && lastShare > 0;
+        _count = Math.Min(_count + 1, Tuned.MaxNumStones);
+        MaxStoneHealth = StoneHealthAt(now);
+        Array.Fill(_stones, MaxStoneHealth);
+        if (keepsLastShare) _stones[_count - 1] = Math.Min(lastShare, 1.0) * MaxStoneHealth;
         Owner.Auras.Apply(Soak, now);
         Owner.Auras.Apply(Stones, now, setStacks: _count);
     }
@@ -74,6 +82,7 @@ public partial class StoneShield : MeikoAbility
     {
         _count = 0;
         MaxStoneHealth = 0;
+        _hits = null;
         NoLossUntil = SimTime.Zero;
     }
 
@@ -88,7 +97,8 @@ public partial class StoneShield : MeikoAbility
         Owner.Auras.Apply(Soak, now);
         Owner.Auras.Apply(Stones, now, setStacks: _count);
         Activated?.Invoke(ctx);
-        PeriodicEffect.Begin(ctx, Name, (Tuned.Hits - 1) * Tuned.DamageTickInterval, Tuned.DamageTickInterval, tickOnStart: true, partialFinalTick: false,
+        _hits?.Stop(ctx);
+        _hits = PeriodicEffect.Begin(ctx, Name, (Tuned.Hits - 1) * Tuned.DamageTickInterval, Tuned.DamageTickInterval, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => DealAoeDamage(c, c.ActiveEnemies),
             tickDelaySeconds: PeriodicEffect.ServerFrameSeconds, damageLogId: DamageLogId);
     }
