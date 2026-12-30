@@ -27,19 +27,20 @@ public partial class Hemorrhage : MaraDot
 
     public List<double> AbilityPeriodMultipliers { get; } = new();
 
-    public List<Action<SimulationContext, BleedApplication>> ApplicationListeners { get; } = new();
+    public Func<SimulationContext, EnemyTarget, IEnumerable<EnemyTarget>?>? ReapplicationTargets { get; set; }
 
-    private void LastListenerFirst(SimulationContext ctx, BleedApplication application)
-    {
-        for (var i = ApplicationListeners.Count - 1; i >= 0; i--) ApplicationListeners[i](ctx, application);
-    }
+    public event Action<SimulationContext, BleedApplication>? Applied;
 
     public void ApplyFromStrike(SimulationContext ctx, EnemyTarget target, double durationSeconds)
     {
-        var seconds = AppliedSeconds(ctx, target, durationSeconds);
-        var scaler = RunningPeriodScaler(ctx, target);
-        var bleed = Apply(ctx, target, durationSeconds, ApplicationPeriodScaler());
-        LastListenerFirst(ctx, new BleedApplication(target, bleed.Effect!, seconds, scaler, IsCopy: false));
+        if (ReapplicationTargets?.Invoke(ctx, target)?.ToList() is { } others)
+        {
+            Reapply(ctx, Apply(ctx, target, durationSeconds), others);
+            return;
+        }
+        var application = new BleedApplication(target, AppliedSeconds(ctx, target, durationSeconds), RunningPeriodScaler(ctx, target));
+        Apply(ctx, target, durationSeconds, ApplicationPeriodScaler());
+        Applied?.Invoke(ctx, application);
     }
 
     private double RunningPeriodScaler(SimulationContext ctx, EnemyTarget target) =>
@@ -59,16 +60,17 @@ public partial class Hemorrhage : MaraDot
         return scaler;
     }
 
-    public void Spread(SimulationContext ctx, BleedApplication original, IReadOnlyList<EnemyTarget> others)
+    private void Reapply(SimulationContext ctx, Instance source, IReadOnlyList<EnemyTarget> others)
     {
+        var struck = source.Target;
+        var duration = Math.Max(0.0, (source.End - ctx.CurrentTime).TotalSeconds);
         var scaler = ListenerPeriodScaler() * ApplicationPeriodScaler();
-        var burstScaler = ListenerPeriodScaler() * ListenerPeriodScaler();
-        Remove(ctx, original.Target);
-        foreach (var enemy in others.Append(original.Target))
+        Remove(ctx, struck);
+        foreach (var enemy in others.Where(e => e != struck).Append(struck))
         {
             Remove(ctx, enemy);
-            var copy = Apply(ctx, enemy, original.DurationSeconds, scaler);
-            LastListenerFirst(ctx, new BleedApplication(enemy, copy.Effect!, original.DurationSeconds, burstScaler, IsCopy: true));
+            Apply(ctx, enemy, duration, scaler);
+            Applied?.Invoke(ctx, new BleedApplication(enemy, duration, ListenerPeriodScaler() * ListenerPeriodScaler()));
         }
     }
 
