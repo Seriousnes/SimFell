@@ -41,8 +41,6 @@ public abstract class RuneAbility : VigourAbility
         return base.GetAdjustedCastTime(now);
     }
 
-    private bool Proliferates(SimTime now) => Vigour.Auras.HasAura(RunicProliferation.Buff, now);
-
     protected double Power(SimulationContext ctx, bool grandDesign)
     {
         LastCastPower = Vigour.TakeCastPower(ctx, this);
@@ -55,9 +53,6 @@ public abstract class RuneAbility : VigourAbility
         foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
         return power;
     }
-
-    protected double RereadPower(SimulationContext ctx) =>
-        (Proliferates(ctx.CurrentTime) ? ProliferationPower : 1.0) * Vigour.RereadPower(ctx);
 
     protected double LastCastPower { get; private set; } = 1.0;
 

@@ -68,9 +68,11 @@ public partial class DawnbreakerOrb : VigourAbility
         var lifetime = LifetimeSeconds;
         _activeUntil = ctx.CurrentTime + SimTime.FromSeconds(lifetime);
         Vigour.SpendRunes(Tuned.ResourceCost, ctx);
-        var healPower = 1.0;
-        foreach (var multiplier in PowerMultipliers) healPower *= multiplier(ctx);
-        var damagePower = healPower * ProliferationPower(ctx.CurrentTime) * Vigour.TakeCastPower(ctx, this);
+        var keptPower = 1.0;
+        foreach (var multiplier in PowerMultipliers) keptPower *= multiplier(ctx);
+        var proliferationPower = Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
+        var healPower = RecapturedPower(ctx, keptPower, proliferationPower);
+        var damagePower = keptPower * (Proliferates(ctx.CurrentTime) ? proliferationPower : 1.0) * Vigour.TakeCastPower(ctx, this);
         var touches = (int)Math.Round(lifetime / Tuned.TouchSeconds);
         var touchesWithReturn = (Tuned.OrbLifetime + Tuned.ReturnSeconds) / Tuned.TouchSeconds;
         var healsPerTouch = Tuned.HealsPerCast / touchesWithReturn;
@@ -84,23 +86,20 @@ public partial class DawnbreakerOrb : VigourAbility
         }
     }
 
-    private double ProliferationPower(SimTime now) =>
-        Vigour.Auras.HasAura(RunicProliferation.Buff, now) ? Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier : 1.0;
-
     public double HitChance(double seconds) =>
         seconds < Tuned.OutwardSeconds ? Tuned.OutwardHitsPerEnemy * Tuned.TouchSeconds / Tuned.OutwardSeconds
         : !ReturnPass || seconds < Tuned.ReturnStartSeconds ? Tuned.TurnHitsPerEnemy * Tuned.TouchSeconds / (Tuned.ReturnStartSeconds - Tuned.OutwardSeconds)
         : Tuned.ReturnHitsPerEnemy * Tuned.TouchSeconds / (Tuned.OrbLifetime + Tuned.ReturnSeconds - Tuned.ReturnStartSeconds);
 
-    private void Touch(SimulationContext ctx, double damagePower, double healPower, double healsPerTouch, double hitChance, bool runes)
+    private void Touch(SimulationContext ctx, double damagePower, Func<SimulationContext, double> healPower, double healsPerTouch, double hitChance, bool runes)
     {
-        var rereadPower = ProliferationPower(ctx.CurrentTime) * Vigour.RereadPower(ctx);
+        var memberPower = healPower(ctx);
         var gain = runes ? Tuned.ResourceFractionGainPerHit : 0.0;
         var members = AreaMembers(ctx, healsPerTouch);
         for (var i = 0; i < members.Count; i++)
         {
             var member = members[i];
-            var done = Heal(ctx, member, Tuned.HealIntellectCoefficient * HealScale(member) * healPower * rereadPower);
+            var done = Heal(ctx, member, Tuned.HealIntellectCoefficient * HealScale(member) * memberPower);
             Healed?.Invoke(ctx, done, member);
             Vigour.GainRunes(gain, ctx);
         }

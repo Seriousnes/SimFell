@@ -32,7 +32,7 @@ public partial class Soulbrand : RuneAbility
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
-    private readonly record struct BrandState(PeriodicEffect Effect, double Power);
+    private readonly record struct BrandState(PeriodicEffect Effect, Func<SimulationContext, double> Power);
 
     private readonly Remnant _remnant;
     private readonly Tick _tick;
@@ -115,12 +115,12 @@ public partial class Soulbrand : RuneAbility
         var selected = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
         var struck = selected.Count > GrandDesignTargets ? selected.Take(GrandDesignTargets).ToList() : selected;
         PayRunes(ctx, grandDesign);
-        var power = Power(ctx, grandDesign);
-        var tickPower = KeptPower(ctx, grandDesign);
-        foreach (var enemy in struck) Brand(ctx, enemy, power, tickPower);
+        var tickPower = RecapturedPower(ctx, KeptPower(ctx, grandDesign), ProliferationPower);
+        var remnantPower = Power(ctx, grandDesign);
+        foreach (var enemy in struck) Brand(ctx, enemy, remnantPower, tickPower);
     }
 
-    private void Brand(SimulationContext ctx, EnemyTarget enemy, double remnantPower, double power)
+    private void Brand(SimulationContext ctx, EnemyTarget enemy, double remnantPower, Func<SimulationContext, double> power)
     {
         _remnant.DealDamage(ctx, enemy, remnantPower);
         if (DurationSeconds <= 0) return;
@@ -139,7 +139,7 @@ public partial class Soulbrand : RuneAbility
             {
                 if (enemy.IsSleeping) return;
                 var brandPower = _brands.TryGetValue(enemy, out var brand) ? brand.Power : power;
-                _tick.DealDamage(c, enemy, brandPower * RereadPower(c) * fraction);
+                _tick.DealDamage(c, enemy, brandPower(c) * fraction);
                 Vigour.GainRunes(Tuned.ResourceFractionGainPerTick * fraction, c);
                 Vigour.GainMana(Tuned.ManaGainPerTick * Vigour.ManaMax * fraction, c);
             },
