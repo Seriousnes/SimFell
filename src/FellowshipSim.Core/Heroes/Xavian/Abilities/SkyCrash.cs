@@ -2,8 +2,6 @@ namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 public partial class SkyCrash : XavianAbility
 {
-    public const double DamageDelaySeconds = 0.17;
-
     public event Action<SimulationContext>? Crashed;
 
     public SkyCrash(Xavian owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
@@ -15,10 +13,13 @@ public partial class SkyCrash : XavianAbility
         AoeTargetThreshold = tuned.AoeDamageScalingTargetCountThreshold;
     }
 
+    private double LandingSeconds =>
+        Math.Ceiling(Tuned.LeapDuration / PeriodicEffect.ServerFrameSeconds - Tolerance.Rounding) * PeriodicEffect.ServerFrameSeconds;
+
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        ctx.Schedule(SimTime.FromSeconds(Tuned.DamageDelaySeconds), c =>
+        ctx.Schedule(SimTime.FromSeconds(LandingSeconds), c =>
         {
             if (c.ActiveEnemies.Count > 0) DealAoeDamage(c, c.ActiveEnemies);
             Crashed?.Invoke(c);
