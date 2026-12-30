@@ -120,8 +120,25 @@ public sealed partial class Sylvie : Hero
         OnSpiritRefund += (_, _, ctx) => PricklyVine.Spawn(ctx, CurrentTarget);
     }
 
+    public event Action<SimulationContext, PartyMember>? MemberDied;
+
+    private readonly HashSet<PartyMember> _watched = new(ReferenceEqualityComparer.Instance);
+
+    private SimulationContext? _fight;
+
+    private void WatchParty(SimulationContext ctx)
+    {
+        if (!ReferenceEquals(_fight, ctx)) _watched.Clear();
+        _fight = ctx;
+        foreach (var member in ctx.Party)
+        {
+            if (_watched.Add(member)) member.Died += (dead, c) => { if (c == _fight) MemberDied?.Invoke(c, dead); };
+        }
+    }
+
     protected override void OnFightBegins(SimulationContext ctx)
     {
+        WatchParty(ctx);
         ManaRegeneration.Start(ctx);
         Protect.BeginFight(ctx);
     }

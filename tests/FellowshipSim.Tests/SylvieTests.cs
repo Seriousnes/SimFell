@@ -133,6 +133,98 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Fluttercall_Heal_On_Its_Own_Target_Takes_The_Flutterfly_Of_The_Highest_Health_Share()
+    {
+        var (ctx, hero, _) = Fight();
+        var party = ctx.Party;
+        foreach (var member in party) hero.FluttercallHeal.Assign(ctx, member);
+        party[1].Health.Set(party[1].Health.Max, ctx);
+        party[3].Health.Set(party[3].Health.Max * 0.8, ctx);
+        hero.FluttercallHeal.Assign(ctx, party[1]);
+        Assert.Equal([true, true, true, false], party.Select(hero.FluttercallHeal.HasFlutterfly));
+        hero.FluttercallHeal.Assign(ctx, party[1]);
+        Assert.Equal([true, true, true, false], party.Select(hero.FluttercallHeal.HasFlutterfly));
+        hero.FluttercallHeal.Assign(ctx, party[3]);
+        Assert.Equal(4, hero.FluttercallHeal.AssignedCount);
+    }
+
+    [Fact]
+    public void Fluttercalls_Need_1_And_2_Flutterflies_That_Restore_Life_Has_Not_Beckoned()
+    {
+        var (ctx, hero, _) = Fight();
+        var heal = hero.FluttercallHeal;
+        foreach (var member in ctx.Party) heal.Assign(ctx, member);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(2, heal.Available(ctx.CurrentTime));
+        foreach (var member in ctx.Party) heal.Assign(ctx, member);
+        Assert.Equal(2, heal.AssignedCount);
+        Assert.True(hero.RestoreLife.CanCast(ctx));
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, heal.AssignedCount);
+        Assert.False(heal.CanCast(ctx));
+        Assert.False(hero.RestoreLife.CanCast(ctx, out var refusal));
+        Assert.Contains("needs 2 available Pink Flutterflies (have 0)", refusal.Reason);
+        heal.Assign(ctx, ctx.Party[1]);
+        Assert.Equal(0, heal.AssignedCount);
+        RunTo(ctx, 2.1);
+        Assert.True(heal.CanCast(ctx));
+        Assert.True(hero.RestoreLife.CanCast(ctx));
+    }
+
+    [Fact]
+    public void Synchronized_Fluttering_Sends_None_When_Fewer_Than_4_Flutterflies_Are_Available()
+    {
+        var (ctx, hero, _) = Fight(SynchronizedFluttering.TalentId);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.FluttercallHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, hero.FluttercallHeal.AssignedCount);
+        RunTo(ctx, 2.1);
+        hero.FluttercallHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(4, hero.FluttercallHeal.AssignedCount);
+    }
+
+    [Fact]
+    public void A_Members_Death_Ends_Its_Fluttercalls_And_Frees_Their_Flutterflies()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        var member = ctx.Party[2];
+        hero.FluttercallHeal.Assign(ctx, member);
+        ctx.BeginCast(hero, hero.RestoreLife, ctx.ActiveEnemies[0], force: true, member: member);
+        Assert.Equal(2, hero.FluttercallHeal.Available(ctx.CurrentTime));
+        ctx.Kill(member);
+        Assert.Equal(0, hero.FluttercallHeal.AssignedCount);
+        Assert.Equal(4, hero.FluttercallHeal.Available(ctx.CurrentTime));
+        ctx.Revive(member, 0.5);
+        RunTo(ctx, 10);
+        Assert.Empty(heals);
+
+        ctx.BeginCast(hero, hero.RestoreLife, ctx.ActiveEnemies[0], force: true, member: member);
+        RunTo(ctx, 12.1);
+        Assert.True(hero.RestoreLife.HasHot(member));
+        ctx.Kill(member);
+        ctx.Revive(member, 0.5);
+        heals.Clear();
+        RunTo(ctx, 30);
+        Assert.Empty(heals);
+    }
+
+    [Fact]
+    public void A_Second_Restore_Life_Keeps_The_1_5_Second_Period_Of_The_First()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 4);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 25);
+        var ticks = heals.Where(h => h.Id == 1001448).Select(h => Math.Round(h.Time, 1)).ToList();
+        Assert.Equal([3.5, 5.0, 6.5, 8.0], ticks.Take(4));
+        Assert.Equal(20.0, ticks.Last(time => Math.Abs((time - 2.0) % 1.5) < 0.01));
+        Assert.Equal(21.0, ticks[^1], 1);
+    }
+
+    [Fact]
     public void Trailing_Restoration_And_Verdant_Restoration_Change_Restore_Life()
     {
         var (ctx, hero, _) = Fight(TrailingRestoration.TalentId, VerdantRestoration.TalentId);
