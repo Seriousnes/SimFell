@@ -242,7 +242,7 @@ public class GundeTalents
         using var check = new Checks(fight);
         check.Equal(11, ticks.Count);
         for (var i = 0; i < Math.Min(11, ticks.Count); i++)
-            check.Equal(2.733 * (i + 1), ticks[i].Time.TotalSeconds, 0.05, what: $"tick {i + 1}");
+            check.Equal(3.0 / 1.1 * (i + 1), ticks[i].Time.TotalSeconds, 0.05, what: $"tick {i + 1}");
         check.Ratio(1.1, ticks.Sum(tick => tick.Value) / applied);
     }
 
