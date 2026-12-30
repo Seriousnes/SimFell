@@ -11,6 +11,8 @@ public sealed partial class Ardeos : Hero, ITargetEffects
 
     public static readonly ResourceDef Cinders = new("Cinders", Max: HeroMaxResources, Initial: HeroResources);
 
+    public static readonly ProcKey TickCindersProcKey = ProcKey.Of("tick_cinders");
+
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    SlowBurn.TalentId,           FrogSquad.TalentId,            GreatBallsOfFire.TalentId),
         TalentSlot.InRow(2, 1,    Backdraft.TalentId,          FlareUp.TalentId,              ApocalypticSurge.TalentId),
@@ -28,6 +30,8 @@ public sealed partial class Ardeos : Hero, ITargetEffects
     public List<DamageOverTime> AllDots { get; } = new();
 
     private readonly List<Action<DamageOverTime>> _everyDot = new();
+
+    private readonly ControlledRandomBool _tickCinderRolls = new();
 
     public void ForEveryDot(Action<DamageOverTime> action)
     {
@@ -100,12 +104,20 @@ public sealed partial class Ardeos : Hero, ITargetEffects
         if (PassiveAuras.Contains(LegendaryStats.StrandOfEternity)) GetAbility<Detonate>()?.ModifyGlobalCooldownFromStrandOfEternity();
     }
 
+    public bool RollForTickCinders(SimulationContext ctx, double chance)
+    {
+        if (chance < 1.0) return _tickCinderRolls.Roll(ctx, TickCindersProcKey, chance);
+        _tickCinderRolls.Reset();
+        return true;
+    }
+
     public void GainCinders(double amount, SimulationContext? ctx, EnemyTarget? from = null) => GainResource(Cinders, amount, ctx, from);
 
     public override void ResetForIteration()
     {
         ResetCombatState();
         Dots.Reset();
+        _tickCinderRolls.Reset();
         foreach (var frogs in Abilities.OfType<FireFrogs>()) frogs.ResetState();
     }
 }

@@ -18,5 +18,6 @@ public sealed partial class FireBallDot : DamageOverTime
         owner.Tunings.Of<Tuning>().PeriodSeconds, owner.Tunings.Of<Tuning>().DurationSeconds, DotStacking.Accumulate)
     {
         CindersPerTick = Tunings.Of<Tuning>().CindersPerTickGenerated;
+        CinderChance = owner.Tunings.Of<FireBall.Tuning>().DotTickChanceToAddResource;
     }
 }

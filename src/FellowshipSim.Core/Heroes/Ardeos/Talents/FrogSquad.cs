@@ -16,6 +16,5 @@ public partial class FrogSquad : Talent
         frogs.Frogs += Tuned.FireFrogAbilityTalentExtraFrogsNumExtraFrogs;
         frogs.AttacksPerFrog += Tuned.ExtraAttacks;
         frogs.Attack.AddDamageMultiplier(Tuned.DirectDamageIncreaseDamageScale);
-        frogs.Attack.DotFraction *= Tuned.DirectDamageIncreaseDamageScale;
     }
 }
