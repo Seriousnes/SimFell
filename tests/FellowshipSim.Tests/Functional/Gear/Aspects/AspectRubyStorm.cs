@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Customization.Aspects;
+using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Heroes.Rime.Abilities;
 
 namespace FellowshipSim.Tests.Functional;
@@ -112,5 +113,36 @@ public class AspectRubyStorm
         using var check = new Checks(fight);
         check.Equal(3, storms.Count);
         foreach (var storm in storms) check.Ratio(0.07 * fight.Hero.ClassDamageTuning, storm / fight.Health());
+    }
+
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 0)]
+    public void Ruby_Storm_Rolls_On_A_Commit_Whose_Target_Has_Another_Faction_Than_1(bool onAlly, int rolls)
+    {
+        var fight = StepFights.Of("Rime", weaponAbilityId: TwilightSkybolt.AbilityId, augmentations: [new(RubyStorm.AspectId, 1)]);
+        var procs = fight.ForceProcs(key => key == RubyStorm.ProcKey ? false : null);
+
+        fight.Context.BeginCast(fight.Hero, fight.Ability<TwilightSkybolt>(), fight.Enemy, force: true,
+            member: onAlly ? fight.Context.HeroMember : null);
+
+        Assert.Equal(rolls, procs.ChancesOf(RubyStorm.ProcKey).Count);
+    }
+
+    [Fact]
+    public void A_Commit_Outside_Ruby_Storms_Tag_Query_Keeps_The_Seconds_Since_The_Last_Roll()
+    {
+        var fight = Fight("Rime", rank: 1);
+        var procs = fight.ForceProcs(key => key == RubyStorm.ProcKey ? true : null);
+
+        fight.Cast("Frost Bolt");
+        var first = fight.CompletedAt("Frost Bolt");
+        fight.Cast("Ice Blitz");
+        fight.WaitUntil(first + 10);
+        fight.Cast("Cold Snap");
+
+        var chances = procs.ChancesOf(RubyStorm.ProcKey);
+        Assert.Equal(2, chances.Count);
+        Assert.Equal(1.3 * (fight.CompletedAt("Cold Snap") - first) / 60, chances[1], 1e-6);
     }
 }
