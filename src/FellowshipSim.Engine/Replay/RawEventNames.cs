@@ -40,6 +40,7 @@ internal static class RawEventNames
     public static readonly JsonEncodedText UnitAbsorb = JsonEncodedText.Encode(RawFightFile.UnitAbsorb);
     public static readonly JsonEncodedText UnitPositionX = JsonEncodedText.Encode(FellowshipLogsFields.PositionX);
     public static readonly JsonEncodedText UnitPositionY = JsonEncodedText.Encode(FellowshipLogsFields.PositionY);
+    public static readonly JsonEncodedText UnitFacing = JsonEncodedText.Encode(FellowshipLogsFields.Facing);
     public static readonly JsonEncodedText UnitResources = JsonEncodedText.Encode(RawFightFile.UnitResources);
 
     public static readonly JsonEncodedText ResourceType = JsonEncodedText.Encode(RawFightFile.ResourceType);
