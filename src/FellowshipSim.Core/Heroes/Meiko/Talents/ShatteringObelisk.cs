@@ -64,7 +64,7 @@ public partial class ShatteringObelisk : Talent
         var enemies = ctx.Outcomes.SelectTargets(PulseLogId, ctx.ActiveEnemies, ctx);
         if (enemies.Count == 0) return;
         var now = ctx.CurrentTime;
-        var amount = gathered * Tuned.IncomingDamageToDamagePercentageOfDamageTaken * WindMultiplier(hero) * (1.0 + hero.Expertise(now)) * hero.DamageScale(now);
+        var amount = gathered * Tuned.IncomingDamageToDamagePercentageOfDamageTaken * WindMultiplier(hero) * (1.0 + hero.Expertise(now)) * hero.ClassDamageTuning;
         double threshold = Tuned.IncomingDamageToDamageTargetCountDamageScalingThreshold;
         var falloff = enemies.Count > threshold ? Math.Sqrt(threshold / enemies.Count) : 1.0;
         foreach (var enemy in enemies) ctx.ApplyDamage(hero, enemy, amount * falloff, PulseLogId, TalentTallyName, canCrit: false, 0.0, 1.0);

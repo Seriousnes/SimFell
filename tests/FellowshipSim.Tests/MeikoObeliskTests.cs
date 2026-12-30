@@ -106,12 +106,13 @@ public class MeikoObeliskTests
     }
 
     [Fact]
-    public void Expertise_And_Meikos_Balance_Raise_A_Pulse_And_The_Targets_Multipliers_Leave_It_By_FlatDamageHealingScaling()
+    public void Expertise_And_Meikos_Balance_Raise_A_Pulse_And_DamageScale_And_The_Targets_Multipliers_Leave_It_By_Effect_2261s_Override()
     {
         var fight = Fight(expertise: 0.5);
+        fight.Meiko.ClassDamageTuning = 1.1;
+        fight.Meiko.Auras.Apply(AuraDef.Internal("Test Damage", 0, 1, StatModifier.More(StatType.DamageScale, 1.2)), fight.Ctx.CurrentTime);
         fight.Enemy.Auras.Apply(AuraDef.Internal("Test Vulnerability", 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 2.0)), fight.Ctx.CurrentTime);
         fight.HitSibling(0.4);
-        Assert.Equal(0.15 * 0.4 * fight.Max * (1.5 + (fight.Meiko.Expertise(fight.Ctx.CurrentTime) - 0.5)) * fight.Meiko.DamageScale(fight.Ctx.CurrentTime),
-            Assert.Single(fight.Pulses).Amount, 3);
+        Assert.Equal(0.15 * 0.4 * fight.Max * (1.0 + fight.Meiko.Expertise(fight.Ctx.CurrentTime)) * 1.1, Assert.Single(fight.Pulses).Amount, 3);
     }
 }
