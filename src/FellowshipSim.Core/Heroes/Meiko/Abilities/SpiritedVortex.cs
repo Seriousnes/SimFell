@@ -52,6 +52,12 @@ public partial class SpiritedVortex : MeikoFinisher
 
     private static void Enfeeble(in DamageContext hit) => hit.Target?.Auras.Apply(Enfeebled, hit.Timestamp);
 
+    protected override void Finish(SimulationContext ctx, EnemyTarget target)
+    {
+        Meiko.RaiseFinished(ctx, this, target);
+        Strike(ctx, target);
+    }
+
     protected override void Strike(SimulationContext ctx, EnemyTarget target)
     {
         _castAt = ctx.CurrentTime;
