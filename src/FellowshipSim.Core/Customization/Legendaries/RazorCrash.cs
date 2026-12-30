@@ -13,8 +13,8 @@ public partial class RazorCrash : Legendary
     public static readonly AuraDef AgonizingWound = AuraDef.Tuned(t => AuraDef.Effect("Agonizing Wound", AgonizingWoundEffectId,
         t.Of<Tuning>().FirstHitAoeDamageDebuffDuration));
 
-    public static readonly AuraDef LeftByAvoidedAttack = AuraDef.Tuned(t => AuraDef.Internal("Agonizing Wound: Reduced Damage", 0, 1,
-        StatModifier.More(StatType.DamageScale, 1.0 / t.Of<Tuning>().DamageDivision)) with { ExpiryLagSeconds = 0 });
+    public static readonly AuraDef LeftByAvoidedAttack = AuraDef.Tuned(t => AuraDef.Internal("Agonizing Wound: Reduced Damage", 0, int.MaxValue,
+        StatModifier.Divided(StatType.DamageScale, t.Of<Tuning>().DamageDivision)) with { ExpiryLagSeconds = 0 });
 
     public override void Bind(Hero hero)
     {
@@ -37,8 +37,13 @@ public partial class RazorCrash : Legendary
                 enemy.Auras.Apply(AgonizingWound, ctx.CurrentTime);
             }
         };
-        hero.OnDamageDealt += (in hit) => hit.Target?.Auras.Remove(LeftByAvoidedAttack, hit.Timestamp);
-        if (hero.GetAbility<Attack>() is { } attack) attack.Avoided += LeaveReduction;
+        if (hero.GetAbility<Attack>() is not { } attack) return;
+        attack.Avoided += LeaveReduction;
+        hero.OnDamageDealt += (in hit) =>
+        {
+            var avoided = hit.AbilityId == attack.DamageLogId && hit.Amount <= 0;
+            if (!avoided) hit.Target?.Auras.Remove(LeftByAvoidedAttack, hit.Timestamp);
+        };
     }
 
     private void LeaveReduction(SimulationContext ctx, EnemyTarget enemy)

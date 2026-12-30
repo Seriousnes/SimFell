@@ -77,12 +77,66 @@ public class HelenaLegendaryTests
         Assert.Equal(1.0, DamageScale(fight), 9);
     }
 
-    [Fact]
-    public void Agonizing_Wounds_Reduction_Stays_1_2_After_A_Second_Miss()
+    [Theory]
+    [InlineData(1, 1 / 1.2)]
+    [InlineData(2, 1 / 1.4)]
+    [InlineData(3, 1 / 1.6)]
+    [InlineData(10, 1 / 3.0)]
+    public void Agonizing_Wound_Adds_0_2_To_The_Divisor_For_Each_Avoided_Attack_In_A_Row_As_Effect_3097_Stacks(int avoided, double scale)
     {
         var fight = WoundedFight(misses: true, dodges: false);
-        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        for (var swing = 1; swing < avoided; swing++) fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        Assert.Equal(scale, DamageScale(fight), 9);
+    }
+
+    [Fact]
+    public void A_Landed_Attack_Ends_All_Of_Agonizing_Wounds_Stacks_And_The_Next_Miss_Leaves_One_As_Effect_3097()
+    {
+        var misses = true;
+        var fight = Fight(RazorCrash.ChestItemId, 1);
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? misses : key == Attack.DodgedProcKey ? false : null);
+        fight.Apply(RazorCrash.AgonizingWound, on: fight.Enemy);
+        void Swing() => fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        Swing();
+        Swing();
+        Assert.Equal(1 / 1.4, DamageScale(fight), 9);
+        misses = false;
+        Swing();
+        Assert.Equal(1.0, DamageScale(fight), 9);
+        misses = true;
+        Swing();
         Assert.Equal(1 / 1.2, DamageScale(fight), 9);
+    }
+
+    [Fact]
+    public void Each_Enemy_Has_Its_Own_Stacks_Of_Agonizing_Wounds_Reduction_As_Effect_3097()
+    {
+        var fight = WoundedFight(misses: true, dodges: false);
+        var other = fight.Enemies().Last();
+        fight.Apply(RazorCrash.AgonizingWound, on: other);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        fight.Ability<Attack>().Execute(fight.Context, other);
+        Assert.Equal(1 / 1.4, DamageScale(fight), 9);
+        Assert.Equal(1 / 1.2, other.DamageScale(fight.Now), 9);
+        fight.Ability<PowerStrike>().DealDamage(fight.Context, fight.Enemy);
+        Assert.Equal(1.0, DamageScale(fight), 9);
+        Assert.Equal(1 / 1.2, other.DamageScale(fight.Now), 9);
+    }
+
+    [Fact]
+    public void Two_Stacks_Of_Agonizing_Wounds_Reduction_End_With_Effect_2361()
+    {
+        var fight = Fight(RazorCrash.ChestItemId, 1);
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? true : null);
+        fight.Apply(RazorCrash.AgonizingWound, on: fight.Enemy);
+        fight.Wait(1.0);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        fight.Wait(2.5);
+        fight.Ability<Attack>().Execute(fight.Context, fight.Enemy);
+        fight.Wait(1.4);
+        Assert.Equal(1 / 1.4, DamageScale(fight), 9);
+        fight.Wait(0.2);
+        Assert.Equal(1.0, DamageScale(fight), 9);
     }
 
     [Fact]
