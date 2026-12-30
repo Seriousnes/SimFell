@@ -206,6 +206,23 @@ public class MaraTalents
     }
 
     [Fact]
+    public void Gushing_Blood_Takes_The_Enemies_Without_The_Bleed_First()
+    {
+        var fight = StepFights.Mara(enemies: 7, talents: [GushingBlood.TalentId]);
+        foreach (var bleeding in fight.Enemies().Skip(1).Take(2).ToList())
+        {
+            fight.Set(Mara.ComboPoints, 6);
+            fight.Cast<HemorrhagingStrike>(bleeding);
+        }
+
+        fight.Cast<MaidenOfDeath>();
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<HemorrhagingStrike>(fight.Enemies()[0]);
+
+        Assert.Equal(7, fight.MaraOf().Hemorrhage.ActiveCount(fight.Context));
+    }
+
+    [Fact]
     public void Gushing_Blood_Copies_Last_As_Long_As_The_Struck_Enemys_Bleed()
     {
         var fight = StepFights.Mara(enemies: 3, talents: [GushingBlood.TalentId]);
