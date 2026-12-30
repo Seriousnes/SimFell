@@ -24,14 +24,14 @@ public partial class Multishot : ElarionAbility
         owner.OnDied += ctx => owner.Auras.Remove(Charge, ctx.CurrentTime);
     }
 
-    public sealed record EmpoweringBuff(Func<SimTime, bool> IsUp, Action<SimTime> Use);
+    public sealed record EmpoweringBuff(Func<SimTime, bool> IsUp, Action<SimTime> Use, bool LowersCost = false);
 
     public override void Connect() =>
         Elarion.GetAbility<HighwindArrow>()!.StruckEnoughForCharge += ctx => Owner.Auras.Apply(Charge, ctx.CurrentTime);
 
     public bool IsEmpowered(SimTime now) => EmpoweringBuffs.Any(b => b.IsUp(now));
 
-    public override double CostAt(SimTime now) => base.CostAt(now) * (IsEmpowered(now) ? Tuned.EmpoweredCostMultiplier : 1.0);
+    public override double CostAt(SimTime now) => base.CostAt(now) * (EmpoweringBuffs.Any(b => b.LowersCost && b.IsUp(now)) ? Tuned.EmpoweredCostMultiplier : 1.0);
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
     {

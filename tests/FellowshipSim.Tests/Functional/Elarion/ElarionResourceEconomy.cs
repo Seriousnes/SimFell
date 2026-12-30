@@ -178,23 +178,26 @@ public class ElarionResourceEconomy
         check.Equal(1, procs.ChancesOf(Hero.SpiritRefundProc).Count, what: "Spirit Refund rolls once a Highwind Arrow spends");
     }
 
-    [Theory]
-    [InlineData("Focused Expanse", 2)]
-    public void An_Empowered_Multishot_Costs_10_Focus_Instead_Of_20(string empowerment, int empoweredMultishots)
+    [Fact]
+    public void A_Multishot_With_Skystriders_Supremacy_Costs_10_Focus_By_Its_Cost_Graph()
     {
-        var fight = StepFights.Elarion(talents: empowerment switch
-        {
-            "Fervent Supremacy" => [FerventSupremacy.TalentId],
-            "Focused Expanse" => [FocusedExpanse.TalentId],
-            _ => [],
-        }).WithMultishotCharges();
+        var fight = StepFights.Elarion();
+        fight.Cast<SkystridersSupremacy>();
 
-        if (empowerment == "Focused Expanse") fight.Apply(FocusedExpanse.Buff, stacks: 2);
-        else fight.Cast<SkystridersSupremacy>();
-        for (var i = 0; i < empoweredMultishots + 1; i++) fight.Cast<Multishot>();
+        fight.Cast<Multishot>();
 
-        double[] costs = [.. Enumerable.Repeat(10.0, empoweredMultishots), 20.0];
-        Assert.Equal(costs, fight.Spends("Focus").Select(spend => spend.Value));
+        Assert.Equal(10, fight.Spends("Focus").Single().Value);
+    }
+
+    [Fact]
+    public void A_Multishot_With_Focused_Expanse_Costs_20_Focus_By_Its_Cost_Graph()
+    {
+        var fight = StepFights.Elarion(talents: [FocusedExpanse.TalentId]);
+        fight.Apply(FocusedExpanse.Buff);
+
+        fight.Cast<Multishot>();
+
+        Assert.Equal(20, fight.Spends("Focus").Single().Value);
     }
 
     [Theory]
