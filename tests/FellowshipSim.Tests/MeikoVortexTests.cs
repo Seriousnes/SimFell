@@ -9,8 +9,6 @@ namespace FellowshipSim.Tests;
 
 public class MeikoVortexTests
 {
-    private const double Frame = 1.0 / 30.0;
-
     private static StepDriver Fight(params int[] talents) =>
         new StepDriver(HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Talents = [.. talents] })).WithoutDamageSpread();
 
@@ -33,7 +31,7 @@ public class MeikoVortexTests
     [InlineData(0.0, 16)]
     [InlineData(0.3, 20)]
     [InlineData(1.0, 31)]
-    public void A_Vortex_Hits_On_The_Next_Frame_And_Each_2_Seconds_Over_Haste_To_30_1_Seconds_By_BP_Meiko_DurationalAoeDamageBuff(double haste, int hits)
+    public void A_Vortex_Hits_In_Its_Casts_Frame_And_Each_2_Seconds_Over_Haste_To_30_1_Seconds_By_BP_Meiko_DurationalAoeDamageBuff(double haste, int hits)
     {
         var fight = Fight();
         SetHaste(fight, haste);
@@ -41,7 +39,7 @@ public class MeikoVortexTests
         Assert.Empty(Hits(fight));
         fight.Wait(40.0);
         Assert.Equal(hits, Hits(fight).Count);
-        AssertTimes(Enumerable.Range(0, hits).Select(i => Frame + i * 2.0 / (1 + haste)), fight);
+        AssertTimes(Enumerable.Range(0, hits).Select(i => i * 2.0 / (1 + haste)), fight);
     }
 
     [Fact]
@@ -52,7 +50,7 @@ public class MeikoVortexTests
         fight.Wait(1.0);
         SetHaste(fight, 1.0);
         fight.Wait(40.0);
-        AssertTimes(Enumerable.Range(0, 16).Select(i => Frame + i * 2.0), fight);
+        AssertTimes(Enumerable.Range(0, 16).Select(i => i * 2.0), fight);
     }
 
     [Fact]
@@ -63,7 +61,7 @@ public class MeikoVortexTests
         fight.Wait(5.0);
         fight.Ability<SpiritedVortex>().Activate(fight.Context, fight.Enemy);
         fight.Wait(50.0);
-        AssertTimes([Frame, 2 + Frame, 4 + Frame, .. Enumerable.Range(0, 16).Select(i => 5 + Frame + i * 2.0)], fight);
+        AssertTimes([0, 2, 4, .. Enumerable.Range(0, 16).Select(i => 5 + i * 2.0)], fight);
     }
 
     [Fact]
@@ -79,5 +77,18 @@ public class MeikoVortexTests
         Assert.Equal(16, Hits(plain).Count);
         Assert.Equal(16, Hits(enhanced).Count);
         for (var i = 0; i < 16; i++) Assert.Equal(1.5, Hits(enhanced)[i].Value / Hits(plain)[i].Value, 6);
+    }
+
+    [Theory]
+    [InlineData(5.95, 4)]
+    [InlineData(5.85, 3)]
+    public void A_Vortex_Hits_Until_0_1_Seconds_After_Its_Buff_Is_Gone(double removedAt, int hits)
+    {
+        var fight = Fight();
+        fight.Ability<SpiritedVortex>().Activate(fight.Context, fight.Enemy);
+        fight.Wait(removedAt);
+        fight.Hero.Auras.Remove(SpiritedVortex.Buff, fight.Now);
+        fight.Wait(40.0);
+        AssertTimes(Enumerable.Range(0, hits).Select(i => i * 2.0), fight);
     }
 }

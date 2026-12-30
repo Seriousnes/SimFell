@@ -45,6 +45,15 @@ public partial class SpiritedVortex : MeikoFinisher
         AoeTargetThreshold = tuned.TargetCountDamageScalingThreshold;
         _enhancedDodge = Tunings.Aura(EnhancedDodge);
         Hit += Enfeeble;
+        owner.Auras.OnRemoved += (aura, _) =>
+        {
+            if (aura.Id == Buff.Id && _vortex is { IsActive: true } && owner.SimContext is { } ctx) ctx.Schedule(SimTime.FromSeconds(Tuned.SecondsAfterBuff), EndWithoutBuff, Name);
+        };
+    }
+
+    private void EndWithoutBuff(SimulationContext ctx)
+    {
+        if (!Owner.Auras.HasAura(Buff, ctx.CurrentTime)) _vortex?.Stop(ctx);
     }
 
     private AuraDef EnhancedDodgeAt(double scale) =>
@@ -67,6 +76,7 @@ public partial class SpiritedVortex : MeikoFinisher
     public void Activate(SimulationContext ctx, EnemyTarget target, double damageMultiplier = 1.0)
     {
         _vortex?.Stop(ctx);
+        _vortex = null;
         _vortexTarget = target;
         _vortexMultiplier = damageMultiplier;
         _vortexStart = ctx.CurrentTime;
@@ -76,28 +86,32 @@ public partial class SpiritedVortex : MeikoFinisher
         if (NextDodgeScale != 1.0) Owner.Auras.Apply(EnhancedDodgeAt(NextDodgeScale), ctx.CurrentTime);
         else Owner.Auras.Remove(EnhancedDodge, ctx.CurrentTime);
         NextDodgeScale = 1.0;
-        StartTicks(ctx);
+        ctx.Schedule(SimTime.Zero, StartTicks, Name);
     }
 
     public void ActivateOrRefresh(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
-        if (_vortex is not { IsActive: true } vortex || !Owner.Auras.HasAura(Buff, now))
+        if (_vortex is not { } vortex || !Owner.Auras.HasAura(Buff, now))
         {
             Activate(ctx, target);
             return;
         }
         Owner.Auras.Apply(Buff, now);
         if (Owner.Auras.Get(EnhancedDodge, now) is { } enhanced) Owner.Auras.Apply(enhanced.Def, now);
-        _ticksBeforeRefresh += vortex.TicksFired;
-        vortex.Stop(ctx);
-        StartTicks(ctx);
+        ctx.Schedule(SimTime.Zero, c =>
+        {
+            if (_vortex != vortex) return;
+            _ticksBeforeRefresh += vortex.TicksFired;
+            StartTicks(c);
+        }, Name);
     }
 
     private void StartTicks(SimulationContext ctx)
     {
+        _vortex?.Stop(ctx);
         var elapsed = (ctx.CurrentTime - _vortexStart).TotalSeconds;
-        var untilNext = Math.Max(0.0, _ticksBeforeRefresh * _vortexPeriod + PeriodicEffect.ServerFrameSeconds - elapsed);
+        var untilNext = Math.Max(0.0, _ticksBeforeRefresh * _vortexPeriod - elapsed);
         var lastTick = (int)Math.Floor((elapsed + Tuned.AbilityDuration + Tuned.SecondsAfterBuff + Tolerance.Rounding) / _vortexPeriod);
         var isWholePeriod = untilNext >= _vortexPeriod;
         _vortex = PeriodicEffect.Begin(ctx, Name, (lastTick - _ticksBeforeRefresh) * _vortexPeriod + untilNext, _vortexPeriod,

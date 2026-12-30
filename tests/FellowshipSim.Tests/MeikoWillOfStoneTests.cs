@@ -9,8 +9,6 @@ namespace FellowshipSim.Tests;
 
 public class MeikoWillOfStoneTests
 {
-    private const double Frame = 1.0 / 30.0;
-
     private static StepDriver Fight(params int[] talents) =>
         new StepDriver(HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Talents = [.. talents] })).WithoutDamageSpread();
 
@@ -31,12 +29,12 @@ public class MeikoWillOfStoneTests
         Assert.True(fight.Has(DoublePalmStrike.Buff));
         Assert.Equal(1_001_534, DoublePalmStrike.Buff.LogId);
         fight.Wait(50.0);
-        AssertTimes(Enumerable.Range(0, 16).Select(i => Frame + i * 2.0), fight);
+        AssertTimes(Enumerable.Range(0, 16).Select(i => i * 2.0), fight);
     }
 
     [Theory]
     [InlineData(5.0, 18)]
-    [InlineData(4.0333333, 18)]
+    [InlineData(4.0, 18)]
     [InlineData(29.0, 30)]
     public void Will_Of_Stone_Under_A_Vortex_Refreshes_Its_Duration_And_Keeps_Its_Ticks_By_Its_Vortex_Buff(double after, int hits)
     {
@@ -47,7 +45,7 @@ public class MeikoWillOfStoneTests
         fight.Ability<ShatterEarth>().Execute(fight.Context, fight.Enemy);
         Assert.Equal(30.0, (fight.Hero.Auras.Get(SpiritedVortex.Buff, fight.Now)!.ExpiresAt - fight.Now).TotalSeconds, 1);
         fight.Wait(70.0);
-        AssertTimes(Enumerable.Range(0, hits).Select(i => Frame + i * 2.0), fight);
+        AssertTimes(Enumerable.Range(0, hits).Select(i => i * 2.0), fight);
         var amounts = Hits(fight).Select(hit => hit.IsCrit ? hit.Value / 2 : hit.Value).ToList();
         Assert.All(amounts, amount => Assert.Equal(amounts[0], amount, 6));
     }
@@ -66,5 +64,17 @@ public class MeikoWillOfStoneTests
         fight.Wait(6.0);
         Assert.False(fight.Has(SpiritedVortex.EnhancedDodge));
         Assert.False(fight.Has(SpiritedVortex.Buff));
+    }
+
+    [Fact]
+    public void Will_Of_Stone_After_A_Vortexs_Last_Hit_And_Under_Its_Buff_Keeps_Its_Ticks()
+    {
+        var fight = Fight(WillOfStone.TalentId);
+        SetHaste(fight, 0.25);
+        fight.Ability<SpiritedVortex>().Activate(fight.Context, fight.Enemy);
+        fight.Wait(29.5);
+        fight.Ability<ShatterEarth>().Execute(fight.Context, fight.Enemy);
+        fight.Wait(70.0);
+        AssertTimes(Enumerable.Range(0, 38).Select(i => i * 1.6), fight);
     }
 }
