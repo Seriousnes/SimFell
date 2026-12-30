@@ -158,5 +158,6 @@ public sealed partial class Meiko : Hero
         GetAbility<StoneShield>()?.Reset();
         GetAbility<LashingStormkick>()?.Reset();
         GetAbility<SpiritedVortex>()?.Reset();
+        GetAbility<ShatterEarth>()?.Quake.Reset();
     }
 }
