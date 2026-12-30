@@ -5,6 +5,7 @@ using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Heroes.Sylvie.Talents;
 using FellowshipSim.Core.Import;
+using FellowshipSim.Engine;
 using FellowshipSim.Engine.Replay;
 
 namespace FellowshipSim.Tests;
@@ -199,5 +200,39 @@ public class SylvieNaturalSelectionTests
             {"timestamp":0,"type":"combatantinfo","sourceID":2,"stamina":800,"auras":[{"source":1,"ability":{{memberAura}},"stacks":1}]}]}
             """);
         Assert.Equal(expected, Assert.Single(PartyReader.FromFight(fight, 1, simulated)).Stamina);
+    }
+
+    [Theory]
+    [InlineData("Vigour", 1000001, 1000)]
+    [InlineData("Sylvie", 1002731, 800)]
+    public void A_Sylvie_Profile_That_Imports_A_Fight_As_Another_Player_Gives_Its_Members_It_Once(string healer, int memberAura, double stamina)
+    {
+        static string Info(int id, int aura) =>
+            $$"""{"timestamp":100000,"type":"combatantinfo","sourceID":{{id}},"stamina":800,"auras":[{"source":2,"ability":{{aura}},"stacks":1}]}""";
+        var fight = Encoding.UTF8.GetBytes($$"""
+            {"report_code":"abc","report_start_time":1000,"fight":{"id":7,"name":"Cithrel's Fall","startTime":100000,"endTime":400000,"difficultyLevel":50,
+            "gameZone":{"id":1,"name":"z"},"friendlyPlayers":[1,2,3,4],"enemyNPCs":[{"id":9,"gameID":169}]},
+            "master_data":{"actors":[{"id":1,"name":"a","type":"Player","subType":"Rime"},{"id":2,"name":"b","type":"Player","subType":"{{healer}}"},
+            {"id":3,"name":"c","type":"Player","subType":"Helena"},{"id":4,"name":"d","type":"Player","subType":"Mara"}],"abilities":[]},
+            "events":[{"timestamp":100000,"type":"dungeonstart","encounterID":1,"name":"z","level":50,"affixes":[],"gameMode":5},
+            {{Info(1, memberAura)}},{{Info(2, memberAura)}},{{Info(3, memberAura)}},{{Info(4, memberAura)}},
+            {"timestamp":110000,"type":"damage","sourceID":1,"targetID":9,"targetInstance":1,"targetResources":{"x":1,"y":1} } ]}
+            """);
+        var character = new SimcProfile(new CharacterBuild { Hero = "Sylvie", Name = "s", PrimaryStat = 200, Stamina = GearStamina }, "actions=nettlebolt\n");
+
+        var imported = SimProfile.FromFight(character, new SimSettings(2, 300, Seed: 1), fight, playerId: 1);
+
+        Assert.Equal([stamina, stamina, stamina], imported.Settings.Party!.Select(m => m.Stamina!.Value));
+        var party = imported.Settings.FightFor(character).Party;
+        var checks = 0;
+        var hero = Import();
+        hero.FightBegun += ctx => At(ctx, 1, c =>
+        {
+            Assert.All(c.Party.Skip(1), m => Assert.Equal(MaxHealthOf(m, stamina), m.Health.Max, 6));
+            checks++;
+        });
+        new MonteCarloSimulator(() => hero, AplParser.ParseScript("actions=nettlebolt"))
+            .RollFight(0, SimTime.FromSeconds(10), FightSeeds.Of(1), options: new FightOptions { Party = party });
+        Assert.Equal(1, checks);
     }
 }
