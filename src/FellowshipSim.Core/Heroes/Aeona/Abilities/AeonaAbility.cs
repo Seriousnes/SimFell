@@ -81,7 +81,7 @@ public abstract class AeonaAbility : Ability
         Aeona.GainChrona(ctx, crit ? critAmount : amount, from);
 
     protected void GainChronaRollingCrit(SimulationContext ctx, ProcKey procKey, double amount, double critAmount, EnemyTarget? from = null) =>
-        GainChrona(ctx, ctx.Outcomes.RollProc(procKey, Owner.CritChance(ctx.CurrentTime), ctx), amount, critAmount, from);
+        GainChrona(ctx, Aeona.ChronaCrits.Roll(ctx, procKey, Owner.CritChance(ctx.CurrentTime)), amount, critAmount, from);
 
     protected static double Falloff(int count, double threshold) =>
         threshold > 0 && count > threshold ? Math.Sqrt(threshold / count) : 1.0;

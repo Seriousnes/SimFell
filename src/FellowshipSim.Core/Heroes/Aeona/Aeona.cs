@@ -44,6 +44,8 @@ public sealed partial class Aeona : Hero
     public double ManaHeld => ResourceAmount(Mana);
     public double ChronaHeld => ResourceAmount(Chrona);
 
+    public ControlledRandomBool ChronaCrits { get; } = new();
+
     public List<Func<SimTime, double>> ChronaGainMultipliers { get; } = new();
 
     public List<Func<SimTime, double>> RelayHealMultipliers { get; } = new();
@@ -192,5 +194,6 @@ public sealed partial class Aeona : Hero
         ResetCombatState();
         DeferredFate.Reset();
         FleetingHour.ResetState();
+        ChronaCrits.Reset();
     }
 }

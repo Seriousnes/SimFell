@@ -13,6 +13,7 @@ public class AeonaChronaTests
     private static double Gained(string ability, bool chronaCrit, bool hitCrit, double seconds = 0.0)
     {
         var fight = StepFights.Of("Aeona");
+        fight.Hero.Auras.Apply(AuraDef.Internal("Test Critical Strike", 0, modifiers: StatModifier.Add(StatType.CritChance, 0.05)), SimTime.Zero);
         fight.ForceProcs(key => ChronaCrits.Contains(key) ? chronaCrit : key == Hero.SpiritRefundProc ? false : null);
         fight.Cast(ability, crit: hitCrit);
         fight.Wait(seconds);
@@ -40,4 +41,27 @@ public class AeonaChronaTests
     [InlineData(true)]
     public void An_Entropys_Claim_Tick_Gives_6_Chrona_In_Logs_With_Or_Without_A_Crit(bool hitCrit) =>
         Assert.Equal(6, Gained("Entropy's Claim", chronaCrit: false, hitCrit: hitCrit));
+
+    [Fact]
+    public void LisaUtils_GainResourcesRollCrit_Rolls_One_Controlled_Stream_For_Time_Shard_Temporal_Barrage_And_Echoes_Of_Ruin()
+    {
+        var fight = new AeonaTalentFight();
+        foreach (var key in ChronaCrits) fight.Forced[key] = false;
+        fight.Change(StatType.CritChance, 0.25 - fight.Hero.CritChance(fight.Now));
+
+        fight.Hero.TimeShard.Execute(fight.Ctx, fight.Enemy);
+        fight.Hero.EchoesOfRuin.Execute(fight.Ctx, fight.Enemy);
+        fight.Hero.TemporalBarrage.Execute(fight.Ctx, fight.Enemy);
+
+        double Chance(ProcKey key) => Math.Round(Assert.Single(fight.Procs.ChancesOf(key)), 4);
+        Assert.Equal(0.0958, Chance(TimeShard.ChronaCritKey));
+        Assert.Equal(0.1823, Chance(EchoesOfRuin.ChronaCritKey));
+        Assert.Equal(0.2606, Chance(TemporalBarrage.ChronaCritKey));
+
+        fight.Hero.ResetForIteration();
+        fight.Hero.BeginFight(fight.Ctx);
+        fight.Change(StatType.CritChance, 0.25 - fight.Hero.CritChance(fight.Now));
+        fight.Hero.TimeShard.Execute(fight.Ctx, fight.Enemy);
+        Assert.Equal(0.0958, Math.Round(fight.Procs.ChancesOf(TimeShard.ChronaCritKey)[^1], 4));
+    }
 }
