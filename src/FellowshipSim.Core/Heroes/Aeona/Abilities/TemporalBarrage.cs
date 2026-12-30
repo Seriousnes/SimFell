@@ -33,12 +33,16 @@ public partial class TemporalBarrage : AeonaAbility
     private readonly List<EnemyTarget> _cleaved = new();
     private bool _empowered;
     private bool _cleaveChosen;
+    private double? _intellect;
+
+    protected override double ScalingStat(SimTime now) => _intellect ?? base.ScalingStat(now);
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         var now = ctx.CurrentTime;
         _empowered = Empowered(now);
         _cleaveChosen = false;
+        _intellect = Owner.PrimaryAttribute(now);
         TriggerCooldown(ctx);
         PayCosts(ctx);
         HealedAlly = Owner.CastMember;
@@ -66,7 +70,7 @@ public partial class TemporalBarrage : AeonaAbility
         else if (HealedMember(ctx) is { } member)
         {
             GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain, Tuned.ResourceGainCrit);
-            Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction);
+            Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction * ScalingStat(ctx.CurrentTime) / Owner.PrimaryAttribute(ctx.CurrentTime));
             if (_empowered) EmpoweredHeal?.Invoke(member);
         }
         Bolted?.Invoke(ctx);
