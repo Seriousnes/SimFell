@@ -6,9 +6,13 @@ public partial class TemporalBarrage : AeonaAbility
 
     public event Action<SimulationContext>? Bolted;
 
-    public Func<SimTime, double> PrimaryMultiplier { get; set; } = _ => 1.0;
+    public event Action<PartyMember>? EmpoweredHeal;
 
-    public Func<SimTime, int> CleaveTargets { get; set; } = _ => 0;
+    public Func<SimTime, bool> Empowered { get; set; } = _ => false;
+
+    public double EmpoweredMultiplier { get; set; } = 1.0;
+
+    public int CleaveTargets { get; set; }
 
     public double CleaveMultiplier { get; set; }
 
@@ -23,17 +27,18 @@ public partial class TemporalBarrage : AeonaAbility
         SetChannel(tuned.AbilityChannelTime, tuned.AbilityChannelTick);
         ManaCost = tuned.AbilityCost;
         HealsAnAlly = true;
-        Dealt += (ctx, target, dealt, _) =>
-        {
-            Aeona.Relay(ctx, this, dealt);
-            if (target != _boltTarget) Aeona.GainChrona(ctx, CleaveChrona, target);
-        };
+        Dealt += (ctx, _, dealt, _) => Aeona.Relay(ctx, this, dealt);
     }
 
-    private EnemyTarget? _boltTarget;
+    private readonly List<EnemyTarget> _cleaved = new();
+    private bool _empowered;
+    private bool _cleaveChosen;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
+        var now = ctx.CurrentTime;
+        _empowered = Empowered(now);
+        _cleaveChosen = false;
         TriggerCooldown(ctx);
         PayCosts(ctx);
         HealedAlly = Owner.CastMember;
@@ -52,34 +57,41 @@ public partial class TemporalBarrage : AeonaAbility
 
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
-        var now = ctx.CurrentTime;
-        Bolted?.Invoke(ctx);
         if (StruckEnemy is { IsSleeping: false } primary)
         {
-            _boltTarget = primary;
             GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain, Tuned.ResourceGainCrit, primary);
-            DealReported(ctx, primary, fraction * PrimaryMultiplier(now));
-            var cleave = CleaveTargets(now);
-            if (cleave > 0)
-            {
-                var struck = 0;
-                foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(primary), ctx))
-                {
-                    if (enemy == primary) continue;
-                    if (struck++ >= cleave) break;
-                    DealReported(ctx, enemy, fraction * CleaveMultiplier);
-                }
-            }
-            return;
+            if (_empowered) Cleave(ctx, primary, fraction);
+            DealReported(ctx, primary, _empowered ? fraction * EmpoweredMultiplier : fraction);
         }
-        var member = HealedMember(ctx);
-        if (member == null) return;
-        GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain, Tuned.ResourceGainCrit);
-        Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction);
-        HealedBolt?.Invoke(ctx, member);
+        else if (HealedMember(ctx) is { } member)
+        {
+            GainChronaRollingCrit(ctx, ChronaCritKey, Tuned.ResourceGain, Tuned.ResourceGainCrit);
+            Heal(ctx, member, Tuned.HealIntellectCoefficient * fraction);
+            if (_empowered) EmpoweredHeal?.Invoke(member);
+        }
+        Bolted?.Invoke(ctx);
     }
 
-    public event Action<SimulationContext, PartyMember>? HealedBolt;
+    private void Cleave(SimulationContext ctx, EnemyTarget primary, double fraction)
+    {
+        if (!_cleaveChosen || Owner.FollowsLog) ChooseCleaved(ctx, primary);
+        foreach (var enemy in _cleaved)
+        {
+            if (!enemy.IsSleeping) DealReported(ctx, enemy, fraction * CleaveMultiplier);
+            Aeona.GainChrona(ctx, CleaveChrona, enemy);
+        }
+    }
+
+    private void ChooseCleaved(SimulationContext ctx, EnemyTarget primary)
+    {
+        _cleaveChosen = true;
+        _cleaved.Clear();
+        foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(primary), ctx))
+        {
+            if (_cleaved.Count >= CleaveTargets) return;
+            if (enemy != primary) _cleaved.Add(enemy);
+        }
+    }
 
     private PartyMember? HealedMember(SimulationContext ctx)
     {
