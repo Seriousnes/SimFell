@@ -155,7 +155,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
             {
                 if (ctx.FindEnemy(unit.Id, unit.Instance) is { } enemy) struck.Add(enemy);
             }
-            if (struck.Count > 0) return struck;
+            if (struck.Any(candidates.Contains)) return struck;
         }
         return Engaged(candidates, ctx);
     }
