@@ -9,12 +9,15 @@ public sealed partial class LunarlightSalvo : Ability
     public const int EruptEffectId = 2832;
     public const string EruptName = "Lunarlight Salvo: Erupt";
     public static readonly ProcKey EruptProcKey = ProcKey.Of("lunarlight_salvo_erupt");
+    public static readonly ProcKey UntaggedEruptProcKey = ProcKey.Of("lunarlight_salvo_erupt_untagged");
 
     public List<Func<int, double>> ChanceMultipliers { get; } = new();
 
     public HashSet<int> KeepsMarkFor { get; } = new();
 
     private readonly ControlledRandomBool _salvoRoll = new();
+
+    private readonly ControlledRandomBool _eruptRoll = new();
 
     private readonly HashSet<int> _noSalvo;
 
@@ -27,7 +30,11 @@ public sealed partial class LunarlightSalvo : Ability
         _erupt = new Erupt(owner);
         _noSalvo = [Shoot.AbilityId, DamageLogId, _erupt.DamageLogId];
         owner.OnDamageDealt += OnHit;
-        owner.FightBegun += _ => _salvoRoll.Reset();
+        owner.FightBegun += _ =>
+        {
+            _salvoRoll.Reset();
+            _eruptRoll.Reset();
+        };
     }
 
     public Ability Eruption => _erupt;
@@ -45,10 +52,9 @@ public sealed partial class LunarlightSalvo : Ability
         if (!_salvoRoll.Roll(ctx, keepsMark ? KeptMarkProcKey : ProcKey, chance, enemy)) return;
         if (!keepsMark) enemy.Auras.ConsumeStack(LunarlightMark.Debuff, now);
         DealDamage(ctx, enemy);
-        if (hit.AbilityId == HeartseekerBarrage.AbilityId && ctx.Outcomes.RollProc(EruptProcKey, Tuned.ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc, ctx))
-        {
-            _erupt.Strike(ctx, enemy);
-        }
+        var isBarrage = hit.AbilityId == HeartseekerBarrage.AbilityId;
+        var erupts = _eruptRoll.Roll(ctx, isBarrage ? EruptProcKey : UntaggedEruptProcKey, Tuned.ChanneledMultiProjectileDebuffTriggerAoeHitChanceToProc);
+        if (isBarrage && erupts) _erupt.Strike(ctx, enemy);
     }
 
     private sealed class Erupt : Ability

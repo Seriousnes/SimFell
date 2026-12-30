@@ -378,8 +378,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
         _verifier.CheckTickCount(ctx, effect, reserved);
     }
 
+    private readonly SimulationRng _unloggedRolls = new(SimulationRng.DefaultSeed);
+
     public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
     {
+        var evidence = ProcEvidence.For(procKey);
+        if (evidence is { IsUnlogged: true }) return _unloggedRolls.Roll(chance);
+
         if (!ProcStats.TryGetValue(procKey, out var stats))
         {
             stats = new ProcRollStats(procKey.Name);
@@ -388,7 +393,6 @@ public sealed class LogOutcomeSource : IOutcomeSource
         stats.Rolls++;
         stats.ExpectedProcs += Math.Clamp(chance, 0.0, 1.0);
 
-        var evidence = ProcEvidence.For(procKey);
         if (evidence == null)
         {
             _verifier.Report(ctx, IssueCategory.Procs, IssueEntity.Proc(procKey), $"Proc '{procKey}' has no evidence listed in ProcEvidence; treated as not procced", $"proc without evidence: {procKey}");

@@ -111,6 +111,57 @@ public class ElarionLunarlightMark
     }
 
     [Fact]
+    public void Erupts_25_Percent_Roll_Rises_With_Every_Salvo_And_Only_A_Barrage_Salvo_Erupts()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true
+            : key == LunarlightSalvo.UntaggedEruptProcKey || key == LunarlightSalvo.EruptProcKey ? false
+            : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: 3, on: fight.Enemy);
+
+        fight.Cast<FocusedShot>();
+        fight.Cast<FocusedShot>();
+        fight.Cast<HeartseekerBarrage>();
+
+        double[] untagged = [1 - 0.9042456, 1 - Math.Pow(0.9042456, 2)];
+        Assert.Equal(untagged, procs.ChancesOf(LunarlightSalvo.UntaggedEruptProcKey), (one, other) => Math.Abs(one - other) < 1e-6);
+        Assert.Equal(1 - Math.Pow(0.9042456, 3), procs.ChancesOf(LunarlightSalvo.EruptProcKey).First(), 1e-6);
+        Assert.Empty(fight.Damage(LunarlightSalvo.EruptName));
+    }
+
+    [Fact]
+    public void A_Successful_Roll_Of_Another_Salvo_Starts_The_Miss_Count_Again_With_No_Erupt()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey || key == LunarlightSalvo.UntaggedEruptProcKey ? true
+            : key == LunarlightSalvo.EruptProcKey ? false
+            : null);
+        fight.Apply(LunarlightMark.Debuff, stacks: 2, on: fight.Enemy);
+
+        fight.Cast<FocusedShot>();
+        Assert.Empty(fight.Damage(LunarlightSalvo.EruptName));
+        fight.Cast<HeartseekerBarrage>();
+
+        Assert.Equal(1 - 0.9042456, procs.ChancesOf(LunarlightSalvo.EruptProcKey).First(), 1e-6);
+        Assert.Empty(fight.Damage(LunarlightSalvo.EruptName));
+    }
+
+    [Fact]
+    public void Erupts_Miss_Count_Starts_Again_With_Each_Fight()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var procs = fight.ForceProcs(key => key == LunarlightSalvo.ProcKey ? true : key == LunarlightSalvo.UntaggedEruptProcKey ? false : null);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemy);
+        fight.Cast<FocusedShot>();
+
+        fight.Hero.BeginFight(fight.Hero.SimContext!);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemy);
+        fight.Cast<FocusedShot>();
+
+        Assert.Equal(1 - 0.9042456, procs.ChancesOf(LunarlightSalvo.UntaggedEruptProcKey).Last(), 1e-6);
+    }
+
+    [Fact]
     public void Shoot_Never_Calls_Down_A_Salvo()
     {
         var fight = StepFights.Elarion();

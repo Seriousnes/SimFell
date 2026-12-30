@@ -43,7 +43,7 @@ public static class ProcEvidence
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false);
+        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false, bool IsUnlogged = false);
 
     public static readonly Evidence[] All =
     [
@@ -117,6 +117,7 @@ public static class ProcEvidence
         new(LunarlightSalvo.KeptMarkProcKey, LogIds.Effect(LunarlightSalvo.DamageEffectId), StackLossLogId: LunarlightMark.Debuff.LogId,
             StackLoss: false, ReservesHit: true),
         new(LunarlightSalvo.EruptProcKey, LogIds.Effect(LunarlightSalvo.EruptEffectId), DelaySeconds: 0.1, MinDelaySeconds: -0.01),
+        new(LunarlightSalvo.UntaggedEruptProcKey, 0, IsUnlogged: true),
         new(LunarlightMark.TargetProcKey, LunarlightMark.Debuff.LogId, StackJump: 1),
         new(Elarion.RefundMarkTargetProcKey, LunarlightMark.Debuff.LogId, StackJump: 1),
         new(CelestialShot.ImpetusProcKey, CelestialShot.Impetus.LogId),
