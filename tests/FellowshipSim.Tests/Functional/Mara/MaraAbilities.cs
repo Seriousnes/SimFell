@@ -604,7 +604,7 @@ public class MaraAbilities
     }
 
     [Fact]
-    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_By_An_Enemy_With_No_Cast()
+    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_From_The_Front_By_An_Enemy_With_No_Cast()
     {
         var fight = StepFights.Mara();
         var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
@@ -612,7 +612,7 @@ public class MaraAbilities
         fight.Cast<Attack>();
 
         Assert.Equal([0.05], procs.ChancesOf(Attack.MissedProcKey));
-        Assert.Equal([0.05], procs.ChancesOf(Attack.DodgedProcKey));
+        Assert.Equal(0.0185, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
     }
 
     [Fact]

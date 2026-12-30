@@ -26,7 +26,7 @@ public partial class Attack : MaraAbility
         TriggerCooldown(ctx);
         if (target is not { IsSleeping: false }) return;
         var avoided = ctx.Outcomes.RollProc(MissedProcKey, Tuned.MissChance, ctx, target)
-            || ctx.Outcomes.RollProc(DodgedProcKey, target.IsCasting ? 0.0 : Tuned.DodgeChance, ctx, target);
+            || ctx.Outcomes.RollProc(DodgedProcKey, target.IsCasting ? 0.0 : Tuned.DodgeChance * (1.0 - Mara.Tuned.BehindShare), ctx, target);
         DealDamage(ctx, target, avoided ? 0.0 : 1.0, canCrit: !avoided);
         Swung?.Invoke(ctx, target);
     }

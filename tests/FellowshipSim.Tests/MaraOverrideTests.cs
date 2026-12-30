@@ -166,6 +166,19 @@ public class MaraOverrideTests
         Assert.Equal([chance], procs.ChancesOf(StealthBackstab.StealthFromBehindProcKey));
     }
 
+    [Theory]
+    [InlineData(null, 0.0185)]
+    [InlineData(1.0, 0.0)]
+    [InlineData(0.0, 0.05)]
+    public void An_Enemy_Dodges_Attack_In_The_Share_From_The_Front_Alone(double? share, double chance)
+    {
+        var fight = Fight([], Lines(OfHero("behind_share", share)));
+        var procs = fight.ForceProcs(_ => null);
+        fight.Cast<Attack>();
+
+        Assert.Equal(chance, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+    }
+
     [Fact]
     public void A_Backstabs_Hit_With_A_Share_From_Behind_Of_1_Is_1_4_Times_Its_Hit_With_0()
     {
