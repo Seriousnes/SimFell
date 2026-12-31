@@ -1,4 +1,4 @@
-namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
+namespace FellowshipSim.Core.Engine;
 
 public sealed class PeriodicValue(double periodSeconds, double durationSeconds)
 {
