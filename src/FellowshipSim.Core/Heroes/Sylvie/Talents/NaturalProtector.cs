@@ -19,6 +19,11 @@ public partial class NaturalProtector : Talent
         void Shield(SimulationContext ctx, PartyMember member, Ability ability)
         {
             var now = ctx.CurrentTime;
+            if (member.AbsorbOf(hero, AbsorbEffectId, now) is { } running)
+            {
+                ctx.RenewAbsorb(running, member, 0.0, Tuned.TargetAbsorbDuration);
+                return;
+            }
             var amount = Tuned.TargetAbsorbIntellectCoefficient * hero.PrimaryAttribute(now) * (1.0 + hero.Expertise(now));
             ctx.ApplyAbsorb(member, hero, AbsorbEffectId, amount, Tuned.TargetAbsorbDuration, Tuned.TargetAbsorbAbsorbDamageMitigation, ability);
         }

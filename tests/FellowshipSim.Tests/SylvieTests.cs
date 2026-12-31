@@ -564,6 +564,31 @@ public class SylvieTests
     }
 
     [Fact]
+    public void A_Second_Natural_Protector_Keeps_The_Pool_And_Has_18_New_Seconds_By_GE_Mosse_Talent_TargetAbsorb_2240()
+    {
+        var (ctx, hero, _) = Fight(NaturalProtector.TalentId);
+        var enemy = ctx.ActiveEnemies[0];
+        var tank = ctx.Party[1];
+        tank.Health.Restore(tank.Health.Max, ctx);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        var shield = Assert.Single(tank.Absorbs);
+        Assert.Equal(17.55 * Int, shield.Amount, 6);
+        tank.TakeMitigatedDamage(1000, ctx);
+        var left = shield.Amount;
+        Assert.InRange(left, 1, 17.55 * Int - 1);
+        RunTo(ctx, 5);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        Assert.Same(shield, Assert.Single(tank.Absorbs));
+        Assert.Equal(left, shield.Amount, 6);
+        Assert.Equal(18.0, (shield.EndTime - ctx.CurrentTime).TotalSeconds, 6);
+        tank.TakeMitigatedDamage(1_000_000, ctx);
+        Assert.Empty(tank.Absorbs);
+        ctx.Revive(tank, 1.0);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        Assert.Equal(17.55 * Int, Assert.Single(tank.Absorbs).Amount, 6);
+    }
+
+    [Fact]
     public void Jubilee_Evens_The_Partys_Health_Share()
     {
         var (ctx, hero, _) = Fight();
