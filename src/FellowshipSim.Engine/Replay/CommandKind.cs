@@ -22,4 +22,5 @@ public enum CommandKind
     MemberHealth,
     MemberDeath,
     MemberRevive,
+    HarmoniousSoul,
 }

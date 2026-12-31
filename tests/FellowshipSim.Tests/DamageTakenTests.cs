@@ -169,7 +169,7 @@ public class DamageTakenTests
         if (scale == 0.0) Assert.Empty(script.AbsorbCritChances);
     }
 
-    public static TheoryData<string> Immunities => ["The Mountain: Immune"];
+    public static TheoryData<string> Immunities => ["Ancestral Intervention"];
 
     [Theory]
     [MemberData(nameof(Immunities))]

@@ -1,19 +1,12 @@
 using FellowshipSim.Core.Dungeons;
 using FellowshipSim.Core.Dungeons.Affixes;
 using FellowshipSim.Core.Import;
-using Helena = FellowshipSim.Core.Heroes.Helena.Helena;
-using MartialCommand = FellowshipSim.Core.Heroes.Helena.Talents.MartialCommand;
 
 namespace FellowshipSim.Engine.Replay;
 
 internal sealed class HealthReplay
 {
     private const double ReflectedSlackSeconds = 0.0005;
-
-    private const double LoggedTierTolerance = 0.005;
-
-    private const EffectCalculationFlags MartialCommandFlags =
-        EffectCalculationFlags.PhysicalIncomingDamageMultiplier | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
 
     private readonly ReplayScript _script;
     private readonly SimulationContext _ctx;
@@ -102,9 +95,6 @@ internal sealed class HealthReplay
         _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { AbilityId: StormShield.AffixAbilityId }
             && !_hero.Auras.Active(ctx.CurrentTime).Any(a => a.LogId == StormShield.Shield.LogId)
             ? StormShield.Constants.ShieldBuffIncomingDamageMultiplier : 1.0;
-        _ctx.HeroMember.IncomingDamageFactors += (_, ctx) => _hit is { } hit && UnderMartialCommand(hit, ctx.CurrentTime)
-            ? MartialCommand.AllyMultiplierAt(_allyToughnessTier) / MartialCommand.AllyMultiplierAtTopLevel
-            : 1.0;
         _next = 0;
         foreach (var applied in _script.Observations.Absorbs.Where(a => a.IsApplication && a.Target == _playerId && IsLoggedAbsorb(a.Source, a.AbilityId)))
         {
@@ -129,34 +119,6 @@ internal sealed class HealthReplay
             var id = LogIds.Effect(absorb.EffectId);
             EngineAbsorbed[id] = EngineAbsorbed.GetValueOrDefault(id) + amount;
         };
-    }
-
-    private int _allyToughnessTier = Helena.ToughnessTierReductions.Length;
-
-    private bool UnderMartialCommand(LogHitTaken hit, SimTime now) =>
-        (_prepared.Terms(hit).Flags & MartialCommandFlags) != 0 && _hero.Auras.Active(now).Any(a => a.LogId == MartialCommand.PartyBuff.LogId);
-
-    private void FollowAllyToughness(LogHitTaken hit, in IncomingHit incoming)
-    {
-        if (!UnderMartialCommand(hit, _ctx.CurrentTime)) return;
-        if (hit.AllyToughnessShare is { } share) _allyToughnessTier = Helena.ToughnessTier(share);
-        if (!hit.SumHolds || hit.Overkill > 0 || hit.Immune) return;
-        var logged = hit.Absorbed + HitTakenPair.HealthLoss(hit, HookParts(hit));
-        if (logged <= 0) return;
-        var read = _allyToughnessTier;
-        if (GivesLogged(incoming, logged)) return;
-        for (var tier = Helena.ToughnessTierReductions.Length; tier >= 0; tier--)
-        {
-            _allyToughnessTier = tier;
-            if (GivesLogged(incoming, logged)) return;
-        }
-        _allyToughnessTier = read;
-    }
-
-    private bool GivesLogged(in IncomingHit incoming, double logged)
-    {
-        var outcome = IncomingOutcomes.FromHitType(_hit!.HitType);
-        return Math.Abs(_ctx.Mitigate(_ctx.HeroMember, incoming, outcome).Remaining - logged) <= LoggedTierTolerance * logged;
     }
 
     public void Execute(ReplayCommand cmd)
@@ -196,9 +158,7 @@ internal sealed class HealthReplay
             _oracle.HitTaken = hit;
             _oracle.AbsorbCrits = AbsorbCrits(hit);
         }
-        var incoming = new IncomingHit(enemy, hit.AbilityId, hit.AbilityName, amount, school, flags, hit.Tick);
-        FollowAllyToughness(hit, incoming);
-        var taken = _ctx.DealDamageTo(member, incoming);
+        var taken = _ctx.DealDamageTo(member, new IncomingHit(enemy, hit.AbilityId, hit.AbilityName, amount, school, flags, hit.Tick));
         if (_oracle != null)
         {
             _oracle.HitTaken = null;

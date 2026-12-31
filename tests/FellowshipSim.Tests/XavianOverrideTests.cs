@@ -322,6 +322,32 @@ public class XavianOverrideTests
         Check(4, 0.6, Talent("suns_touch", "dot_hot_duration", 6), Talent("suns_touch", "dot_hot_direct_value_to_periodic_value_scaler", 0.6));
     }
 
+    [Fact]
+    public void Suns_Touchs_Heal_Ticks_Are_0_0375_Of_The_Heal_With_No_Multiplier_And_No_Crit_By_Preset_Empty_Of_Effect_2724()
+    {
+        var fight = Fight([SunsTouch.TalentId], []);
+        var hero = (Xavian)fight.Hero;
+        var script = new ScriptedHeals(fight.Context.Outcomes);
+        fight.Context.Outcomes = script;
+        var healed = 0.0;
+        var ticks = new List<double>();
+        hero.BrilliantFlash.SelfHealed += (_, done) => healed = done.Raw;
+        hero.OnHealingDone += (done, _, _, _) =>
+        {
+            if (script.Requests[^1].AbilityId == 1_002_724) ticks.Add(done.Raw);
+        };
+        fight.Apply(Xavian.SwiftReprieval);
+        fight.Cast<BrilliantFlash>();
+        hero.AbilityHealMultipliers.Add((_, _) => 3.0);
+        hero.Auras.Apply(AuraDef.Internal("Test Healing", 0, modifiers: StatModifier.More(StatType.IncomingHealMultiplier, 0.5)), fight.Now);
+        fight.Wait(20.0);
+
+        Assert.True(healed > 0.0);
+        Assert.Equal(8, ticks.Count);
+        Assert.All(ticks, tick => Assert.Equal(0.0375 * healed, tick, 6));
+        Assert.All(script.Requests.Where(r => r.AbilityId == 1_002_724), r => Assert.False(r.CanCrit));
+    }
+
     [Theory]
     [InlineData(null, 2)]
     [InlineData(5, 5)]

@@ -15,6 +15,7 @@ public sealed class DotTracker
         _hero = hero;
         hero.Auras.OnGained += (aura, _, now) => AuraChanged(aura, now);
         hero.Auras.OnRemoved += (aura, now) => AuraChanged(aura, now);
+        hero.Auras.OnStacksLost += (aura, _, now) => AuraChanged(aura, now);
     }
 
     public List<Func<SimTime, double>> RateMultipliers { get; } = new();
@@ -29,7 +30,7 @@ public sealed class DotTracker
 
     public double Rate(DamageOverTime effect, SimTime now)
     {
-        var rate = effect.TicksScaleWithHaste ? 1.0 + _hero.GetHaste(now) : 1.0;
+        var rate = effect.TickHaste.HasFlag(TickHaste.Rate) ? 1.0 + _hero.GetHaste(now) : 1.0;
         foreach (var multiplier in RateMultipliers) rate *= multiplier(now);
         return rate;
     }
@@ -66,14 +67,14 @@ public sealed class DotTracker
         return count;
     }
 
-    public DotInstance Apply(SimulationContext ctx, DamageOverTime effect, EnemyTarget target, double pool = 0.0, int stacks = 1,
-        double cinderScale = 1.0)
+    public DotInstance Apply(SimulationContext ctx, DamageOverTime effect, EnemyTarget target, double pool = 0.0, int stacks = 1)
     {
         Begin(ctx);
         var now = ctx.CurrentTime;
+        var start = ctx.EffectStart;
         var dot = effect.Stacking == DotStacking.Concurrent ? null : On(target).FirstOrDefault(d => d.Effect == effect);
         var duration = effect.Duration;
-        if (dot != null) duration += Math.Min(dot.RemainingSeconds(now), effect.RefreshCarryoverFraction * effect.Duration);
+        if (dot != null) duration += Math.Min(dot.RemainingSeconds(start), effect.RefreshCarryoverFraction * effect.Duration);
         if (dot != null)
         {
             Advance(dot, now);
@@ -86,9 +87,10 @@ public sealed class DotTracker
         }
         else
         {
-            dot = new DotInstance(effect, target, now)
+            dot = new DotInstance(effect, target, start, new RerateDelay(ctx, effect.TickHaste))
             {
                 TickAmount = pool / effect.BaseTicks, Stacks = Math.Min(effect.MaxStacks, stacks), Rate = Rate(effect, now),
+                HeroHaste = _hero.GetHaste(now),
             };
             _active.Add(dot);
             var on = (List<DotInstance>)On(target);
@@ -99,9 +101,8 @@ public sealed class DotTracker
             }
             on.Add(dot);
         }
-        dot.CinderScale = cinderScale;
         dot.FullDurationSeconds = duration;
-        dot.ExpiresAt = now + SimTime.FromSeconds(duration + AuraContainer.ExpiryLagSeconds);
+        dot.ExpiresAt = start + SimTime.FromSeconds(duration + AuraContainer.ExpiryLagSeconds);
         Schedule(ctx, dot);
         UpdateDebuff(effect, target, now);
         Applied?.Invoke(ctx, dot);
@@ -117,6 +118,13 @@ public sealed class DotTracker
         Advance(dot, now);
         dot.ExpiresAt = now + SimTime.FromSeconds(remaining);
         Schedule(ctx, dot);
+    }
+
+    public void AddStacks(SimulationContext ctx, DotInstance dot, int stacks)
+    {
+        if (!dot.IsActive || dot.Stacks >= dot.Effect.MaxStacks) return;
+        dot.Stacks = Math.Min(dot.Effect.MaxStacks, dot.Stacks + stacks);
+        UpdateDebuff(dot.Effect, dot.Target, ctx.CurrentTime);
     }
 
     public void Reset()
@@ -156,12 +164,17 @@ public sealed class DotTracker
     {
         if (_fight == null || _active.Count == 0) return;
         if (!aura.Def.Changes(HasteStats) && !RateAuraIds.Contains(aura.Id)) return;
+        var haste = _hero.GetHaste(now);
         foreach (var dot in _active)
         {
             var rate = Rate(dot.Effect, now);
-            if (Math.Abs(dot.Rate - rate) < Tolerance.Change) continue;
+            var hasteChanged = Math.Abs(dot.HeroHaste - haste) >= Tolerance.Change;
+            if (!hasteChanged && Math.Abs(dot.Rate - rate) < Tolerance.Change) continue;
             Advance(dot, now);
+            dot.Progress -= dot.Delay.SecondsAt(_fight) * dot.Rate;
+            dot.HeroHaste = haste;
             dot.Rate = rate;
+            if (dot.IsTicking && dot.Effect.TickHaste.HasFlag(TickHaste.Delay)) dot.RepeatAt = now + SimTime.FromSeconds(PeriodicEffect.ServerFrameSeconds);
             Schedule(_fight, dot);
         }
     }
@@ -175,6 +188,13 @@ public sealed class DotTracker
 
     private void Schedule(SimulationContext ctx, DotInstance dot)
     {
+        if (dot.IsTicking) return;
+        if (dot.RepeatAt is { } repeatAt)
+        {
+            dot.Event?.Cancel();
+            dot.Event = ctx.ScheduleAt(repeatAt, dot.RepeatAction ??= c => Repeat(c, dot), dot.Effect.Name);
+            return;
+        }
         var toTick = Math.Max(0.0, dot.Effect.BasePeriod - dot.Progress) / dot.Rate;
         var tickAt = dot.LastUpdate + SimTime.FromSeconds(toTick);
         var ticks = tickAt < dot.ExpiresAt;
@@ -195,7 +215,17 @@ public sealed class DotTracker
         Advance(dot, now);
         dot.Progress = 0.0;
         dot.LastTickAt = now;
-        dot.Effect.Tick(ctx, dot, 1.0);
+        TickInFrameTimers(ctx, dot, 1.0);
+        if (dot.IsActive) Schedule(ctx, dot);
+    }
+
+    private void Repeat(SimulationContext ctx, DotInstance dot)
+    {
+        if (!dot.IsActive) return;
+        Advance(dot, ctx.CurrentTime);
+        dot.RepeatAt = null;
+        dot.LastTickAt = ctx.CurrentTime;
+        TickInFrameTimers(ctx, dot, 1.0);
         if (dot.IsActive) Schedule(ctx, dot);
     }
 
@@ -207,9 +237,25 @@ public sealed class DotTracker
         var fraction = Math.Min(1.0, dot.Progress / dot.Effect.BasePeriod);
         if (dot.Effect.PartialFinalTick && fraction > 0 && (now - dot.LastTickAt).TotalSeconds >= PeriodicEffect.MinHastedPartialTickSeconds - Tolerance.Comparison)
         {
-            dot.Effect.Tick(ctx, dot, fraction);
+            TickInFrameTimers(ctx, dot, fraction);
         }
         End(ctx, dot);
+    }
+
+    private static void TickInFrameTimers(SimulationContext ctx, DotInstance dot, double fraction)
+    {
+        var outer = ctx.TickingDamageLogId;
+        var outerTimers = ctx.InFrameTimers;
+        ctx.TickingDamageLogId = dot.Effect.DamageLogId;
+        ctx.InFrameTimers = true;
+        dot.IsTicking = true;
+        try { dot.Effect.Tick(ctx, dot, fraction); }
+        finally
+        {
+            dot.IsTicking = false;
+            ctx.TickingDamageLogId = outer;
+            ctx.InFrameTimers = outerTimers;
+        }
     }
 
     private void End(SimulationContext ctx, DotInstance dot)

@@ -86,6 +86,28 @@ public class GundeRendTests
     }
 
     [Theory]
+    [InlineData(3, 7.0, 6)]
+    [InlineData(3, 9.0, 6)]
+    [InlineData(3, 10.5, 0)]
+    [InlineData(0, 7.0, 3)]
+    [InlineData(0, 9.0, 0)]
+    public void A_Second_Slaughter_Adds_To_Massacre_And_Restarts_Its_8_Seconds_And_One_With_No_Rend_Does_Neither_By_The_Graph(
+        int secondRend, double seconds, int stacks)
+    {
+        var (hero, ctx, enemy) = Fight([Massacre.TalentId]);
+        var slaughter = hero.GetAbility<Slaughter>()!;
+        hero.Rend.Apply(ctx, enemy, 3 * hero.PrimaryAttribute(ctx.CurrentTime));
+        slaughter.Execute(ctx, enemy);
+        ctx.RunUntil(SimTime.FromSeconds(2.0));
+        if (secondRend > 0) hero.Rend.Apply(ctx, enemy, secondRend * hero.PrimaryAttribute(ctx.CurrentTime));
+
+        slaughter.Execute(ctx, enemy);
+        ctx.RunUntil(SimTime.FromSeconds(seconds));
+
+        Assert.Equal(stacks, hero.Auras.GetStacks(Massacre.Buff, ctx.CurrentTime));
+    }
+
+    [Theory]
     [InlineData(true)]
     public void Bloodbound_Spirit_Scales_The_Whole_Share(bool reignInBlood)
     {
@@ -125,6 +147,32 @@ public class GundeRendTests
         Assert.Single(ticks);
         var expected = consumed * 1.6 / 10 * 4;
         Assert.InRange(ticks[0], expected * (1.0 - RandomOutcomeSource.DamageSpread), expected * (1.0 + RandomOutcomeSource.DamageSpread));
+    }
+
+    [Theory]
+    [InlineData(0, 3.0)]
+    [InlineData(1, 3.033)]
+    [InlineData(4, 3.133)]
+    public void Each_Change_Of_Haste_Delays_Rends_Tick_A_Server_Frame_And_Keeps_Its_Period_By_The_Tag_Of_Effect_3231(int gains, double tick)
+    {
+        var (hero, ctx, enemy) = Fight([]);
+        var haste = AuraDef.Effect("Haste", 1, maxStacks: gains + 1, modifiers: StatModifier.Add(StatType.Haste, 0.01));
+        var times = new List<double>();
+        hero.OnDamageDealt += (in DamageContext hit) =>
+        {
+            if (hit.AbilityId == Rend.AbilityId) times.Add(ctx.CurrentTime.TotalSeconds);
+        };
+        hero.Rend.Apply(ctx, enemy, 10_000);
+        for (var i = 1; i <= gains; i++)
+        {
+            ctx.RunUntil(SimTime.FromSeconds(0.5 * i));
+            hero.Auras.Apply(haste, ctx.CurrentTime);
+        }
+
+        ctx.RunUntil(SimTime.FromSeconds(7.0));
+
+        Assert.Equal(tick, times[0], 0.002);
+        Assert.Equal(tick + 3.0, times[1], 0.002);
     }
 
     [Fact]

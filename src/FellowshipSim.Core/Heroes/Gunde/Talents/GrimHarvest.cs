@@ -17,6 +17,7 @@ public partial class GrimHarvest : Talent
     {
         var grimCarve = hero.GetAbility<GrimCarve>();
         if (grimCarve == null) return;
+        var stream = ((Gunde)hero).NewRandomStream();
         grimCarve.CastCritChanceBonuses.Add(ctx =>
         {
             if (!hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 0.0;
@@ -26,7 +27,7 @@ public partial class GrimHarvest : Talent
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability is not (ReaversEdge or BloodArc or HeartSplitter or Rupture) || hero.SimContext is not { } ctx) return;
-            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) return;
+            if (!stream.Roll(ctx, ProcKey, Tuned.ProcChance)) return;
             hero.CooldownOf(grimCarve).ResetAll();
             hero.Auras.Apply(Buff, now);
         };

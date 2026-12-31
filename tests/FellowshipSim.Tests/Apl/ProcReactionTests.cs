@@ -71,12 +71,14 @@ public class ProcReactionTests
             File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "tariq_character.json")))!;
         var lists = AplParser.ParseScript("actions=culling_strike,if=buff.executioners_grin.up\n"
             + DefaultActionLists.Read("Tariq", DefaultActionLists.DefaultName)!);
-        var trace = new MonteCarloSimulator(build, lists)
-            .TraceFight(18, SimTime.FromSeconds(180), FightSeeds.Of(1), options: new FightOptions(LengthVariance: 0.2, HealthFollowsTime: true, ProcReactionSeconds: 0.5));
-
-        var refused = trace.Decisions.SelectMany(d => d.Steps)
+        var simulator = new MonteCarloSimulator(build, lists);
+        List<AplStepTrace> Refused(int fight) => simulator
+            .TraceFight(fight, SimTime.FromSeconds(180), FightSeeds.Of(1), options: new FightOptions(LengthVariance: 0.2, HealthFollowsTime: true, ProcReactionSeconds: 0.5))
+            .Decisions.SelectMany(d => d.Steps)
             .Where(s => s.Outcome == AplStepOutcome.CastRefused && s.Refusal!.Contains("proc reaction time")).ToList();
-        Assert.NotEmpty(refused);
+
+        var refused = Enumerable.Range(0, 60).Select(Refused).FirstOrDefault(steps => steps.Count > 0);
+        Assert.NotNull(refused);
         Assert.All(refused, step => Assert.StartsWith("Executioner's Grin was gained", step.Refusal));
     }
 

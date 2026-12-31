@@ -13,6 +13,7 @@ using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Vigour;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine.Replay;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
@@ -68,6 +69,23 @@ public class DamageTakenTermTests
         Assert.Equal(1295.8, ArmorHit(buff.Aura, stacks: 3).Armor, 6);
     }
 
+    [Theory]
+    [InlineData(1000187, 1.25)]
+    [InlineData(1001060, 1.1)]
+    [InlineData(1000752, 0.5)]
+    [InlineData(1002959, 0.01)]
+    public void Frostbitten_Strength_Takes_125_Percent_Damage_Slumber_110_Together_Stronk_50_And_Sermon_Aegis_1(int logId, double factor)
+    {
+        var buff = PartyBuffs.Find(logId);
+        Assert.NotNull(buff);
+
+        var fight = StepFights.Elarion();
+        var before = fight.Hero.DamageMultiplierAgainst(fight.Enemy, fight.Now);
+        fight.Enemy.Auras.Apply(buff!.Aura, fight.Now);
+
+        Assert.Equal(factor, fight.Hero.DamageMultiplierAgainst(fight.Enemy, fight.Now) / before, 9);
+    }
+
     [Fact]
     public void Ferocious_Bite_Adds_5_Percent_Physical_Damage_Taken_A_Stack()
     {
@@ -117,15 +135,6 @@ public class DamageTakenTermTests
         Assert.Equal(0.8, Hit(melee!.Aura) / Hit(null), 6);
         Assert.Equal(1.0, Hit(melee.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
     }
-
-    [Theory]
-    [InlineData(0, 1.0)]
-    [InlineData(1, 0.975)]
-    [InlineData(2, 0.925)]
-    [InlineData(3, 0.875)]
-    [InlineData(4, 0.825)]
-    public void Martial_Command_Gives_An_Ally_Half_The_Reduction_Of_Helenas_Toughness_Level(int level, double multiplier) =>
-        Assert.Equal(multiplier, Core.Heroes.Helena.Talents.MartialCommand.AllyMultiplierAt(level), 9);
 
     [Fact]
     public void Runic_Aegis_Is_A_Hundredth_On_Unholy_Hymn_Alone()

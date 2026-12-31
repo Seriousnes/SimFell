@@ -36,11 +36,14 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 | `drop_tempers` | the tempers [Droptimizer](#droptimizer)'s drops have, or `max` (`max`). A count above an item's most is that item's most |
 | `incoming_damage` | a tank's or a healer's incoming damage (`true`); a DPS hero has none |
 | `deaths` | `false` counts no death: a hit that would kill is healed all the same (`true`) |
+| `position` | the side of the enemy the hero attacks from: `front` or `back`. Without the line a tank attacks from the front, and every other hero from the back. An enemy dodges a melee auto attack from its front alone |
 | `enemy_difficulty` | the Eternal level of a training fight's hits (38) |
 | `party_composition`, `party_member` | [The party](#the-party) |
 | `incoming_hit`, `damage_scale`, `damage_spread`, `damage_interval_spread` | [The damage pattern](#the-damage-pattern) |
 
 A dungeon fight has a [dungeon's lines](#dungeon-text) in place of `duration` and `targets`.
+
+Mara's Backstab and Stealth Backstab deal 1.4 times the damage from the back (`position=back`, her default).
 
 ## Overrides
 
@@ -163,7 +166,7 @@ role=healer
 | --- | --- | --- |
 | `role` | `tank`, `healer` or `dps` | the role of the member's hero, else `dps` |
 | `hero` | a hero's name | Helena, Vigour or Elarion, by role |
-| the stat lines above | the member's totals, as its character sheet shows them | the simulated hero's |
+| the stat lines above | the member's totals, as its character sheet shows them. In a Sylvie sim, `stamina` includes her Natural Selection (x1.25) | the simulated hero's; in a Sylvie sim, Stamina x1.25 |
 | `damage_taken` | a tank's share of each hit it takes: `<physical auto attack>/<physical>/<magic>` | its hero's (`TankMemberShares`) |
 | `sustain` | the share of each hit left after the heals and absorbs of every player but the simulated hero | its hero's; 1 for a healer |
 
@@ -215,7 +218,7 @@ enemies are, and a kind's time runs in its own phase alone. In a tank's sim the 
 ### The default list
 
 A profile with incoming damage and no `incoming_hit` line has the lines of `DamagePatternDefaults`, measured from logged
-fights with `tools/measure-damage-pattern.cs`. Their names, for conditions on `incoming_hit.<name>.in`:
+fights. Their names, for conditions on `incoming_hit.<name>.in`:
 
 - Boss: `boss_auto_attack_tank`, `boss_auto_attack_not_tank`, `boss_tank_buster_physical`, `boss_tank_buster_magic`,
   `boss_physical_hit_tank`, `boss_physical_hit_not_tank`, `boss_spell_tank`, `boss_spell_not_tank`, `boss_aoe`,

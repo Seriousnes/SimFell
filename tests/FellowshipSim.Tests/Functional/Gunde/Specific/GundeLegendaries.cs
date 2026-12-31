@@ -5,6 +5,12 @@ namespace FellowshipSim.Tests.Functional;
 
 public class GundeLegendaries
 {
+    private static void AssertChancesOnAStream(double first, int rolls, IReadOnlyList<double> chances)
+    {
+        Assert.Equal(rolls, chances.Count);
+        for (var i = 0; i < rolls; i++) Assert.Equal(1.0 - Math.Pow(1.0 - first, i + 1), chances[i], 1e-5);
+    }
+
     [Theory]
     [InlineData(true, 5)]
     public void Bloody_Mess_Makes_Grim_Carve_Spin_2_More_Times(bool legendary, int spins)
@@ -15,6 +21,20 @@ public class GundeLegendaries
         fight.Wait(3.0);
 
         Assert.Equal(spins, fight.Damage<GrimCarve>().Count);
+    }
+
+    [Fact]
+    public void Bloody_Mess_Adds_Its_Two_Spins_On_Grim_Carves_Aoe_Period_Of_Half_A_Second()
+    {
+        var fight = StepFights.Gunde(legendaries: [BloodyMess.HeadItemId]);
+
+        fight.Cast<GrimCarve>();
+        fight.Wait(3.0);
+
+        var spins = fight.Damage<GrimCarve>().Select(spin => spin.Time.TotalSeconds).ToList();
+        double[] gaps = [0.467, 0.5, 0.5, 0.5];
+        Assert.Equal(gaps.Length, spins.Count - 1);
+        for (var i = 0; i < gaps.Length; i++) Assert.Equal(gaps[i], spins[i + 1] - spins[i], 0.002);
     }
 
     [Theory]
@@ -32,14 +52,45 @@ public class GundeLegendaries
     }
 
     [Fact]
-    public void Bleeding_Hearts_Has_A_25_Percent_Chance_Of_An_Extra_Strike()
+    public void Bleeding_Hearts_Rolls_The_Double_Strike_Chance_Of_25_Percent_On_A_Controlled_Random_Bool()
     {
         var fight = StepFights.Gunde(legendaries: [BleedingHearts.ChestItemId]);
         var procs = fight.ForceProcs(key => key == BleedingHearts.ProcKey ? false : null);
 
         fight.Cast<HeartSplitter>();
+        fight.Cast<HeartSplitter>();
 
-        Assert.Equal([0.25], procs.ChancesOf(BleedingHearts.ProcKey));
+        AssertChancesOnAStream(0.095754, 2, procs.ChancesOf(BleedingHearts.ProcKey));
+    }
+
+    [Fact]
+    public void Bleeding_Hearts_Rolls_Again_In_The_Second_Strike_And_Never_Strikes_A_Third_Time()
+    {
+        var fight = StepFights.Gunde(legendaries: [BleedingHearts.ChestItemId]);
+        var procs = fight.ForceProcs(key => key == BleedingHearts.ProcKey ? true : null);
+
+        fight.Cast<HeartSplitter>();
+        fight.Wait(2.0);
+
+        using var check = new Checks(fight);
+        check.Equal(2, procs.ChancesOf(BleedingHearts.ProcKey).Count);
+        check.Equal(2, fight.Damage<HeartSplitter>().Count);
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.4)]
+    [InlineData(1.0, 0.2)]
+    public void Bleeding_Hearts_Second_Strike_Comes_After_Its_Delay_Between_Strikes_Of_0_4_Seconds_Over_Haste(double haste, double delay)
+    {
+        var fight = StepFights.Gunde(haste: haste, legendaries: [BleedingHearts.ChestItemId]);
+        fight.ForceProcs(key => key == BleedingHearts.ProcKey ? true : null);
+
+        fight.Cast<HeartSplitter>();
+        fight.Wait(1.0);
+
+        var strikes = fight.Damage<HeartSplitter>();
+        Assert.Equal(2, strikes.Count);
+        Assert.Equal(delay, (strikes[1].Time - strikes[0].Time).TotalSeconds, 0.002);
     }
 
     [Theory]

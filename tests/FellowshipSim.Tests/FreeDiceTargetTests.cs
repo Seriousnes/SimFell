@@ -1,12 +1,16 @@
 using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Heroes.Elarion.Abilities;
 using FellowshipSim.Engine.Replay;
 using FellowshipSim.Logs;
+using FellowshipSim.Tests.Functional;
 
 namespace FellowshipSim.Tests;
 
 public class FreeDiceTargetTests
 {
+    private const int HitId = 7;
+
     [Fact]
     public async Task Time_Shards_The_Log_Shows_Landing_Nowhere_Count_Nothing()
     {
@@ -32,6 +36,80 @@ public class FreeDiceTargetTests
         Assert.Equal(157, log(remnant));
         Assert.Equal(157, dice(remnant));
     }
+
+    [Fact]
+    public void The_Preferred_Enemy_Is_Struck_While_The_Log_Has_A_Hit_On_It()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+        var dice = Dice(enemies[0], enemies[2]);
+
+        for (var i = 0; i < 20; i++) Assert.Same(enemies[2], dice.ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[2]));
+    }
+
+    [Fact]
+    public void Without_A_Logged_Hit_On_The_Preferred_Enemy_The_Target_Is_One_The_Log_Has_A_Hit_On()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+        var dice = Dice(enemies[0], enemies[2]);
+
+        var struck = Enumerable.Range(0, 50).Select(_ => dice.ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[1])).ToHashSet();
+
+        Assert.Equal(new HashSet<EnemyTarget?> { enemies[0], enemies[2] }, struck);
+    }
+
+    [Fact]
+    public void Without_A_Logged_Hit_On_Any_Enemy_The_Preferred_Enemy_Is_Struck()
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+
+        Assert.Same(enemies[1], Dice().ChooseTarget(HitId, enemies, fight.Context, preferred: enemies[1]));
+        Assert.Null(Dice().ChooseTarget(HitId, enemies, fight.Context));
+    }
+
+    [Fact]
+    public void A_Starfall_Volley_Arrow_Strikes_The_Enemies_With_A_Logged_Volley_Hit_Alone()
+    {
+        const int volleyId = 126;
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+
+        Assert.Equal([true, false, true], Rolls(DiceOf(volleyId, 0.5, enemies[0], enemies[2])));
+        Assert.Equal([false, true, false], Rolls(DiceOf(HitId, 0.5, enemies[1])));
+        Assert.Equal([true, false, true], Rolls(Dice(enemies[0], enemies[2])));
+
+        bool[] Rolls(FreeDiceOutcomeSource dice) =>
+            enemies.Select(enemy => dice.RollProc(StarfallVolley.ArrowProcKey, 1.0, fight.Context, enemy)).ToArray();
+    }
+
+    [Theory]
+    [InlineData(1.5, true)]
+    [InlineData(2.5, true)]
+    [InlineData(3.5, false)]
+    public void An_Enemy_Hit_After_The_Next_Cast_And_Before_The_One_After_It_Can_Be_Struck(double hitAt, bool struck)
+    {
+        var fight = StepFights.Elarion(enemies: 3);
+        var enemies = fight.Context.AllEnemies;
+        var script = Script(HitId, hitAt, enemies[1]);
+        script.Commands.AddRange(new[] { 0.0, 2.0, 3.0 }.Select(time => new ReplayCommand { Kind = CommandKind.Cast, Time = time }));
+        var dice = new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions());
+
+        Assert.Equal(struck ? enemies[1] : null, dice.ChooseTarget(HitId, enemies, fight.Context));
+    }
+
+    private static ReplayScript Script(int abilityId, double time, params EnemyTarget[] hit)
+    {
+        var script = new ReplayScript();
+        script.Observations.Damage.AddRange(hit.Select(enemy => new LogDamage { AbilityId = abilityId, Time = time, Target = new UnitRef(enemy.Id, enemy.InstanceId), Amount = 1 }));
+        return script;
+    }
+
+    private static FreeDiceOutcomeSource DiceOf(int abilityId, double time, params EnemyTarget[] hit) =>
+        new(Script(abilityId, time, hit), new SimulationRng(1), new ReplayOptions());
+
+    private static FreeDiceOutcomeSource Dice(params EnemyTarget[] hit) => DiceOf(HitId, 0.0, hit);
 
     private readonly record struct HitCounts(Func<int, int> Log, Func<int, int> Dice);
 

@@ -31,25 +31,24 @@ public class MaraLegendaries
     }
 
     [Fact]
-    public void From_The_Shadows_Has_A_15_Percent_Chance_On_Each_Hit_On_A_Bleeding_Enemy()
+    public void From_The_Shadows_Rolls_A_15_Percent_Controlled_Chance_On_Each_Bleed_Tick_Alone()
     {
         var fight = StepFights.Mara(legendaries: [FromTheShadows.HeadItemId]);
         var procs = fight.ForceProcs(key => key == FromTheShadows.ProcKey ? false : null);
 
         fight.Cast<Backstab>();
-        var rollsBeforeTheBleed = procs.ChancesOf(FromTheShadows.ProcKey).Count;
         fight.Set(Mara.ComboPoints, 1);
         fight.Cast<HemorrhagingStrike>();
-        var bleedStart = fight.Damage<HemorrhagingStrike>().Single().Time;
-        fight.Wait(6);
-        var hitsOnTheBleedingEnemy = fight.DamageBetween(after: bleedStart);
+        fight.Cast<Backstab>();
+        fight.Wait(9);
+        var bleedTicks = fight.Damage("Hemorrhage").Count;
         var chances = procs.ChancesOf(FromTheShadows.ProcKey);
 
         using var check = new Checks(fight);
-        check.Equal(0, rollsBeforeTheBleed);
-        check.True(hitsOnTheBleedingEnemy.Count > 0);
-        check.Equal(hitsOnTheBleedingEnemy.Count, chances.Count);
-        check.True(chances.All(chance => chance == 0.15));
+        check.True(bleedTicks > 1);
+        check.Equal(bleedTicks, chances.Count);
+        for (var roll = 0; roll < chances.Count; roll++)
+            check.Equal(1 - Math.Pow(0.9649663, roll + 1), chances[roll], 1e-6);
     }
 
     [Fact]
@@ -148,22 +147,21 @@ public class MaraLegendaries
         return new BurstDamage(bursts.Single(hit => hit.Target == fight.Enemy.Name).Value, bursts.Single(hit => hit.Target != fight.Enemy.Name).Value);
     }
 
-    [Theory]
-    [InlineData(true)]
-    public void Hemotoxins_Burst_Takes_From_The_Shadows_Once_And_Maiden_Of_Death_Once(bool gushingBlood)
+    [Fact]
+    public void Hemotoxins_Burst_Has_The_Tick_Rate_Of_The_Copy_And_Maiden_Of_Death_Once()
     {
-        var withFts = HemotoxinBurst(gushingBlood, fromTheShadows: true, maiden: true);
-        var withoutFts = HemotoxinBurst(gushingBlood, fromTheShadows: false, maiden: true);
-        var withoutMaiden = HemotoxinBurst(gushingBlood, fromTheShadows: true, maiden: false);
+        var withFts = HemotoxinBurst(gushingBlood: true, fromTheShadows: true, maiden: true);
+        var withoutFts = HemotoxinBurst(gushingBlood: true, fromTheShadows: false, maiden: true);
+        var withoutMaiden = HemotoxinBurst(gushingBlood: true, fromTheShadows: true, maiden: false);
         var withoutGushingBlood = HemotoxinBurst(gushingBlood: false, fromTheShadows: true, maiden: true);
 
         using var check = new Checks();
-        check.Ratio(1 / 0.87, withFts.Target / withoutFts.Target, what: "From the Shadows on the target's burst");
-        check.Ratio(1 / 0.87, withFts.Nearby / withoutFts.Nearby, what: "From the Shadows on the other enemy's burst");
-        check.Ratio(1.2, withFts.Target / withoutMaiden.Target, what: "Maiden of Death on the target's burst");
-        check.Ratio(1.2, withFts.Nearby / withoutMaiden.Nearby, what: "Maiden of Death on the other enemy's burst");
-        check.Ratio(1.0, withFts.Target / withoutGushingBlood.Target, what: "Gushing Blood on the target's burst");
-        check.Ratio(1.0, withFts.Nearby / withoutGushingBlood.Nearby, what: "Gushing Blood on the other enemy's burst");
+        check.Ratio(1 / 0.87 / 0.87, withFts.Target / withoutFts.Target, what: "From the Shadows on the target's burst");
+        check.Ratio(1 / 0.87 / 0.87, withFts.Nearby / withoutFts.Nearby, what: "From the Shadows on the other enemy's burst");
+        check.Ratio(1.2 / 0.87, withFts.Target / withoutMaiden.Target, what: "Maiden of Death on the target's burst");
+        check.Ratio(1.2 / 0.87, withFts.Nearby / withoutMaiden.Nearby, what: "Maiden of Death on the other enemy's burst");
+        check.Ratio(1 / 0.87, withFts.Target / withoutGushingBlood.Target, what: "Gushing Blood on the target's burst");
+        check.Ratio(1 / 0.87, withFts.Nearby / withoutGushingBlood.Nearby, what: "Gushing Blood on the other enemy's burst");
     }
 
     [Theory]

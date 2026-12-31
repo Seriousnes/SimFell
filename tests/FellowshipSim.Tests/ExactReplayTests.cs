@@ -125,6 +125,48 @@ public class ExactReplayTests
         Assert.Equal(0, driver.Context.TotalDamage);
     }
 
+    [Fact]
+    public void Temptations_Gain_By_The_Looping_Timer_Of_Ability_553_Is_In_The_Frames_Timers()
+    {
+        var logId = LogIds.Effect(PartyBuffs.TemptationEffectId);
+        var script = Script([
+            new ReplayCommand { Time = 1.0, Kind = CommandKind.ExternalAura, AuraEventType = LogAuraType.ApplyBuff, AbilityId = logId,
+                AbilityName = "Temptation", Source = Dummy, Target = new UnitRef(1, 1) },
+            new ReplayCommand { Time = 2.0, Kind = CommandKind.ExternalAura, AuraEventType = LogAuraType.ApplyBuff,
+                AbilityId = LogIds.Effect(PartyBuffs.ShadowsDefeatEffectId), AbilityName = "Shadow's Defeat", Source = Dummy, Target = new UnitRef(1, 1) },
+        ], []);
+
+        Assert.True(GainedInTimers(script, logId));
+        Assert.False(GainedInTimers(script, LogIds.Effect(PartyBuffs.ShadowsDefeatEffectId)));
+    }
+
+    [Fact]
+    public void A_Correction_To_The_Logs_Stacks_Has_No_Server_Frame_Of_Delay()
+    {
+        var (commands, _, _) = FrostBoltCast(Script([], []));
+        var probe = ReplayDriver.CreateHero(Script([], []));
+        var def = ModeledAuras.Defs(probe).Values.First(aura => aura.Changes(AuraDef.MaskOf(StatType.Haste)));
+        var script = Script(commands, []);
+        script.Observations.Auras.Add(new LogAura
+        {
+            Time = 0.8, Type = LogAuraType.ApplyBuff, AbilityId = def.LogId, AbilityName = def.Name, Source = new UnitRef(1, 1), Target = new UnitRef(1, 1),
+        });
+
+        Assert.True(GainedInTimers(script, def.LogId));
+    }
+
+    private static bool GainedInTimers(ReplayScript script, int logId)
+    {
+        var driver = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false });
+        var gains = new List<bool>();
+        driver.Context.Player.Auras.OnGained += (aura, _, _) =>
+        {
+            if (aura.Def.LogId == logId) gains.Add(driver.Context.InFrameTimers);
+        };
+        driver.Run();
+        return gains[0];
+    }
+
     private sealed class TickFight
     {
         public TickFight(params double[] logTicks) : this(logTicks.Select(t => Hit(t, TickId, 100))) { }
@@ -176,7 +218,7 @@ public class ExactReplayTests
         }
         var fight = new TickFight(log.ToArray());
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy);
+            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy, tickHaste: TickHaste.Rate);
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(6));
 
@@ -199,7 +241,7 @@ public class ExactReplayTests
         }
         var fight = new TickFight(log.ToArray());
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy, damageOverTime: true);
+            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy, damageOverTime: true, tickHaste: TickHaste.Rate);
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(6));
 
@@ -233,7 +275,7 @@ public class ExactReplayTests
                 {
                     c.ApplyDamage(fight.Hero, enemy, 100 * fraction, TickId, TallyName.Of("Test Pulse"), canCrit: false, 0.0, 1.0);
                 }
-            }, damageLogId: TickId);
+            }, damageLogId: TickId, tickHaste: TickHaste.Rate);
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(5));
 

@@ -21,44 +21,22 @@ public partial class FrostweaversWrath : Talent
         }
         hero.OnResourceGained += (resource, _, _, ctx) => Roll(resource, ctx);
         hero.OnResourceRefunded += (resource, _, ctx) => Roll(resource, ctx);
-        double UseOnImpact(SimulationContext ctx)
-        {
-            if (!hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 0.0;
-            hero.Auras.ConsumeStack(Buff, ctx.CurrentTime);
-            return Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
-        }
-        foreach (var comets in hero.Abilities.OfType<IceComet>()) comets.ImpactCritChanceBonuses.Add(UseOnImpact);
-        var blast = hero.Abilities.FirstOrDefault(a => a.GetType() == typeof(GlacialBlast));
-        if (blast != null)
-        {
-            blast.HitCritChanceBonuses.Add(ctx => hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);
-            hero.OnDamageDealtBy(blast.DamageLogId, (in dmg) =>
-            {
-                if (hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
-            });
-        }
-        var talons = hero.GetAbility<TalonStrike>();
-        var talonFirstSpike = false;
-        if (talons != null)
-        {
-            talons.HitCritChanceBonuses.Add(ctx => talonFirstSpike && hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0);
-            hero.OnDamageDealtBy(talons.DamageLogId, (in dmg) =>
-            {
-                if (!talonFirstSpike) return;
-                talonFirstSpike = false;
-                if (hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
-            });
-        }
+        EnemyTarget? lastCastTarget = null;
+        hero.FightBegun += _ => lastCastTarget = null;
         hero.OnCastResolving += cast =>
         {
-            if (cast.Ability == talons)
-            {
-                talonFirstSpike = true;
-                return;
-            }
-            if (cast.Ability is IceComet || cast.Ability == blast || cast.Ability is not GlacialBlast || !hero.Auras.HasAura(Buff, cast.Time)) return;
-            hero.Auras.ConsumeStack(Buff, cast.Time);
-            cast.CritChance += Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance;
+            if (cast.Source == null && cast.Target != null && cast.Ability.TargetedOffensive) lastCastTarget = cast.Target;
         };
+        double CritChanceNow(SimulationContext ctx) =>
+            hero.Auras.HasAura(Buff, ctx.CurrentTime) ? Tuned.TalentChanceOnOrbGainNextSpenderCritIncreaseBuffCritChance : 0.0;
+        foreach (var comets in hero.Abilities.OfType<IceComet>()) comets.ImpactCritChanceBonuses.Add(CritChanceNow);
+        foreach (var blasts in hero.Abilities.OfType<GlacialBlast>()) blasts.HitCritChanceBonuses.Add(CritChanceNow);
+        foreach (var spender in hero.Abilities.Where(ability => ability is IceComet or GlacialBlast))
+        {
+            hero.OnDamageDealtBy(spender.DamageLogId, (in dmg) =>
+            {
+                if (dmg.Target == lastCastTarget && hero.Auras.HasAura(Buff, dmg.Timestamp)) hero.Auras.ConsumeStack(Buff, dmg.Timestamp);
+            });
+        }
     }
 }

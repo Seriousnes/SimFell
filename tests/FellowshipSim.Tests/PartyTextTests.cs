@@ -183,7 +183,7 @@ public class PartyTextTests(ITestOutputHelper output)
         Assert.Equal(new PartyMemberSpec("X", Role.Tank, "Xavian", 1000, 800, TankMemberShares.Xavian, Sustain: TankMemberShares.XavianSustain), Resolve("party_member=X,hero=xavian"));
         Assert.Equal(new PartyMemberSpec("A", Role.Healer, "Aeona", 1000, 800), Resolve("party_member=A,hero=Aeona"));
         Assert.Equal(new PartyMemberSpec("N", Role.Dps, "Elarion", 1000, 800, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Elarion")), Sustain: DpsMemberDamageTaken.ElarionSustain), Resolve("party_member=N"));
-        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Rime")), Sustain: DpsMemberDamageTaken.RimeSustain), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
+        Assert.Equal(new PartyMemberSpec("S", Role.Dps, "Rime", 500, 0, OwnDamageTaken: DpsMemberDamageTaken.For(GameHeroData.ByName("Rime")), Sustain: DpsMemberDamageTaken.RimeSustain, StaminaGiven: true), Resolve("party_member=S,hero=Rime,stamina=500,armor=0"));
         Assert.Equal(new PartyMemberSpec("O", Role.Tank, "Rime", 1000, 800), Resolve("party_member=O,role=tank,hero=Rime"));
     }
 

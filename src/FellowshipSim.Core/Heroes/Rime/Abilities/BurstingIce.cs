@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Heroes.Rime.Talents;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Heroes.Rime.Abilities;
 
@@ -108,7 +109,7 @@ public partial class BurstingIce : RimeAbility
                 if (demise != null) c.EnemyDemising -= demise;
                 if (--_activeDebuffs == 0) hero.Auras.Remove(WintersEmbrace, c.CurrentTime);
             },
-            damageLogId: DamageLogId, damageOverTime: true);
+            damageLogId: DamageLogId, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[DebuffEffectId]);
     }
 
     public void ResetState() => _activeDebuffs = 0;

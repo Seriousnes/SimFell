@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Vigour.Abilities;
 
 public partial class Soulbrand : RuneAbility
@@ -148,7 +150,7 @@ public partial class Soulbrand : RuneAbility
                 if (_brands.TryGetValue(enemy, out var brand) && brand.Effect == effect) _brands.Remove(enemy);
                 enemy.Auras.Remove(Debuff, c.CurrentTime);
             },
-            damageLogId: DotLogId, target: enemy, damageOverTime: true);
+            damageLogId: DotLogId, target: enemy, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[DotEffectId]);
         _brands[enemy] = new(effect, power);
     }
 }

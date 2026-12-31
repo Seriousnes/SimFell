@@ -41,8 +41,8 @@ public partial class HeartseekerBarrage : ElarionAbility
     public override void OnChannelTick(SimulationContext ctx, EnemyTarget target, double fraction)
     {
         if (target is not { IsSleeping: false }) return;
-        _arrow++;
         var multiplier = _cast.Damage * (_impending ? 1.0 + Tuned.ResetCooldownAndBuffAdditionalDamagePerProjectile * _arrow : 1.0);
+        _arrow++;
         var crit = _cast.Crit + ArrowCritChance;
         DealDamage(ctx, target, damageMultiplier: multiplier, extraCritChance: crit, onLanded: (c, dealt) =>
         {

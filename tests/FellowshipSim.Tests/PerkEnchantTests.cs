@@ -77,6 +77,45 @@ public class PerkEnchantTests
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.01));
     }
 
+    [Theory]
+    [InlineData("Aeona", 0.80, 0.94, 0.15)]
+    [InlineData("Ardeos", 0.60, 0.88, 0.25)]
+    [InlineData("Elarion", 0.60, 0.90, 0.20)]
+    [InlineData("Gunde", 0.60, 0.88, 0.25)]
+    [InlineData("Helena", 0.75, 0.90, 0.20)]
+    [InlineData("Mara", 0.60, 0.88, 0.25)]
+    [InlineData("Meiko", 0.85, 0.85, 0.30)]
+    [InlineData("Rime", 0.60, 0.85, 0.30)]
+    [InlineData("Sylvie", 0.50, 0.90, 0.20)]
+    [InlineData("Tariq", 0.60, 0.88, 0.25)]
+    [InlineData("Vigour", 0.50, 0.90, 0.20)]
+    [InlineData("Xavian", 0.85, 0.90, 0.20)]
+    public void The_Dune_And_The_Wolf_Have_The_Numbers_Of_Enchants_55_And_63_Descriptions_By_Hero(string hero, double magicTaken, double taken, double heal)
+    {
+        var heroId = GameHeroData.ByName(hero)!.Id;
+        Assert.Equal(magicTaken, Assert.Single(TheDune.BuffOf(heroId)!.Modifiers).Value, 9);
+        Assert.Equal(taken, Assert.Single(TheWolf.BuffOf(heroId)!.Modifiers).Value, 9);
+        Assert.Equal(heal, TheWolf.MaxHealthHealShareOf(heroId, new TheWolf.Tuning())!.Value, 9);
+    }
+
+    [Fact]
+    public void The_Dune_Reduces_Helenas_Magic_Damage_Taken_By_25_Percent_While_Blood_Rally_Is_Up()
+    {
+        var (ctx, enemy) = Fight("Helena", TheDune.ProtectiveEnchantId);
+        var buff = TheDune.BuffOf(ctx.Player.Record.Id)!;
+        double MagicTaken() => ctx.MemberStat(ctx.HeroMember, StatType.MagicalIncomingDamageMultiplier);
+        var plain = MagicTaken();
+
+        Cast(ctx, ctx.Player.GetAbility<SweepingStrike>()!, enemy);
+        Assert.True(ctx.Player.Auras.HasAura(SweepingStrike.BloodRally, ctx.CurrentTime));
+        Assert.Equal(0.75 * plain, MagicTaken(), 9);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(5.9));
+        Assert.True(ctx.Player.Auras.HasAura(buff, ctx.CurrentTime));
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.2));
+        Assert.False(ctx.Player.Auras.HasAura(buff, ctx.CurrentTime));
+        Assert.Equal(plain, MagicTaken(), 9);
+    }
+
     [Fact]
     public void The_Dragon_Gives_An_Absorb_Of_6_Percent_Of_Max_Health_At_Shields_Up()
     {
@@ -133,6 +172,22 @@ public class PerkEnchantTests
         Assert.Equal(0.1 * max, absorb.Amount, 6);
         Assert.Equal(12.0, (absorb.EndTime - ctx.CurrentTime).TotalSeconds, 1);
         Assert.True(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Sylvies_Life_Petal_1072_Triggers_The_Viper_And_Her_Hidden_Trail_1071_The_Dragon()
+    {
+        var (ctx, enemy) = Fight("Sylvie", TheDragon.ProtectiveEnchantId, TheViper.ProtectiveEnchantId);
+        var max = ctx.HeroMember.Health.Max;
+        Assert.Equal(1072, ctx.Player.PerkRow!.TriggerAbilityId);
+
+        Cast(ctx, ctx.Player.GetAbility<Core.Heroes.Sylvie.Abilities.HiddenTrail>()!, enemy);
+        Assert.False(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        Assert.Equal(0.1 * max, Assert.Single(ctx.HeroMember.Absorbs).Amount, 6);
+
+        Cast(ctx, ctx.Player.GetAbility<Core.Heroes.Sylvie.Abilities.LifePetal>()!, enemy);
+        Assert.True(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        Assert.Single(ctx.HeroMember.Absorbs);
     }
 
     [Fact]

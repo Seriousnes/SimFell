@@ -13,10 +13,12 @@ public partial class FromTheShadows : Legendary
     {
         if (hero is not Mara mara || mara.GetAbility<QueensFang>() is not { } queensFang) return;
         mara.Hemorrhage.ApplicationPeriodMultipliers.Add(Tuned.TickPeriodMultiplier);
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         hero.OnDamageDealt += (in hit) =>
         {
-            if (hit.Amount <= 0 || hit.Target is not { } target || hit.SimContext is not { } ctx || !mara.Hemorrhage.IsOn(target, ctx)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ActivationChancePerTarget, ctx, target)) queensFang.CloneStrike(ctx, target, Tuned.CloneComboPoints, Tuned.ClonePower);
+            if (hit.AbilityId != mara.Hemorrhage.DamageLogId || hit.Amount <= 0 || hit.Target is not { } target || hit.SimContext is not { } ctx) return;
+            if (roll.Roll(ctx, ProcKey, Tuned.ActivationChancePerTarget, target)) queensFang.CloneStrike(ctx, target, Tuned.CloneComboPoints, Tuned.ClonePower);
         };
     }
 }

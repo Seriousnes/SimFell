@@ -2,13 +2,15 @@ namespace FellowshipSim.Core.Customization.ProtectiveEnchants;
 
 public partial class TheMountain : ProtectiveEnchant
 {
+    public const int ImmunityEffectId = 2712;
+
     public const double ImmuneSeconds = 3.0;
 
     public const double CooldownSeconds = 480.0;
 
     public const double ImmunityDamageMultiplier = 0.0;
 
-    public static readonly AuraDef Immunity = AuraDef.Tuned(t => AuraDef.Internal("The Mountain: Immune", t.Of<Tuning>().ImmuneSeconds, 1,
+    public static readonly AuraDef Immunity = AuraDef.Tuned(t => AuraDef.Effect("Ancestral Intervention", ImmunityEffectId, t.Of<Tuning>().ImmuneSeconds, 1,
         StatModifier.More(StatType.DamageMitigationScale, t.Of<Tuning>().ImmunityDamageMultiplier)));
 
     public override int Id => ProtectiveEnchantId;

@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 public sealed class XavianDot(Xavian owner, int effectId, string name, double periodSeconds, double durationSeconds)
@@ -56,7 +58,7 @@ public sealed class XavianDot(Xavian owner, int effectId, string name, double pe
                 _active.Remove(target);
                 target.Auras.Remove(Debuff, c.CurrentTime);
             },
-            damageLogId: DamageLogId, target: target, damageOverTime: true);
+            damageLogId: DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[effectId]);
     }
 
     private void Remove(SimulationContext ctx, EnemyTarget target)

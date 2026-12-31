@@ -67,7 +67,7 @@ public class ElarionCooldowns
     [InlineData("Multishot")]
     public void Skyward_Munitions_Takes_1_Second_Off_Highwind_Arrow_And_Heartseeker_Barrage(string spender)
     {
-        var fight = StepFights.Elarion(talents: [SkywardMunitions.TalentId]);
+        var fight = StepFights.Elarion(talents: [SkywardMunitions.TalentId]).WithMultishotCharges();
         fight.ForceProcs(key => key == CelestialShot.ImpetusProcKey ? false : null);
 
         fight.Cast<HighwindArrow>();
@@ -143,7 +143,7 @@ public class ElarionCooldowns
     [InlineData(4)]
     public void Repeating_Stars_Takes_1_5_Seconds_Off_Starfall_Volley_Per_Multishot(int enemies)
     {
-        var fight = StepFights.Elarion(enemies: enemies, talents: [RepeatingStars.TalentId]);
+        var fight = StepFights.Elarion(enemies: enemies, talents: [RepeatingStars.TalentId]).WithMultishotCharges();
 
         fight.Cast<StarfallVolley>();
 

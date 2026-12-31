@@ -8,6 +8,7 @@ public partial class Revive : RelicPower
     public const string AbilityName = "Revive";
     public const double CastTimeSeconds = 2.0;
     public const double CooldownSeconds = 300.0;
+    public const double GlobalCooldown = 1.5;
 
     public const double HealthShare = 0.4;
 
@@ -19,6 +20,8 @@ public partial class Revive : RelicPower
     {
         CastTime = SimTime.FromSeconds(CastTimeSeconds);
         TargetKind = AbilityTargetKind.DeadMember;
+        GlobalCooldownSeconds = Tunings.Of<Tuning>().GlobalCooldown;
+        GlobalCooldownScalesWithHaste = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

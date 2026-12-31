@@ -281,6 +281,10 @@ public sealed class ReplayDriver
                 ApplyExternalAura(cmd, result);
                 break;
 
+            case CommandKind.HarmoniousSoul:
+                if (_hero.Gems.OfType<Core.Customization.Gems.Diamond>().FirstOrDefault()?.HarmoniousSoul is { } soul) _hero.Auras.Apply(soul, _ctx.CurrentTime);
+                break;
+
             case CommandKind.PlayerDeath:
                 Die();
                 break;
@@ -339,7 +343,8 @@ public sealed class ReplayDriver
                 }
                 _verifier.LogHitWithoutEngineHit(c, log, enemy);
                 result.LoggedHitsDealt++;
-                c.DealLoggedHit(_hero, enemy, log.AbilityId, TallyName.Of(log.AbilityName), log.DealtAmount, log.Crit);
+                c.DealLoggedHit(_hero, enemy, log.AbilityId, TallyName.Of(log.AbilityName), log.DealtAmount, log.Crit,
+                    SimTime.FromSeconds(log.Time));
             }, log.AbilityName);
         }
     }
@@ -526,12 +531,16 @@ public sealed class ReplayDriver
         var def = ExternalAuraDef(cmd.AbilityId, cmd.Source?.Id ?? 0);
         if (removed)
         {
-            if (def != null) actor.Auras.Remove(def, _ctx.CurrentTime);
+            if (def != null) actor.Auras.Expire(def, _ctx.CurrentTime);
             if (onPlayer) _externalAurasOnPlayer.Remove(cmd.AbilityId);
             return;
         }
 
-        if (def != null) actor.Auras.Apply(def, _ctx.CurrentTime, setStacks: cmd.Stack ?? 1);
+        if (def != null)
+        {
+            var byTimer = PartyBuffs.Find(cmd.AbilityId) is { GainedByTimer: true };
+            _ctx.RunInFrame(byTimer, () => actor.Auras.Apply(def, _ctx.CurrentTime, setStacks: cmd.Stack ?? 1));
+        }
         if (!onPlayer) return;
         _externalAurasOnPlayer[cmd.AbilityId] = cmd.AbilityName;
         if (def == null || def.Modifiers.Count == 0)
@@ -613,6 +622,7 @@ public sealed class ReplayDriver
     private void Revive(double time)
     {
         if (_replaysHealth) _ctx.Revive(_ctx.HeroMember, Core.Customization.CommonAbilities.Revive.HealthShare);
+        else _hero.TriggerRevived(_ctx);
         foreach (var logged in LogResources.All.Where(l => _hero.ResourceDefs.Contains(l.Resource)))
         {
             SetFromFirstReading(logged, time);
@@ -660,7 +670,7 @@ public sealed class ReplayDriver
             {
                 _ctx.Schedule(SimTime.FromSeconds(Math.Max(0.0, auraEvent.Time)), c =>
                 {
-                    if (auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Remove(aura, c.CurrentTime);
+                    if (auraEvent.Type is LogAuraType.RemoveBuff or LogAuraType.RemoveDebuff) c.Player.Auras.Expire(aura, c.CurrentTime);
                     else if (auraEvent.IsGain || auraEvent.Stack != null)
                     {
                         var held = c.Player.Auras.GetStacks(aura, c.CurrentTime);
@@ -685,7 +695,7 @@ public sealed class ReplayDriver
             {
                 _ctx.Schedule(SimTime.FromSeconds(auraEvent.Time + _options.SameTickSeconds), c =>
                 {
-                    if (auraEvent.IsLoss) c.Player.Auras.Remove(held, c.CurrentTime);
+                    if (auraEvent.IsLoss) c.Player.Auras.Expire(held, c.CurrentTime);
                     else if (auraEvent.IsGain) c.Player.Auras.Apply(held, c.CurrentTime);
                 }, $"{aura.Name} (log)");
             }
@@ -753,7 +763,7 @@ public sealed class ReplayDriver
             _hero.Auras.Apply(carried, SimTime.Zero);
             _ctx.ScheduleAt(SimTime.FromSeconds(first.Time), c =>
             {
-                if (_hero.Auras.Get(carried, c.CurrentTime) is { } aura && ReferenceEquals(aura.Def, carried)) _hero.Auras.Remove(carried, c.CurrentTime);
+                if (_hero.Auras.Get(carried, c.CurrentTime) is { } aura && ReferenceEquals(aura.Def, carried)) _hero.Auras.Expire(carried, c.CurrentTime);
             }, $"{def.Name} carried over");
         }
     }
@@ -798,8 +808,11 @@ public sealed class ReplayDriver
         foreach (var check in step.Auras.Where(c => !c.Matches))
         {
             if (_sharedAuraIds.Contains(check.LogId) || !_modeledAuras.TryGetValue(check.LogId, out var def)) continue;
-            if (check.LogStacks == 0) _hero.Auras.Remove(def, now);
-            else _hero.Auras.Apply(def, now, setStacks: check.LogStacks);
+            _ctx.RunInFrame(inTimers: true, () =>
+            {
+                if (check.LogStacks == 0) _hero.Auras.Remove(def, now);
+                else _hero.Auras.Apply(def, now, setStacks: check.LogStacks);
+            });
             changes.Add($"{check.Aura} {check.EngineStacks} -> {check.LogStacks} stacks");
         }
         if (FindAbility(cmd)?.RecastEnds is { } toggled && _hero.Auras.HasAura(toggled, now)

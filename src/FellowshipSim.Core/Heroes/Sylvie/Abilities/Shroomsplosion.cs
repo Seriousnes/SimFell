@@ -13,7 +13,15 @@ public partial class Shroomsplosion : SylvieAbility
         DamageLogId = LogIds.Effect(ExplosionEffectId);
     }
 
-    public event Action<SimulationContext, EnemyTarget>? Exploded;
+    public event Action<SimulationContext, PartyMember?>? Exploded;
+
+    public int MostSentToAlly { get; private set; }
+
+    internal void TargetAllies(int most)
+    {
+        HealsAnAlly = true;
+        MostSentToAlly = most;
+    }
 
     public const double GrowthScale = 0.5;
 
@@ -23,9 +31,11 @@ public partial class Shroomsplosion : SylvieAbility
 
     public void Bud(SimulationContext ctx, int count)
     {
-        Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, Tuned.GrowthDuration * Tuned.GrowthScale, Tuned.LifeTime);
-        ctx.Schedule(SimTime.FromSeconds(Tuned.GrowthDuration * Tuned.GrowthScale), ShowMature, "Boomshrooms mature");
-        ctx.Schedule(SimTime.FromSeconds(Tuned.LifeTime), ShowMature, "Boomshrooms wither");
+        var growth = Tuned.GrowthDuration * Tuned.GrowthScale;
+        var life = growth + Tuned.LifeTime;
+        Sylvie.Garden.AddBoomshrooms(ctx.CurrentTime, count, growth, life);
+        ctx.Schedule(SimTime.FromSeconds(growth), ShowMature, "Boomshrooms mature");
+        ctx.Schedule(SimTime.FromSeconds(life), ShowMature, "Boomshrooms wither");
     }
 
     private void ShowMature(SimulationContext ctx)
@@ -47,16 +57,16 @@ public partial class Shroomsplosion : SylvieAbility
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
-        var shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime);
-        Owner.Auras.Remove(Mature, ctx.CurrentTime);
+        var member = HealsAnAlly ? Owner.CastMember : null;
+        HealedAlly = member;
+        var shrooms = Sylvie.Garden.TakeMatureBoomshrooms(ctx.CurrentTime, member != null ? MostSentToAlly : int.MaxValue);
+        ShowMature(ctx);
         for (var i = 0; i < shrooms; i++)
         {
             void Explode(SimulationContext explodeContext)
             {
-                var at = target is { IsSleeping: false } && explodeContext.ActiveEnemies.Contains(target) ? target : explodeContext.ActiveEnemies.Count > 0 ? explodeContext.ActiveEnemies[0] : null;
-                if (at == null) return;
-                DealAoeDamage(explodeContext, explodeContext.ActiveEnemies.Count > 0 ? explodeContext.ActiveEnemies : [at]);
-                Exploded?.Invoke(explodeContext, at);
+                if (explodeContext.ActiveEnemies.Count > 0) DealAoeDamage(explodeContext, explodeContext.ActiveEnemies);
+                Exploded?.Invoke(explodeContext, member);
             }
             if (i == 0) Explode(ctx);
             else ctx.Schedule(SimTime.FromSeconds(i * Tuned.SendOutDelayBetweenMinion), Explode, AbilityName);

@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
@@ -67,7 +68,7 @@ public partial class VolatilePoison : MaraAbility
                 }
                 DealDamage(c, target, damageMultiplier: fraction);
             },
-            (c, stopped) =>
+            onEnd: (c, stopped) =>
             {
                 if (_active.GetValueOrDefault(target) == poison)
                 {
@@ -80,7 +81,7 @@ public partial class VolatilePoison : MaraAbility
                     if (!target.IsSleeping) _eruption.DealDamage(cc, target);
                 }, "Volatile Poison erupts");
             },
-            damageLogId: DamageLogId, target: target, damageOverTime: true);
+            damageLogId: DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[EffectId]);
         _active[target] = poison;
     }
 
