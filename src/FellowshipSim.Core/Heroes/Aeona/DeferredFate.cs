@@ -56,16 +56,17 @@ public sealed partial class DeferredFate(Aeona owner)
             member.Actor.Auras.Apply(Aura, ctx.CurrentTime);
             if (!_bound.Add(member)) continue;
             member.HitReductions += (m, amount, c) => c == _fight ? Stagger(c, m, amount) : 0.0;
-            member.Died += (m, c) =>
-            {
-                if (c == _fight && _pools.TryGetValue(m, out var held)) Empty(held, c.CurrentTime);
-            };
         }
     }
 
     private readonly HashSet<PartyMember> _bound = new(ReferenceEqualityComparer.Instance);
 
     public void Reset() => _pools.Clear();
+
+    public void EmptyAtDeath(SimulationContext ctx, PartyMember member)
+    {
+        if (_pools.TryGetValue(member, out var pool)) Empty(pool, ctx.CurrentTime);
+    }
 
     public double StaggerOf(PartyMember member) => _pools.TryGetValue(member, out var pool) ? Held(pool) : 0.0;
 

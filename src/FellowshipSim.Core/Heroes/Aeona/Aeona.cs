@@ -82,6 +82,7 @@ public sealed partial class Aeona : Hero
         Tunings.NoteRecord(typeof(DeferredFate));
         Tunings.NoteRecord(typeof(ConvergingTimelines));
         DeferredFate = new DeferredFate(this);
+        MemberDied += DeferredFate.EmptyAtDeath;
         DeferredFate.Staggered += (ctx, member, amount) => RaiseMemberEffect(LogIds.Effect(DeferredFate.AuraEffectId), member, amount, ctx);
         DeferredFate.Ticked += (ctx, member, amount) => RaiseMemberEffect(DeferredFate.StaggerLogId, member, amount, ctx);
 
