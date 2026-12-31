@@ -170,6 +170,57 @@ public class HelenaDefensiveTests
         Assert.Equal(0.8, secondHero.GetAbility<HoldTheLine>()!.ApplyBarrier(secondContext)!.ConsumptionScaler, 9);
     }
 
+    private static Absorb BarrierLeftWith(SimulationContext ctx, HoldTheLine holdTheLine, double left)
+    {
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        while (barrier.Amount > left + 1) ctx.HeroMember.TakeMitigatedDamage((barrier.Amount - left) / 2, ctx);
+        return barrier;
+    }
+
+    [Theory]
+    [InlineData(1.0, 1.5)]
+    [InlineData(0.4, 0.9)]
+    public void A_Barrier_On_A_Running_Barrier_Adds_A_Quarter_Of_Twice_The_Pool_By_GA_Warmaster_MeleeCleave_2200_To_4230(double left, double after)
+    {
+        var (ctx, hero, _, _) = Fight();
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        var pool = holdTheLine.BarrierAmount(ctx.CurrentTime);
+        var barrier = BarrierLeftWith(ctx, holdTheLine, left * pool);
+        ctx.RunUntil(SimTime.FromSeconds(5));
+        Assert.Same(barrier, holdTheLine.ApplyBarrier(ctx));
+        Assert.Same(barrier, Assert.Single(ctx.HeroMember.Absorbs));
+        Assert.Equal(after * pool, barrier.Amount, 1.5);
+        Assert.Equal(17.0, barrier.EndTime.TotalSeconds, 6);
+    }
+
+    [Fact]
+    public void Barriers_Stop_At_The_Rounded_Double_Of_The_Pool_By_GA_Warmaster_MeleeCleave_3709_To_4146()
+    {
+        var (ctx, hero, _, _) = Fight();
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        var cap = Math.Round(2 * holdTheLine.BarrierAmount(ctx.CurrentTime));
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        for (var i = 0; i < 4; i++) holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(cap, barrier.Amount, 6);
+        hero.Auras.Apply(AuraDef.Internal("Test Weakness", 0, 1, StatModifier.More(StatType.PrimaryAttribute, 0.5)), ctx.CurrentTime);
+        holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(cap, barrier.Amount, 6);
+    }
+
+    [Fact]
+    public void The_Added_Barrier_Has_The_Incoming_Absorption_Multiplier_Alone_By_GA_Warmaster_MeleeCleave_3065()
+    {
+        var (ctx, hero, _, _) = Fight();
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        hero.Auras.Apply(AuraDef.Internal("Test Absorption", 0, 1, StatModifier.More(StatType.IncomingAbsorptionMultiplier, 0.5),
+            StatModifier.More(StatType.OutgoingAbsorptionMultiplier, 1.15)), ctx.CurrentTime);
+        var pool = holdTheLine.BarrierAmount(ctx.CurrentTime);
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        Assert.Equal(0.5 * 1.15 * pool, barrier.Amount, 6);
+        holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(0.5 * 1.15 * pool + 0.25 * Math.Round(2 * 0.5 * pool), barrier.Amount, 6);
+    }
+
     [Theory]
     [InlineData(false, 6, 0.05)]
     [InlineData(true, 12, 0.04)]

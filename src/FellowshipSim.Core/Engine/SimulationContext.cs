@@ -779,6 +779,13 @@ public class SimulationContext
         return absorb;
     }
 
+    public void RenewAbsorb(Absorb absorb, PartyMember member, double addedAmount, double durationSeconds)
+    {
+        absorb.Amount += addedAmount;
+        absorb.EndTime = CurrentTime + SimTime.FromSeconds(durationSeconds);
+        if (absorb.Caster is Hero caster) caster.RaiseAbsorbApplied(absorb, member, this);
+    }
+
     public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)
     {
         var casting = member.Actor is Hero { CurrentCast: not null } or Hero { CurrentChannel: not null };
