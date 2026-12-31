@@ -95,7 +95,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     {
         using var document = WholeFight.ToDungeonFight(wholeFight);
         var dungeon = DungeonReader.FromFight(document.RootElement);
-        var party = PartyReader.FromFight(wholeFight, playerId);
+        var party = PartyReader.FromFight(wholeFight, playerId, profile.Build.Hero);
         if (party.Count != PartyMemberLine.Members) throw new FormatException(PartyMemberLine.CountProblem);
         var pattern = GameHeroData.ByName(profile.Build.Hero)?.Role is Role.Tank or Role.Healer
             ? (settings.Pattern ?? DamagePattern.Default) with { Hits = PatternReader.FromFight(wholeFight, playerId) }

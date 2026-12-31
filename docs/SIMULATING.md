@@ -164,7 +164,7 @@ role=healer
 | --- | --- | --- |
 | `role` | `tank`, `healer` or `dps` | the role of the member's hero, else `dps` |
 | `hero` | a hero's name | Helena, Vigour or Elarion, by role |
-| the stat lines above | the member's totals, as its character sheet shows them | the simulated hero's |
+| the stat lines above | the member's totals, as its character sheet shows them. In a Sylvie sim, `stamina` includes her Natural Selection (x1.25) | the simulated hero's; in a Sylvie sim, Stamina x1.25 |
 | `damage_taken` | a tank's share of each hit it takes: `<physical auto attack>/<physical>/<magic>` | its hero's (`TankMemberShares`) |
 | `sustain` | the share of each hit left after the heals and absorbs of every player but the simulated hero | its hero's; 1 for a healer |
 
@@ -216,7 +216,7 @@ enemies are, and a kind's time runs in its own phase alone. In a tank's sim the 
 ### The default list
 
 A profile with incoming damage and no `incoming_hit` line has the lines of `DamagePatternDefaults`, measured from logged
-fights with `tools/measure-damage-pattern.cs`. Their names, for conditions on `incoming_hit.<name>.in`:
+fights. Their names, for conditions on `incoming_hit.<name>.in`:
 
 - Boss: `boss_auto_attack_tank`, `boss_auto_attack_not_tank`, `boss_tank_buster_physical`, `boss_tank_buster_magic`,
   `boss_physical_hit_tank`, `boss_physical_hit_not_tank`, `boss_spell_tank`, `boss_spell_not_tank`, `boss_aoe`,

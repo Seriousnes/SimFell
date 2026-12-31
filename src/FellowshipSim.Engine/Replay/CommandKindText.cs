@@ -18,6 +18,7 @@ public static class CommandKindText
     public const string MemberHealth = "member_health";
     public const string MemberDeath = "member_death";
     public const string MemberRevive = "member_revive";
+    public const string HarmoniousSoul = "harmonious_soul";
 
     public static CommandKind Of(string? text) => text switch
     {
@@ -37,6 +38,7 @@ public static class CommandKindText
         MemberHealth => CommandKind.MemberHealth,
         MemberDeath => CommandKind.MemberDeath,
         MemberRevive => CommandKind.MemberRevive,
+        HarmoniousSoul => CommandKind.HarmoniousSoul,
         _ => CommandKind.Other,
     };
 
@@ -58,6 +60,7 @@ public static class CommandKindText
         CommandKind.MemberHealth => MemberHealth,
         CommandKind.MemberDeath => MemberDeath,
         CommandKind.MemberRevive => MemberRevive,
+        CommandKind.HarmoniousSoul => HarmoniousSoul,
         _ => "",
     };
 }

@@ -270,6 +270,21 @@ public class CreatureAbilityTests
     }
 
     [Fact]
+    public void A_Hit_Whose_Effect_Has_No_School_Tag_Takes_No_School_Pair_And_Keeps_Its_School()
+    {
+        var pairs = EffectCalculationFlags.PhysicalDamageReduction | EffectCalculationFlags.PhysicalIncomingDamageMultiplier
+            | EffectCalculationFlags.MagicDamageReduction | EffectCalculationFlags.MagicalIncomingDamageMultiplier;
+        var shatterstrike = Slot(169, 756);
+        var untagged = shatterstrike.Hits.Single(h => h.EffectId == 922);
+        Assert.False(untagged.SchoolTagged);
+        Assert.Equal(DamageSchool.Magic, untagged.School);
+        Assert.Equal(EffectCalculationPresets.EnemyMagicalArea.Flags & ~pairs, untagged.TargetFlags);
+        var tagged = shatterstrike.Hits.Single(h => h.EffectId == 924);
+        Assert.True(tagged.SchoolTagged);
+        Assert.Equal(EffectCalculationPresets.EnemyMagicalArea.Flags, tagged.TargetFlags);
+    }
+
+    [Fact]
     public void The_Preset_Table_Has_Every_Row_Of_The_Game_Data()
     {
         Assert.Equal(28, EffectCalculationPresets.All.Count);

@@ -16,11 +16,86 @@ partial class TheWolf
 
     public const int ProtectiveEnchantDuration = 12;
 
+    public static class Constants
+    {
+        public const double ElarionMaxHealthHealShare = 0.2;
+
+        public const double ElarionDamageReduction = 0.1;
+
+        public const double ArdeosMaxHealthHealShare = 0.25;
+
+        public const double ArdeosDamageReduction = 0.12;
+
+        public const double GundeMaxHealthHealShare = 0.25;
+
+        public const double GundeDamageReduction = 0.12;
+
+        public const double TariqMaxHealthHealShare = 0.25;
+
+        public const double TariqDamageReduction = 0.12;
+
+        public const double MaraMaxHealthHealShare = 0.25;
+
+        public const double MaraDamageReduction = 0.12;
+
+        public const double MeikoMaxHealthHealShare = 0.3;
+
+        public const double MeikoDamageReduction = 0.15;
+
+        public const double SylvieMaxHealthHealShare = 0.2;
+
+        public const double SylvieDamageReduction = 0.1;
+
+        public const double RimeMaxHealthHealShare = 0.3;
+
+        public const double RimeDamageReduction = 0.15;
+
+        public const double VigourMaxHealthHealShare = 0.2;
+
+        public const double VigourDamageReduction = 0.1;
+
+        public const double HelenaMaxHealthHealShare = 0.2;
+
+        public const double HelenaDamageReduction = 0.1;
+
+        public const double AeonaMaxHealthHealShare = 0.15;
+
+        public const double AeonaDamageReduction = 0.06;
+
+        public const double XavianMaxHealthHealShare = 0.2;
+
+        public const double XavianDamageReduction = 0.1;
+    }
+
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ProtectiveEnchantMaxRank { get; internal set; } = TheWolf.ProtectiveEnchantMaxRank;
         public double ProtectiveEnchantRandomChance { get; internal set; } = TheWolf.ProtectiveEnchantRandomChance;
         public double ProtectiveEnchantDuration { get; internal set; } = TheWolf.ProtectiveEnchantDuration;
+        public double ElarionMaxHealthHealShare { get; internal set; } = Constants.ElarionMaxHealthHealShare;
+        public double ElarionDamageReduction { get; internal set; } = Constants.ElarionDamageReduction;
+        public double ArdeosMaxHealthHealShare { get; internal set; } = Constants.ArdeosMaxHealthHealShare;
+        public double ArdeosDamageReduction { get; internal set; } = Constants.ArdeosDamageReduction;
+        public double GundeMaxHealthHealShare { get; internal set; } = Constants.GundeMaxHealthHealShare;
+        public double GundeDamageReduction { get; internal set; } = Constants.GundeDamageReduction;
+        public double TariqMaxHealthHealShare { get; internal set; } = Constants.TariqMaxHealthHealShare;
+        public double TariqDamageReduction { get; internal set; } = Constants.TariqDamageReduction;
+        public double MaraMaxHealthHealShare { get; internal set; } = Constants.MaraMaxHealthHealShare;
+        public double MaraDamageReduction { get; internal set; } = Constants.MaraDamageReduction;
+        public double MeikoMaxHealthHealShare { get; internal set; } = Constants.MeikoMaxHealthHealShare;
+        public double MeikoDamageReduction { get; internal set; } = Constants.MeikoDamageReduction;
+        public double SylvieMaxHealthHealShare { get; internal set; } = Constants.SylvieMaxHealthHealShare;
+        public double SylvieDamageReduction { get; internal set; } = Constants.SylvieDamageReduction;
+        public double RimeMaxHealthHealShare { get; internal set; } = Constants.RimeMaxHealthHealShare;
+        public double RimeDamageReduction { get; internal set; } = Constants.RimeDamageReduction;
+        public double VigourMaxHealthHealShare { get; internal set; } = Constants.VigourMaxHealthHealShare;
+        public double VigourDamageReduction { get; internal set; } = Constants.VigourDamageReduction;
+        public double HelenaMaxHealthHealShare { get; internal set; } = Constants.HelenaMaxHealthHealShare;
+        public double HelenaDamageReduction { get; internal set; } = Constants.HelenaDamageReduction;
+        public double AeonaMaxHealthHealShare { get; internal set; } = Constants.AeonaMaxHealthHealShare;
+        public double AeonaDamageReduction { get; internal set; } = Constants.AeonaDamageReduction;
+        public double XavianMaxHealthHealShare { get; internal set; } = Constants.XavianMaxHealthHealShare;
+        public double XavianDamageReduction { get; internal set; } = Constants.XavianDamageReduction;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();
@@ -41,6 +116,40 @@ partial class TheWolf
         22 => 981,
         24 => 1876,
         25 => 1859,
+        _ => null,
+    };
+
+    public static double? MaxHealthHealShareOf(int heroId, Tuning tuned) => heroId switch
+    {
+        2 => tuned.ElarionMaxHealthHealShare,
+        7 => tuned.ArdeosMaxHealthHealShare,
+        9 => tuned.GundeMaxHealthHealShare,
+        10 => tuned.TariqMaxHealthHealShare,
+        11 => tuned.MaraMaxHealthHealShare,
+        13 => tuned.MeikoMaxHealthHealShare,
+        14 => tuned.SylvieMaxHealthHealShare,
+        17 => tuned.RimeMaxHealthHealShare,
+        20 => tuned.VigourMaxHealthHealShare,
+        22 => tuned.HelenaMaxHealthHealShare,
+        24 => tuned.AeonaMaxHealthHealShare,
+        25 => tuned.XavianMaxHealthHealShare,
+        _ => null,
+    };
+
+    public static double? DamageReductionOf(int heroId, Tuning tuned) => heroId switch
+    {
+        2 => tuned.ElarionDamageReduction,
+        7 => tuned.ArdeosDamageReduction,
+        9 => tuned.GundeDamageReduction,
+        10 => tuned.TariqDamageReduction,
+        11 => tuned.MaraDamageReduction,
+        13 => tuned.MeikoDamageReduction,
+        14 => tuned.SylvieDamageReduction,
+        17 => tuned.RimeDamageReduction,
+        20 => tuned.VigourDamageReduction,
+        22 => tuned.HelenaDamageReduction,
+        24 => tuned.AeonaDamageReduction,
+        25 => tuned.XavianDamageReduction,
         _ => null,
     };
 }

@@ -187,6 +187,7 @@ public class SimulationContext
             actor.Auras.Tunings = Player.Auras.Tunings;
             _party.Add(new PartyMember(spec, actor, record, healer));
         }
+        Player.OnPartyMade(this);
         foreach (var member in _party) member.Health.Fill();
     }
 
@@ -235,6 +236,7 @@ public class SimulationContext
         {
             enemy = new EnemyTarget(id, instanceId, name)
             {
+                CreatureId = GameCreatures.ByName(name)?.Id,
                 SpiritPointValue = GameCreatures.Named(name).Select(c => c.SpiritPoints).DefaultIfEmpty().Max(),
             };
             enemy.Auras.Tunings = Player.Auras.Tunings;
@@ -730,7 +732,8 @@ public class SimulationContext
         var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome, Debuffed: debuffed, Armor: byArmor,
             Avoidance: byAvoidance, DamageReduction: mitigated - byArmor - byAvoidance - blocked, Staggered: staggered, OthersAbsorbed: othersAbsorbed, HitReduced: reduced);
         if (ExternalHealing is { } judge && ReferenceEquals(judge.Member, member)) judge.Judge(hit, beforeAbsorbs, absorbed, amount, this);
-        member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null);
+        member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null, out var prevented);
+        if (prevented) taken = taken with { Amount = 0, Absorbed = taken.Absorbed + amount, HitReduced = taken.HitReduced + amount };
         member.RaiseDamageTaken(taken, hit, this);
         return taken;
     }
@@ -771,6 +774,13 @@ public class SimulationContext
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);
         return absorb;
+    }
+
+    public void RenewAbsorb(Absorb absorb, PartyMember member, double addedAmount, double durationSeconds)
+    {
+        absorb.Amount += addedAmount;
+        absorb.EndTime = CurrentTime + SimTime.FromSeconds(durationSeconds);
+        if (absorb.Caster is Hero caster) caster.RaiseAbsorbApplied(absorb, member, this);
     }
 
     public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)

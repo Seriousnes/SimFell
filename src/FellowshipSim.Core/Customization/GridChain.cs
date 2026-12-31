@@ -4,15 +4,13 @@ public sealed class GridChain
 {
     private readonly Action<SimulationContext, double> _run;
     private readonly string _name;
-    private readonly bool _runsAtWindowStart;
     private SimulationContext? _started;
 
-    public GridChain(Hero hero, double periodSeconds, Action<SimulationContext, double> run, string name, bool runsAtWindowStart)
+    public GridChain(Hero hero, double periodSeconds, Action<SimulationContext, double> run, string name)
     {
         Period = periodSeconds;
         _run = run;
         _name = name;
-        _runsAtWindowStart = runsAtWindowStart;
         hero.FightBegun += _ => _started = null;
     }
 
@@ -25,14 +23,8 @@ public sealed class GridChain
         var period = SimTime.FromSeconds(Period).Milliseconds;
         var now = ctx.CurrentTime.Milliseconds;
         var window = now / period * period;
-        long next;
-        if (_runsAtWindowStart)
-        {
-            _run(ctx, (now - window) / SimTime.MillisecondsPerSecond);
-            next = window + period;
-        }
-        else next = now == window && now > 0 ? now : window + period;
-        ctx.ScheduleAt(SimTime.FromMilliseconds(next), c => Run(c, ctx), _name);
+        _run(ctx, (now - window) / SimTime.MillisecondsPerSecond);
+        ctx.ScheduleAt(SimTime.FromMilliseconds(window + period), c => Run(c, ctx), _name);
     }
 
     private void Run(SimulationContext ctx, SimulationContext fight)

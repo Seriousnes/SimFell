@@ -164,9 +164,9 @@ public sealed class SavedReportsTests : IDisposable
     {
         var reports = Client(signedIn: false);
         _service.Reply = _ => Json("{\"schema\":2}");
-        await Assert.ThrowsAsync<SavedReportException>(() => reports.GetAsync(Id));
+        Assert.Equal("The online report is unreadable.", (await Assert.ThrowsAsync<SavedReportException>(() => reports.GetAsync(Id))).Message);
         _service.Reply = _ => new HttpResponseMessage(HttpStatusCode.BadGateway);
-        await Assert.ThrowsAsync<SavedReportException>(() => reports.GetAsync(Id));
+        Assert.Equal("The online report service answered 502 Bad Gateway.", (await Assert.ThrowsAsync<SavedReportException>(() => reports.GetAsync(Id))).Message);
     }
 
     [Theory]

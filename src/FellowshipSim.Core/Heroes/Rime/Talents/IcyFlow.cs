@@ -21,7 +21,7 @@ public partial class IcyFlow : Talent
         };
         hero.OnCastResolving += cast =>
         {
-            if (cast.Ability is not (GlacialBlast or IceComet) || cast.Source is Avalanche || !hero.Auras.HasAura(Buff, cast.Time)) return;
+            if (cast.Ability is not (GlacialBlast or IceComet) || !hero.Auras.HasAura(Buff, cast.Time)) return;
             hero.Auras.ConsumeStack(Buff, cast.Time);
             cast.CritChance += Tuned.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderAddedCritChance;
             if (cast.Ability is IceComet) cast.DelayReductionSeconds += Tuned.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds;

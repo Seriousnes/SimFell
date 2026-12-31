@@ -45,7 +45,7 @@ public static class ReplayScriptBuilder
     private enum KindOrder
     {
         EnemyArise = 0, EnemyHealth = 1, ExternalAura = 1, PlayerRevive = 1, MemberHealth = 1, MemberRevive = 1, CancelCast = 2, StopChannel = 3,
-        BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9,
+        BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9, HarmoniousSoul = 9,
     }
 
     private enum Section { EnemyLifetimes, EnemyHealth, PlayerDeaths, PlayerActions, Auras, Members }
@@ -177,6 +177,7 @@ public static class ReplayScriptBuilder
 
         private readonly List<EnemyInstance> _enemyOrder = new();
         private readonly Dictionary<EnemyInstance, EnemyLifetime> _lifetimes = new();
+        private readonly HarmoniousSoulGains _soulGains = new();
 
         private readonly Dictionary<EnemyInstance, double> _lastFraction = new();
 
@@ -276,6 +277,7 @@ public static class ReplayScriptBuilder
             var combatant = (JsonObject)JsonNode.Parse(combatantEvent.RootElement.GetRawText())!;
 
             AddEnemyLifetimes(out var enemies);
+            AddHarmoniousSoulGains();
             AddPlayerActions();
 
             _damage.WriteEndArray();
@@ -344,6 +346,7 @@ public static class ReplayScriptBuilder
                     break;
             }
             SeeEnemies(in rawEvent);
+            _soulGains.Read(in rawEvent, _playerId, IsEnemy(rawEvent.TargetId));
             SampleEnemyHealth(in rawEvent);
             FollowPlayerDeath(in rawEvent);
             FollowMembers(in rawEvent);
@@ -419,6 +422,17 @@ public static class ReplayScriptBuilder
                 }
             }
             writer.WriteEndArray();
+        }
+
+        private void AddHarmoniousSoulGains()
+        {
+            foreach (var timestamp in _soulGains.WithoutLoggedDeath())
+            {
+                var command = BeginCommand();
+                command.WriteNumber(ScriptNames.Time, Rel(timestamp));
+                command.WriteString(ScriptNames.Kind, CommandKind.HarmoniousSoul.LogText());
+                EndCommand(Rel(timestamp), KindOrder.HarmoniousSoul, Section.Auras);
+            }
         }
 
         private void SampleEnemyHealth(in RawEvent rawEvent)

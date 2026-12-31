@@ -167,7 +167,7 @@ public sealed partial class Xavian : Hero
         NotifyResourceSpent(Mana, amount, ctx.CurrentTime);
     }
 
-    public bool RollBrilliantSpirit(SimulationContext ctx) => TriggerSpiritRefund(null, 0.0, ctx);
+    public bool RollBrilliantSpirit(SimulationContext ctx) => TriggerSpiritRefund(null, 0.0, ctx, SpiritPercent(ctx.CurrentTime));
 
     public double ManaPerSecond(SimulationContext ctx)
     {

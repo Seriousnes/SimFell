@@ -30,13 +30,9 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
 
     public List<double> Durations { get; } = [];
 
-    public Dictionary<string, int> Presets { get; } = [];
-
     public Dictionary<DamageSchool, int> Schools { get; } = [];
 
     public Dictionary<SchoolPreset, int> SchoolPresets { get; } = [];
-
-    public HashSet<string> Fights { get; } = [];
 
     internal List<PatternCast> CastList { get; } = [];
 
@@ -51,10 +47,8 @@ public sealed class PatternGroup(string name, IncomingHitTarget target, int coun
         BurstGaps.AddRange(other.BurstGaps);
         Periods.AddRange(other.Periods);
         Durations.AddRange(other.Durations);
-        foreach (var (preset, count) in other.Presets) Presets[preset] = Presets.GetValueOrDefault(preset) + count;
         foreach (var (school, count) in other.Schools) Schools[school] = Schools.GetValueOrDefault(school) + count;
         foreach (var (schoolPreset, count) in other.SchoolPresets) SchoolPresets[schoolPreset] = SchoolPresets.GetValueOrDefault(schoolPreset) + count;
-        Fights.UnionWith(other.Fights);
         CastList.AddRange(other.CastList);
     }
 

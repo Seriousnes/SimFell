@@ -14,10 +14,49 @@ partial class TheDune
 
     public const int ProtectiveEnchantRandomChance = 0;
 
+    public static class Constants
+    {
+        public const double ElarionMagicDamageReduction = 0.4;
+
+        public const double ArdeosMagicDamageReduction = 0.4;
+
+        public const double GundeMagicDamageReduction = 0.4;
+
+        public const double TariqMagicDamageReduction = 0.4;
+
+        public const double MaraMagicDamageReduction = 0.4;
+
+        public const double MeikoMagicDamageReduction = 0.15;
+
+        public const double SylvieMagicDamageReduction = 0.5;
+
+        public const double RimeMagicDamageReduction = 0.4;
+
+        public const double VigourMagicDamageReduction = 0.5;
+
+        public const double HelenaMagicDamageReduction = 0.25;
+
+        public const double AeonaMagicDamageReduction = 0.2;
+
+        public const double XavianMagicDamageReduction = 0.15;
+    }
+
     public sealed partial class Tuning : global::FellowshipSim.Core.Overrides.RecordTuning
     {
         public int ProtectiveEnchantMaxRank { get; internal set; } = TheDune.ProtectiveEnchantMaxRank;
         public double ProtectiveEnchantRandomChance { get; internal set; } = TheDune.ProtectiveEnchantRandomChance;
+        public double ElarionMagicDamageReduction { get; internal set; } = Constants.ElarionMagicDamageReduction;
+        public double ArdeosMagicDamageReduction { get; internal set; } = Constants.ArdeosMagicDamageReduction;
+        public double GundeMagicDamageReduction { get; internal set; } = Constants.GundeMagicDamageReduction;
+        public double TariqMagicDamageReduction { get; internal set; } = Constants.TariqMagicDamageReduction;
+        public double MaraMagicDamageReduction { get; internal set; } = Constants.MaraMagicDamageReduction;
+        public double MeikoMagicDamageReduction { get; internal set; } = Constants.MeikoMagicDamageReduction;
+        public double SylvieMagicDamageReduction { get; internal set; } = Constants.SylvieMagicDamageReduction;
+        public double RimeMagicDamageReduction { get; internal set; } = Constants.RimeMagicDamageReduction;
+        public double VigourMagicDamageReduction { get; internal set; } = Constants.VigourMagicDamageReduction;
+        public double HelenaMagicDamageReduction { get; internal set; } = Constants.HelenaMagicDamageReduction;
+        public double AeonaMagicDamageReduction { get; internal set; } = Constants.AeonaMagicDamageReduction;
+        public double XavianMagicDamageReduction { get; internal set; } = Constants.XavianMagicDamageReduction;
     }
 
     public Tuning Tuned => field ??= Tunings.Of<Tuning>();
@@ -37,6 +76,29 @@ partial class TheDune
         20 => 1003,
         24 => 1969,
         25 => 1917,
+        _ => null,
+    };
+
+    public static int? TriggerEffectIdOf(int heroId) => heroId switch
+    {
+        22 => 3098,
+        _ => null,
+    };
+
+    public static double? MagicDamageReductionOf(int heroId, Tuning tuned) => heroId switch
+    {
+        2 => tuned.ElarionMagicDamageReduction,
+        7 => tuned.ArdeosMagicDamageReduction,
+        9 => tuned.GundeMagicDamageReduction,
+        10 => tuned.TariqMagicDamageReduction,
+        11 => tuned.MaraMagicDamageReduction,
+        13 => tuned.MeikoMagicDamageReduction,
+        14 => tuned.SylvieMagicDamageReduction,
+        17 => tuned.RimeMagicDamageReduction,
+        20 => tuned.VigourMagicDamageReduction,
+        22 => tuned.HelenaMagicDamageReduction,
+        24 => tuned.AeonaMagicDamageReduction,
+        25 => tuned.XavianMagicDamageReduction,
         _ => null,
     };
 }

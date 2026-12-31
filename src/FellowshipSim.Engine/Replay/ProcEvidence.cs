@@ -38,12 +38,18 @@ public static class ProcEvidence
 
     private const int EmeraldJudgementDelayFrames = 2;
 
+    private const double EarliestFreeCometSeconds = IceComet.FallSeconds - IceComet.Constants.AoePeriod;
+
+    private const double LatestFreeCometSeconds = IceComet.ImpactDelayFixedSeconds
+        + IcyFlow.Constants.InstantSingleDamageTalentReducesCastTimeOnOrbSpenderOnTargetPulsatingAoeInitialDelayReductionInSeconds + PeriodicEffect.ServerFrameSeconds;
+
     public sealed record Evidence(ProcKey ProcKey, int LogId, double DelaySeconds = 0.0, double MinDelaySeconds = 0.0, int StackJump = 0,
         int FollowingHits = 0, double FollowingSpacingSeconds = 0.0, double FollowingSlackSeconds = 0.0, ResourceDef? Resource = null, double ResourceGain = 0.0,
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false, bool StrikesProofEnemy = false);
+        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false, bool IsUnlogged = false,
+        IReadOnlyList<int>? OtherStackSpenders = null);
 
     public static readonly Evidence[] All =
     [
@@ -73,8 +79,13 @@ public static class ProcEvidence
         new(BurstingSwallows.ProcKey, LogIds.Effect(BurstingIce.PulseEffectId)),
         new(Avalanche.ProcKey, IceComet.DamageId, DelaySeconds: 0.25, MinDelaySeconds: 0.1),
         new(Avalanche.SecondProcKey, IceComet.DamageId, DelaySeconds: 0.42, MinDelaySeconds: 0.1),
+        new(Avalanche.RisingTalonsProcKey, IceComet.DamageId, DelaySeconds: LatestFreeCometSeconds, MinDelaySeconds: EarliestFreeCometSeconds),
+        new(Avalanche.RisingTalonsSecondProcKey, IceComet.DamageId, DelaySeconds: LatestFreeCometSeconds + IceComet.Constants.AoePeriod,
+            MinDelaySeconds: EarliestFreeCometSeconds + IceComet.Constants.AoePeriod - PeriodicEffect.ServerFrameSeconds),
         new(ColdShower.ProcKey, IceComet.DamageId, DelaySeconds: ColdShower.ImpactDelaySeconds + PeriodicEffect.ServerFrameSeconds,
             MinDelaySeconds: ColdShower.ImpactDelaySeconds - PeriodicEffect.ServerFrameSeconds),
+        new(ColdShower.IcyFlowProcKey, IcyFlow.Buff.LogId,
+            OtherStackSpenders: [IceComet.AbilityId, RisingTalons.AbilityId, GlacialBlast.AbilityId, TalonStrike.AbilityId]),
         new(FrostweaversWrath.ProcKey, FrostweaversWrath.Buff.LogId),
         new(SoulfrostTorrent.ProcKey, SoulfrostTorrent.Buff.LogId),
         new(CoalescingFrost.DoubleStackProc, LogIds.Effect(CoalescingFrost.DebuffEffectId), StackJump: 2),
@@ -86,6 +97,8 @@ public static class ProcEvidence
         new(Pyromania.TargetProcKey, LogIds.Effect(EngulfingFlamesDot.EffectId), StackJump: 1),
         new(ReignOfFire.ProcKey, ReignOfFire.Buff.LogId),
         new(SpontaneousCombustion.SearingBlazeProcKey, LogIds.Effect(SearingBlazeDot.EffectId), DelaySeconds: 0.35, MinDelaySeconds: -0.35,
+            HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
+        new(SpontaneousCombustion.AgonizingBlazeProcKey, LogIds.Effect(SearingBlazeDot.StackingEffectId), DelaySeconds: 0.35, MinDelaySeconds: -0.35,
             HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
         new(SpontaneousCombustion.EngulfingFlamesProcKey, LogIds.Effect(EngulfingFlamesDot.EffectId), DelaySeconds: 0.35, MinDelaySeconds: -0.35,
             HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
@@ -105,7 +118,7 @@ public static class ProcEvidence
             FollowingSlackSeconds: PeriodicEffect.ServerFrameSeconds / 2, QuietBeforeSeconds: 0.1),
 
         new(PerfectStorm.ProcKey, PerfectStorm.DamageId, DelaySeconds: 0.45, MinDelaySeconds: 0.35),
-        new(ShatteringObelisk.ProcKey, ShatteringObelisk.PulseLogId),
+        new(ShatteringObelisk.PulseProcKey, ShatteringObelisk.PulseLogId),
 
         new(VenomousDelight.ProcKey, 0, Resource: Mara.Energy, ResourceGain: VenomousDelight.Constants.EnergyAdded,
             ResourceRegen: (hero, now) => ((Mara)hero).EnergyRate(now), ResourceSpent: (hero, abilityId) => ((Mara)hero).EnergySpentBy(abilityId),
@@ -121,13 +134,14 @@ public static class ProcEvidence
         new(LunarlightSalvo.KeptMarkProcKey, LogIds.Effect(LunarlightSalvo.DamageEffectId), StackLossLogId: LunarlightMark.Debuff.LogId,
             StackLoss: false, ReservesHit: true),
         new(LunarlightSalvo.EruptProcKey, LogIds.Effect(LunarlightSalvo.EruptEffectId), DelaySeconds: 0.1, MinDelaySeconds: -0.01),
+        new(LunarlightSalvo.UntaggedEruptProcKey, 0, IsUnlogged: true),
         new(LunarlightMark.TargetProcKey, LunarlightMark.Debuff.LogId, StackJump: 1),
         new(Elarion.RefundMarkTargetProcKey, LunarlightMark.Debuff.LogId, StackJump: 1),
         new(CelestialShot.ImpetusProcKey, CelestialShot.Impetus.LogId),
         new(FocusedExpanse.ProcKey, FocusedExpanse.Buff.LogId),
         new(ResurgentWinds.ProcKey, ResurgentWinds.Buff.LogId, NotCausedByAbilityId: LunarlightMark.AbilityId),
         new(StarstrikersAscent.ProcKey, ImpendingHeartseeker.Buff.LogId),
-        new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true),
+        new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true, RollsEachEnemyInArea: true),
         new(LethalShots.ProcKey, HighwindArrow.AbilityId, DelaySeconds: 0.5, HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
 
         new(SproutingNettles.ProcKey, SproutingNettles.Buff.LogId),

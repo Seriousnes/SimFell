@@ -77,7 +77,7 @@ public partial class FodirKaldurGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 249, Name = "Frost Bite", Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 3.995 },
-                new() { EffectId = 250, Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost" },
+                new() { EffectId = 250, Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Frost" },
                 new() { EffectId = 2332, Name = "Frost Bite Expire Burst", Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
@@ -154,7 +154,7 @@ public partial class FodirKaldurGameCreature : GameCreature
             [
                 new() { EffectId = 246, Name = "Blazing Slam", Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
                 new() { EffectId = 2045, Name = "Blazing Slam", Coefficient = 4.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 245, Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical },
+                new() { EffectId = 245, Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false },
                 new() { EffectId = 2329, Name = "Blazing Earth", Coefficient = 2.5, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 2 },
                 new() { EffectId = 2331, Name = "Blazing Earth", Coefficient = 0.2, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "FlatTrue", Period = 0.5 },
             ],
@@ -237,7 +237,7 @@ public partial class FodirKaldurGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 249, Name = "Frost Bite", Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 2, Duration = 3.995 },
-                new() { EffectId = 250, Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost" },
+                new() { EffectId = 250, Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Frost" },
                 new() { EffectId = 2332, Name = "Frost Bite Expire Burst", Coefficient = 5.52, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalDirect" },
             ],
             Applies =
@@ -296,7 +296,7 @@ public partial class FodirKaldurGameCreature : GameCreature
             [
                 new() { EffectId = 246, Name = "Blazing Slam", Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
                 new() { EffectId = 2045, Name = "Blazing Slam", Coefficient = 4.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 245, Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical },
+                new() { EffectId = 245, Coefficient = 3.6, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false },
                 new() { EffectId = 2329, Name = "Blazing Earth", Coefficient = 2.5, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 2 },
                 new() { EffectId = 2331, Name = "Blazing Earth", Coefficient = 0.2, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "FlatTrue", Period = 0.5 },
             ],

@@ -281,6 +281,10 @@ public sealed class ReplayDriver
                 ApplyExternalAura(cmd, result);
                 break;
 
+            case CommandKind.HarmoniousSoul:
+                if (_hero.Gems.OfType<Core.Customization.Gems.Diamond>().FirstOrDefault()?.HarmoniousSoul is { } soul) _hero.Auras.Apply(soul, _ctx.CurrentTime);
+                break;
+
             case CommandKind.PlayerDeath:
                 Die();
                 break;
@@ -613,6 +617,7 @@ public sealed class ReplayDriver
     private void Revive(double time)
     {
         if (_replaysHealth) _ctx.Revive(_ctx.HeroMember, Core.Customization.CommonAbilities.Revive.HealthShare);
+        else _hero.TriggerRevived(_ctx);
         foreach (var logged in LogResources.All.Where(l => _hero.ResourceDefs.Contains(l.Resource)))
         {
             SetFromFirstReading(logged, time);

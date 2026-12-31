@@ -222,7 +222,11 @@ public class CooldownRateTests
         var hero = Fight("Mara");
         var ctx = hero.SimContext!;
         var other = ctx.AddEnemy(100, 1, "Dummy", 1e12);
-        var totem = ctx.AddEnemy(101, 1, BreakerOfChains.CreatureName, 1e12);
+        var totem = ctx.AddEnemy(101, 1, "Slavebind Totem", 1e12);
+        Assert.Equal(38, totem.CreatureId);
+        Assert.Null(other.CreatureId);
+        Assert.Equal(1002122, BreakerOfChains.Buff.LogId);
+        Assert.Equal(12.0, BreakerOfChains.Buff.Duration.TotalSeconds);
         var ward = hero.GetAbility<ShadowWard>()!;
 
         ctx.RemoveEnemy(other, defeated: true);

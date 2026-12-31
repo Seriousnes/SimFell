@@ -47,11 +47,18 @@ public sealed class SylvieGarden
         return count;
     }
 
-    public int TakeMatureBoomshrooms(SimTime now)
+    public int TakeMatureBoomshrooms(SimTime now, int most)
     {
-        var count = MatureBoomshrooms(now);
-        _shrooms.RemoveAll(s => s.Mature <= now);
+        var count = Math.Min(MatureBoomshrooms(now), most);
+        for (var taken = 0; taken < count; taken++) _shrooms.RemoveAt(FirstMature());
         return count;
+    }
+
+    private int FirstMature()
+    {
+        var first = 0;
+        for (var i = 1; i < _shrooms.Count; i++) if (_shrooms[i].Mature < _shrooms[first].Mature) first = i;
+        return first;
     }
 
     public void Reset()

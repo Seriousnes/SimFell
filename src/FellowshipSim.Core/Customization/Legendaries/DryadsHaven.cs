@@ -19,6 +19,6 @@ public partial class DryadsHaven : Legendary
         if (hero is not Sylvie sylvie) return;
         sylvie.LifePetal.CritChanceBonus += Tuned.PlacedAoeBuffTalentHealingTotemIncreasedCritChance;
         sylvie.SafeHaven.Covered += (ctx, member) => hero.ApplyMemberAura(member, Reduction, ctx.CurrentTime);
-        sylvie.SafeHaven.Ended += ctx => sylvie.LifePetal.Sprout(ctx);
+        sylvie.SafeHaven.Ended += ctx => sylvie.LifePetal.Sprout(ctx, randomAmongTied: false);
     }
 }
