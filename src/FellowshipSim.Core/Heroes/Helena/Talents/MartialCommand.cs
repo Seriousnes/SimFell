@@ -20,8 +20,12 @@ public partial class MartialCommand : Talent
     public static readonly AuraDef Passive = AuraDef.Tuned(t => AuraDef.Internal(TalentName, 0,
         modifiers: StatModifier.Add(StatType.Spirit, t.Of<Tuning>().TalentAddedSpiritPassive)));
 
-    private static double AllyMultiplier(Tunings tunings) =>
-        1.0 - tunings.Of<Tuning>().AllyShare * tunings.Of<SecondWind.Tuning>().PhysicalDamageReductionLevel4;
+    public static double AllyMultiplierAt(int toughnessTier) =>
+        AllyMultiplier(Tunings.Default, toughnessTier == 0 ? 0.0 : Helena.ToughnessTierReductions[toughnessTier - 1]);
+
+    private static double AllyMultiplier(Tunings tunings) => AllyMultiplier(tunings, tunings.Of<SecondWind.Tuning>().PhysicalDamageReductionLevel4);
+
+    private static double AllyMultiplier(Tunings tunings, double reduction) => 1.0 - tunings.Of<Tuning>().AllyShare * reduction;
 
     public override string Name => TalentName;
     public override int Id => TalentId;
