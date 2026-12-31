@@ -852,13 +852,12 @@ public class TariqTalents
     [InlineData("Thunder Call: Hammer Storm")]
     [InlineData("Chain Lightning")]
     [InlineData("Raging Currents")]
-    [InlineData("Raging Tempest")]
-    public void Crack_The_Sky_Adds_20_Percent_Crit_Chance_To_Lightning_Damage(string lightning)
+    public void Crack_The_Sky_Adds_20_Percent_Crit_Chance_By_Effects_1763_1767_1774_And_1781(string lightning)
     {
         var fight = WithTalent(CrackTheSky.TalentId, crit: 0.1);
         fight.Set(Hero.SpiritPoints, 100);
 
-        if (lightning is "Raging Currents" or "Raging Tempest") fight.Cast<RagingTempest>();
+        if (lightning == "Raging Currents") fight.Cast<RagingTempest>();
         else fight.Cast<ThunderCall>();
         fight.Cast<SkullCrusher>();
         fight.Cast<HeavyStrike>();
@@ -871,6 +870,20 @@ public class TariqTalents
         Assert.All(hits, h => Assert.Equal(0.3, h.CritChance, 1e-9));
         Assert.All(fight.Damage<SkullCrusher>(), h => Assert.Equal(0.1, h.CritChance, 1e-9));
         Assert.All(fight.Damage<HammerStorm>(), h => Assert.Equal(0.1, h.CritChance, 1e-9));
+    }
+
+    [Fact]
+    public void Raging_Tempests_Impact_Does_Not_Gain_Crack_The_Sky_By_Its_Damage_Effect_2173()
+    {
+        var fight = WithTalent(CrackTheSky.TalentId, crit: 0.1);
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast<RagingTempest>();
+        fight.Wait(0.5);
+        var hits = fight.Damage<RagingTempest>();
+
+        Assert.NotEmpty(hits);
+        Assert.All(hits, h => Assert.Equal(0.1, h.CritChance, 1e-9));
     }
 
     [Fact]

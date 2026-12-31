@@ -44,7 +44,7 @@ public partial class RagingTempest : TariqAbility
         hero.Auras.Remove(ThunderCall.Buff, ctx.CurrentTime);
         hero.Auras.Apply(Buff, ctx.CurrentTime);
         ctx.Schedule(SimTime.FromSeconds(Tuned.LandingSeconds),
-            c => DealAoeDamage(c, WildSwing.AreaAround(c, target), extraCritChance: hero.LightningCritChance), Name);
+            c => DealAoeDamage(c, WildSwing.AreaAround(c, target)), Name);
 
         var period = _currents.Tuned.PeriodSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
         _strikes = PeriodicEffect.Begin(ctx, RagingCurrents.AbilityName, Tuned.BuffSeconds, period,
