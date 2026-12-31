@@ -230,7 +230,7 @@ public class DungeonTests
         enemy.FollowTime(ctx, SimTime.Zero, SimTime.FromSeconds(100));
         var before = hero.ResourceAmount(Hero.SpiritPoints);
         ctx.RunUntil(SimTime.FromSeconds(50));
-        for (var i = 0; i < 6; i++) ctx.DealLoggedHit(hero, enemy, 1, TallyName.Of("Hit"), 500, false);
+        for (var i = 0; i < 6; i++) ctx.DealLoggedHit(hero, enemy, 1, TallyName.Of("Hit"), 500, false, ctx.CurrentTime);
         Assert.Equal(1, hero.ResourceAmount(Hero.SpiritPoints) - before, 6);
         ctx.RunUntil(SimTime.FromSeconds(100));
         ctx.RemoveEnemy(enemy, defeated: true);
@@ -418,6 +418,20 @@ public class DungeonTests
         Assert.All(log.Deaths.Where(d => d.Enemy.Id == 1001), d => Assert.Equal(10, d.Time, 3));
         Assert.Equal(13, log.DeathOf(2), 3);
         Assert.All(log.Hits.Where(h => h.Time < 10), h => Assert.Equal(3, h.Active));
+    }
+
+    [Theory]
+    [InlineData("Coldbrine Fiend", 7857.38)]
+    [InlineData("Eldrin Chronomancer", 11546.15)]
+    [InlineData("Ice Shardling", 3373.875)]
+    [InlineData("Glacial Colossus", 15144.95)]
+    [InlineData("Ancient Koros", 64028.65)]
+    [InlineData("Cithrel", 60729.75)]
+    public void The_Default_Dungeons_Enemies_Have_The_Creature_Records_Base_Health(string name, double health)
+    {
+        var groups = DefaultDungeons.Default.Pulls.SelectMany(p => p.Groups).Where(g => g.Name == name).ToList();
+        Assert.NotEmpty(groups);
+        Assert.All(groups, g => Assert.Equal(health, g.Health!.Value, 3));
     }
 
     [Fact]

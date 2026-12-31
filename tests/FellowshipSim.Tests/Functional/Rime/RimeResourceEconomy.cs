@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Rime;
 using FellowshipSim.Core.Heroes.Rime.Abilities;
 using FellowshipSim.Core.Heroes.Rime.Talents;
@@ -158,6 +159,41 @@ public class RimeResourceEconomy
         check.Seconds(fight.CompletedAt("Wrath of Winter"), orbs[0].Time.TotalSeconds, what: "the first orb's time");
         for (var i = 1; i < orbs.Count; i++)
             check.Seconds(period, (orbs[i].Time - orbs[i - 1].Time).TotalSeconds, what: $"time between orb {i} and orb {i + 1}");
+    }
+
+    [Fact]
+    public void Wrath_Of_Winters_Orbs_Keep_The_Period_Of_Their_Start_By_GA_Rime_Passive_FullResourcesSelfBuff_791_To_1007()
+    {
+        var fight = StepFights.Rime();
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast<WrathOfWinter>();
+        fight.Wait(1.0);
+        fight.Hero.Auras.Apply(AuraDef.Internal("Test Haste", 0, 1, StatModifier.Add(StatType.Haste, 0.5)), fight.Now);
+        fight.Wait(20.0);
+
+        var orbs = fight.Gains("Winter Orbs");
+
+        using var check = new Checks(fight);
+        check.Equal(7, orbs.Count + fight.Overflows("Winter Orbs").Count, what: "orbs gained or lost");
+        for (var i = 1; i < orbs.Count; i++)
+            check.Seconds(4.0 / 1.3, (orbs[i].Time - orbs[i - 1].Time).TotalSeconds, what: $"time between orb {i} and orb {i + 1}");
+    }
+
+    [Fact]
+    public void Rimes_Death_Ends_Wrath_Of_Winters_Orbs_By_RemoveOnDeath_Of_Effect_1387()
+    {
+        var fight = StepFights.Rime();
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast<WrathOfWinter>();
+        fight.Wait(1.0);
+        fight.Context.Kill(fight.Context.HeroMember);
+        fight.Context.Revive(fight.Context.HeroMember, 1.0);
+        fight.Wait(20.0);
+
+        using var check = new Checks(fight);
+        check.Equal(1, fight.Gains("Winter Orbs").Count, what: "orbs gained");
     }
 
     [Theory]

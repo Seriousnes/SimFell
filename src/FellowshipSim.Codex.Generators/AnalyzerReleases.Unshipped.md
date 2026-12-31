@@ -55,7 +55,7 @@ CODEX055 | Codex | Warning | CreatureGenerator: a creature ability slot's phase 
 CODEX056 | Codex | Warning | CreatureGenerator: an effect of a creature ability has several coefficients
 CODEX057 | Codex | Error | GameSettingsGenerator: a settings row has no member name
 CODEX058 | Codex | Error | GameSettingsGenerator: a settings table member's name is a member of the class or a base class
-CODEX059 | Codex | Warning | AugmentationGenerator: a protective enchant's hero description names no ability of the hero
+CODEX059 | Codex | Warning | AugmentationGenerator: a protective enchant's hero description names no ability or effect of the hero
 CODEX060 | Codex | Error | ItemGenerator: an item's armor differs from the SDK's by more than the rounding
 CODEX061 | Codex | Error | ItemGenerator: a rarity's modifier slots differ by rule set, or an item's rarity has no rule
 CODEX062 | Codex | Error | LegendaryGenerator: a legendary's tuning member is a member of the class or a base class

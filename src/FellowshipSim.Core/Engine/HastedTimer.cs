@@ -10,6 +10,9 @@ public sealed class HastedTimer
     private readonly bool _period;
     private double _remainingBase;
     private double _haste;
+    private double _heroHaste;
+    private readonly TickHaste _tickHaste;
+    private readonly RerateDelay _delay;
     private SimTime _lastUpdate;
     private ScheduledEvent? _event;
     private ScheduledEvent? _repeatEvent;
@@ -19,11 +22,11 @@ public sealed class HastedTimer
     private bool _updating;
     private bool _executing;
     private bool _rearmedInTick;
-    private int _shiftedActivation;
     private readonly Action<SimulationContext> _due;
     private readonly Action<SimulationContext>? _repeat;
 
-    private HastedTimer(SimulationContext ctx, Hero hero, double baseSeconds, Action<SimulationContext> onFire, string label, bool period)
+    private HastedTimer(SimulationContext ctx, Hero hero, double baseSeconds, Action<SimulationContext> onFire, string label, bool period,
+        TickHaste tickHaste)
     {
         _ctx = ctx;
         _hero = hero;
@@ -32,8 +35,11 @@ public sealed class HastedTimer
         _baseSeconds = baseSeconds;
         _period = period;
         _remainingBase = baseSeconds;
-        _lastUpdate = ctx.CurrentTime;
-        _haste = hero.GetHaste(ctx.CurrentTime);
+        _lastUpdate = ctx.EffectStart;
+        _tickHaste = tickHaste;
+        _delay = new RerateDelay(ctx, tickHaste);
+        _heroHaste = hero.GetHaste(ctx.CurrentTime);
+        _haste = RateOf(_heroHaste);
         if (period)
         {
             _due = c =>
@@ -75,18 +81,19 @@ public sealed class HastedTimer
     public double ElapsedBaseSeconds =>
         _baseSeconds - (_remainingBase - (_ctx.CurrentTime - _lastUpdate).TotalSeconds * (1.0 + _haste));
 
-    public static HastedTimer Start(SimulationContext ctx, Hero hero, double baseSeconds, Action<SimulationContext> onFire, string label)
+    public static HastedTimer Start(SimulationContext ctx, Hero hero, double baseSeconds, Action<SimulationContext> onFire, string label,
+        TickHaste tickHaste)
     {
-        var timer = new HastedTimer(ctx, hero, baseSeconds, onFire, label, period: false);
+        var timer = new HastedTimer(ctx, hero, baseSeconds, onFire, label, period: false, tickHaste);
         hero.Auras.AddTimer(timer);
         timer.Reschedule();
         return timer;
     }
 
     public static HastedTimer StartPeriod(SimulationContext ctx, Hero hero, double basePeriodSeconds, Action<SimulationContext> onTick, string label,
-        int damageLogId, Action<SimulationContext>? afterTick = null)
+        int damageLogId, TickHaste tickHaste, Action<SimulationContext>? afterTick = null)
     {
-        var timer = new HastedTimer(ctx, hero, basePeriodSeconds, onTick, label, period: true) { DamageLogId = damageLogId };
+        var timer = new HastedTimer(ctx, hero, basePeriodSeconds, onTick, label, period: true, tickHaste) { DamageLogId = damageLogId };
         timer._afterTick = afterTick;
         hero.Auras.AddTimer(timer);
         timer.Reschedule();
@@ -119,6 +126,7 @@ public sealed class HastedTimer
         var now = _ctx.CurrentTime;
         _remainingBase -= (now - _lastUpdate).TotalSeconds * (1.0 + _haste);
         _lastUpdate = now;
+        if (!_executing) _remainingBase += _delay.SecondsAt(_ctx) * (1.0 + _haste);
         _remainingBase *= baseSeconds / _baseSeconds;
         _baseSeconds = baseSeconds;
         Reschedule();
@@ -132,7 +140,9 @@ public sealed class HastedTimer
             return;
         }
         var outer = _ctx.ExecutingTick;
+        var outerTimers = _ctx.InFrameTimers;
         _ctx.ExecutingTick = this;
+        _ctx.InFrameTimers = true;
         _executing = true;
         _rearmedInTick = false;
         try { action(); }
@@ -140,6 +150,7 @@ public sealed class HastedTimer
         {
             _executing = false;
             _ctx.ExecutingTick = outer;
+            _ctx.InFrameTimers = outerTimers;
         }
         if (IsActive && _rearmedInTick) Rearm(LastTick, keepMove: true);
     }
@@ -151,22 +162,20 @@ public sealed class HastedTimer
         try
         {
             var now = _ctx.CurrentTime;
-            var haste = _hero.GetHaste(now);
+            var heroHaste = _hero.GetHaste(now);
+            var changed = _tickHaste != TickHaste.None && Math.Abs(heroHaste - _heroHaste) >= Tolerance.Change;
+            _heroHaste = heroHaste;
             if (_executing)
             {
-                if (Math.Abs(haste - _haste) >= Tolerance.Change) _rearmedInTick = true;
-                _haste = haste;
+                if (changed) _rearmedInTick = true;
+                _haste = RateOf(heroHaste);
                 return;
             }
             _remainingBase -= (now - _lastUpdate).TotalSeconds * (1.0 + _haste);
             _lastUpdate = now;
-            if (Math.Abs(haste - _haste) < Tolerance.Change && _event is { IsPending: true }) return;
-            if (_period && _ctx.AbilityActivation != 0 && _ctx.AbilityActivation != _shiftedActivation)
-            {
-                _shiftedActivation = _ctx.AbilityActivation;
-                _remainingBase += PeriodicEffect.ServerFrameSeconds * (1.0 + _haste);
-            }
-            _haste = haste;
+            if (!changed && _event is { IsPending: true }) return;
+            if (changed) _remainingBase += _delay.SecondsAt(_ctx) * (1.0 + _haste);
+            _haste = RateOf(heroHaste);
             Reschedule();
         }
         finally { _updating = false; }
@@ -177,7 +186,9 @@ public sealed class HastedTimer
         var now = ctx.CurrentTime;
         LastTick = now;
         var outer = ctx.ExecutingTick;
+        var outerTimers = ctx.InFrameTimers;
         ctx.ExecutingTick = this;
+        ctx.InFrameTimers = true;
         _executing = true;
         _rearmedInTick = false;
         try { _onFire(ctx); }
@@ -185,6 +196,7 @@ public sealed class HastedTimer
         {
             _executing = false;
             ctx.ExecutingTick = outer;
+            ctx.InFrameTimers = outerTimers;
         }
         if (!IsActive) return;
         if (_rearmedInTick) Rearm(now, keepMove: false);
@@ -202,13 +214,16 @@ public sealed class HastedTimer
         var moved = keepMove ? _movedRepeatTo ?? _movedTo : null;
         _movedTo = null;
         _movedRepeatTo = moved;
-        _haste = _hero.GetHaste(_ctx.CurrentTime);
+        _heroHaste = _hero.GetHaste(_ctx.CurrentTime);
+        _haste = RateOf(_heroHaste);
         _remainingBase = _baseSeconds;
         _lastUpdate = tick;
         Reschedule();
         _repeatEvent?.Cancel();
         _repeatEvent = _ctx.ScheduleAt(moved ?? tick + SimTime.FromSeconds(PeriodicEffect.ServerFrameSeconds), _repeat!, _label);
     }
+
+    private double RateOf(double haste) => _tickHaste.HasFlag(TickHaste.Rate) ? haste : 0.0;
 
     private void Reschedule()
     {

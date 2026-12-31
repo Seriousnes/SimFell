@@ -11,7 +11,8 @@ public partial class Oathshatter : Talent
     {
         var heartSplitter = hero.GetAbility<HeartSplitter>();
         if (heartSplitter == null) return;
-        heartSplitter.CritChanceBonus += Tuned.IncreasedCritChanceAdditionalCritChance;
+        var gunde = (Gunde)hero;
+        heartSplitter.TargetCritChanceBonuses.Add(_ => gunde.HasDied ? 0.0 : Tuned.IncreasedCritChanceAdditionalCritChance);
         var id = LogIds.Effect(HeartSplitter.ExsanguinateEffectId);
         heartSplitter.Exsanguinated += (ctx, target, damage, crit) =>
         {

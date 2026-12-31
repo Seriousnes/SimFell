@@ -41,12 +41,13 @@ public partial class PricklyVine : SylvieAbility
 
     public void Spawn(SimulationContext ctx, EnemyTarget? target)
     {
-        var withers = ctx.CurrentTime + SimTime.FromSeconds(Tuned.FirstThrowSeconds + ThrowingSeconds);
+        var firstThrow = Tuned.FirstThrowSeconds + ctx.Outcomes.RollDelay(Tuned.MostSpawnDelaySeconds, ctx);
+        var withers = ctx.CurrentTime + SimTime.FromSeconds(firstThrow + ThrowingSeconds);
         var vine = new PricklyVineSpawn(withers + SimTime.FromSeconds(Tuned.WitherSeconds)) { WitherStarts = withers };
         Sylvie.Garden.AddVine(vine);
         var first = target;
         var haste = 1.0 + Owner.GetHaste(ctx.CurrentTime);
-        vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(Tuned.FirstThrowSeconds), c =>
+        vine.FirstThrow = ctx.Schedule(SimTime.FromSeconds(firstThrow), c =>
             vine.Throws = PeriodicEffect.Begin(c, Name, ThrowingSeconds, Tuned.ThrowPeriod, tickOnStart: true, partialFinalTick: false,
                 onTick: (t, _) => Throw(t, ref first, haste),
                 onEnd: (t, stopped) => { if (!stopped) Wither(t); }, damageLogId: DamageLogId), Name);
@@ -65,7 +66,9 @@ public partial class PricklyVine : SylvieAbility
         return true;
     }
 
-    public const double FirstThrowSeconds = 1.6;
+    public const double FirstThrowSeconds = 1.305;
+
+    public const double MostSpawnDelaySeconds = 0.4;
 
     private void Throw(SimulationContext ctx, ref EnemyTarget? target, double haste)
     {

@@ -121,10 +121,9 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         [LspProperty.Params] = new JsonObject { [LspProperty.Uri] = uri, [LspProperty.Diagnostics] = diagnostics },
     });
 
-    public static JsonArray Diagnostics(string text, SimcCheck? check)
+    public static JsonArray Diagnostics(string text, SimcCheck check)
     {
         var diagnostics = new JsonArray();
-        if (check == null) return diagnostics;
         var lines = new LineMap(text);
         foreach (var list in check.ActionLists)
         {
@@ -186,10 +185,9 @@ public sealed partial class SimcLanguageServer(LspConnection connection)
         return new JsonObject { [LspProperty.Data] = new JsonArray([.. SemanticTokenData(text, _language.Check(PathOf(uri), text)).Select(n => JsonValue.Create(n))]) };
     }
 
-    public static List<int> SemanticTokenData(string text, SimcCheck? check)
+    public static List<int> SemanticTokenData(string text, SimcCheck check)
     {
         var data = new List<int>();
-        if (check == null) return data;
         var lines = new LineMap(text);
         var lastLine = 0;
         var lastStart = 0;

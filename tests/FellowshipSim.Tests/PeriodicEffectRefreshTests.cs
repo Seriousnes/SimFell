@@ -24,7 +24,7 @@ public class PeriodicEffectRefreshTests
         double? ended = null;
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 2.6 * period, 1.0, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) => ticks.Add(c.CurrentTime.TotalSeconds), onEnd: (c, _) => ended = c.CurrentTime.TotalSeconds,
-            damageLogId: 1_999_003, target: enemy, damageOverTime: damageOverTime);
+            damageLogId: 1_999_003, target: enemy, damageOverTime: damageOverTime, tickHaste: TickHaste.Rate);
         var refreshed = false;
         ctx.Schedule(SimTime.FromSeconds(1.5 * period), c => refreshed = effect.Refresh(c, 2.6 * period), "refresh");
 

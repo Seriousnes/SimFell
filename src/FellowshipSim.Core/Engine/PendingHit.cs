@@ -30,6 +30,7 @@ public sealed class PendingHit
     internal HitRequest Released { get; set; }
     internal HitOutcome Outcome { get; set; }
     internal HastedTimer? Tick { get; set; }
+    internal bool LandsInTimers { get; set; }
 
     internal void Begin(Hero source, EnemyTarget? target, int abilityId, TallyName abilityName, bool canCrit, bool? forcedCrit,
         Action<SimulationContext, double>? onLanded, bool snapshot)
@@ -83,5 +84,6 @@ public sealed class PendingHit
         Released = default;
         Outcome = default;
         Tick = null;
+        LandsInTimers = false;
     }
 }

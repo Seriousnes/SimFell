@@ -1,6 +1,12 @@
+using System.Text.Json;
+using FellowshipSim.Core.APL;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Dungeons;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Tariq.Abilities;
+using FellowshipSim.Core.Heroes.Tariq.Talents;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Functional;
 
@@ -15,6 +21,86 @@ public class TariqResourceEconomy
         fight.Wait(30);
 
         Assert.Equal(50, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
+    public void Fury_Drains_By_2_A_Second_Between_Pulls_From_A_Second_After_Combat_By_Ability_1223()
+    {
+        var fight = StepFights.Tariq();
+        fight.Set(Tariq.Fury, 50);
+
+        fight.Wait(0.4);
+        fight.Defeat(fight.Enemy);
+        fight.Wait(0.95);
+        var beforeTheFirstTick = fight.Amount(Tariq.Fury);
+        fight.Wait(0.1);
+        var afterTheFirstTick = fight.Amount(Tariq.Fury);
+        fight.Wait(9);
+        var betweenPulls = fight.Amount(Tariq.Fury);
+        fight.AddEnemy();
+        fight.Wait(10);
+
+        using var check = new Checks(fight);
+        check.Equal(50, beforeTheFirstTick);
+        check.Equal(48, afterTheFirstTick);
+        check.Equal(30, betweenPulls);
+        check.Equal(30, fight.Amount(Tariq.Fury));
+    }
+
+    [Theory]
+    [InlineData(new int[0], 80.0)]
+    [InlineData(new[] { Bloodline.TalentId }, 100.0)]
+    public void Fury_Drains_By_2_A_Second_Between_Two_Pulls_Of_A_Dungeon_By_Ability_1223(int[] talents, double atTheSecondPull)
+    {
+        var build = JsonSerializer.Deserialize<CharacterBuild>(
+            File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "tariq_character.json")))!;
+        build.Talents = [.. talents];
+        var dungeon = new DungeonProfile("Test", 600,
+            [
+                new DungeonPull("1", [new EnemyGroup(1, "Trash Mob", 3, HitPoints: 10_000)], 90),
+                new DungeonPull("2", [new EnemyGroup(1, "Trash Mob", 3, HitPoints: 10_000)], 30, DowntimeSeconds: 10.5),
+            ], DifficultyScaling.Levels[0].Eternal);
+        var furyAtSpawn = new List<double>();
+        var furyAtDeath = new List<double>();
+        var simulator = new MonteCarloSimulator(() =>
+        {
+            var hero = HeroImporter.Import(build);
+            hero.FightBegun += ctx => ctx.EnemySpawned += _ => furyAtSpawn.Add(hero.Resources.Get(Tariq.Fury).Current);
+            hero.OnEnemyDefeated += (_, _) => furyAtDeath.Add(hero.Resources.Get(Tariq.Fury).Current);
+            return hero;
+        }, AplParser.ParseScript("actions+=/wild_swing"));
+        furyAtSpawn.Clear();
+        furyAtDeath.Clear();
+
+        simulator.Run(SimTime.FromSeconds(600), iterations: 1, seeds: FightSeeds.Of(1), degreeOfParallelism: 1, fight: new FightOptions(Dungeon: dungeon));
+
+        using var check = new Checks();
+        check.Equal(100, furyAtDeath[0]);
+        check.Equal(atTheSecondPull, furyAtSpawn[1]);
+    }
+
+    [Fact]
+    public void Fury_Drains_To_0_And_No_Further()
+    {
+        var fight = StepFights.Tariq();
+        fight.Set(Tariq.Fury, 5);
+
+        fight.Defeat(fight.Enemy);
+        fight.Wait(10);
+
+        Assert.Equal(0, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
+    public void Bloodline_Keeps_Fury_Out_Of_Combat_By_Its_No_Decay_Tag_And_Adds_1_A_Tick_By_Its_Infinite_Effect()
+    {
+        var fight = StepFights.Tariq(talents: [Bloodline.TalentId]);
+        fight.Set(Tariq.Fury, 50);
+
+        fight.Defeat(fight.Enemy);
+        fight.Wait(10.05);
+
+        Assert.Equal(60, fight.Amount(Tariq.Fury));
     }
 
     [Theory]

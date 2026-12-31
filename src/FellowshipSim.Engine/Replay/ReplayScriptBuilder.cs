@@ -45,7 +45,7 @@ public static class ReplayScriptBuilder
     private enum KindOrder
     {
         EnemyArise = 0, EnemyHealth = 1, ExternalAura = 1, PlayerRevive = 1, MemberHealth = 1, MemberRevive = 1, CancelCast = 2, StopChannel = 3,
-        BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9,
+        BeginCast = 4, CompleteCast = 4, Cast = 4, PlayerDeath = 8, MemberDeath = 8, EnemyDemise = 9, HarmoniousSoul = 9,
     }
 
     private enum Section { EnemyLifetimes, EnemyHealth, PlayerDeaths, PlayerActions, Auras, Members }
@@ -100,6 +100,7 @@ public static class ReplayScriptBuilder
         public static readonly JsonEncodedText Crit = JsonEncodedText.Encode(ReplayScriptFields.Crit);
         public static readonly JsonEncodedText HitType = JsonEncodedText.Encode(ReplayScriptFields.HitType);
         public static readonly JsonEncodedText Tick = JsonEncodedText.Encode(ReplayScriptFields.Tick);
+        public static readonly JsonEncodedText FromBehind = JsonEncodedText.Encode(ReplayScriptFields.FromBehind);
         public static readonly JsonEncodedText AbilityType = JsonEncodedText.Encode(ReplayScriptFields.AbilityType);
         public static readonly JsonEncodedText AbsorbLeft = JsonEncodedText.Encode(ReplayScriptFields.AbsorbLeft);
         public static readonly JsonEncodedText AbsorbBefore = JsonEncodedText.Encode(ReplayScriptFields.AbsorbBefore);
@@ -175,6 +176,7 @@ public static class ReplayScriptBuilder
 
         private readonly List<EnemyInstance> _enemyOrder = new();
         private readonly Dictionary<EnemyInstance, EnemyLifetime> _lifetimes = new();
+        private readonly HarmoniousSoulGains _soulGains = new();
 
         private readonly Dictionary<EnemyInstance, double> _lastFraction = new();
 
@@ -278,6 +280,7 @@ public static class ReplayScriptBuilder
             var combatant = (JsonObject)JsonNode.Parse(combatantEvent.RootElement.GetRawText())!;
 
             AddEnemyLifetimes(out var enemies);
+            AddHarmoniousSoulGains();
             AddPlayerActions();
 
             _damage.WriteEndArray();
@@ -346,6 +349,7 @@ public static class ReplayScriptBuilder
                     break;
             }
             SeeEnemies(in rawEvent);
+            _soulGains.Read(in rawEvent, _playerId, IsEnemy(rawEvent.TargetId));
             SampleEnemyHealth(in rawEvent);
             FollowPlayerDeath(in rawEvent);
             FollowMembers(in rawEvent);
@@ -422,6 +426,17 @@ public static class ReplayScriptBuilder
                 }
             }
             writer.WriteEndArray();
+        }
+
+        private void AddHarmoniousSoulGains()
+        {
+            foreach (var timestamp in _soulGains.WithoutLoggedDeath())
+            {
+                var command = BeginCommand();
+                command.WriteNumber(ScriptNames.Time, Rel(timestamp));
+                command.WriteString(ScriptNames.Kind, CommandKind.HarmoniousSoul.LogText());
+                EndCommand(Rel(timestamp), KindOrder.HarmoniousSoul, Section.Auras);
+            }
         }
 
         private void SampleEnemyHealth(in RawEvent rawEvent)
@@ -870,6 +885,7 @@ public static class ReplayScriptBuilder
                 writer.WritePropertyName(ScriptNames.HitType);
                 rawEvent.HitTypeText.WriteTo(writer, Raw);
                 writer.WriteBoolean(ScriptNames.Tick, rawEvent.Tick);
+                if (RawUnitResources.IsBehind(in rawEvent.SourceResources, in rawEvent.TargetResources) is { } fromBehind) writer.WriteBoolean(ScriptNames.FromBehind, fromBehind);
                 writer.WriteEndObject();
             }
 
@@ -1086,7 +1102,7 @@ public static class ReplayScriptBuilder
         {
             if (_head[RawFightFile.ReportStartTime] is not { IsNull: false } start) return null;
             var startMilliseconds = Num(start) + Num(_head[RawFightFile.Fight][FellowshipLogsFields.StartTime]);
-            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         }
 
         private static byte[] MemberName(string name) => Encoding.UTF8.GetBytes($",\"{name}\":");

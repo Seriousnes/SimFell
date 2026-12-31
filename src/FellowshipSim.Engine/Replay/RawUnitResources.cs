@@ -13,7 +13,18 @@ internal struct RawUnitResources
     public double Absorb;
     public bool HasPosition;
     public double PositionX, PositionY;
+    public bool HasFacing;
+    public double Facing;
     public RawSlice Resources;
+
+    public const double FacingUnitsPerRadian = 100.0;
+
+    public static bool? IsBehind(in RawUnitResources unit, in RawUnitResources target)
+    {
+        if (!unit.HasPosition || !target.HasPosition || !target.HasFacing) return null;
+        var towardsUnit = Math.Atan2(unit.PositionY - target.PositionY, unit.PositionX - target.PositionX);
+        return Math.Cos(towardsUnit + target.Facing / FacingUnitsPerRadian) <= 0.0;
+    }
 
     public readonly void ReadInto(ReadOnlySpan<byte> raw, List<RawResource> into)
     {
@@ -80,6 +91,12 @@ internal struct RawUnitResources
                 reader.Read();
                 hasY = reader.TokenType == JsonTokenType.Number;
                 resources.PositionY = RawEvent.Num(ref reader);
+            }
+            else if (reader.ValueTextEquals(RawEventNames.UnitFacing.EncodedUtf8Bytes))
+            {
+                reader.Read();
+                resources.HasFacing = reader.TokenType == JsonTokenType.Number;
+                resources.Facing = RawEvent.Num(ref reader);
             }
             else if (reader.ValueTextEquals(RawEventNames.UnitResources.EncodedUtf8Bytes))
             {

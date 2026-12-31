@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
+using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Engine.Replay;
@@ -12,20 +13,27 @@ public static class PartyReader
 
     private const int ShareDigits = 4;
 
-    public static IReadOnlyList<PartyMemberLine> FromFight(ReadOnlyMemory<byte> wholeFight, int playerId)
+    public static IReadOnlyList<PartyMemberLine> FromFight(ReadOnlyMemory<byte> wholeFight, int playerId, string? simulatedHero = null)
     {
         var party = FightParty.Read(wholeFight);
         if (party.Members.All(m => m.ActorId != playerId)) throw new ArgumentException($"The fight has no player with actor ID {playerId}.");
-        return Lines(wholeFight, party, playerId);
+        return Lines(wholeFight, party, playerId, simulatedHero);
     }
 
-    private static IReadOnlyList<PartyMemberLine> Lines(ReadOnlyMemory<byte> wholeFight, FightParty party, int playerId)
+    private static IReadOnlyList<PartyMemberLine> Lines(ReadOnlyMemory<byte> wholeFight, FightParty party, int playerId, string? simulatedHero = null)
     {
         var others = party.Members.Where(m => m.ActorId != playerId).ToList();
         var self = party.Members.Single(m => m.ActorId == playerId);
-        if (GameHeroData.ByName(self.Hero)?.Role != Role.Healer || !PatternReader.HasDamageScale(wholeFight)) return [.. others.Select(Line)];
+        if (GameHeroData.ByName(self.Hero)?.Role != Role.Healer || !PatternReader.HasDamageScale(wholeFight)) return [.. others.Select(LineOf)];
         var levels = PartyLevels.Read(wholeFight, playerId, MemberDamageTakenAuras.All).Members.ToDictionary(m => m.ActorId);
-        return [.. others.Select(m => WithTerms(Line(m), levels[m.ActorId]))];
+        return [.. others.Select(m => WithTerms(LineOf(m), levels[m.ActorId]))];
+
+        PartyMemberLine LineOf(FightPartyMember member)
+        {
+            var line = Line(member);
+            return (simulatedHero ?? self.Hero) == Sylvie.HeroName && !party.HasNaturalSelection(member) && line.Stamina is { } stamina
+                ? line with { Stamina = Math.Round(stamina * NaturalSelection.StaminaMultiplier) } : line;
+        }
     }
 
     private static PartyMemberLine WithTerms(PartyMemberLine line, MemberLevels member)

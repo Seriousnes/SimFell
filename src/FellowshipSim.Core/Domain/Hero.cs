@@ -71,6 +71,10 @@ public abstract class Hero : Actor
 
     public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
 
+    public HeroPosition Position { get => _position ?? (Record.Role == Role.Tank ? HeroPosition.Front : HeroPosition.Back); set => _position = value; }
+
+    private HeroPosition? _position;
+
     public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
 
     internal FightGuard? FightGuard { get; set; }
@@ -292,6 +296,10 @@ public abstract class Hero : Actor
 
     public void TriggerDied(SimulationContext ctx) => OnDied?.Invoke(ctx);
 
+    public event Action<SimulationContext>? OnRevived;
+
+    public void TriggerRevived(SimulationContext ctx) => OnRevived?.Invoke(ctx);
+
     public event Action<HealingDone, Ability?, PartyMember, SimulationContext>? OnHealingDone;
 
     internal void RaiseHealingDone(in HealingDone heal, Ability? ability, PartyMember member, SimulationContext ctx) =>
@@ -417,6 +425,8 @@ public abstract class Hero : Actor
 
     protected virtual void OnFightBegins(SimulationContext ctx) { }
 
+    public virtual void OnPartyMade(SimulationContext ctx) { }
+
     public virtual void RegenerateResources(SimTime now) { }
 
     public List<ResourceDef> ResourceDefs { get; } = new();
@@ -528,8 +538,11 @@ public abstract class Hero : Actor
         ctx.ScheduleAt(applied.ExpiresAt, c =>
         {
             if (Auras.HasAura(heroism, c.CurrentTime)) return;
-            foreach (var aura in SpiritOfHeroismAuras) Auras.Remove(aura, c.CurrentTime);
-            SpiritOfHeroismEnded?.Invoke(c);
+            c.RunInFrame(inTimers: true, () =>
+            {
+                foreach (var aura in SpiritOfHeroismAuras) Auras.Remove(aura, c.CurrentTime);
+                SpiritOfHeroismEnded?.Invoke(c);
+            });
         }, "Spirit of Heroism ends");
     }
 
@@ -727,20 +740,9 @@ public abstract class Hero : Actor
         Talents.OfType<T>().FirstOrDefault();
 
 
-    private readonly Dictionary<BadLuckProc, int> _badLuckMisses = new();
-
-    public bool RollBadLuckProc(SimulationContext ctx, BadLuckProc proc, double step, EnemyTarget? target = null)
-    {
-        var misses = _badLuckMisses.GetValueOrDefault(proc);
-        var procced = ctx.Outcomes.RollProc(proc.ProcKey, Math.Min(1.0, (misses + 1) * step), ctx, target);
-        _badLuckMisses[proc] = procced ? 0 : misses + 1;
-        return procced;
-    }
-
     protected void ResetCombatState()
     {
         Resources.Reset();
-        _badLuckMisses.Clear();
         foreach (var gem in Gems) gem.ResetLive();
         Auras.ClearAll();
         Auras.ClearTimers();

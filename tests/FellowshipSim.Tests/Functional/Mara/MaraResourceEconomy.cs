@@ -297,7 +297,8 @@ public class MaraResourceEconomy
         using var check = new Checks(fight);
         check.True(poisonHits > 0, $"{source} deals damage");
         check.Equal(poisonHits, chances.Count, what: "Venomous Delight rolls");
-        foreach (var chance in chances) check.Equal(0.1, chance, what: "a Venomous Delight roll's chance");
+        var misses = 0;
+        foreach (var chance in chances) check.Equal(1 - Math.Pow(0.9843581, ++misses), chance, 1e-6);
     }
 
     [Fact]

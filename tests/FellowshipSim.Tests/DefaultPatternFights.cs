@@ -6,7 +6,7 @@ namespace FellowshipSim.Tests;
 
 internal static class DefaultPatternFights
 {
-    public static IReadOnlyList<string> Fights { get; } =
+    private static readonly IReadOnlyList<string> Fights =
     [
         "3q9Za4BWJmVLgHy1_fight9",
         "4vxPMDTk1frNA9LW_fight2",
@@ -46,21 +46,21 @@ internal static class DefaultPatternFights
         "ZyYj3NDb4pa7GhwQ_fight7",
     ];
 
-    public static List<DefaultListFitTests.PatchFile> Files() => Of(Fights);
+    internal readonly record struct PatchFile(string Path, byte[] Raw);
 
-    public static List<DefaultListFitTests.PatchFile> Of(IReadOnlyList<string> fights)
+    public static List<PatchFile> Files()
     {
         if (WholeFightFiles.All().Count == 0) return [];
-        var paths = fights.Select(f => Path.Combine(WholeFightFiles.FightsDirectory, $"{f}.raw.json")).ToList();
+        var paths = Fights.Select(f => Path.Combine(WholeFightFiles.FightsDirectory, $"{f}.raw.json")).ToList();
         var missing = paths.Where(p => !File.Exists(p)).Select(Path.GetFileName).ToList();
         Assert.True(missing.Count == 0, $"data/fights lacks {missing.Count} listed fights: {string.Join(", ", missing)}");
-        var files = new List<DefaultListFitTests.PatchFile>();
+        var files = new List<PatchFile>();
         foreach (var path in paths)
         {
             var raw = File.ReadAllBytes(path);
             using var summary = WholeFight.ToDungeonFight(raw);
             Assert.True(OfThePatch(summary), $"{Path.GetFileName(path)} is no whole fight of {GamePatch.Current.Name} with a difficulty");
-            files.Add(new DefaultListFitTests.PatchFile(path, raw));
+            files.Add(new PatchFile(path, raw));
         }
         return files;
     }

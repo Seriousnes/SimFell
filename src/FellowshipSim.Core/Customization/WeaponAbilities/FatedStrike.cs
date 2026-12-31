@@ -12,7 +12,6 @@ public partial class FatedStrike : Ability
 
     public FatedStrike(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        TargetedOffensive = true;
         BaseCoefficient = Coefficient;
         SetCooldown(AbilityCooldown);
     }
@@ -21,7 +20,7 @@ public partial class FatedStrike : Ability
     {
         TriggerCooldown(ctx);
         DealDamage(ctx, target);
-        var nearby = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
+        var nearby = ctx.Outcomes.SelectTargets(DamageLogId, ctx.ActiveEnemiesExcept(target), ctx).Where(e => e != target).ToList();
         var falloff = nearby.Count > Tuned.CleaveDamageFalloffTargetCountThreshold ? Math.Sqrt((double)Tuned.CleaveDamageFalloffTargetCountThreshold / nearby.Count) : 1.0;
         for (var i = 0; i < nearby.Count; i++) DealDamage(ctx, nearby[i], damageMultiplier: Tuned.CleaveCoefficient / Coefficient * falloff);
         Owner.Auras.Apply(GloriousPurpose, ctx.CurrentTime);

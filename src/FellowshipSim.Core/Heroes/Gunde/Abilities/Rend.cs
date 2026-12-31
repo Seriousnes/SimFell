@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Gunde.Abilities;
 
 public sealed partial class Rend : GundeAbility
@@ -19,7 +21,7 @@ public sealed partial class Rend : GundeAbility
 
     private int Ticks => (int)Math.Round(TicksPerApplication * TickRate);
 
-    private double TickPeriodSeconds => Math.Ceiling(TickSeconds / TickRate / PeriodicEffect.ServerFrameSeconds - Tolerance.Rounding) * PeriodicEffect.ServerFrameSeconds;
+    private double TickPeriodSeconds => TickSeconds / TickRate;
 
     public event Action<SimulationContext, EnemyTarget, int>? Ticked;
 
@@ -35,7 +37,9 @@ public sealed partial class Rend : GundeAbility
             _bleeds[target] = bleed;
         }
         bleed.Applications.Add(new Application(damage / TicksPerApplication, ticks));
-        if (bleed.NextTick == null) bleed.NextTick = ctx.Schedule(SimTime.FromSeconds(TickPeriodSeconds), c => Tick(c, target), AbilityName);
+        bleed.Effect ??= PeriodicEffect.BeginHasted(ctx, Gunde, AbilityName, double.PositiveInfinity, TickPeriodSeconds, tickOnStart: false,
+            partialFinalTick: false, (c, _) => Tick(c, target), damageLogId: AbilityId, target: target, damageOverTime: true,
+            tickHaste: GamePeriodicEffects.HasteByEffect[DebuffEffectId]);
         UpdateDebuff(target, ctx.CurrentTime);
     }
 
@@ -54,7 +58,7 @@ public sealed partial class Rend : GundeAbility
     public double Consume(SimulationContext ctx, EnemyTarget target)
     {
         var left = Remaining(target);
-        if (_bleeds.Remove(target, out var bleed)) bleed.NextTick?.Cancel();
+        if (_bleeds.Remove(target, out var bleed)) bleed.Effect?.Stop(ctx);
         target.Auras.Remove(Debuff, ctx.CurrentTime);
         return left;
     }
@@ -70,16 +74,15 @@ public sealed partial class Rend : GundeAbility
         if (_fight == ctx) return;
         _bleeds.Clear();
         _fight = ctx;
-        ctx.EnemyDemising += (_, enemy) =>
+        ctx.EnemyDemising += (c, enemy) =>
         {
-            if (_bleeds.Remove(enemy, out var bleed)) bleed.NextTick?.Cancel();
+            if (_bleeds.Remove(enemy, out var bleed)) bleed.Effect?.Stop(c);
         };
     }
 
     private void Tick(SimulationContext ctx, EnemyTarget target)
     {
         if (!_bleeds.TryGetValue(target, out var bleed)) return;
-        bleed.NextTick = null;
         var enemiesWithRend = _bleeds.Count;
         var damage = 0.0;
         var applications = bleed.Applications;
@@ -90,9 +93,9 @@ public sealed partial class Rend : GundeAbility
             applications[i] = application with { TicksLeft = application.TicksLeft - 1 };
         }
         applications.RemoveAll(a => a.TicksLeft <= 0);
-        if (applications.Count > 0) bleed.NextTick = ctx.Schedule(SimTime.FromSeconds(TickPeriodSeconds), c => Tick(c, target), AbilityName);
-        else
+        if (applications.Count == 0)
         {
+            bleed.Effect?.Stop(ctx);
             _bleeds.Remove(target);
             target.Auras.Remove(Debuff, ctx.CurrentTime);
         }
@@ -117,7 +120,7 @@ public sealed partial class Rend : GundeAbility
     private sealed class Bleed
     {
         public List<Application> Applications { get; } = new();
-        public ScheduledEvent? NextTick { get; set; }
+        public PeriodicEffect? Effect { get; set; }
     }
 
     private readonly record struct Application(double PerTick, int TicksLeft);

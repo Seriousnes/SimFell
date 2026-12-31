@@ -42,6 +42,7 @@ public class CountNamesTests
         ability.hammer_storm.target_threshold_for_damage_scale
         ability.heart_bloom.amount_of_boomshrooms
         ability.highwind_arrow.base_ricochets
+        ability.highwind_arrow.damage_bounce_self_buff_bounce_hits_for_proc
         ability.hold_the_line.empowered_max_stacks
         ability.ice_comet.target_count_threshold
         ability.icicles_of_anzhyr.aoe_number_of_volleys
@@ -57,7 +58,9 @@ public class CountNamesTests
         ability.lunarlight_salvo.aoe_target_count_threshold
         ability.matriarch_macabre.clones
         ability.measured_strike.damage_scaling_target_count_threshold
+        ability.multishot.charge_max_stacks
         ability.multishot.empowered_minimum_arrows
+        ability.multishot.max_targets
         ability.multishot.target_count_threshold
         ability.natures_fury.hits
         ability.omega_reprieval.buff_max_stacks
@@ -144,7 +147,6 @@ public class CountNamesTests
         legendary.undulating_spirit.stacks_granted
         legendary.unrelenting_thicket.max_charges
         legendary.unrelenting_thicket.number_turrets_spawned
-        relic.accursed_trophy.max_stacks
         sigil.hidden_power.stacks_needed
         sigil.hunters_focus.max_stacks
         sigil.seized_opportunity.crits_needed
@@ -207,6 +209,7 @@ public class CountNamesTests
         talent.paradoxical_twist.empowered_cleave_max_additional_targets
         talent.punishing_strikes.max_stacks
         talent.punishing_strikes.stacks_at_proc
+        talent.pyrophibian_frenzy.num_frogs
         talent.quickening.max_procs
         talent.quickening.procs_per_hit
         talent.ravens_precision.dot_transfer_talent_explosion_on_pickup_target_threshold_scaling
@@ -218,8 +221,8 @@ public class CountNamesTests
         talent.second_wind.build_up_stacks
         talent.seething_burst.aoe_damage_num_targets_damage_falloff_threshold
         talent.shattering_obelisk.incoming_damage_to_damage_target_count_damage_scaling_threshold
-        talent.shattering_obelisk.max_pulses
         talent.sledgehammer.target_threshold_for_damage_scale
+        talent.slow_burn.added_cinder_roll_count
         talent.sprouting_nettles.additional_projectiles
         talent.square_hammer.stacking_buff_consumed_by_next_spender_stacker_max_stacks
         talent.strikers_aim.max_stacks

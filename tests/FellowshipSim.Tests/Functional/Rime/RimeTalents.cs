@@ -214,11 +214,13 @@ public class RimeTalents
     }
 
     [Fact]
-    public void Icy_Flow_Applies_To_Cold_Shower_Comets_And_Not_To_Avalanche_Extras()
+    public void Avalanches_Extra_Comets_Have_The_First_Comets_Icy_Flow_Crit_Chance_And_Use_No_Stack_Of_Their_Own()
     {
         var fight = StepFights.Rime(talents: [IcyFlow.TalentId, ColdShower.TalentId, Avalanche.TalentId]);
-        fight.ForceProcs(key => key == ColdShower.ProcKey || key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
+        var thrown = false;
+        fight.ForceProcs(key => key == ColdShower.ProcKey || key == ColdShower.IcyFlowProcKey ? !thrown && (thrown = true) : key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
 
+        fight.Cast<ColdSnap>();
         fight.Cast<ColdSnap>();
         fight.Cast<FreezingTorrent>();
         fight.Wait(5.0);
@@ -226,8 +228,28 @@ public class RimeTalents
         var comets = fight.Damage<IceComet>();
 
         using var check = new Checks(fight);
-        check.Equal(0.2, comets[0].CritChance, what: "the first Cold Shower comet's crit chance");
-        check.True(comets.Skip(1).All(comet => comet.CritChance == 0), "no other comet has crit chance");
+        check.Equal(2, comets.Count);
+        check.Equal(0.2, comets[0].CritChance, what: "the Cold Shower comet's crit chance");
+        check.Equal(0.2, comets[1].CritChance, what: "the Avalanche comet's crit chance");
+        check.Equal(1, fight.Stacks(IcyFlow.Buff));
+    }
+
+    [Theory]
+    [InlineData(false, 0.0, 0.3333)]
+    [InlineData(false, 0.5, 0.3333)]
+    [InlineData(true, 0.0, 0.8)]
+    [InlineData(true, 0.25, 0.7)]
+    public void Icy_Flow_Gives_A_Cold_Shower_Comet_The_Impact_Delay_Of_A_Cast_Comet_With_Icy_Flow(bool icyFlow, double haste, double delay)
+    {
+        var fight = StepFights.Rime(haste: haste, talents: [IcyFlow.TalentId, ColdShower.TalentId]);
+        var thrown = false;
+        fight.ForceProcs(key => key == ColdShower.ProcKey || key == ColdShower.IcyFlowProcKey ? !thrown && (thrown = true) : null);
+
+        if (icyFlow) fight.Cast<ColdSnap>();
+        fight.Cast<FreezingTorrent>();
+        fight.Wait(3.0);
+
+        AssertSeconds(fight.Damage<FreezingTorrent>()[0].Time.TotalSeconds + delay, fight.Damage<IceComet>().Single().Time.TotalSeconds);
     }
 
     [Fact]
@@ -292,14 +314,15 @@ public class RimeTalents
     }
 
     [Theory]
-    [InlineData("Talon Strike")]
-    [InlineData("Rising Talons")]
-    public void Frostweavers_Wrath_Crits_Only_The_First_Spike_Or_Wave(string spender)
+    [InlineData("Talon Strike", 1)]
+    [InlineData("Talon Strike", 2)]
+    [InlineData("Rising Talons", 1)]
+    [InlineData("Rising Talons", 2)]
+    public void Frostweavers_Wrath_Crits_One_Spike_Or_Wave_For_Each_Stack(string spender, int stacks)
     {
         var fight = StepFights.Rime(talents: [IcyTalons.TalentId, FrostweaversWrath.TalentId]);
-        fight.ForceProcs(key => key == FrostweaversWrath.ProcKey ? true : null);
-
-        fight.Cast<ColdSnap>();
+        fight.ForceProcs(key => key == FrostweaversWrath.ProcKey ? false : null);
+        fight.Apply(FrostweaversWrath.Buff, stacks: stacks);
         fight.RimeOf().WinterOrbs = 3;
 
         fight.Cast(spender);
@@ -309,10 +332,26 @@ public class RimeTalents
 
         using var check = new Checks(fight);
         check.Equal(3, hits.Count);
-        check.Equal(1.0, hits[0].CritChance, what: "first hit's crit chance");
-        check.Equal(0.0, hits[1].CritChance, what: "second hit's crit chance");
-        check.Equal(0.0, hits[2].CritChance, what: "third hit's crit chance");
+        for (var i = 0; i < hits.Count; i++)
+            check.Equal(i < stacks ? 1.0 : 0.0, hits[i].CritChance, what: $"hit {i + 1}'s crit chance");
         check.Equal(0, fight.Stacks(FrostweaversWrath.Buff));
+    }
+
+    [Fact]
+    public void Frostweavers_Wrath_Keeps_Its_Stack_When_The_Last_Casts_Enemy_Is_Not_Hit()
+    {
+        var fight = StepFights.Rime(enemies: 2, talents: [FrostweaversWrath.TalentId]);
+        fight.ForceProcs(key => key == FrostweaversWrath.ProcKey ? false : null);
+        fight.Apply(FrostweaversWrath.Buff);
+        fight.RimeOf().WinterOrbs = 2;
+
+        fight.Context.BeginCast(fight.Hero, fight.Ability<IceComet>(), fight.Enemies()[1]);
+        fight.Defeat(fight.Enemies()[1]);
+        fight.Wait(4.0);
+
+        using var check = new Checks(fight);
+        check.Equal(1.0, fight.Damage<IceComet>().Single().CritChance);
+        check.Equal(1, fight.Stacks(FrostweaversWrath.Buff));
     }
 
     [Fact]
@@ -395,6 +434,24 @@ public class RimeTalents
     }
 
     [Fact]
+    public void Avalanches_Extra_Comets_Land_5_And_11_Server_Frames_After_The_First()
+    {
+        var fight = StepFights.Rime(talents: [Avalanche.TalentId]);
+        fight.ForceProcs(key => key == Avalanche.ProcKey || key == Avalanche.SecondProcKey ? true : null);
+        fight.RimeOf().WinterOrbs = 2;
+
+        fight.Cast<IceComet>();
+        fight.Wait(4.0);
+
+        var comets = fight.Damage<IceComet>();
+        var first = comets[0].Time.TotalSeconds;
+
+        Assert.Equal(3, comets.Count);
+        AssertSeconds(first + 0.1667, comets[1].Time.TotalSeconds);
+        AssertSeconds(first + 0.3667, comets[2].Time.TotalSeconds);
+    }
+
+    [Fact]
     public void Avalanche_Has_An_18_Percent_Chance_Of_1_Extra_Comet_And_9_Percent_Of_2()
     {
         var fight = StepFights.Rime(talents: [Avalanche.TalentId]);
@@ -425,17 +482,34 @@ public class RimeTalents
         Assert.Equal(3, fight.Damage<IceComet>().Count);
     }
 
-    [Fact]
-    public void Avalanche_Is_Triggered_By_The_First_Wave_Of_Rising_Talons()
+    [Theory]
+    [InlineData(0, true, 0, 0.0, 0.0, 0.3333)]
+    [InlineData(1, true, 0, 0.2, 0.0, 0.3333)]
+    [InlineData(2, true, 0, 0.2, 0.2, 0.8)]
+    [InlineData(2, false, 1, 0.2, 0.0, 0.0)]
+    public void Avalanche_Rolls_At_A_Rising_Talons_Cast_And_Its_Comets_Use_An_Icy_Flow_Stack_Of_Their_Own(
+        int stacks, bool procs, int stacksLeft, double waveCrit, double cometCrit, double delay)
     {
-        var fight = StepFights.Rime(talents: [IcyTalons.TalentId, Avalanche.TalentId]);
-        fight.ForceProcs(key => key == Avalanche.ProcKey ? true : key == Avalanche.SecondProcKey ? false : null);
+        var fight = StepFights.Rime(talents: [IcyTalons.TalentId, Avalanche.TalentId, IcyFlow.TalentId]);
+        fight.ForceProcs(key => key == Avalanche.RisingTalonsProcKey || key == Avalanche.RisingTalonsSecondProcKey ? procs : null);
+        if (stacks > 0) fight.Apply(IcyFlow.Buff, stacks: stacks);
         fight.RimeOf().WinterOrbs = 1;
 
         fight.Cast<RisingTalons>();
+        var cast = fight.CompletedAt("Rising Talons");
         fight.Wait(5.0);
 
-        Assert.Single(fight.Damage<IceComet>());
+        var comets = fight.Damage<IceComet>();
+
+        using var check = new Checks(fight);
+        check.Equal(stacksLeft, fight.Stacks(IcyFlow.Buff));
+        check.Equal(waveCrit, fight.Damage<RisingTalons>().Single().CritChance, what: "the wave's crit chance");
+        check.Equal(procs ? 2 : 0, comets.Count);
+        for (var i = 0; i < comets.Count; i++)
+        {
+            check.Equal(cometCrit, comets[i].CritChance, what: $"comet {i + 1}'s crit chance");
+            check.Seconds(cast + delay + i * 0.1667, comets[i].Time.TotalSeconds);
+        }
     }
 
     [Fact]
@@ -459,6 +533,29 @@ public class RimeTalents
         fight.Wait(6.0);
 
         AssertSeconds(fight.Damage<FreezingTorrent>().Last().Time.TotalSeconds + 3.0, fight.Damage("Coalescing Frost").Single().Time.TotalSeconds);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(4)]
+    public void Coalescing_Frost_Erupts_At_Once_On_Its_Enemys_Death_And_Strikes_The_Dying_Enemy_Too(int enemies)
+    {
+        var fight = StepFights.Rime(enemies: enemies, talents: [CoalescingFrost.TalentId]).WithoutDamageSpread();
+
+        fight.Cast<FreezingTorrent>();
+        var stacked = fight.Damage<FreezingTorrent>()[0].Target;
+        var death = fight.Now;
+
+        fight.Defeat(fight.Enemy);
+        fight.Wait(6.0);
+        var eruption = fight.Damage("Coalescing Frost");
+
+        using var check = new Checks(fight);
+        check.Equal(enemies, eruption.Count, what: "enemies hit");
+        check.Equal(1, eruption.Count(hit => hit.Target == stacked), what: "hits on the dying enemy");
+        check.True(eruption.All(hit => hit.Time == death), "the eruption comes at the death");
+        for (var i = 1; i < eruption.Count; i++)
+            check.Ratio(1.0, eruption[i].Value / eruption[0].Value, what: $"hit {i + 1}");
     }
 
     [Fact]

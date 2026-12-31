@@ -46,7 +46,6 @@ public class GundeAbilities
     [InlineData("Heart Splitter")]
     [InlineData("Rupture")]
     [InlineData("Double Strike")]
-    [InlineData("Warbound")]
     [InlineData("Butcher's Hook")]
     public void Single_Target_Abilities_Hit_Only_Their_Target(string ability)
     {
@@ -55,6 +54,21 @@ public class GundeAbilities
         fight.Cast(ability);
 
         Assert.All(fight.Damage(ability), hit => Assert.Equal(fight.Enemy.Name, hit.Target));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void Warbound_Hits_Each_Enemy_In_The_Dash_Attack_Aoe_Actors_Path(int enemies)
+    {
+        var fight = StepFights.Gunde(enemies: enemies).WithoutDamageSpread();
+
+        fight.Cast<Warbound>();
+
+        var hits = fight.Damage<Warbound>();
+        Assert.Equal(enemies, hits.Select(hit => hit.Target).Distinct().Count());
+        Assert.Equal(enemies, hits.Count);
+        Assert.All(hits, hit => Assert.Equal(hits[0].Value, hit.Value, 9));
     }
 
     [Theory]
@@ -143,6 +157,53 @@ public class GundeAbilities
         fight.Wait(40);
 
         Assert.Empty(fight.Damage("Rend"));
+    }
+
+    [Theory]
+    [InlineData(HeroPosition.Back, 0.0)]
+    [InlineData(HeroPosition.Front, 0.05)]
+    public void Attack_Misses_5_Percent_From_Each_Side_And_Is_Dodged_5_Percent_From_The_Front_Alone_By_The_Binary(HeroPosition position, double dodge)
+    {
+        var fight = StepFights.Gunde();
+        fight.Hero.Position = position;
+        var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.CastWhenReady("Attack");
+
+        Assert.Equal(0.05, Assert.Single(procs.ChancesOf(Attack.MissedProcKey)), 9);
+        Assert.Equal(dodge, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+    }
+
+    [Fact]
+    public void A_Sims_Gunde_Attacks_From_Behind()
+    {
+        Assert.Equal(HeroPosition.Back, StepFights.Gunde().Hero.Position);
+    }
+
+    [Fact]
+    public void An_Enemy_With_A_Cast_Dodges_No_Attack_By_The_Binary()
+    {
+        var fight = StepFights.Gunde();
+        fight.Hero.Position = HeroPosition.Front;
+        var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
+
+        fight.Enemy.BeginCast(fight.Context, "Test Cast", 5);
+        fight.CastWhenReady("Attack");
+
+        Assert.Equal(0.0, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_Missed_Or_Dodged_Attack_Deals_0_Damage(bool missed)
+    {
+        var fight = StepFights.Gunde();
+        fight.ForceProcs(key => key == Attack.MissedProcKey ? missed : key == Attack.DodgedProcKey ? true : null);
+
+        fight.CastWhenReady("Attack");
+
+        Assert.All(fight.Damage<Attack>(), hit => Assert.Equal(0.0, hit.Value));
     }
 
     [Fact]

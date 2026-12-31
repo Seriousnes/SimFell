@@ -540,20 +540,21 @@ public class VigourOverrideTests
     [Theory]
     [InlineData(null, 0.0, 8, 0.5)]
     [InlineData("hot_duration", 6.0, 4, 0.5)]
-    [InlineData("hot_period", 5.0, 2, 0.5)]
+    [InlineData("hot_period", 5.0, 3, 0.5)]
     [InlineData("heal_to_hot_scaler", 0.8, 8, 0.8)]
     [InlineData("hot_duration", 0.0, 0, 0.0)]
-    [InlineData("hot_period", 24.0, 0, 0.0)]
-    public void Enduring_Light_Heals_0_5_Of_A_Circle_Each_1_5_Of_12_Seconds(string? value, double amount, int ticks, double share)
+    [InlineData("hot_period", 24.0, 1, 0.5)]
+    public void Enduring_Light_Heals_0_5_Of_A_Circle_Each_1_5_Of_12_Seconds_And_A_Hots_Partial_Last_Tick(string? value, double amount, int ticks, double share)
     {
         var (ctx, hero, enemy) = Fight([EnduringLight.TalentId], value != null ? [Talent("enduring_light", value, amount)] : []);
         var heals = Heals(hero, CircleOfLight.AbilityId);
+        var hots = Heals(hero, LogIds.Effect(EnduringLight.HotEffectId));
         hero.CircleOfLight.Execute(ctx, enemy);
         var direct = heals.Where(heal => heal.Member == ctx.Party[0]).ToList();
         if (direct.Count == 0) direct = [heals[0]];
         var member = direct[0].Member;
         RunTo(ctx, 30);
-        var later = heals.Where(heal => heal.Member == member && heal.Time > 0).ToList();
+        var later = hots.Where(heal => heal.Member == member).ToList();
         Assert.Equal(ticks, later.Count);
         Assert.Equal(share * direct[0].Raw, later.Sum(heal => heal.Raw), 6);
     }

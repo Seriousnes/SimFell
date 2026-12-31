@@ -45,7 +45,7 @@ timings, proc keys, other records' effect IDs.
 | Dungeon affix | `Dungeons/Affixes` | `AffixId`, `AffixName`, its abilities' timings and effects |
 
 Other generators write whole classes: each `<Name>GameCreature` (attributes, `Abilities`, `Passives`, `FoundIn`), the
-tables of `settings.json` (`EffectCalculationPresets`, `DifficultyScaling`, `RunRewards`...), `GameDefensives`, `GameGearData` (gear
+tables of `settings.json` (`EffectCalculationPresets`, `DifficultyScaling`, `RunRewards`...), `GameDefensives`, `GameAbilityTags`, `GameGearData` (gear
 items), `GameHeroData` and `GameIcons`.
 
 **Tuning values** are in the class's nested `Constants`:
@@ -161,10 +161,10 @@ public partial class StealthBackstab
 | Hits on every enemy, with sqrt(T/N) falloff beyond T targets | `AoeTargetThreshold = T`, then `DealAoeDamage(ctx, ctx.ActiveEnemies)` |
 | A party member as the target | `TargetKind = AbilityTargetKind.LivingMember` (or `Hero`, `DeadMember`, `Party`), then `CastTargetMember(ctx)` in `Execute` |
 | One heal | `Heal(ctx, member, coefficient)`; with no crit and no spread, `HealHealthShare` or `HealAmount` |
-| A heal over time | `BeginPeriodicHeal(ctx, member, coefficientPerTick, seconds, period)` |
+| A heal over time | `PeriodicEffect.BeginHasted(...)` with `partialFinalTick: true`. Its `onTick` calls `Heal(ctx, member, coefficientPerTick * fraction, periodic: true)` |
 | An absorb | `ctx.ApplyAbsorb(member, Owner, effectId, amount, seconds, consumptionScaler, this)` |
 | Damage logged under an effect ID | `DamageLogId = LogIds.Effect(effectId)` |
-| A hasted damage over time or pulse | `PeriodicEffect.BeginHasted(...)`, with `damageLogId` and, on one enemy, `target`: an exact replay needs both |
+| A hasted damage over time or pulse | `PeriodicEffect.BeginHasted(...)`, with `damageLogId` and, on one enemy, `target`: an exact replay needs both. A Dot or Hot also passes `tickHaste: GamePeriodicEffects.HasteByEffect[EffectId]`, the Haste rule of its tags: a new rate, and one server frame of delay for each change of Haste |
 | A buff | `public static readonly AuraDef Buff = AuraDef.Effect(name, effectId, seconds, maxStacks, modifiers)`, then `Owner.Auras.Apply(Buff, ctx.CurrentTime)`. Pass an aura built at runtime to `hero.Register(aura)` |
 | An aura's state | `Owner.Auras.GetStacks(Buff, now)`, `Get`, `HasAura`, `Remove`, `ConsumeStack`, `Extend` |
 | A cooldown's state | `Owner.IsCooldownReady(ability, now)`, `GetCooldownRemains`, `ReduceCooldown` |

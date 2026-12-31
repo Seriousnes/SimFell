@@ -385,8 +385,7 @@ public class HealthReplayTests
     [Fact]
     public void An_Immune_Hit_In_A_Pattern_Has_Its_Base_Amount_And_No_Damage()
     {
-        var hit = new LoggedHit(1, IncomingHitPhase.Boss, 1, 2, default, Avoided: false, Unmitigated: 30000, Counted: 30000, Amount: 0,
-            Absorbed: 30000, AbsorbLeft: 0, default, Immune: true);
+        var hit = new LoggedHit(1, 1, default, Avoided: false, Counted: 30000, Amount: 0, Absorbed: 30000, AbsorbLeft: 0, Immune: true);
         Assert.Equal(30000.0, hit.Counted);
         Assert.Equal(0.0, hit.BeforeAbsorbs);
         Assert.Equal(0.0, hit.HealthLost);

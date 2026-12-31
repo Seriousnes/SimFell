@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Heroes.Helena.Abilities;
@@ -74,7 +75,7 @@ public partial class SweepingStrikeBleed : HelenaAbility
             {
                 if (_active.GetValueOrDefault(target) == bleed) _active.Remove(target);
             },
-            damageLogId: DamageLogId, target: target, damageOverTime: true);
+            damageLogId: DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[EffectId]);
         _active[target] = bleed;
     }
 

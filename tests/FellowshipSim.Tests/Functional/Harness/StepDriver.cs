@@ -1,3 +1,5 @@
+using System.Diagnostics;
+using System.Reflection;
 using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Engine;
 
@@ -23,6 +25,7 @@ public sealed class StepDriver
     private static readonly SimTime MinStep = new(1);
 
     private readonly List<StepEvent> _events = new();
+    private readonly List<string> _warnings = [];
 
     public StepDriver(Hero hero, int seed = 1, int enemyCount = 1)
     {
@@ -44,6 +47,8 @@ public sealed class StepDriver
     internal ForcedCrits? Crits { get; set; }
 
     public IReadOnlyList<StepEvent> Events => _events;
+
+    public IReadOnlyList<string> Warnings => _warnings;
 
     public bool IsFree =>
         Hero.CurrentCast == null && Hero.CurrentChannel == null && Now >= Hero.GlobalCooldownEndTime;
@@ -69,8 +74,12 @@ public sealed class StepDriver
 
     public CastAttempt TryCast(Ability ability, EnemyTarget? target = null)
     {
+        var busy = BusyWith();
+        var start = Now;
         var attempt = StartCast(ability, target);
-        if (attempt.Succeeded) WaitUntilFree();
+        if (!attempt.Succeeded) return attempt;
+        if (busy != null) Warn($"{ability.Name} starts at {start.TotalSeconds:F3}s during {busy}");
+        WaitUntilFree();
         return attempt;
     }
 
@@ -84,6 +93,19 @@ public sealed class StepDriver
     }
 
     public void Wait(double seconds) => Context.RunUntil(Now + SimTime.FromSeconds(seconds));
+
+    private string? BusyWith() =>
+        Hero.CurrentCast is { } cast ? $"the cast of {cast.Ability.Name}"
+        : Hero.CurrentChannel is { } channel ? $"the channel of {channel.Ability.Name}"
+        : IsFree ? null
+        : "the global cooldown";
+
+    private void Warn(string warning)
+    {
+        _warnings.Add(warning);
+        var test = new StackTrace().GetFrames().Select(f => f.GetMethod()).FirstOrDefault(m => m?.GetCustomAttribute<FactAttribute>() != null);
+        Console.Error.WriteLine($"warning: {test?.DeclaringType?.Name}.{test?.Name}: {warning}");
+    }
 
     private void WaitUntilFree()
     {

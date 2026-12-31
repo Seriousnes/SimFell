@@ -13,6 +13,6 @@ public partial class Warbound : GundeAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         TriggerCooldown(ctx);
-        foreach (var enemy in ctx.Outcomes.SelectTargets(DamageLogId, Single(target), ctx)) DealDamage(ctx, enemy);
+        foreach (var enemy in AreaTargets(ctx, target)) DealDamage(ctx, enemy);
     }
 }

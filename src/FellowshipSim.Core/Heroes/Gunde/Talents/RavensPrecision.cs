@@ -13,11 +13,7 @@ public partial class RavensPrecision : Talent
     {
         var gunde = (Gunde)hero;
         var explosion = new Explosion(gunde);
-        gunde.FeatherCollected += ctx =>
-        {
-            var targets = ctx.Outcomes.SelectTargets(explosion.DamageLogId, ctx.ActiveEnemies, ctx);
-            if (targets.Count > 0) explosion.DealAoeDamage(ctx, targets);
-        };
+        gunde.FeatherCollected += ctx => explosion.DealAoeDamage(ctx, ctx.ActiveEnemies);
     }
 
     private sealed class Explosion : Ability

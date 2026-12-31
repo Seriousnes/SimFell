@@ -33,5 +33,7 @@ public abstract class ElarionAbility : Ability
 
     protected CastBonuses CastBonuses => new(CastDamageMultiplier, CurrentCast?.CritChance ?? 0.0);
 
+    protected CastBonuses AfterCast(CastBonuses cast) => CurrentCast == null ? cast : new(1.0, 0.0);
+
     public virtual void ResetState() { }
 }
