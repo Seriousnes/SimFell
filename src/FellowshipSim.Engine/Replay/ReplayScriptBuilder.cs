@@ -1128,7 +1128,7 @@ public static class ReplayScriptBuilder
         {
             if (_head[RawFightFile.ReportStartTime] is not { IsNull: false } start) return null;
             var startMilliseconds = Num(start) + Num(_head[RawFightFile.Fight][FellowshipLogsFields.StartTime]);
-            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ");
+            return DateTimeOffset.FromUnixTimeMilliseconds((long)startMilliseconds).UtcDateTime.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture);
         }
 
         private static byte[] MemberName(string name) => Encoding.UTF8.GetBytes($",\"{name}\":");
