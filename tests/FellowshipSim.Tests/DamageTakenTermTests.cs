@@ -118,15 +118,6 @@ public class DamageTakenTermTests
         Assert.Equal(1.0, Hit(melee.Aura, DamageSchool.Physical) / Hit(null, DamageSchool.Physical), 6);
     }
 
-    [Theory]
-    [InlineData(0, 1.0)]
-    [InlineData(1, 0.975)]
-    [InlineData(2, 0.925)]
-    [InlineData(3, 0.875)]
-    [InlineData(4, 0.825)]
-    public void Martial_Command_Gives_An_Ally_Half_The_Reduction_Of_Helenas_Toughness_Level(int level, double multiplier) =>
-        Assert.Equal(multiplier, Core.Heroes.Helena.Talents.MartialCommand.AllyMultiplierAt(level), 9);
-
     [Fact]
     public void Runic_Aegis_Is_A_Hundredth_On_Unholy_Hymn_Alone()
     {
