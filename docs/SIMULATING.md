@@ -215,7 +215,7 @@ enemies are, and a kind's time runs in its own phase alone. In a tank's sim the 
 ### The default list
 
 A profile with incoming damage and no `incoming_hit` line has the lines of `DamagePatternDefaults`, measured from logged
-fights with `tools/measure-damage-pattern.cs`. Their names, for conditions on `incoming_hit.<name>.in`:
+fights. Their names, for conditions on `incoming_hit.<name>.in`:
 
 - Boss: `boss_auto_attack_tank`, `boss_auto_attack_not_tank`, `boss_tank_buster_physical`, `boss_tank_buster_magic`,
   `boss_physical_hit_tank`, `boss_physical_hit_not_tank`, `boss_spell_tank`, `boss_spell_not_tank`, `boss_aoe`,
