@@ -70,6 +70,7 @@ public static class ReplayScriptFields
     public const string Crit = "crit";
     public const string HitType = "hit_type";
     public const string Tick = "tick";
+    public const string FromBehind = "from_behind";
     public const string AbilityType = "ability_type";
     public const string AbsorbLeft = "absorb_left";
     public const string AbsorbBefore = "absorb_before";

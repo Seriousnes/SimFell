@@ -33,7 +33,7 @@ public class SylvieTests
             new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
             new PartyMemberSpec("Leafy", Role.Dps, "Rime", 500, 300),
             new PartyMemberSpec("Sparky", Role.Dps, "Ardeos", 500, 300)]);
-        var script = new ScriptedHeals(ctx.Outcomes) { Outcome = new HealOutcome(false, 1.0) };
+        var script = new ScriptedHeals(new ScriptedDelays(ctx.Outcomes)) { Outcome = new HealOutcome(false, 1.0) };
         ctx.Outcomes = script;
         ctx.AddEnemy(1, 1, "Enemy");
         hero.CurrentTarget = ctx.ActiveEnemies[0];
@@ -133,6 +133,100 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Fluttercall_Heal_On_Its_Own_Target_Takes_The_Flutterfly_Of_The_Highest_Health_Share()
+    {
+        var (ctx, hero, _) = Fight();
+        var party = ctx.Party;
+        foreach (var member in party) hero.FluttercallHeal.Assign(ctx, member);
+        party[1].Health.Set(party[1].Health.Max, ctx);
+        party[3].Health.Set(party[3].Health.Max * 0.8, ctx);
+        hero.FluttercallHeal.Assign(ctx, party[1]);
+        Assert.Equal([true, true, true, false], party.Select(hero.FluttercallHeal.HasFlutterfly));
+        hero.FluttercallHeal.Assign(ctx, party[1]);
+        Assert.Equal([true, true, true, false], party.Select(hero.FluttercallHeal.HasFlutterfly));
+        hero.FluttercallHeal.Assign(ctx, party[3]);
+        Assert.Equal(4, hero.FluttercallHeal.AssignedCount);
+    }
+
+    [Fact]
+    public void Fluttercalls_Need_1_And_2_Flutterflies_That_Restore_Life_Has_Not_Beckoned()
+    {
+        var (ctx, hero, _) = Fight();
+        double[] shares = [0.2, 0.3, 0.8, 0.9];
+        for (var i = 0; i < shares.Length; i++) ctx.Party[i].Health.Set(ctx.Party[i].Health.Max * shares[i], ctx);
+        var heal = hero.FluttercallHeal;
+        foreach (var member in ctx.Party) heal.Assign(ctx, member);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(2, heal.Available(ctx.CurrentTime));
+        foreach (var member in ctx.Party) heal.Assign(ctx, member);
+        Assert.Equal(2, heal.AssignedCount);
+        Assert.True(hero.RestoreLife.CanCast(ctx));
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, heal.AssignedCount);
+        Assert.False(heal.CanCast(ctx));
+        Assert.False(hero.RestoreLife.CanCast(ctx, out var refusal));
+        Assert.Contains("needs 2 available Pink Flutterflies (have 0)", refusal.Reason);
+        heal.Assign(ctx, ctx.Party[1]);
+        Assert.Equal(0, heal.AssignedCount);
+        RunTo(ctx, 2.1);
+        Assert.True(heal.CanCast(ctx));
+        Assert.True(hero.RestoreLife.CanCast(ctx));
+    }
+
+    [Fact]
+    public void Synchronized_Fluttering_Sends_None_When_Fewer_Than_4_Flutterflies_Are_Available()
+    {
+        var (ctx, hero, _) = Fight(SynchronizedFluttering.TalentId);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.FluttercallHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0, hero.FluttercallHeal.AssignedCount);
+        RunTo(ctx, 2.1);
+        hero.FluttercallHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(4, hero.FluttercallHeal.AssignedCount);
+    }
+
+    [Fact]
+    public void A_Members_Death_Ends_Its_Fluttercalls_And_Frees_Their_Flutterflies()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        var member = ctx.Party[2];
+        hero.FluttercallHeal.Assign(ctx, member);
+        ctx.BeginCast(hero, hero.RestoreLife, ctx.ActiveEnemies[0], force: true, member: member);
+        Assert.Equal(2, hero.FluttercallHeal.Available(ctx.CurrentTime));
+        ctx.Kill(member);
+        Assert.Equal(0, hero.FluttercallHeal.AssignedCount);
+        Assert.Equal(4, hero.FluttercallHeal.Available(ctx.CurrentTime));
+        ctx.Revive(member, 0.5);
+        RunTo(ctx, 10);
+        Assert.Empty(heals);
+
+        ctx.BeginCast(hero, hero.RestoreLife, ctx.ActiveEnemies[0], force: true, member: member);
+        RunTo(ctx, 12.1);
+        Assert.True(hero.RestoreLife.HasHot(member));
+        ctx.Kill(member);
+        ctx.Revive(member, 0.5);
+        heals.Clear();
+        RunTo(ctx, 30);
+        Assert.Empty(heals);
+    }
+
+    [Fact]
+    public void A_Second_Restore_Life_Keeps_The_1_5_Second_Period_Of_The_First()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 4);
+        hero.RestoreLife.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 25);
+        var ticks = heals.Where(h => h.Id == 1001448).Select(h => Math.Round(h.Time, 1)).ToList();
+        Assert.Equal([3.5, 5.0, 6.5, 8.0], ticks.Take(4));
+        Assert.Equal(20.0, ticks.Last(time => Math.Abs((time - 2.0) % 1.5) < 0.01));
+        Assert.Equal(21.0, ticks[^1], 1);
+    }
+
+    [Fact]
     public void Trailing_Restoration_And_Verdant_Restoration_Change_Restore_Life()
     {
         var (ctx, hero, _) = Fight(TrailingRestoration.TalentId, VerdantRestoration.TalentId);
@@ -161,6 +255,50 @@ public class SylvieTests
     }
 
     [Fact]
+    public void Life_Petal_Keeps_The_Heal_Period_Of_2_Seconds_Over_The_Haste_At_Its_Spawn()
+    {
+        static List<double> Times(double hastedFrom)
+        {
+            var (ctx, hero, _) = Fight();
+            var heals = Heals(hero);
+            RunTo(ctx, 1.0);
+            if (hastedFrom <= 1.0) hero.ActivateSpiritOfHeroism(ctx);
+            hero.LifePetal.Execute(ctx, ctx.ActiveEnemies[0]);
+            if (hastedFrom > 1.0)
+            {
+                RunTo(ctx, hastedFrom);
+                hero.ActivateSpiritOfHeroism(ctx);
+            }
+            RunTo(ctx, 17);
+            return heals.Where(h => h.Id == 1072).Select(h => Math.Round(h.Time - 1.0, 2)).ToList();
+        }
+        Assert.Equal([2, 4, 6, 8, 10, 12, 14], Times(4.0));
+        var hasted = Times(1.0);
+        Assert.Equal(Math.Round(2 / 1.3, 2), hasted[0]);
+        Assert.Equal(9, hasted.Count);
+    }
+
+    [Fact]
+    public void Life_Petal_1072_Heals_At_Random_Among_Tied_Living_Members_And_Dryads_Havens_Petal_The_First()
+    {
+        static int[] Healed(bool randomAmongTied)
+        {
+            var (ctx, hero, _) = Fight();
+            ctx.Party[1].Health.Lose(ctx.Party[1].Health.Max, ctx);
+            foreach (var member in ctx.Party.Where(m => !m.Health.IsDead)) member.Health.Set(member.Health.Max, ctx);
+            var heals = Heals(hero);
+            for (var i = 0; i < 40; i++) hero.LifePetal.Sprout(ctx, randomAmongTied);
+            RunTo(ctx, 17);
+            return ctx.Party.Select(m => heals.Count(h => h.Member == m)).ToArray();
+        }
+        var random = Healed(true);
+        Assert.Equal(280, random.Sum());
+        Assert.Equal(0, random[1]);
+        Assert.All(new[] { random[0], random[2], random[3] }, healed => Assert.InRange(healed, 60, 130));
+        Assert.Equal([280, 0, 0, 0], Healed(false));
+    }
+
+    [Fact]
     public void Heart_Bloom_Pulses_Its_Store_Of_Flutterfly_Healing()
     {
         var (ctx, hero, _) = Fight(FlowerPower.TalentId);
@@ -176,7 +314,37 @@ public class SylvieTests
     }
 
     [Fact]
-    public void Prickly_Vine_Throws_From_1_6_Seconds_And_Raises_Flutterfly_Healing()
+    public void Heart_Bloom_Pulses_From_1_Health_And_In_Bloom_Raises_The_First_4_Pulses_That_Heal()
+    {
+        var (ctx, hero, _) = Fight(InBloom.TalentId);
+        var heals = Heals(hero);
+        hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 5.5);
+        hero.RaiseFlutterflyHealed(ctx, ctx.Party[1], new HealingDone(0.99 / 0.12, 0, false, true));
+        RunTo(ctx, 6.5);
+        Assert.Empty(heals);
+        hero.RaiseFlutterflyHealed(ctx, ctx.Party[1], new HealingDone(99.01 / 0.12, 0, false, true));
+        RunTo(ctx, 16.5);
+        var pulses = heals.Where(h => h.Id == 1075).GroupBy(h => Math.Round(h.Time)).Select(p => Math.Round(p.First().Raw, 6)).ToList();
+        Assert.Equal([150, 150, 150, 150, 100], pulses);
+    }
+
+    [Fact]
+    public void Heart_Blooms_Last_Pulse_Is_Its_Store_Times_The_Time_Since_The_Pulse_Before_Over_2_Seconds()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        hero.HeartBloom.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 15);
+        hero.RaiseFlutterflyHealed(ctx, ctx.Party[1], new HealingDone(100 / 0.12, 0, false, true));
+        RunTo(ctx, 16.5);
+        Assert.NotEmpty(heals);
+        Assert.All(heals, h => Assert.Equal(800, h.Raw, 6));
+        Assert.All(heals, h => Assert.Equal(16.0, h.Time, 3));
+    }
+
+    [Fact]
+    public void Prickly_Vine_Throws_From_1_305_Seconds_And_Raises_Flutterfly_Healing()
     {
         var (ctx, hero, _) = Fight();
         var damage = 0.0;
@@ -185,10 +353,10 @@ public class SylvieTests
         hero.PricklyVine.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(1, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(1.5 * 1.03, hero.FlutterflyHealing(ctx.Party[1], ctx.CurrentTime), 9);
-        RunTo(ctx, 29.5);
+        RunTo(ctx, 29.0);
         Assert.Equal(10, throws);
         Assert.Equal(1, hero.Garden.UncommandedVines(ctx.CurrentTime));
-        RunTo(ctx, 31.5);
+        RunTo(ctx, 31.0);
         Assert.Equal(0, hero.Garden.UncommandedVines(ctx.CurrentTime));
         Assert.Equal(1.5 * 1.03, hero.FlutterflyHealing(ctx.Party[1], ctx.CurrentTime), 9);
         Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
@@ -294,7 +462,7 @@ public class SylvieTests
     }
 
     [Fact]
-    public void Bloomin_Boomshrooms_Heals_For_The_First_5_Boomshrooms_Of_A_Cast()
+    public void Bloomin_Boomshrooms_Heals_The_Ally_Of_The_Cast_For_2_31_With_5_Boomshrooms_And_Leaves_The_Rest_Ready()
     {
         var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
         var heals = Heals(hero);
@@ -302,12 +470,66 @@ public class SylvieTests
         hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
         hero.Shroomsplosion.Bud(ctx, 7);
         RunTo(ctx, 1.6);
-        hero.Shroomsplosion.Execute(ctx, ctx.ActiveEnemies[0]);
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true, member: ctx.Party[2]);
+        Assert.Same(ctx.Party[2], hero.Shroomsplosion.HealedAlly);
+        Assert.Equal(2, hero.Auras.GetStacks(Shroomsplosion.Mature, ctx.CurrentTime));
         RunTo(ctx, 2.5);
-        Assert.Equal(7, hits);
+        Assert.Equal(5, hits);
         var shroomHeals = heals.Where(h => h.Id == 1002241).ToList();
-        Assert.Equal(5, shroomHeals.Count);
+        Assert.Equal([1.6, 1.7, 1.8, 1.9, 2.0], shroomHeals.Select(h => Math.Round(h.Time, 3)));
         Assert.All(shroomHeals, h => Assert.Equal(693, h.Raw, 6));
+        Assert.All(shroomHeals, h => Assert.Same(ctx.Party[2], h.Member));
+        Assert.Equal(2, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Bloomin_Boomshrooms_Heals_Nobody_When_Its_7_Boomshrooms_Go_To_An_Enemy_Or_Expire()
+    {
+        var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
+        var heals = Heals(hero);
+        var hits = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
+        hero.Shroomsplosion.Bud(ctx, 7);
+        RunTo(ctx, 1.6);
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true);
+        Assert.Null(hero.Shroomsplosion.HealedAlly);
+        hero.Shroomsplosion.Bud(ctx, 2);
+        RunTo(ctx, 70);
+        Assert.Equal(7, hits);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        Assert.Empty(heals);
+    }
+
+    [Fact]
+    public void Bloomin_Boomshrooms_Deals_Its_Damage_And_Heals_Nobody_When_The_Ally_Has_Died()
+    {
+        var (ctx, hero, _) = Fight(BloominBoomshrooms.TalentId);
+        var heals = Heals(hero);
+        var hits = 0;
+        hero.OnDamageDealt += (in DamageContext hit) => { if (hit.AbilityId == 1001474) hits++; };
+        hero.Shroomsplosion.Bud(ctx, 3);
+        RunTo(ctx, 1.6);
+        var member = ctx.Party[2];
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true, member: member);
+        member.Health.Lose(member.Health.Max, ctx);
+        Assert.True(member.Health.IsDead);
+        RunTo(ctx, 2.5);
+        Assert.Equal(3, hits);
+        Assert.Single(heals);
+    }
+
+    [Fact]
+    public void Shroomsplosion_Takes_No_Ally_Without_Bloomin_Boomshrooms()
+    {
+        var (ctx, hero, _) = Fight();
+        var heals = Heals(hero);
+        hero.Shroomsplosion.Bud(ctx, 7);
+        RunTo(ctx, 1.6);
+        ctx.BeginCast(hero, hero.Shroomsplosion, ctx.ActiveEnemies[0], force: true, member: ctx.Party[2]);
+        Assert.Null(hero.Shroomsplosion.HealedAlly);
+        Assert.Equal(0, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+        RunTo(ctx, 2.5);
+        Assert.Empty(heals);
     }
 
     [Fact]
@@ -331,23 +553,97 @@ public class SylvieTests
     {
         var (ctx, hero, _) = Fight(NaturalProtector.TalentId);
         hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.All(ctx.Party, m => Assert.Equal(1.4, ctx.MemberStat(m, StatType.IncomingHealMultiplier), 9));
-        var shields = ctx.Party.SelectMany(m => m.Absorbs).Where(a => a.EffectId == NaturalProtector.AbsorbEffectId).ToList();
-        Assert.NotEmpty(shields);
+        var covered = ctx.Party.Where(m => m.Actor.Auras.HasAura(SafeHaven.Buff, ctx.CurrentTime)).ToList();
+        Assert.InRange(covered.Count, 2, 3);
+        Assert.All(ctx.Party, m => Assert.Equal(covered.Contains(m) ? 1.4 : 1.0, ctx.MemberStat(m, StatType.IncomingHealMultiplier), 9));
+        Assert.All(ctx.Party, m => Assert.Equal(covered.Contains(m) ? 1 : 0, m.Absorbs.Count(a => a.EffectId == NaturalProtector.AbsorbEffectId)));
+        var shields = covered.SelectMany(m => m.Absorbs).ToList();
         Assert.All(shields, a => Assert.Equal(5265, a.Amount, 6));
         hero.IronleafWard.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.Equal(0.8, ctx.MemberStat(ctx.HeroMember, StatType.IncomingDamageMultiplier), 9);
     }
 
     [Fact]
+    public void A_Second_Natural_Protector_Keeps_The_Pool_And_Has_18_New_Seconds_By_GE_Mosse_Talent_TargetAbsorb_2240()
+    {
+        var (ctx, hero, _) = Fight(NaturalProtector.TalentId);
+        var enemy = ctx.ActiveEnemies[0];
+        var tank = ctx.Party[1];
+        tank.Health.Restore(tank.Health.Max, ctx);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        var shield = Assert.Single(tank.Absorbs);
+        Assert.Equal(17.55 * Int, shield.Amount, 6);
+        tank.TakeMitigatedDamage(1000, ctx);
+        var left = shield.Amount;
+        Assert.InRange(left, 1, 17.55 * Int - 1);
+        RunTo(ctx, 5);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        Assert.Same(shield, Assert.Single(tank.Absorbs));
+        Assert.Equal(left, shield.Amount, 6);
+        Assert.Equal(18.0, (shield.EndTime - ctx.CurrentTime).TotalSeconds, 6);
+        tank.TakeMitigatedDamage(1_000_000, ctx);
+        Assert.Empty(tank.Absorbs);
+        ctx.Revive(tank, 1.0);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        Assert.Equal(17.55 * Int, Assert.Single(tank.Absorbs).Amount, 6);
+    }
+
+    [Fact]
     public void Jubilee_Evens_The_Partys_Health_Share()
     {
-        var (ctx, _, _) = Fight();
+        var (ctx, hero, _) = Fight();
         ctx.Party[1].Health.Restore(ctx.Party[1].Health.Max, ctx);
         var current = ctx.Party.Sum(m => m.Health.Current);
         var max = ctx.Party.Sum(m => m.Health.Max);
-        FluttercallJubilee.Even(ctx);
+        hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, ctx.ActiveEnemies[0]);
         Assert.All(ctx.Party, m => Assert.Equal(current / max, m.Health.Share, 9));
+    }
+
+    [Fact]
+    public void Jubilee_Evens_The_First_4_Living_Members_At_Its_Start_And_Every_1_5_Seconds_Without_Haste()
+    {
+        var hero = (Sylvie)HeroImporter.Import(new CharacterBuild { Hero = "Sylvie", PrimaryStat = 200, Stamina = 500 });
+        var ctx = new SimulationContext(hero) { Deaths = true };
+        ctx.MakeParty([
+            new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700),
+            new PartyMemberSpec("Fallen", Role.Dps, "Rime", 500, 300),
+            new PartyMemberSpec("Leafy", Role.Dps, "Rime", 500, 300),
+            new PartyMemberSpec("Sparky", Role.Dps, "Ardeos", 500, 300),
+            new PartyMemberSpec("Fifth", Role.Dps, "Ardeos", 500, 300)]);
+        ctx.AddEnemy(1, 1, "Enemy");
+        hero.ResetForIteration();
+        hero.BeginFight(ctx);
+        var fallen = ctx.Party[2];
+        var fifth = ctx.Party[5];
+        fallen.Health.Lose(fallen.Health.Max, ctx);
+        var buffed = ctx.Party.Where(m => m != fallen && m != fifth).ToList();
+        foreach (var member in buffed) member.Health.Set(member.Health.Max * 0.5, ctx);
+        fifth.Health.Set(fifth.Health.Max * 0.25, ctx);
+        hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.True(hero.GetHaste(ctx.CurrentTime) > 0);
+        Assert.False(fifth.Actor.Auras.HasAura(FluttercallJubilee.Buff, ctx.CurrentTime));
+        Assert.All(buffed, m => Assert.Equal(0.5, m.Health.Share, 9));
+        buffed[1].Health.Set(buffed[1].Health.Max, ctx);
+        RunTo(ctx, 1.49);
+        Assert.Equal(1.0, buffed[1].Health.Share, 9);
+        var share = buffed.Sum(m => m.Health.Current) / buffed.Sum(m => m.Health.Max);
+        RunTo(ctx, 1.51);
+        Assert.All(buffed, m => Assert.Equal(share, m.Health.Share, 9));
+        Assert.Equal(0.25, fifth.Health.Share, 9);
+        Assert.True(fallen.Health.IsDead);
+        RunTo(ctx, 11);
+        buffed[1].Health.Set(buffed[1].Health.Max, ctx);
+        RunTo(ctx, 13);
+        Assert.Equal(1.0, buffed[1].Health.Share, 9);
+    }
+
+    [Fact]
+    public void Jubilee_Sets_A_Health_Share_Of_At_Least_0_0001()
+    {
+        var (ctx, hero, _) = Fight();
+        foreach (var member in ctx.Party) member.Health.Set(1.0, ctx);
+        hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.All(ctx.Party, m => Assert.Equal(Math.Max(1.0, 0.0001 * m.Health.Max), m.Health.Current, 9));
     }
 
     [Fact]
@@ -431,7 +727,7 @@ public class SylvieTests
         Assert.Equal(4, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(0.3, hero.LifePetal.CritChanceBonus, 9);
         hero.SafeHaven.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(0.1, ctx.MemberStat(ctx.Party[1], StatType.PhysicalDamageReduction), 9);
+        Assert.All(ctx.Party, m => Assert.Equal(m.Actor.Auras.HasAura(SafeHaven.Buff, ctx.CurrentTime) ? 0.1 : 0.0, ctx.MemberStat(m, StatType.PhysicalDamageReduction), 9));
         RunTo(ctx, 15.1);
         Assert.Equal(1, hero.LifePetal.Alive);
     }

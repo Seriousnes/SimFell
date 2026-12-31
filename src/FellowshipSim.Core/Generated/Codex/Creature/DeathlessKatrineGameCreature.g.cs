@@ -115,7 +115,7 @@ public partial class DeathlessKatrineGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 2473, Name = "No Quarters!", Coefficient = 4.12, Attribute = CreatureAttribute.PrimaryAttribute, School = DamageSchool.Physical, CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 2459, School = DamageSchool.Magic, Element = "Necromancy" },
+                new() { EffectId = 2459, School = DamageSchool.Magic, SchoolTagged = false, Element = "Necromancy" },
                 new() { EffectId = 703, Name = "Sever Souls", Coefficient = 0.38, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalArea", Period = 1.5 },
             ],
             Applies =

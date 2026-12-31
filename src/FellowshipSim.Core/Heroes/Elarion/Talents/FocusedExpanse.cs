@@ -15,16 +15,19 @@ public partial class FocusedExpanse : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
+    private readonly ControlledRandomBool _roll = new();
+
     public override void Bind(Hero hero)
     {
         var multishot = hero.GetAbility<Multishot>();
         if (multishot == null) return;
         multishot.EmpoweringBuffs.Add(new Multishot.EmpoweringBuff(now => hero.Auras.HasAura(Buff, now), now => hero.Auras.ConsumeStack(Buff, now)));
         multishot.DamageMultipliers.Add((_, empowered) => empowered ? Tuned.DamageBonus : 1.0);
+        hero.FightBegun += _ => _roll.Reset();
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability is not FocusedShot || hero.SimContext is not { } ctx) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) hero.Auras.Apply(Buff, now);
+            if (_roll.Roll(ctx, ProcKey, Tuned.ProcChance)) hero.Auras.Apply(Buff, now);
         };
     }
 }

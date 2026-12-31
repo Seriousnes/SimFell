@@ -329,6 +329,7 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
 
         var (school, element) = School(ability, effect);
         if (school != null) fields.Add($"School = DamageSchool.{school}");
+        if (school != null && !SchoolTagged(effect)) fields.Add("SchoolTagged = false");
         if (element != null) fields.Add($"Element = {Literal(element)}");
         if (effect.CalculationPreset is { Length: > 0 } preset) fields.Add($"CalculationPreset = {Literal(preset)}");
         var channelRows = ChannelRow(ability, "channelTick", effect, "period") || ChannelRow(ability, "channelTime", effect, "duration");
@@ -355,14 +356,18 @@ internal sealed class CreatureAbilityText(IReadOnlyDictionary<int, AbilityDocume
         var named = parts?[0].Trim();
         var element = parts is { Length: > 1 } ? parts[1].Trim() : null;
         var tags = effect.EffectTags ?? [];
-        static bool Under(IEnumerable<string> tags, string root) =>
-            tags.Any(t => t == root || t.StartsWith(root + ".", StringComparison.Ordinal));
         var school = Under(tags, PhysicalEffectTag) ? PhysicalSchool
             : Under(tags, MagicEffectTag) ? MagicSchool
             : named is PhysicalSchool or MagicSchool ? named
             : null;
         return school == null ? default : new SchoolElement(school, element);
     }
+
+    private static bool Under(IEnumerable<string> tags, string root) =>
+        tags.Any(t => t == root || t.StartsWith(root + ".", StringComparison.Ordinal));
+
+    private static bool SchoolTagged(EffectDocument effect) =>
+        Under(effect.EffectTags ?? [], PhysicalEffectTag) || Under(effect.EffectTags ?? [], MagicEffectTag);
 
     private CreatureCoefficient Coefficient(AbilityDocument ability, EffectDocument effect)
     {

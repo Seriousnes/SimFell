@@ -20,6 +20,7 @@ public partial class Anchor : Ability
         SetCooldown(CooldownSeconds);
         IgnoresCooldownRecovery = true;
         IgnoresCooldownReduction = true;
+        IgnoresGcd = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) => TriggerCooldown(ctx);

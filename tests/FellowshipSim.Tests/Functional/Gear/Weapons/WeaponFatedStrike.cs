@@ -67,4 +67,15 @@ public class WeaponFatedStrike
         fight.WaitUntil(end + 0.1);
         Assert.True(fight.IsReady(major));
     }
+
+    [Fact]
+    public void Fated_Strikes_Cleave_Leaves_Out_The_Main_Target_As_AddFilter_IgnoreActors_Of_Its_Graph()
+    {
+        var fight = StepFights.Of("Gunde", enemies: 3, weaponAbilityId: FatedStrike.AbilityId);
+        fight.Context.Outcomes = new LoggedTargets(fight.Context.Outcomes, FatedStrike.AbilityId);
+
+        fight.Cast<FatedStrike>();
+
+        Assert.Equal(3, fight.Damage<FatedStrike>().Count);
+    }
 }

@@ -49,4 +49,20 @@ public class SigilInspiredAllegiance
         fight.WaitUntil(end + 0.1);
         Assert.True(fight.IsReady(weapon));
     }
+
+    [Theory]
+    [InlineData("Flight of the Navir", true)]
+    [InlineData("Frost Bolt", true)]
+    [InlineData("Ice Blitz", false)]
+    [InlineData("Frost Ward", false)]
+    public void Inspired_Allegiance_Rolls_On_Abilities_With_The_Codexs_AbilityType_Skill_Offensive_Tag(string ability, bool rolls)
+    {
+        var fight = StepFights.Of("Rime", augmentations: [new(InspiredAllegiance.SigilId, 4)]);
+        fight.ForceProcs(key => key == InspiredAllegiance.ProcKey ? true : null);
+        fight.FillResources();
+
+        fight.Cast(ability);
+
+        Assert.Equal(rolls, fight.Has(InspiredAllegiance.Buff));
+    }
 }

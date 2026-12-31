@@ -148,14 +148,16 @@ public class HealingDeficitTests
     public void A_Prevented_Death_Is_No_Death_And_No_Deficit()
     {
         var health = new List<double>();
+        var max = 0.0;
         var result = Fight(ctx =>
         {
+            At(ctx, 1, c => max = c.Party[2].Health.Max);
             At(ctx, 1, c => c.Party[2].BeforeDeath += (_, _) => true);
             At(ctx, 2, c => Hit(c, c.Party[2], 1_000_000));
             At(ctx, 3, c => health.Add(c.Party[2].Health.Current));
         });
 
-        Assert.Equal([1.0], health);
+        Assert.Equal([max], health);
         Assert.Equal(0, result.HealingDeficit!.PerSecond);
         Assert.All(result.PartyDeaths!.Members, m => Assert.Equal(0, m.Deaths));
     }

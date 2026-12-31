@@ -53,7 +53,7 @@
     {
         if (text == _checkedText && CheckBuilds == null) return;
         var check = SimcLanguage.CheckLines(text, Keys, CheckBuilds?.Invoke());
-        if (text == _checkedText && check != null && check.Problems.SequenceEqual(Problems)) return;
+        if (text == _checkedText && check.Problems.SequenceEqual(Problems)) return;
         _checkedText = text;
         _check = check;
     }

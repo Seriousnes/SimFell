@@ -19,6 +19,7 @@ public class GlyphMonarch
     [InlineData("Rime", "Ice Blitz", 3, 0.08, 0.0)]
     [InlineData("Rime", "Ice Blitz", 4, 0.12, 0.0)]
     [InlineData("Rime", "Ice Blitz", 4, 0.12, 0.2)]
+    [InlineData("Rime", "Ice Blitz", 4, 0.12, 0.5)]
     [InlineData("Rime", "Ice Blitz", 4, 0.12, 1.5)]
     [InlineData("Ardeos", "Apocalypse", 4, 0.12, 0.0)]
     [InlineData("Elarion", "Lunarlight Mark", 4, 0.12, 0.0)]

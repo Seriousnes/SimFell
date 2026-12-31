@@ -244,7 +244,7 @@ public class ElarionAbilities
     {
         StepDriver Fight(int enemyCount)
         {
-            var fight = StepFights.Elarion(enemies: enemyCount).WithoutDamageSpread();
+            var fight = StepFights.Elarion(enemies: enemyCount).WithoutDamageSpread().WithMultishotCharges();
 
             fight.Cast<Multishot>();
             return fight;
@@ -284,5 +284,42 @@ public class ElarionAbilities
         check.Equal(enemies, crowd.Count, what: "enemies hit");
         for (var i = 0; i < crowd.Count; i++)
             check.Ratio(expected, crowd[i] / alone, what: $"enemy {i + 1}");
+    }
+
+    [Fact]
+    public void Highwind_Arrow_Ricochets_To_The_Marked_Enemy_Whose_Mark_Ends_First_By_Its_Selection_Policy()
+    {
+        var fight = StepFights.Elarion(enemies: 8);
+        var struck = new List<EnemyTarget>();
+        fight.Ability<HighwindArrow>().Hit += (in hit) => struck.Add(hit.Target!);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemies()[6]);
+        fight.Wait(1.0);
+        fight.Apply(LunarlightMark.Debuff, on: fight.Enemies()[3]);
+
+        fight.Cast<HighwindArrow>();
+        fight.Wait(3.0);
+
+        Assert.Equal([fight.Enemies()[0], fight.Enemies()[6], fight.Enemies()[3]], struck);
+    }
+
+    [Fact]
+    public void Highwind_Arrow_Ricochets_To_Any_Enemy_When_None_Is_Marked()
+    {
+        var first = new HashSet<EnemyTarget>();
+        var fight = StepFights.Elarion(enemies: 4);
+        var struck = new List<EnemyTarget>();
+        fight.Ability<HighwindArrow>().Hit += (in hit) => struck.Add(hit.Target!);
+
+        for (var i = 0; i < 40; i++)
+        {
+            struck.Clear();
+            fight.ResetCooldown<HighwindArrow>();
+            fight.Set(Core.Heroes.Elarion.Elarion.Focus, 100);
+            fight.Cast<HighwindArrow>();
+            fight.Wait(1.0);
+            first.Add(struck[1]);
+        }
+
+        Assert.Equal(3, first.Count);
     }
 }

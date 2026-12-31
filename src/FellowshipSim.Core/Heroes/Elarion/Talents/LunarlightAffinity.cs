@@ -12,5 +12,6 @@ public partial class LunarlightAffinity : Talent
         if (hero is not Elarion elarion) return;
         elarion.Salvo.KeepsMarkFor.Add(StarfallVolley.AbilityId);
         elarion.Salvo.CritChanceBonus += Tuned.IncreasedInstantMarkTriggerChanceAddedCritChance;
+        elarion.Salvo.Eruption.CritChanceBonus += Tuned.IncreasedInstantMarkTriggerChanceAddedCritChance;
     }
 }

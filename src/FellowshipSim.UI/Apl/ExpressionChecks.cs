@@ -1,5 +1,6 @@
 using FellowshipSim.Core.APL;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Simc;
 
 namespace FellowshipSim.UI.Apl;
 
@@ -9,16 +10,17 @@ public sealed class ExpressionChecks(ISimEngine engine)
 
     public Task<AplExpressionCheck?> Get(string hero, string text)
     {
+        var key = new ExpressionCheckKey(hero, text);
         lock (_checks)
         {
-            if (!_checks.TryGetValue(new ExpressionCheckKey(hero, text), out var check)) _checks[new ExpressionCheckKey(hero, text)] = check = Load(hero, text);
-            return check;
+            if (!_checks.TryGetValue(key, out var check) || check.IsFaulted || check.IsCanceled) _checks[key] = check = Start(key);
+            return Load(() => check);
         }
     }
 
     public Task<AplExpressionCheck?> GetList(string hero, string text) => Load(() => engine.CheckActionListAsync(hero, text));
 
-    private Task<AplExpressionCheck?> Load(string hero, string text) => Load(() => engine.CheckExpressionAsync(hero, text));
+    private async Task<AplExpressionCheck?> Start(ExpressionCheckKey key) => await engine.CheckExpressionAsync(key.Hero, key.Text);
 
     private static async Task<AplExpressionCheck?> Load(Func<Task<AplExpressionCheck?>> check)
     {
@@ -26,9 +28,9 @@ public sealed class ExpressionChecks(ISimEngine engine)
         {
             return await check();
         }
-        catch (Exception)
+        catch (Exception exception)
         {
-            return null;
+            return new AplExpressionCheck([], FailedCheck.Problem(exception), 0);
         }
     }
 }

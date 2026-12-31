@@ -278,10 +278,10 @@ public class RankingPagesTests
         var html = await RenderAsync<RankingResult>(null, With("Ranking", Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1700, 2, 5))),
             With("Profile", profile.Format()), With("Hero", "Sylvie"));
         Assert.Contains("Focus: Balance.", html);
-        Assert.Contains("+2.50%", html);
-        Assert.Contains("+20.00%", html);
-        Assert.Contains("−15.00%", html);
-        Assert.Contains("−15.00% HPS", html);
+        Assert.Contains($"+{2.5:0.00}%", html);
+        Assert.Contains($"+{20.0:0.00}%", html);
+        Assert.Contains($"−{15.0:0.00}%", html);
+        Assert.Contains($"−{15.0:0.00}% HPS", html);
     }
 
     [Fact]

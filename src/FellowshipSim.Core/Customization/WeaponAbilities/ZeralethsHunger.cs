@@ -5,7 +5,6 @@ public partial class ZeralethsHunger : Ability
     public ZeralethsHunger(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         var tuned = Tunings.Of<Tuning>();
-        TargetedOffensive = true;
         BaseCoefficient = tuned.PrimaryAttributeCoefficient;
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         SetCooldown(AbilityCooldown);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using FellowshipSim.Engine;
@@ -97,5 +98,52 @@ public class ReplayScriptBuilderTests
         Assert.Equal(1022, hits[0].UnblockedAmount);
         Assert.Equal(1022, hits[0].DealtAmount);
         Assert.Equal(4570, hits[1].UnblockedAmount);
+    }
+
+    [Theory]
+    [InlineData("""{ "x": -100, "y": 0 }""", """{ "x": 0, "y": 0, "facing": 0 }""", true)]
+    [InlineData("""{ "x": 100, "y": 0 }""", """{ "x": 0, "y": 0, "facing": 0 }""", false)]
+    [InlineData("""{ "x": 0, "y": 100 }""", """{ "x": 0, "y": 0, "facing": 157 }""", true)]
+    [InlineData("""{ "x": 0, "y": -100 }""", """{ "x": 0, "y": 0, "facing": 157 }""", false)]
+    [InlineData("""{ "x": -100, "y": 0 }""", """{ "x": 0, "y": 0 }""", null)]
+    [InlineData("""{ "hitPoints": 5 }""", """{ "x": 0, "y": 0, "facing": 0 }""", null)]
+    public void A_Hit_Is_From_Behind_The_Target_By_The_Logged_Positions_And_Facing(string source, string target, bool? fromBehind)
+    {
+        var raw = Encoding.UTF8.GetBytes(Fight($$"""
+            [ {{Combatant}}, { "timestamp": 120, "type": "damage", "sourceID": 1, "targetID": 27, "abilityGameID": 7, "amount": 10, "unmitigatedAmount": 10,
+                "sourceResources": {{source}}, "targetResources": {{target}} } ]
+            """).Replace("\"subType\": \"Rime\" }", "\"subType\": \"Rime\" }, { \"id\": 27, \"name\": \"Demon\", \"type\": \"NPC\" }"));
+        var script = ReplayScriptBuilder.Build(raw, 1);
+
+        Assert.Equal(fromBehind, Assert.Single(ReplayScript.FromJson(script).Observations.Damage).FromBehind);
+        Assert.Equal(fromBehind != null, Encoding.UTF8.GetString(script).Contains("from_behind"));
+    }
+
+    [Fact]
+    public void A_Saved_Hit_Without_Facing_Loads_With_No_Side()
+    {
+        var hit = JsonSerializer.Deserialize<LogDamage>("""{ "t": 1, "ability_id": 7, "ability_name": "Hit", "target": { "id": 27, "instance": 1 }, "amount": 10 }""")!;
+        Assert.Null(hit.FromBehind);
+        Assert.Equal(10, hit.Amount);
+    }
+
+    [Theory]
+    [InlineData("en-US")]
+    [InlineData("da-DK")]
+    [InlineData("fa-IR")]
+    [InlineData("th-TH")]
+    public void The_Fight_Date_Is_The_Same_In_Every_Culture(string culture)
+    {
+        var current = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(culture);
+        try
+        {
+            using var script = JsonDocument.Parse(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight($"[{Combatant}]").Replace("\"report_start_time\": 1000", "\"report_start_time\": 1798391200900")), 1));
+            Assert.Equal("2026-12-27T17:06:41Z", script.RootElement.GetProperty("fight_date").GetString());
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = current;
+        }
     }
 }

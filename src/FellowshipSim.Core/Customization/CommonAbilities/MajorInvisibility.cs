@@ -18,6 +18,7 @@ public partial class MajorInvisibility : RelicPower
 
     public MajorInvisibility(Hero owner) : base(owner, AbilityId, AbilityName, CooldownSeconds)
     {
+        IgnoresGcd = true;
         owner.OnDamageDealt += (in dmg) =>
         {
             if (!_cast || dmg.Target == null || dmg.Amount <= 0) return;

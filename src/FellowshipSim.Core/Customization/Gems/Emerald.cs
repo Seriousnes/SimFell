@@ -77,7 +77,7 @@ public class Emerald : Gem
             if (NodeInSlot(SentinelsBastionSlot) is not { } node || node.Value(GemValue.ShieldDuration) <= elapsed) return;
             MaxHealthHeal.Absorb(ctx, hero, node.IsRankTwo ? SentinelsBastionIIEffectId : SentinelsBastionEffectId,
                 node.Value(GemValue.ShieldPercent), node.Value(GemValue.ShieldDuration) - elapsed, node.Value(GemValue.ConsumptionScaler), abilities[node]);
-        }, "Sentinel's Bastion", runsAtWindowStart: true);
+        }, "Sentinel's Bastion");
         _bastion = chain;
         hero.OnIncomingHit += (_, ctx) =>
         {
