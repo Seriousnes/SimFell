@@ -1,7 +1,8 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Engine;
 
-public sealed class AccumulatingHot(Hero hero, string name, double durationSeconds, double periodSeconds, TickHaste tickHaste,
-    Action<SimulationContext, PartyMember, double> heal)
+public sealed class AccumulatingHot(Hero hero, Ability ability, string name, int effectId, double durationSeconds, double periodSeconds)
 {
     private readonly Dictionary<PartyMember, PeriodicValue> _hots = new(ReferenceEqualityComparer.Instance);
     private SimulationContext? _fight;
@@ -22,7 +23,7 @@ public sealed class AccumulatingHot(Hero hero, string name, double durationSecon
             onTick: (c, fraction) =>
             {
                 if (member.Health.IsDead) hot.Effect?.Stop(c);
-                else heal(c, member, hot.PerTick * fraction);
-            }, tickHaste: tickHaste);
+                else c.ApplyHeal(hero, ability, member, hot.PerTick * fraction, canCrit: false, 0.0, 1.0, 0.0, periodic: true, LogIds.Effect(effectId), incomingMultiplier: false);
+            }, tickHaste: GamePeriodicEffects.HasteByEffect[effectId]);
     }
 }

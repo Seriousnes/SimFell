@@ -1,5 +1,4 @@
 using FellowshipSim.Core.Heroes.Xavian.Abilities;
-using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Heroes.Xavian.Talents;
 
@@ -15,8 +14,7 @@ public partial class SunsTouch : Talent
     {
         var xavian = (Xavian)hero;
         var dot = new XavianDot(xavian, DotEffectId, TalentName, Tuned.DotHotPeriod, Tuned.DotHotDuration);
-        var hot = new AccumulatingHot(hero, TalentName, Tuned.DotHotDuration, Tuned.DotHotPeriod, GamePeriodicEffects.HasteByEffect[HotEffectId],
-            (ctx, member, amount) => xavian.BrilliantFlash.HealAmount(ctx, member, amount, periodic: true));
+        var hot = new AccumulatingHot(hero, xavian.BrilliantFlash, TalentName, HotEffectId, Tuned.DotHotDuration, Tuned.DotHotPeriod);
         hero.Register(dot.Debuff);
         xavian.BrilliantFlash.Dealt += (ctx, enemy, dealt) => dot.Apply(ctx, enemy, dealt * Tuned.DotHotDirectValueToPeriodicValueScaler);
         xavian.BrilliantFlash.SelfHealed += (ctx, done) => hot.Add(ctx, ctx.HeroMember, done.Raw * Tuned.DotHotDirectValueToPeriodicValueScaler);

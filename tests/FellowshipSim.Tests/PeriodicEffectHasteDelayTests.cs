@@ -4,6 +4,7 @@ using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Ardeos;
 using FellowshipSim.Core.Heroes.Ardeos.Abilities;
 using FellowshipSim.Core.Heroes.Gunde.Abilities;
+using FellowshipSim.Core.Heroes.Vigour.Abilities;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Tests.Functional;
 
@@ -303,11 +304,12 @@ public class PeriodicEffectHasteDelayTests
         var period = 1.5 / (1.0 + hero.GetHaste(ctx.CurrentTime));
         var times = new List<double>();
         var amounts = new List<double>();
-        var hot = new AccumulatingHot(hero, "Test Hot", 12.0, 1.5, TickHaste.Rate | TickHaste.Delay, (c, _, amount) =>
+        hero.OnHealingDone += (done, _, _, c) =>
         {
             times.Add(c.CurrentTime.TotalSeconds);
-            amounts.Add(amount);
-        });
+            amounts.Add(done.Raw);
+        };
+        var hot = new AccumulatingHot(hero, hero.GetAbility<CircleOfLight>()!, "Test Hot", 2451, 12.0, 1.5);
         hot.Add(ctx, ctx.HeroMember, 800.0);
         ctx.RunUntil(SimTime.FromSeconds(0.5));
         hot.Add(ctx, ctx.HeroMember, 800.0);

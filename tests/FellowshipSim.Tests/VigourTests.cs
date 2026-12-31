@@ -462,10 +462,27 @@ public class VigourTests
         RunTo(ctx, 12.1);
         foreach (var heal in circle)
         {
-            var ticks = heals.Where(h => h.Member == heal.Member && h.Id == CircleOfLight.AbilityId && h.Time > 0).ToList();
+            var ticks = heals.Where(h => h.Member == heal.Member && h.Id == LogIds.Effect(EnduringLight.HotEffectId)).ToList();
             Assert.Equal(8, ticks.Count);
             Assert.All(ticks, t => Assert.Equal(heal.Raw * 0.5 / 8, t.Raw, 6));
         }
+    }
+
+    [Fact]
+    public void Enduring_Lights_Ticks_Are_0_716625_Intellect_With_No_Multiplier_And_No_Crit_By_Preset_Empty_Of_Effect_2451()
+    {
+        var (ctx, hero, script) = Fight(EnduringLight.TalentId);
+        var heals = Heals(hero);
+        hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.AbilityHealMultipliers.Add((_, _) => 3.0);
+        var incoming = AuraDef.Internal("Test Healing", 0, modifiers: StatModifier.More(StatType.IncomingHealMultiplier, 0.5));
+        foreach (var member in ctx.Party) member.Actor.Auras.Apply(incoming, ctx.CurrentTime);
+        RunTo(ctx, 12.1);
+
+        var ticks = heals.Where(h => h.Id == 1_002_451).ToList();
+        Assert.Equal(8 * heals.Count(h => h.Id == CircleOfLight.AbilityId), ticks.Count);
+        Assert.All(ticks, t => Assert.Equal(0.716625 * Int(hero), t.Raw, 6));
+        Assert.All(script.Requests.Where(r => r.AbilityId == 1_002_451), r => Assert.False(r.CanCrit));
     }
 
     [Fact]

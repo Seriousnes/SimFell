@@ -785,13 +785,13 @@ public class SimulationContext
     }
 
     public HealingDone ApplyHeal(Hero source, Ability? ability, PartyMember member, double amount, bool canCrit, double critChance,
-        double critMultiplier, double spread, bool periodic = false, int? logId = null, bool notReflectable = false)
+        double critMultiplier, double spread, bool periodic = false, int? logId = null, bool notReflectable = false, bool incomingMultiplier = true)
     {
         if (member.Health.IsDead) return default;
         var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, logId ?? ability?.Id ?? 0, canCrit, critChance, spread), this);
         var multiplier = 1.0;
         if (outcome.IsCrit) multiplier = critChance > 1.0 ? critMultiplier + (critChance - 1.0) * GrievousCritScalar : critMultiplier;
-        var heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
+        var heal = amount * multiplier * outcome.Spread * (incomingMultiplier ? MemberStat(member, StatType.IncomingHealMultiplier) : 1.0);
         var restored = member.Health.Restore(heal, this);
         var done = new HealingDone(restored, Math.Max(0.0, heal - restored), outcome.IsCrit, periodic, notReflectable);
         source.RaiseHealingDone(done, ability, member, this);

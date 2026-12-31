@@ -548,12 +548,13 @@ public class VigourOverrideTests
     {
         var (ctx, hero, enemy) = Fight([EnduringLight.TalentId], value != null ? [Talent("enduring_light", value, amount)] : []);
         var heals = Heals(hero, CircleOfLight.AbilityId);
+        var hots = Heals(hero, LogIds.Effect(EnduringLight.HotEffectId));
         hero.CircleOfLight.Execute(ctx, enemy);
         var direct = heals.Where(heal => heal.Member == ctx.Party[0]).ToList();
         if (direct.Count == 0) direct = [heals[0]];
         var member = direct[0].Member;
         RunTo(ctx, 30);
-        var later = heals.Where(heal => heal.Member == member && heal.Time > 0).ToList();
+        var later = hots.Where(heal => heal.Member == member).ToList();
         Assert.Equal(ticks, later.Count);
         Assert.Equal(share * direct[0].Raw, later.Sum(heal => heal.Raw), 6);
     }
