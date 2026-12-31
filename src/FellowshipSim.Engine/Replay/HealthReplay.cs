@@ -292,15 +292,20 @@ internal sealed class HealthReplay
         var logged = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers)
             .Select((h, i) => new OrderedEvent(h.Time, LoggedKind.Hit, i, h, null, null))
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, LoggedKind.Heal, i, null, h, null)))
-            .Concat(EndedAbsorbs(script).Select((a, i) => new OrderedEvent(a.Time, LoggedKind.AbsorbEnd, i, null, null, a)))
+            .Concat(AbsorbEnds(script, allShares).Select((e, i) => new OrderedEvent(e.Time, LoggedKind.AbsorbEnd, i, null, null, e.Removal)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.Index)
             .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal, e.EndedAbsorb)).ToList();
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken, frozenSpans: Shatterstrike.FrozenSpans(script)), parts, shares, allShares, logged, IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
     }
 
-    private static IEnumerable<LogAbsorbAura> EndedAbsorbs(ReplayScript script)
+    private static IEnumerable<AbsorbEnd> AbsorbEnds(ReplayScript script, Dictionary<LogHitTaken, List<LogAbsorbed>> shares)
     {
-        foreach (var events in script.Observations.Absorbs.Where(a => a.Source == script.Player.Id).GroupBy(a => new AbilityTarget(a.AbilityId, a.Target)))
+        var player = script.Player.Id;
+        var lateHits = shares.SelectMany(s => s.Value.Where(p => p.Source == player && p.Time < s.Key.Time).Select(p => new LateHit(p.AbilityId, p.Time, s.Key.Time))).ToList();
+        double EndTime(LogAbsorbAura removal) => removal.Target != player
+            ? removal.Time
+            : lateHits.Where(h => h.AbsorbId == removal.AbilityId && h.AbsorbedTime <= removal.Time).Select(h => h.HitTime).Append(removal.Time).Max();
+        foreach (var events in script.Observations.Absorbs.Where(a => a.Source == player).GroupBy(a => new AbilityTarget(a.AbilityId, a.Target)))
         {
             var ordered = events.OrderBy(a => a.Time).ToList();
             for (var i = 0; i < ordered.Count; i++)
@@ -308,7 +313,7 @@ internal sealed class HealthReplay
                 if (!ordered[i].IsRemoval) continue;
                 var renewed = i + 1 < ordered.Count && !ordered[i + 1].IsRemoval
                     && ordered[i + 1].Time - ordered[i].Time <= PeriodicEffect.ServerFrameSeconds + Tolerance.Rounding;
-                if (!renewed) yield return ordered[i];
+                if (!renewed) yield return new AbsorbEnd(EndTime(ordered[i]), ordered[i]);
             }
         }
     }
@@ -433,6 +438,10 @@ internal sealed class HealthReplay
     private readonly record struct OtherMember(int Id, PartyMemberSpec Spec);
 
     private readonly record struct LoggedEvent(double Time, LogHitTaken? Hit, LogHeal? Heal, LogAbsorbAura? EndedAbsorb);
+
+    private readonly record struct AbsorbEnd(double Time, LogAbsorbAura Removal);
+
+    private readonly record struct LateHit(int AbsorbId, double AbsorbedTime, double HitTime);
 
     private enum LoggedKind { Hit, Heal, AbsorbEnd }
 

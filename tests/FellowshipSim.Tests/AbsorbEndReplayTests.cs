@@ -19,6 +19,8 @@ public class AbsorbEndReplayTests
           "amount": 300, "extraAbilityGameID": 999901 }
         """;
 
+    private static string HitAt(int milliseconds) => Hit.Replace("\"timestamp\": 103000, \"type\": \"damage\"", $"\"timestamp\": {100000 + milliseconds}, \"type\": \"damage\"");
+
     private static string Aura(int milliseconds, string type, int target, int source = Player) =>
         $$""", { "timestamp": {{100000 + milliseconds}}, "type": "{{type}}", "sourceID": {{source}}, "targetID": {{target}}, "abilityGameID": 1002240, "absorb": 500, "duration": 20000 }""";
 
@@ -89,11 +91,13 @@ public class AbsorbEndReplayTests
     }
 
     [Theory]
-    [InlineData(300.0)]
-    [InlineData(Pool)]
-    public void An_Absorb_Takes_The_Hit_At_Its_Removal_And_Ends_Once(double pool)
+    [InlineData(300.0, 3000)]
+    [InlineData(Pool, 3000)]
+    [InlineData(300.0, 3001)]
+    [InlineData(Pool, 3001)]
+    public void An_Absorb_Takes_The_Hit_Of_Its_Last_Absorbed_Part_And_Ends_Once(double pool, int hitTime)
     {
-        var run = new Run(Player, pool, Aura(1000, "applybuff", Player) + Hit + Aura(3000, "removebuff", Player));
+        var run = new Run(Player, pool, Aura(1000, "applybuff", Player) + HitAt(hitTime) + Aura(3000, "removebuff", Player));
         Assert.Equal(300.0, run.Absorbed, 6);
         Assert.Equal(0.0, run.PoolAtFour);
         Assert.Equal(1, run.Ends);
