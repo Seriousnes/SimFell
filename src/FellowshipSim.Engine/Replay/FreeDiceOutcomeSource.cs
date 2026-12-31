@@ -160,6 +160,9 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         return Engaged(candidates, ctx);
     }
 
+    public override bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) =>
+        _groups.StruckFromBehind(damageLogId, target, ctx.CurrentTime.TotalSeconds, _options) ?? base.StrikesFromBehind(damageLogId, target, ctx);
+
     private readonly Dictionary<int, LoggedApplications> _applications = new();
 
     public override IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
