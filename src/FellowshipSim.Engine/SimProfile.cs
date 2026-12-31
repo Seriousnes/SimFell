@@ -47,6 +47,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public const string Composition = "party_composition";
 
+    public const string Position = "position";
+
     public const string Override = "override";
 
     public const string Copy = "copy";
@@ -72,9 +74,11 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
-         Composition, MaxLegendaries, DropTempers, .. PatternSettingNames];
+         Composition, MaxLegendaries, DropTempers, Position, .. PatternSettingNames];
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
+
+    public static IReadOnlyList<string> PositionNames { get; } = [.. Enum.GetValues<HeroPosition>().Select(PositionText)];
 
     private const string OldDefaultSeed = "1";
 
@@ -235,7 +239,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(Composition, (PartyComposition?)null, PartyCompositionLine.Parse),
             Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)),
             Read<int?>(DropTempers, null, v => v == MostDropTempers ? null : Integer(v, min: 0)),
-            Overrides: ReadOverrides(overrideLines));
+            Overrides: ReadOverrides(overrideLines),
+            Position: Read(Position, (HeroPosition?)null, PositionOf));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (hasHeroLine && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);
@@ -393,6 +398,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         text.AppendLine($"{ProcReaction}={Text(Settings.ProcReactionSeconds)}");
         if (Settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) text.AppendLine($"{MaxLegendaries}={Text(Settings.MaxLegendaries)}");
         if (Settings.DropTempers is { } dropTempers) text.AppendLine($"{DropTempers}={Text(dropTempers)}");
+        if (Settings.Position is { } position) text.AppendLine($"{Position}={PositionText(position)}");
         if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
         if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
@@ -505,6 +511,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.TargetError > 0) keys.Add(TargetError);
         if (settings.MaxLegendaries != SimSettings.DefaultMaxLegendaries) keys.Add(MaxLegendaries);
         if (settings.DropTempers != null) keys.Add(DropTempers);
+        if (settings.Position != null) keys.Add(Position);
         if (!settings.Deaths) keys.Add(Deaths);
         if (!settings.IncomingDamage) keys.Add(IncomingDamage);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);
@@ -544,6 +551,17 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         Integer(value, min: 1) is var difficulty && DifficultyScaling.WithDifficulty(difficulty) != null
             ? difficulty
             : throw new FormatException($"'{value}' is no difficulty of the game data ({string.Join(", ", DifficultyScaling.Levels.Select(l => l.Difficulty))})");
+
+    private static HeroPosition? PositionOf(string value)
+    {
+        foreach (var position in Enum.GetValues<HeroPosition>())
+        {
+            if (PositionText(position) == value) return position;
+        }
+        throw new FormatException($"'{value}' is not {string.Join(" or ", PositionNames)}");
+    }
+
+    private static string PositionText(HeroPosition position) => position.ToString().ToLowerInvariant();
 
     private static bool Bool(string value) => value switch
     {
