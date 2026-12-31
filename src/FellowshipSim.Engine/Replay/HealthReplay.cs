@@ -37,7 +37,7 @@ internal sealed class HealthReplay
             : Prepare(script, options.AbsorbedPairSeconds);
         PreparedScripts.AddOrUpdate(script, _prepared);
         MakeParty();
-        _heroParts = HeroReplayParts.All.Where(part => script.Players.Values.Any(p => p.Hero == part.HeroName)).Select(part => part.HitPart(script, ctx)).ToList();
+        _heroParts = HeroReplayParts.All.Where(part => script.Players.Values.Any(p => p.Hero == part.HeroName)).Select(part => part.HitPart(ctx)).ToList();
         if (oracle != null)
         {
             oracle.HealTargetIds = _actorIds;
@@ -195,10 +195,6 @@ internal sealed class HealthReplay
         foreach (var (from, to) in _prepared.PausedSpans)
         {
             if (time >= from && time <= to) return true;
-        }
-        foreach (var part in _heroParts)
-        {
-            if (part.HealthPaused(time)) return true;
         }
         return false;
     }
