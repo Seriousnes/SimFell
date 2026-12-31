@@ -92,10 +92,9 @@ public partial class LuminousBarrier : RuneAbility
     public override void Connect()
     {
         base.Connect();
-        Owner.OnAbsorbed += (absorb, member, amount, ctx) =>
+        Owner.OnAbsorbEnded += (absorb, member, ctx) =>
         {
-            if (absorb.EffectId != AbsorbEffectId || absorb.Amount > 0) return;
-            member.Actor.Auras.Apply(Residual, ctx.CurrentTime);
+            if (absorb.EffectId == AbsorbEffectId) member.Actor.Auras.Apply(Residual, ctx.CurrentTime);
         };
     }
 }

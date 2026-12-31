@@ -80,10 +80,17 @@ internal sealed class HealthReplay
 
     public void DealNext()
     {
-        var (_, hit, heal) = _prepared.Logged[_next++];
+        var (_, hit, heal, ended) = _prepared.Logged[_next++];
         if (hit is { FromPlayer: true }) TakeFromPlayer(hit);
         else if (hit != null) Take(hit);
-        else HealFromOther(heal!);
+        else if (heal != null) HealFromOther(heal);
+        else if (_records) EndAbsorb(ended!);
+    }
+
+    private void EndAbsorb(LogAbsorbAura ended)
+    {
+        if (Member(ended.Target) is { } member && member.AbsorbOf(_hero, ended.AbilityId - LogIds.EffectOffset, _ctx.CurrentTime) is { } absorb)
+            member.EndAbsorb(absorb, _ctx);
     }
 
     public void Begin()
@@ -283,11 +290,27 @@ internal sealed class HealthReplay
             parts[hit] = loggedParts.Sum(p => p.Amount);
         }
         var logged = script.Observations.HitsTaken.Concat(script.Observations.HitsFromPlayers)
-            .Select((h, i) => new OrderedEvent(h.Time, 0, i, h, null))
-            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, 1, i, null, h)))
+            .Select((h, i) => new OrderedEvent(h.Time, LoggedKind.Hit, i, h, null, null))
+            .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, LoggedKind.Heal, i, null, h, null)))
+            .Concat(EndedAbsorbs(script).Select((a, i) => new OrderedEvent(a.Time, LoggedKind.AbsorbEnd, i, null, null, a)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.Index)
-            .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal)).ToList();
+            .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal, e.EndedAbsorb)).ToList();
         return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken, frozenSpans: Shatterstrike.FrozenSpans(script)), parts, shares, allShares, logged, IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
+    }
+
+    private static IEnumerable<LogAbsorbAura> EndedAbsorbs(ReplayScript script)
+    {
+        foreach (var events in script.Observations.Absorbs.Where(a => a.Source == script.Player.Id).GroupBy(a => new AbilityTarget(a.AbilityId, a.Target)))
+        {
+            var ordered = events.OrderBy(a => a.Time).ToList();
+            for (var i = 0; i < ordered.Count; i++)
+            {
+                if (!ordered[i].IsRemoval) continue;
+                var renewed = i + 1 < ordered.Count && !ordered[i + 1].IsRemoval
+                    && ordered[i + 1].Time - ordered[i].Time <= PeriodicEffect.ServerFrameSeconds + Tolerance.Rounding;
+                if (!renewed) yield return ordered[i];
+            }
+        }
     }
 
     internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)
@@ -409,9 +432,11 @@ internal sealed class HealthReplay
 
     private readonly record struct OtherMember(int Id, PartyMemberSpec Spec);
 
-    private readonly record struct LoggedEvent(double Time, LogHitTaken? Hit, LogHeal? Heal);
+    private readonly record struct LoggedEvent(double Time, LogHitTaken? Hit, LogHeal? Heal, LogAbsorbAura? EndedAbsorb);
 
-    private readonly record struct OrderedEvent(double Time, int Kind, int Index, LogHitTaken? Hit, LogHeal? Heal);
+    private enum LoggedKind { Hit, Heal, AbsorbEnd }
+
+    private readonly record struct OrderedEvent(double Time, LoggedKind Kind, int Index, LogHitTaken? Hit, LogHeal? Heal, LogAbsorbAura? EndedAbsorb);
 
     private readonly record struct SourceAbility(UnitRef Source, int AbilityId);
 

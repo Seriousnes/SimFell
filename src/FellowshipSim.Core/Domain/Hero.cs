@@ -329,6 +329,10 @@ public abstract class Hero : Actor
 
     internal void RaiseAbsorbed(Absorb absorb, PartyMember member, double amount, SimulationContext ctx) => OnAbsorbed?.Invoke(absorb, member, amount, ctx);
 
+    public event Action<Absorb, PartyMember, SimulationContext>? OnAbsorbEnded;
+
+    internal void RaiseAbsorbEnded(Absorb absorb, PartyMember member, SimulationContext ctx) => OnAbsorbEnded?.Invoke(absorb, member, ctx);
+
     public event Action<double, SimulationContext>? OnHealthChanged;
 
     internal void RaiseHealthChanged(double before, SimulationContext ctx) => OnHealthChanged?.Invoke(before, ctx);

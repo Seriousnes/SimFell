@@ -206,7 +206,9 @@ public sealed class PartyMember
         foreach (var absorb in taking)
         {
             if (!ReferenceEquals(absorb.Caster, Actor)) othersAbsorbed += absorb.TakenInHit;
-            if (absorb.TakenInHit > 0 && absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit, ctx);
+            if (absorb.TakenInHit <= 0 || absorb.Caster is not Hero hero) continue;
+            hero.RaiseAbsorbed(absorb, this, absorb.TakenInHit, ctx);
+            if (absorb.Amount <= 0) hero.RaiseAbsorbEnded(absorb, this, ctx);
         }
         return absorbed;
     }
@@ -220,7 +222,16 @@ public sealed class PartyMember
             * (chance > 0 && ctx.Outcomes.RollAbsorbCrit(absorb, chance, ctx) ? DamageTakenFormula.AbsorbDeductionCritScaler : 1.0);
         absorb.Amount = Math.Max(0.0, absorb.Amount - part * scaler);
         if (absorb.Amount <= 0) _absorbs.Remove(absorb);
-        if (absorb.Caster is Hero hero) hero.RaiseAbsorbed(absorb, this, part, ctx);
+        if (absorb.Caster is not Hero hero) return;
+        hero.RaiseAbsorbed(absorb, this, part, ctx);
+        if (absorb.Amount <= 0) hero.RaiseAbsorbEnded(absorb, this, ctx);
+    }
+
+    public void EndAbsorb(Absorb absorb, SimulationContext ctx)
+    {
+        if (!_absorbs.Remove(absorb)) return;
+        absorb.Amount = 0.0;
+        if (absorb.Caster is Hero hero) hero.RaiseAbsorbEnded(absorb, this, ctx);
     }
 
     internal void ClearAbsorbs() => _absorbs.Clear();

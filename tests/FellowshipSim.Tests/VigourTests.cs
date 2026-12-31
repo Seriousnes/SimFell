@@ -527,6 +527,20 @@ public class VigourTests
     }
 
     [Fact]
+    public void A_Luminous_Barrier_Ended_With_Absorb_Left_Gives_Residual_Luminosity_By_Effect_2838()
+    {
+        var (ctx, hero, _) = Fight();
+        hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
+        var absorb = ctx.HeroMember.Absorbs.Single(a => a.EffectId == LuminousBarrier.AbsorbEffectId);
+        RunTo(ctx, 5);
+        Assert.False(hero.Auras.HasAura(LuminousBarrier.Residual, ctx.CurrentTime));
+        ctx.HeroMember.EndAbsorb(absorb, ctx);
+        Assert.Empty(ctx.HeroMember.Absorbs);
+        Assert.Equal(2838, LuminousBarrier.Residual.LogId - 1_000_000);
+        Assert.True(hero.Auras.HasAura(LuminousBarrier.Residual, ctx.CurrentTime));
+    }
+
+    [Fact]
     public void Enlightened_Soul_Extends_Soulbrands_Debuff_With_Its_Ticks_By_Effect_1315()
     {
         var (ctx, hero, _) = Fight(EnlightenedSoul.TalentId);
