@@ -212,7 +212,6 @@ public sealed class PeriodicEffect
         Action<SimulationContext, double> onTick,
         TickHaste tickHaste,
         Action<SimulationContext, bool>? onEnd = null,
-        bool retimeOnHasteChange = true,
         int damageLogId = 0,
         EnemyTarget? target = null,
         bool damageOverTime = false)
@@ -224,9 +223,8 @@ public sealed class PeriodicEffect
         var permanent = double.IsPositiveInfinity(durationSeconds);
         var nominalEnd = permanent ? SimTime.Infinite : start + SimTime.FromSeconds(durationSeconds);
         var end = permanent ? SimTime.Infinite : nominalEnd + SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
-        var events = EndEvents + (permanent || retimeOnHasteChange || damageOverTime ? 0 : (int)Math.Ceiling(durationSeconds / basePeriodSeconds));
         var effect = new PeriodicEffect(name, start, end, basePeriodSeconds, onTick, onEnd, hero, damageLogId, target, hastedBy: hero,
-            events);
+            EndEvents);
         var lastTick = start;
         Action<SimulationContext>? fire = null;
         Action<SimulationContext>? fireMoved = null;
@@ -290,31 +288,15 @@ public sealed class PeriodicEffect
                 AskPeriodTick(context);
                 return;
             }
-            if (retimeOnHasteChange)
-            {
-                var timer = HastedTimer.Start(context, hero, basePeriodSeconds, fire, name, tickHaste);
-                effect._nextHastedTick = timer;
-                if (damageLogId == 0) return;
-                var due = timer.DueTime;
-                var at = effect.AskTick(context, due, 1.0);
-                if (at == due && !effect.NextTickIsLogged) return;
-                timer.Cancel();
-                effect._nextHastedTick = HastedTimer.Start(context, hero, basePeriodSeconds, predict ??= Predict, name, tickHaste);
-                effect.AddMovedTick(context.ScheduleAt(at, fireMoved ??= FireTick, name));
-                return;
-            }
-            var next = context.CurrentTime + SimTime.FromSeconds(basePeriodSeconds / (1.0 + hero.GetHaste(context.CurrentTime)));
-            if (damageLogId != 0)
-            {
-                var at = effect.AskTick(context, next, 1.0);
-                if (at != next)
-                {
-                    effect.Track(context.Kernel.ScheduleAt(next, predict ??= Predict, name));
-                    effect.AddMovedTick(context.ScheduleAt(at, fireMoved ??= FireTick, name));
-                    return;
-                }
-            }
-            effect.Track(context.Kernel.ScheduleAt(next, fire, name));
+            var timer = HastedTimer.Start(context, hero, basePeriodSeconds, fire, name, tickHaste);
+            effect._nextHastedTick = timer;
+            if (damageLogId == 0) return;
+            var due = timer.DueTime;
+            var at = effect.AskTick(context, due, 1.0);
+            if (at == due && !effect.NextTickIsLogged) return;
+            timer.Cancel();
+            effect._nextHastedTick = HastedTimer.Start(context, hero, basePeriodSeconds, predict ??= Predict, name, tickHaste);
+            effect.AddMovedTick(context.ScheduleAt(at, fireMoved ??= FireTick, name));
         }
 
         var partial = 0.0;
