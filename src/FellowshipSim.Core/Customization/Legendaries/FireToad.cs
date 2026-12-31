@@ -13,7 +13,7 @@ public partial class FireToad : Legendary
         frogs.ToadExplosion = (ctx, target) =>
         {
             frogs.Attack.DealDamage(ctx, target, damageMultiplier: Tuned.FireToadDamageScaler);
-            var nearby = ctx.Outcomes.SelectTargets(frogs.Attack.DamageLogId, ctx.ActiveEnemiesExcept(target), ctx);
+            var nearby = ctx.Outcomes.SelectTargets(frogs.Attack.DamageLogId, ctx.ActiveEnemiesExcept(target), ctx).Where(e => e != target).ToList();
             var struck = nearby.Count + 1;
             double threshold = Tuned.FireToadTargetCountDamageScalingThreshold;
             var falloff = struck > threshold ? Math.Sqrt(threshold / struck) : 1.0;

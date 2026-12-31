@@ -24,6 +24,8 @@ public sealed class SimJobQueue
 
     public event Action? QueueMoved;
 
+    public event Action<SimJobSubscriberFailure>? SubscriberFailed;
+
     public SimJob Enqueue<T>(string owner, SimJobKind kind, string title, Func<SimJobContext, Task<T>> work, object? input = null, RankingKind? rankingKind = null)
     {
         var job = new SimJob(owner, kind, title, input, rankingKind, async context => await work(context));
@@ -77,7 +79,7 @@ public sealed class SimJobQueue
         }
         job.Cancellation.Cancel();
         Raise(job);
-        if (leftQueue) RaiseQueueMoved();
+        if (leftQueue) RaiseQueueMoved(job);
         return true;
     }
 
@@ -121,7 +123,7 @@ public sealed class SimJobQueue
                 job.StartedAt = DateTime.UtcNow;
             }
             Raise(job);
-            RaiseQueueMoved();
+            RaiseQueueMoved(job);
             _ = Task.Run(() => RunAsync(job));
         }
     }
@@ -181,7 +183,7 @@ public sealed class SimJobQueue
         }, TaskScheduler.Default);
     }
 
-    private void RaiseQueueMoved()
+    private void RaiseQueueMoved(SimJob job)
     {
         if (QueueMoved is not { } moved) return;
         foreach (var handler in moved.GetInvocationList().Cast<Action>())
@@ -190,8 +192,9 @@ public sealed class SimJobQueue
             {
                 handler();
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                SubscriberFailed?.Invoke(new SimJobSubscriberFailure(job, handler.Method, exception));
             }
         }
     }
@@ -206,8 +209,9 @@ public sealed class SimJobQueue
             {
                 handler(job);
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                SubscriberFailed?.Invoke(new SimJobSubscriberFailure(job, handler.Method, exception));
             }
         }
     }

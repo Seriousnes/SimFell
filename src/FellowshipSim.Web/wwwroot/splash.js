@@ -56,6 +56,8 @@
     if (loading() && element('splash-error').hidden) showError(error ?? 'An error with no text.');
   }
 
+  window.simfellStartFailed = onStartError;
+
   function showError(problem) {
     console.error(problem);
     const { title, text, action } = explain(problem);

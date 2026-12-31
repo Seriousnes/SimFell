@@ -24,20 +24,24 @@ builder.Services.AddSingleton(BuildMetadata.SavedReports);
 builder.Services.AddSimFellUI(BrowserDataFolder.Root).AddSimFellWebShell();
 
 var host = builder.Build();
-var pool = host.Services.GetRequiredService<SimWorkerPool>();
-SimThreads.Available = await pool.SizeAsync();
-int cores;
 try
 {
-    cores = await pool.CoresAsync();
+    await PrepareAsync(host.Services);
 }
-catch (JSException)
+catch (Exception exception)
 {
-    cores = SimThreads.Available + 1;
+    await host.Services.GetRequiredService<IJSRuntime>().InvokeVoidAsync("simfellStartFailed", exception.ToString());
+    throw;
 }
-SimThreads.Default = Math.Min(SimThreads.Available, SimThreads.HalfOf(cores));
-var data = host.Services.GetRequiredService<BrowserDataFolder>();
-await data.RestoreAsync();
-data.KeepSaving();
-WorkerMeasures.PageEngine = host.Services.GetRequiredService<ISimEngine>();
 await host.RunAsync();
+
+static async Task PrepareAsync(IServiceProvider services)
+{
+    var pool = services.GetRequiredService<SimWorkerPool>();
+    SimThreads.Available = await pool.SizeAsync();
+    SimThreads.Default = Math.Min(SimThreads.Available, SimThreads.HalfOf(await pool.CoresAsync()));
+    var data = services.GetRequiredService<BrowserDataFolder>();
+    await data.RestoreAsync();
+    data.KeepSaving();
+    WorkerMeasures.PageEngine = services.GetRequiredService<ISimEngine>();
+}

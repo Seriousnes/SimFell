@@ -1,8 +1,9 @@
 # Elarion's default action list: FellowSimc's SimC list (apl/elarion/elarion_apl.simc) in SimFell's names, with its
-# Astronomer's Hail list. An Empowered Multishot is Skystrider's Supremacy or Focused Expanse.
-# Left out: the Deadly Focus list (it needs The Vainglorious, a blessing no longer in the game), the Multishot charge
-# (no log shows one), Starfall Volley's and Stars Aligned's buffs, Shimmer's value per stack (targets go by health),
-# Voidbringer's accumulator, Focused Shot's last use and Chronoshift's cancel.
+# Astronomer's Hail list. A Multishot needs Skystrider's Supremacy, Focused Expanse or a Multishot charge. A Highwind
+# Arrow gives one charge when it hits its third enemy.
+# Left out: the Deadly Focus list (it needs The Vainglorious, a blessing no longer in the game), Starfall Volley's and
+# Stars Aligned's buffs, Shimmer's value per stack (targets go by health), Voidbringer's accumulator, Focused Shot's last
+# use and Chronoshift's cancel.
 actions.precombat=snapshot_stats
 actions.precombat+=/focused_shot
 # Shoot whenever the swing timer allows.
@@ -30,8 +31,7 @@ actions.main+=/celestial_shot,target_if=max:target.health,if=buff.celestial_impe
 actions.main+=/highwind_arrow,target_if=max:target.health,if=active_enemies>=2&!legendary.shimmer
 actions.main+=/multishot,if=buff.skystriders_supremacy.up|buff.focused_expanse.up
 actions.main+=/highwind_arrow,if=!legendary.shimmer
-# Not in the SimC list, which cast Multishot from its charges: with none, Multishot on 3 or more enemies (+4-6% on 4).
-actions.main+=/multishot,if=active_enemies>=3
+actions.main+=/multishot,if=buff.multishot_charge.up
 actions.main+=/heartseeker_barrage,target_if=max:target.health,if=active_enemies=1
 actions.main+=/celestial_shot,target_if=max:target.health,if=focus>=60
 actions.main+=/focused_shot,target_if=max:target.health
@@ -50,8 +50,9 @@ actions.hail+=/chronoshift,if=cooldown.starfall_volley.remains>10
 actions.hail+=/heartseeker_barrage,target_if=max:debuff.lunarlight_mark.stack,if=active_enemies=1|buff.event_horizon.up|debuff.lunarlight_mark.stack>1
 actions.hail+=/celestial_shot,target_if=max:target.health,if=buff.celestial_impetus.react&buff.event_horizon.up&talent.impending_heartseeker
 actions.hail+=/skystriders_supremacy,if=!buff.skystriders_supremacy.up&!talent.fervent_supremacy
-actions.hail+=/multishot,if=buff.skystriders_supremacy.up|buff.focused_expanse.up|active_enemies>1
+actions.hail+=/multishot,if=buff.skystriders_supremacy.up|buff.focused_expanse.up|buff.multishot_charge.at_max_stacks
 actions.hail+=/celestial_shot,target_if=max:target.health,if=buff.celestial_impetus.react&active_enemies<3
 actions.hail+=/highwind_arrow,if=active_enemies>2|active_enemies<3&talent.strikers_aim&(!buff.strikers_aim.at_max_stacks|buff.strikers_aim.remains<=5|full_recharge_time<=gcd.max*3)
+actions.hail+=/multishot,if=buff.multishot_charge.up
 actions.hail+=/celestial_shot,target_if=max:target.health,if=focus>=40&active_enemies=1
 actions.hail+=/focused_shot,target_if=max:target.health

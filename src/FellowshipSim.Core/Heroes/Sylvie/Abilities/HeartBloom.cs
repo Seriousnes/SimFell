@@ -4,6 +4,8 @@ public partial class HeartBloom : SylvieAbility
 {
     public const double MembersPerPulse = 3.74;
 
+    public const double LeastPulseHeal = 1.0;
+
     public double StoreScalar { get; set; }
 
     public Func<int, double> PulseFactor { get; set; } = _ => 1.0;
@@ -46,17 +48,20 @@ public partial class HeartBloom : SylvieAbility
     {
         PayMana(ctx);
         TriggerCooldown(ctx);
-        var bloom = new Bloom();
+        var bloom = new Bloom { LastPulse = ctx.CurrentTime };
+        var ends = ctx.CurrentTime + SimTime.FromSeconds(Tuned.AbilityDuration);
         _blooms.Add(bloom);
-        var pulse = 0;
-        PeriodicEffect.Begin(ctx, AbilityName, Tuned.AbilityDuration, Tuned.AbilityPeriod, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => Pulse(c, bloom, pulse++), onEnd: (c, _) => Wither(c, bloom));
+        PeriodicEffect.Begin(ctx, AbilityName, Tuned.AbilityDuration, Tuned.AbilityPeriod, tickOnStart: false, partialFinalTick: true,
+            onTick: (c, _) => Pulse(c, bloom, last: c.CurrentTime >= ends), onEnd: (c, _) => Wither(c, bloom));
     }
 
-    private void Pulse(SimulationContext ctx, Bloom bloom, int pulse)
+    private void Pulse(SimulationContext ctx, Bloom bloom, bool last)
     {
-        var amount = bloom.Stored * PulseFactor(pulse);
-        if (amount <= 0) return;
+        var amount = bloom.Stored;
+        if (last) amount *= (ctx.CurrentTime - bloom.LastPulse).TotalSeconds / Tuned.AbilityPeriod;
+        if (amount < Tuned.LeastPulseHeal) return;
+        amount *= PulseFactor(bloom.Pulses++);
+        bloom.LastPulse = ctx.CurrentTime;
         var members = AreaMembers(ctx, Tuned.MembersPerPulse);
         for (var i = 0; i < members.Count; i++)
         {
@@ -77,5 +82,9 @@ public partial class HeartBloom : SylvieAbility
     private sealed class Bloom
     {
         public double Stored;
+
+        public int Pulses;
+
+        public SimTime LastPulse;
     }
 }

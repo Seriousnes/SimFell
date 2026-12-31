@@ -48,7 +48,8 @@ public static class ProcEvidence
         Func<Hero, SimTime, double>? ResourceRegen = null, Func<Hero, int, double>? ResourceSpent = null, int ResourceGainsAtOnce = 1,
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
-        bool EachHitProves = false, bool StrikesProofEnemy = false, IReadOnlyList<int>? OtherStackSpenders = null);
+        bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false, bool IsUnlogged = false,
+        IReadOnlyList<int>? OtherStackSpenders = null);
 
     public static readonly Evidence[] All =
     [
@@ -111,7 +112,7 @@ public static class ProcEvidence
             FollowingSlackSeconds: PeriodicEffect.ServerFrameSeconds / 2, QuietBeforeSeconds: 0.1),
 
         new(PerfectStorm.ProcKey, PerfectStorm.DamageId, DelaySeconds: 0.45, MinDelaySeconds: 0.35),
-        new(ShatteringObelisk.ProcKey, ShatteringObelisk.PulseLogId),
+        new(ShatteringObelisk.PulseProcKey, ShatteringObelisk.PulseLogId),
 
         new(VenomousDelight.ProcKey, 0, Resource: Mara.Energy, ResourceGain: VenomousDelight.Constants.EnergyAdded,
             ResourceRegen: (hero, now) => ((Mara)hero).EnergyRate(now), ResourceSpent: (hero, abilityId) => ((Mara)hero).EnergySpentBy(abilityId),
@@ -127,13 +128,14 @@ public static class ProcEvidence
         new(LunarlightSalvo.KeptMarkProcKey, LogIds.Effect(LunarlightSalvo.DamageEffectId), StackLossLogId: LunarlightMark.Debuff.LogId,
             StackLoss: false, ReservesHit: true),
         new(LunarlightSalvo.EruptProcKey, LogIds.Effect(LunarlightSalvo.EruptEffectId), DelaySeconds: 0.1, MinDelaySeconds: -0.01),
+        new(LunarlightSalvo.UntaggedEruptProcKey, 0, IsUnlogged: true),
         new(LunarlightMark.TargetProcKey, LunarlightMark.Debuff.LogId, StackJump: 1),
         new(Elarion.RefundMarkTargetProcKey, LunarlightMark.Debuff.LogId, StackJump: 1),
         new(CelestialShot.ImpetusProcKey, CelestialShot.Impetus.LogId),
         new(FocusedExpanse.ProcKey, FocusedExpanse.Buff.LogId),
         new(ResurgentWinds.ProcKey, ResurgentWinds.Buff.LogId, NotCausedByAbilityId: LunarlightMark.AbilityId),
         new(StarstrikersAscent.ProcKey, ImpendingHeartseeker.Buff.LogId),
-        new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true),
+        new(StarfallVolley.ArrowProcKey, StarfallVolley.AbilityId, DelaySeconds: 1.5, MinDelaySeconds: -0.15, ReservesHit: true, RollsEachEnemyInArea: true),
         new(LethalShots.ProcKey, HighwindArrow.AbilityId, DelaySeconds: 0.5, HitTypes: [ReplayScriptBuilder.HitTypeGrievousCrit]),
 
         new(SproutingNettles.ProcKey, SproutingNettles.Buff.LogId),

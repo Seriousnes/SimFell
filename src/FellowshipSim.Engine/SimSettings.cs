@@ -11,7 +11,7 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
     IReadOnlyList<PartyMemberLine>? Party = null, bool IncomingDamage = true,
     int EnemyDifficulty = FightOptions.DefaultEnemyDifficulty,
     DamagePattern? Pattern = null, PartyComposition? Composition = null, int MaxLegendaries = SimSettings.DefaultMaxLegendaries,
-    int? DropTempers = null, FightSeeds? Seeds = null, IReadOnlyList<EngineOverride>? Overrides = null)
+    int? DropTempers = null, FightSeeds? Seeds = null, IReadOnlyList<EngineOverride>? Overrides = null, HeroPosition? Position = null)
 {
     public const double DefaultProcReactionSeconds = 0.3;
 
@@ -45,6 +45,7 @@ public sealed record SimSettings(int Iterations, double DurationSeconds, int Tar
         IncomingDamage = IncomingDamage,
         EnemyDifficulty = EnemyDifficulty,
         Pattern = Pattern ?? DamagePattern.Default,
+        Position = Position,
     };
 
     public bool IncomingDamageFor(Role heroRole) => IncomingDamage && heroRole != Role.Dps;

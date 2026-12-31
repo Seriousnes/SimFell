@@ -20,7 +20,7 @@ public partial class StrikersAim : Talent
         highwind.RicochetsMissed += (ctx, missed) =>
         {
             var stacks = Math.Min(Tuned.MaxStacks, missed);
-            if (stacks <= hero.Auras.GetStacks(Buff, ctx.CurrentTime)) return;
+            if (stacks == 0 || stacks < hero.Auras.GetStacks(Buff, ctx.CurrentTime)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: stacks);
             Decay(ctx, hero.Auras.Get(Buff, ctx.CurrentTime)!);
         };

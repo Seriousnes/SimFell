@@ -58,8 +58,8 @@ An ability with a party member target (Xavian's Brilliant Flare) picks a member,
 - `target_if=member.role.tank`: the first living member where it is true
 - no `target_if`: the hero
 
-`target_ally=1` makes an ability that damages an enemy or heals an ally (Twilight Skybolt) heal a member. An ability for a
-dead member has the dead members as its candidates.
+`target_ally=1` makes an ability that damages an enemy or heals an ally (Twilight Skybolt, or Shroomsplosion with
+Bloomin' Boomshrooms) heal a member. An ability for a dead member has the dead members as its candidates.
 
 ## Values
 

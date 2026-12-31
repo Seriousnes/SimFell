@@ -100,7 +100,7 @@ public partial class ArcaneDominatorGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 386, Coefficient = 0.84, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
-                new() { EffectId = 1118, Coefficient = 0.84, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical },
+                new() { EffectId = 1118, Coefficient = 0.84, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, SchoolTagged = false },
             ],
         },
         new()

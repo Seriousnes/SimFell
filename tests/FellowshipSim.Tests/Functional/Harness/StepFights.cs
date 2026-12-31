@@ -66,6 +66,12 @@ public static class StepFights
         Of("Tariq", haste, enemies, talents, seed, crit, spirit, mainStat, expertise, weaponAbilityId, legendaries, gemPower, glyphs,
             augmentations, relics);
 
+    public static StepDriver WithMultishotCharges(this StepDriver driver)
+    {
+        driver.Apply(Core.Heroes.Elarion.Abilities.Multishot.Charge, stacks: 5);
+        return driver;
+    }
+
     public static Core.Heroes.Rime.Rime RimeOf(this StepDriver driver) => (Core.Heroes.Rime.Rime)driver.Hero;
     public static Core.Heroes.Ardeos.Ardeos ArdeosOf(this StepDriver driver) => (Core.Heroes.Ardeos.Ardeos)driver.Hero;
     public static Core.Heroes.Elarion.Elarion ElarionOf(this StepDriver driver) => (Core.Heroes.Elarion.Elarion)driver.Hero;

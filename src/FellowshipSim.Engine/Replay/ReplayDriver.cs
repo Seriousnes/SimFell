@@ -281,6 +281,10 @@ public sealed class ReplayDriver
                 ApplyExternalAura(cmd, result);
                 break;
 
+            case CommandKind.HarmoniousSoul:
+                if (_hero.Gems.OfType<Core.Customization.Gems.Diamond>().FirstOrDefault()?.HarmoniousSoul is { } soul) _hero.Auras.Apply(soul, _ctx.CurrentTime);
+                break;
+
             case CommandKind.PlayerDeath:
                 Die();
                 break;
