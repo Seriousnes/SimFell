@@ -636,6 +636,23 @@ public class TariqAbilities
     }
 
     [Fact]
+    public void Tariqs_Death_Ends_Raging_Currents_By_RemoveOnDeath_Of_Effect_1766()
+    {
+        var fight = StepFights.Tariq();
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast<RagingTempest>();
+        fight.Wait(2.0);
+        fight.Hero.TriggerDied(fight.Context);
+        var strikesAtTheDeath = fight.Damage("Raging Currents").Count;
+        fight.Wait(20.0);
+
+        using var check = new Checks(fight);
+        check.Equal(2, strikesAtTheDeath);
+        check.Equal(strikesAtTheDeath, fight.Damage("Raging Currents").Count);
+    }
+
+    [Fact]
     public void Raging_Currents_Strikes_Random_Enemies()
     {
         var fight = StepFights.Tariq(haste: 0.02, enemies: 4);
