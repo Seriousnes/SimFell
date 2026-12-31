@@ -15,13 +15,18 @@ public partial class SproutingNettles : Talent
         var sylvie = (Sylvie)hero;
         var ppm = new RealPpm(ProcKey, Tuned.PPM);
         sylvie.Nettlebolt.CritChanceBonus += Tuned.AdditionalCrit;
-        sylvie.FlutterflyHealed += (ctx, _, done) =>
+        sylvie.FlutterflyHealed += (ctx, _, _) =>
         {
-            if (done.IsPeriodic && ppm.Roll(hero, ctx)) hero.Auras.Apply(Buff, ctx.CurrentTime);
+            if (ppm.Roll(hero, ctx)) hero.Auras.Apply(Buff, ctx.CurrentTime);
+        };
+        var hadProcAtStart = false;
+        hero.OnCastStarted += (ability, _, now) =>
+        {
+            if (ability == sylvie.Nettlebolt) hadProcAtStart = hero.Auras.HasAura(Buff, now);
         };
         sylvie.Nettlebolt.BoltsOfCast = ctx =>
         {
-            if (!hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 1;
+            if (!hadProcAtStart || !hero.Auras.HasAura(Buff, ctx.CurrentTime)) return 1;
             hero.Auras.Remove(Buff, ctx.CurrentTime);
             return 1 + Tuned.AdditionalProjectiles;
         };

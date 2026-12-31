@@ -9,12 +9,15 @@ public partial class LethalShots : Talent
     public override string Name => TalentName;
     public override int Id => TalentId;
 
+    private readonly ControlledRandomBool _roll = new();
+
     public override void Bind(Hero hero)
     {
+        hero.FightBegun += _ => _roll.Reset();
         hero.OnCastResolving += cast =>
         {
             if (cast.Ability is not HighwindArrow || hero.SimContext is not { } ctx) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ChanceToHaveIncreasedCritChanceProcChance, ctx)) cast.CritChance += Tuned.ChanceToHaveIncreasedCritChanceAddedCritChance;
+            if (_roll.Roll(ctx, ProcKey, Tuned.ChanceToHaveIncreasedCritChanceProcChance)) cast.CritChance += Tuned.ChanceToHaveIncreasedCritChanceAddedCritChance;
         };
     }
 }

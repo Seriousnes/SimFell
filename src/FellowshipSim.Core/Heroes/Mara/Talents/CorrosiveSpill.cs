@@ -14,6 +14,8 @@ public partial class CorrosiveSpill : Talent
     public override void Bind(Hero hero)
     {
         var mara = (Mara)hero;
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         var spill = new Spill(mara);
         mara.PoisonDamageIds.Add(spill.DamageLogId);
         hero.OnResourceSpent += (resource, amount, _) =>
@@ -21,10 +23,11 @@ public partial class CorrosiveSpill : Talent
             if (resource != Mara.ComboPoints || mara.SimContext is not { } ctx) return;
             for (var i = 0; i < (int)amount; i++)
             {
-                if (!ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx)) continue;
-                PeriodicEffect.BeginHasted(ctx, mara, TalentName, Tuned.TalentDuration, Tuned.DebuffTickInterval, tickOnStart: false, partialFinalTick: false,
+                if (!roll.Roll(ctx, ProcKey, Tuned.Chance)) continue;
+                PeriodicEffect.BeginHasted(ctx, mara, TalentName, Tuned.TalentDuration, Tuned.DebuffTickInterval, tickOnStart: true, partialFinalTick: false,
                     onTick: (c, _) => spill.DealAoeDamage(c, c.ActiveEnemies), damageLogId: spill.DamageLogId,
                     tickHaste: GamePeriodicEffects.HasteByEffect[DamageEffectId]);
+                return;
             }
         };
     }

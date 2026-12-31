@@ -1,4 +1,6 @@
 using System.Text.Json;
+using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Heroes.Sylvie;
 using FellowshipSim.Core.Import;
 
 using static FellowshipSim.Engine.Replay.RawFightValue;
@@ -7,7 +9,19 @@ namespace FellowshipSim.Engine.Replay;
 
 public sealed class FightParty
 {
-    private FightParty(IReadOnlyList<FightPartyMember> members) => Members = members;
+    private const string AurasField = "auras", AbilityField = "ability";
+
+    private readonly HashSet<int> _naturalSelectionIds;
+
+    private FightParty(IReadOnlyList<FightPartyMember> members, HashSet<int> naturalSelectionIds)
+    {
+        Members = members;
+        _naturalSelectionIds = naturalSelectionIds;
+    }
+
+    public bool HasNaturalSelection(FightPartyMember member) => member.HasCombatantInfo
+        ? _naturalSelectionIds.Contains(member.ActorId)
+        : Members.Any(m => m.Hero == Sylvie.HeroName);
 
     public IReadOnlyList<FightPartyMember> Members { get; }
 
@@ -23,6 +37,7 @@ public sealed class FightParty
 
         var members = new SortedDictionary<int, FightPartyMember>();
         var maxHealth = new Dictionary<int, double>();
+        var naturalSelectionIds = new HashSet<int>();
         RawEvents.ForEach(wholeFight, head.EventsStart, (in RawEvent e) =>
         {
             if (e.TargetId is { } target && e.TargetResources.HasMaxHitPoints && actors.ContainsKey(target))
@@ -30,6 +45,7 @@ public sealed class FightParty
             if (e.Type != RawEventType.CombatantInfo || e.SourceId is not { } id || members.ContainsKey(id) || !actors.TryGetValue(id, out var actor)) return;
             using var document = JsonDocument.Parse(wholeFight[e.Start..(e.Start + e.Length)]);
             var info = new RawFightValue(document.RootElement);
+            if (info[AurasField].Items.Any(a => (int)Num(a[AbilityField]) == NaturalSelection.Buff.LogId)) naturalSelectionIds.Add(id);
             members[id] = new FightPartyMember(id, Str(actor[FellowshipLogsFields.Name]), Str(actor[FellowshipLogsFields.SubType]), Num(info[CombatantInfoFields.Health]), Num(info[CombatantInfoFields.Armor]),
                 Num(info[CombatantInfoFields.Stamina]), Num(info[CombatantInfoFields.Crit]), Num(info[CombatantInfoFields.Haste]), Num(info[CombatantInfoFields.Expertise]), Num(info[CombatantInfoFields.Spirit]),
                 PrimaryStat: Math.Max(Num(info[CombatantInfoFields.Strength]), Math.Max(Num(info[CombatantInfoFields.Agility]), Num(info[CombatantInfoFields.Intellect]))));
@@ -40,6 +56,6 @@ public sealed class FightParty
             members[id] = new FightPartyMember(id, Str(actor[FellowshipLogsFields.Name]), Str(actor[FellowshipLogsFields.SubType]), maxHealth.GetValueOrDefault(id), 0, 0, 0, 0, 0, 0,
                 HasCombatantInfo: false);
         }
-        return new FightParty(members.Values.ToList());
+        return new FightParty(members.Values.ToList(), naturalSelectionIds);
     }
 }

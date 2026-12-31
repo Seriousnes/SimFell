@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using FellowshipSim.Engine;
 using FellowshipSim.Engine.Jobs;
 
@@ -157,6 +158,25 @@ public class SimJobQueueTests
         await Until(queue, job, j => j.IsFinished);
         Assert.Equal(SimJobStatus.Done, job.Status);
     }
+
+    [Fact]
+    public async Task A_Failing_Subscriber_Is_Reported_With_Its_Job_And_Method()
+    {
+        var queue = new SimJobQueue();
+        var failures = new ConcurrentQueue<SimJobSubscriberFailure>();
+        queue.SubscriberFailed += failures.Enqueue;
+        queue.Changed += FailOnChanged;
+        queue.QueueMoved += FailOnQueueMoved;
+        var job = queue.Enqueue("a", SimJobKind.Sim, "sim", _ => Task.FromResult(1));
+        await Until(queue, job, j => j.IsFinished);
+        Assert.All(failures, f => Assert.Same(job, f.Job));
+        Assert.Contains(failures, f => f.Subscriber.Name == nameof(FailOnChanged) && f.Exception.Message == "changed");
+        Assert.Contains(failures, f => f.Subscriber.Name == nameof(FailOnQueueMoved) && f.Exception.Message == "moved");
+    }
+
+    private static void FailOnChanged(SimJob job) => throw new InvalidOperationException("changed");
+
+    private static void FailOnQueueMoved() => throw new InvalidOperationException("moved");
 
     [Fact]
     public async Task A_Removed_Job_Leaves_The_List()

@@ -128,17 +128,20 @@ public sealed class LogOutcomeSource : IOutcomeSource
             if (proof.LogId == damageLogId && proof.Time == ctx.CurrentTime.TotalSeconds
                 && ctx.FindEnemy(proof.Enemy.Id, proof.Enemy.Instance) is { } proven) return proven;
         }
+        bool onlyOutside;
         if (preferred != null)
         {
             var now = ctx.CurrentTime.TotalSeconds;
             var unitRef = new UnitRef(preferred.Id, preferred.InstanceId);
             if (_hits.HasUnclaimed(damageLogId, unitRef, now - PeriodicEffect.ServerFrameSeconds, now + PeriodicEffect.ServerFrameSeconds)) return preferred;
-            var next = _hits.NextUnclaimedTarget(damageLogId, now, _options, prefer: unitRef);
+            var next = _hits.NextUnclaimedTarget(damageLogId, now, _options, candidates, out onlyOutside, prefer: unitRef);
+            if (onlyOutside) return null;
             return (next == null ? null : ctx.FindEnemy(next.Id, next.Instance)) ?? preferred;
         }
         var current = ctx.Player.CurrentTarget;
         var avoid = current == null ? null : new UnitRef(current.Id, current.InstanceId);
-        var unit = _hits.NextUnclaimedTarget(damageLogId, ctx.CurrentTime.TotalSeconds, _options, avoid);
+        var unit = _hits.NextUnclaimedTarget(damageLogId, ctx.CurrentTime.TotalSeconds, _options, candidates, out onlyOutside, avoid);
+        if (onlyOutside) return null;
         var enemy = unit == null ? null : ctx.FindEnemy(unit.Id, unit.Instance);
         return enemy ?? (candidates.Count > 0 ? candidates[0] : null);
     }
@@ -380,8 +383,13 @@ public sealed class LogOutcomeSource : IOutcomeSource
         _verifier.CheckTickCount(ctx, effect, reserved);
     }
 
+    private readonly SimulationRng _unloggedRolls = new(SimulationRng.DefaultSeed);
+
     public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
     {
+        var evidence = ProcEvidence.For(procKey);
+        if (evidence is { IsUnlogged: true }) return _unloggedRolls.Roll(chance);
+
         if (!ProcStats.TryGetValue(procKey, out var stats))
         {
             stats = new ProcRollStats(procKey.Name);
@@ -390,7 +398,6 @@ public sealed class LogOutcomeSource : IOutcomeSource
         stats.Rolls++;
         stats.ExpectedProcs += Math.Clamp(chance, 0.0, 1.0);
 
-        var evidence = ProcEvidence.For(procKey);
         if (evidence == null)
         {
             _verifier.Report(ctx, IssueCategory.Procs, IssueEntity.Proc(procKey), $"Proc '{procKey}' has no evidence listed in ProcEvidence; treated as not procced", $"proc without evidence: {procKey}");
@@ -404,6 +411,8 @@ public sealed class LogOutcomeSource : IOutcomeSource
             ? ClaimEnemyDebuffEvidence(evidence, now, target)
             : evidence.StackJump > 0
             ? ClaimStackEvidence(evidence.LogId, evidence.StackJump, now, target)
+            : evidence.OtherStackSpenders is { } otherSpenders
+            ? ClaimPlayerStackLoss(evidence.LogId, otherSpenders, now)
             : _playerAuraIds.Contains(evidence.LogId)
             ? ClaimAuraEvidence(evidence.LogId, now, evidence.NotCausedByAbilityId)
             : ClaimDamageEvidence(evidence, now, target);
@@ -411,6 +420,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
         _verifier.CheckProc(ctx, procKey, chance, procced, target);
         return procced;
     }
+
+    public bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) =>
+        _hits.StruckFromBehind(damageLogId, target, ctx.CurrentTime.TotalSeconds, _options) ?? ctx.Player.Position == HeroPosition.Back;
 
     private bool ClaimResourceEvidence(ProcEvidence.Evidence evidence, SimulationContext ctx)
     {
@@ -474,6 +486,23 @@ public sealed class LogOutcomeSource : IOutcomeSource
             return true;
         }
         return false;
+    }
+
+    private readonly Dictionary<int, List<double>> _playerStackLosses = new();
+
+    private bool ClaimPlayerStackLoss(int logId, IReadOnlyList<int> otherSpenders, double now)
+    {
+        if (!_playerStackLosses.TryGetValue(logId, out var losses))
+        {
+            losses = ProcEvidence.StackChanges(_playerAuraEvents.Where(a => a.AbilityId == logId)).Losses
+                .Where(loss => !_script.Commands.Any(c => c.Kind is CommandKind.Cast or CommandKind.CompleteCast && otherSpenders.Contains(c.AbilityId) && Math.Abs(c.Time - loss) <= _options.SameTickSeconds))
+                .ToList();
+            _playerStackLosses[logId] = losses;
+        }
+        var claimed = losses.FindIndex(loss => Math.Abs(loss - now) <= _options.SameTickSeconds);
+        if (claimed < 0) return false;
+        losses.RemoveAt(claimed);
+        return true;
     }
 
     private bool ClaimDamageEvidence(ProcEvidence.Evidence evidence, double now, EnemyTarget? target)
@@ -725,8 +754,10 @@ public sealed class HitLedger
         return recent[recent.Count / 2];
     }
 
-    public UnitRef? NextUnclaimedTarget(int logId, double engineTime, ReplayOptions options, UnitRef? avoid = null, UnitRef? prefer = null)
+    public UnitRef? NextUnclaimedTarget(int logId, double engineTime, ReplayOptions options, IReadOnlyList<EnemyTarget> candidates,
+        out bool onlyOutside, UnitRef? avoid = null, UnitRef? prefer = null)
     {
+        onlyOutside = false;
         if (!_byAbility.TryGetValue(logId, out var list)) return null;
         var expected = engineTime + (options.HitLateSecondsById.ContainsKey(logId) ? 0.0 : TypicalTravel(logId, options));
         LogDamage? best = null;
@@ -736,12 +767,18 @@ public sealed class HitLedger
             if (damage.Time < engineTime - options.HitEarlySeconds) continue;
             if (damage.Time > engineTime + options.LateSecondsOf(logId)) break;
             if (_matched.Contains(damage) || _targetChoices.Contains(damage) || _dealt.Contains(damage) || OwnedByOther(damage, null)) continue;
+            if (!candidates.Any(e => e.Id == damage.Target.Id && e.InstanceId == damage.Target.Instance))
+            {
+                onlyOutside = best == null;
+                continue;
+            }
             var score = Math.Abs(damage.Time - expected) + (avoid != null && damage.Target == avoid ? options.AvoidedTargetPenaltySeconds : 0.0)
                            - (prefer != null && damage.Target == prefer ? options.SameTickSeconds : 0.0);
             if (score < bestScore)
             {
                 best = damage;
                 bestScore = score;
+                onlyOutside = false;
             }
         }
         if (best == null) return null;
@@ -848,6 +885,15 @@ public sealed class HitLedger
             if (filter(damage)) return damage;
         }
         return null;
+    }
+
+    private const double SideDelaySeconds = 0.05;
+
+    public bool? StruckFromBehind(int logId, EnemyTarget target, double now, ReplayOptions options)
+    {
+        var hit = Peek(logId, now - options.SameTickSeconds, now + options.SameTickSeconds + SideDelaySeconds,
+            h => h.Target.Id == target.Id && h.Target.Instance == target.InstanceId && !IsAccountedFor(h));
+        return hit?.FromBehind ?? (hit?.HitType == ReplayScriptBuilder.HitTypeDodge ? false : null);
     }
 
     public int TotalHits => _all.Count;

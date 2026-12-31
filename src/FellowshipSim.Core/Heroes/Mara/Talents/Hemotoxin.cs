@@ -15,6 +15,8 @@ public partial class Hemotoxin : Talent
     public override void Bind(Hero hero)
     {
         var mara = (Mara)hero;
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         var poison = new Poison(mara);
         var burst = new Burst(mara);
         mara.PoisonDamageIds.UnionWith([poison.DamageLogId, burst.DamageLogId]);
@@ -22,23 +24,23 @@ public partial class Hemotoxin : Talent
 
         void Roll(SimulationContext ctx, EnemyTarget target)
         {
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ExplosivePoisonChance, ctx, target)) poison.AddStack(ctx, target);
+            if (roll.Roll(ctx, ProcKey, Tuned.ExplosivePoisonChance, target)) poison.AddStack(ctx, target);
         }
         foreach (var backstab in mara.Abilities.OfType<Backstab>()) backstab.Struck += Roll;
         if (mara.GetAbility<WidowsBite>() is { } widowsBite) widowsBite.Struck += Roll;
         if (mara.GetAbility<Attack>() is { } attack) attack.Swung += Roll;
 
-        if (mara.GetAbility<HemorrhagingStrike>() is not { } strike) return;
-        strike.Struck += (ctx, target, points) =>
+        var hemorrhage = mara.Hemorrhage;
+        hemorrhage.Applied += (ctx, application) =>
         {
+            var target = application.Target;
             if (!poison.ConsumeStack(ctx, target)) return;
-            var hemorrhage = mara.Hemorrhage;
-            var bleed = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksIn(strike.BleedSeconds(points), ctx.CurrentTime);
-            burst.Strike(ctx, target, bleed * Tuned.BleedToPoisonDamageMultiplier);
+            var damage = hemorrhage.TickDamage(ctx, target) * hemorrhage.TicksOf(application, ctx.CurrentTime) * Tuned.BleedToPoisonDamageMultiplier;
+            burst.Strike(ctx, target, damage);
             var nearby = ctx.ActiveEnemiesExcept(target);
             if (nearby.Count == 0) return;
             var falloff = nearby.Count > Tuned.TargetScalingThreshold ? Math.Sqrt((double)Tuned.TargetScalingThreshold / nearby.Count) : 1.0;
-            foreach (var enemy in nearby) burst.Strike(ctx, enemy, bleed * Tuned.AreaDamageMultiplier * falloff);
+            foreach (var enemy in nearby) burst.Strike(ctx, enemy, damage * Tuned.AreaDamageMultiplier * falloff);
         };
     }
 
@@ -64,7 +66,7 @@ public partial class Hemotoxin : Talent
         public Burst(Mara owner) : base(owner, LogIds.Effect(BurstEffectId), TalentName) { }
 
         public void Strike(SimulationContext ctx, EnemyTarget target, double damage) =>
-            ctx.ApplyDamage(Owner, target, damage, DamageLogId, TallyName, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
+            ctx.ApplyDamage(Owner, target, damage * target.Auras.Fold(StatType.IncomingDamageMultiplier, 1.0, ctx.CurrentTime), DamageLogId, TallyName, canCrit: true, Owner.CritChanceAgainst(target, ctx.CurrentTime),
                 CritMultiplierAt(ctx.CurrentTime));
 
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }

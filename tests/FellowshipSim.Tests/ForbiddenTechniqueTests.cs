@@ -61,7 +61,7 @@ public class ForbiddenTechniqueTests
     }
 
     [Fact]
-    public void A_Later_Eruption_Restarts_The_Reduction_And_Keeps_Its_First_Value()
+    public void Each_Eruption_Restarts_The_Reduction_At_0_012_Times_The_Highest_Stacks_By_Previous_Stack_Amount()
     {
         var (ctx, meiko, enemy) = Fight();
         Mark(ctx, meiko, enemy);
@@ -70,9 +70,9 @@ public class ForbiddenTechniqueTests
         AssertReduction(0.132, ctx);
         Strike(ctx, meiko, enemy, 20);
         ctx.RunUntil(SimTime.FromSeconds(18.1));
-        AssertReduction(0.132, ctx);
+        AssertReduction(0.252, ctx);
         ctx.RunUntil(SimTime.FromSeconds(47.9));
-        AssertReduction(0.132, ctx);
+        AssertReduction(0.252, ctx);
         ctx.RunUntil(SimTime.FromSeconds(48.1));
         AssertReduction(0, ctx);
     }
@@ -124,14 +124,15 @@ public class ForbiddenTechniqueTests
     [InlineData(152)]
     [InlineData(1000063)]
     [InlineData(1000065)]
-    public void The_Mark_Leaves_Out_Every_Hit_Of_Alzeracs_Shackle(int damageId)
+    [InlineData(1002286)]
+    public void The_Mark_Leaves_Out_Every_Hit_Tagged_AbilityType_Weapon_By_Tags_To_Avoid(int damageId)
     {
         var (ctx, meiko, enemy) = Fight();
         meiko.WeaponAbility = new FellowshipSim.Core.Customization.WeaponAbilities.AlzeracsShackle(meiko);
         Mark(ctx, meiko, enemy);
         ctx.RunUntil(SimTime.FromSeconds(6.5));
         var eruptions = Eruptions(meiko);
-        ctx.ApplyDamage(meiko, enemy, 1000, damageId, TallyName.Of("Al'zerac's Shackle"), canCrit: false, 0.0, 1.0);
+        ctx.ApplyDamage(meiko, enemy, 1000, damageId, TallyName.Of("Weapon"), canCrit: false, 0.0, 1.0);
         ctx.RunUntil(SimTime.FromSeconds(12.1));
         Assert.Empty(eruptions);
     }
@@ -140,16 +141,16 @@ public class ForbiddenTechniqueTests
     public void The_Mark_Ends_After_30_Seconds_And_The_Reduction_18_Seconds_Later()
     {
         Assert.Equal(1508, ForbiddenTechnique.DebuffEffectId);
-        Assert.Equal(3140, ForbiddenTechnique.ReductionEffectId);
+        Assert.Equal(0, ForbiddenTechnique.Reduction.LogId);
         var (ctx, meiko, enemy) = Fight();
         Mark(ctx, meiko, enemy);
         ctx.RunUntil(SimTime.FromSeconds(25));
         Strike(ctx, meiko, enemy, 10);
         ctx.RunUntil(SimTime.FromSeconds(30.1));
         Assert.False(enemy.Auras.HasAura(ForbiddenTechnique.Debuff, ctx.CurrentTime));
-        AssertReduction(0.012, ctx);
+        AssertReduction(0.132, ctx);
         ctx.RunUntil(SimTime.FromSeconds(47.9));
-        AssertReduction(0.012, ctx);
+        AssertReduction(0.132, ctx);
         ctx.RunUntil(SimTime.FromSeconds(48.1));
         AssertReduction(0, ctx);
     }
@@ -170,6 +171,36 @@ public class ForbiddenTechniqueTests
         AssertReduction(0.132, ctx);
         ctx.RunUntil(SimTime.FromSeconds(14.1));
         AssertReduction(0.132, ctx);
+    }
+
+    [Fact]
+    public void A_New_Mark_Under_The_Reduction_Keeps_Its_Highest_Stacks_By_GetActiveEffectMagnitudeByTag()
+    {
+        var (ctx, meiko, enemy) = Fight();
+        Mark(ctx, meiko, enemy);
+        Strike(ctx, meiko, enemy, 10);
+        ctx.RunUntil(SimTime.FromSeconds(8));
+        Mark(ctx, meiko, enemy);
+        Strike(ctx, meiko, enemy, 19);
+        ctx.RunUntil(SimTime.FromSeconds(14.1));
+        AssertReduction(0.24, ctx);
+        ctx.RunUntil(SimTime.FromSeconds(20.1));
+        AssertReduction(0.24, ctx);
+    }
+
+    [Fact]
+    public void The_Marked_Enemys_Death_Applies_The_Reduction_Of_Its_Stacks_By_K2_OnEndAbility()
+    {
+        var (ctx, meiko, enemy) = Fight();
+        var eruptions = Eruptions(meiko);
+        ctx.AddEnemy(1_000_000_000, 2, "Other");
+        Mark(ctx, meiko, enemy);
+        Strike(ctx, meiko, enemy, 9);
+        ctx.RunUntil(SimTime.FromSeconds(2));
+        AssertReduction(0, ctx);
+        ctx.RemoveEnemy(enemy, defeated: true, died: true);
+        AssertReduction(0.12, ctx);
+        Assert.NotEmpty(eruptions);
     }
 
     private static List<double> Eruptions(Meiko meiko)

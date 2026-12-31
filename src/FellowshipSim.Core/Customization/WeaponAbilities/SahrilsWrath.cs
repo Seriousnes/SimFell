@@ -15,6 +15,7 @@ public partial class SahrilsWrath : Ability
         SetCooldown(AbilityCooldown);
         AoeTargetThreshold = tuned.DamageDamageFalloffTargetCountThreshold;
         IgnoresGcd = true;
+        SnapshotsDamage = true;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

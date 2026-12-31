@@ -420,6 +420,20 @@ public class DungeonTests
         Assert.All(log.Hits.Where(h => h.Time < 10), h => Assert.Equal(3, h.Active));
     }
 
+    [Theory]
+    [InlineData("Coldbrine Fiend", 7857.38)]
+    [InlineData("Eldrin Chronomancer", 11546.15)]
+    [InlineData("Ice Shardling", 3373.875)]
+    [InlineData("Glacial Colossus", 15144.95)]
+    [InlineData("Ancient Koros", 64028.65)]
+    [InlineData("Cithrel", 60729.75)]
+    public void The_Default_Dungeons_Enemies_Have_The_Creature_Records_Base_Health(string name, double health)
+    {
+        var groups = DefaultDungeons.Default.Pulls.SelectMany(p => p.Groups).Where(g => g.Name == name).ToList();
+        Assert.NotEmpty(groups);
+        Assert.All(groups, g => Assert.Equal(health, g.Health!.Value, 3));
+    }
+
     [Fact]
     public void An_Enemy_Has_Its_Hit_Points_Times_The_Difficulty_Health_Scale()
     {

@@ -14,11 +14,15 @@ public partial class Peacefield : Talent
     {
         if (hero.GetAbility<Serenity>() is not { } serenity) return;
         var hot = new Hot(hero);
+        PeriodicEffect? running = null;
+        hero.FightBegun += _ => running = null;
+        hero.OnDied += ctx => running?.Stop(ctx);
         serenity.Healed += (ctx, done) =>
         {
             if (done.Raw <= 0) return;
             var perTick = Tuned.PercentageOfTotalHeal * done.Raw * Tuned.TickInterval / Tuned.TalentDuration;
-            PeriodicEffect.BeginHasted(ctx, hero, TalentName, Tuned.TalentDuration, Tuned.TickInterval, tickOnStart: false, partialFinalTick: true,
+            running?.Stop(ctx);
+            running = PeriodicEffect.BeginHasted(ctx, hero, TalentName, Tuned.TalentDuration, Tuned.TickInterval, tickOnStart: false, partialFinalTick: true,
                 onTick: (c, fraction) => hot.HealAmount(c, c.HeroMember, perTick * fraction, periodic: true),
                 tickHaste: GamePeriodicEffects.HasteByEffect[HotEffectId]);
         };

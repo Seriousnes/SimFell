@@ -15,9 +15,9 @@ public partial class ThunderingVortex : Legendary
     {
         if (hero.GetAbility<ChainLightning>() is not { } chainLightning) return;
         chainLightning.FuryMultiplier *= Tuned.BouncyProjectileTalentBouncyProjectileIncreasedFuryGenerationFuryScaler;
-        chainLightning.Bounced += ctx =>
+        chainLightning.Hit += (in hit) =>
         {
-            if (Tuned.BuffMaxStacks > 0) hero.Auras.Apply(Buff, ctx.CurrentTime);
+            if (Tuned.BuffMaxStacks > 0) hero.Auras.Apply(Buff, hit.Timestamp);
         };
         hero.OnCastResolving += cast =>
         {

@@ -87,7 +87,7 @@ public class Topaz : Gem
             var now = ctx.CurrentTime;
             if (hero.Auras.HasAura(RoguesResurgenceCooldown, now)) return;
             hero.Auras.Apply(RoguesResurgenceCooldown.Lasting(node.Value(GemValue.Cooldown)), now);
-            MaxHealthHeal.Instant(ctx, hero, node.Value(GemValue.HealPercent));
+            MaxHealthHeal.WithExpertise(ctx, hero, node.Value(GemValue.HealPercent));
         };
     }
 

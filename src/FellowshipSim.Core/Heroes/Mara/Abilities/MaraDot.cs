@@ -89,6 +89,10 @@ public abstract class MaraDot : MaraAbility
         dot.Effect?.ChangePeriod(BasePeriod(dot));
     }
 
+    private double Refreshed(double durationSeconds, double secondsLeft) => durationSeconds + Math.Min(secondsLeft, durationSeconds * RefreshCarryoverFraction);
+
+    public double AppliedSeconds(SimulationContext ctx, EnemyTarget target, double durationSeconds) => Refreshed(durationSeconds, Remaining(target, ctx));
+
     protected Instance Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double? periodScaler = null)
     {
         SameFight(ctx);
@@ -97,7 +101,7 @@ public abstract class MaraDot : MaraAbility
         if (_active.TryGetValue(target, out var dot))
         {
             var left = Math.Max(0.0, (dot.End - now).TotalSeconds);
-            var refreshed = duration + Math.Min(left, duration * RefreshCarryoverFraction);
+            var refreshed = Refreshed(duration, left);
             if (dot.Effect is { } running && running.Refresh(ctx, refreshed))
             {
                 dot.End = now + SimTime.FromSeconds(refreshed);

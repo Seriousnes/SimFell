@@ -176,13 +176,34 @@ public class GemOverrideTests
     }
 
     [Fact]
-    public void Essence_Of_The_Conqueror_Of_A_Node_Residue_Activates_Is_Not_Up_Before_The_Next_Boss()
+    public void Essence_Of_The_Conqueror_Of_A_Node_Residue_Activates_Is_Not_Up_With_No_Boss_In_Combat()
     {
         var ctx = Fight(Build("Rime", 80, GemColor.Ruby));
         AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 1, ctx.CurrentTime);
         Assert.NotNull(ctx.Player.Gems[0].NodeInSlot(Ruby.BlessingOfTheConquerorSlot));
         Assert.False(Has(ctx, Ruby.AllNodes[4]));
         Assert.Contains(Ruby.AllNodes[4].Grants!, ctx.Player.BossAuras);
+    }
+
+    [Fact]
+    public void Essence_Of_The_Conqueror_Of_A_Node_Residue_Activates_Is_Up_At_Once_With_A_Boss_In_Combat()
+    {
+        var ctx = Fight(Build("Rime", 80, GemColor.Ruby));
+        ctx.Boss = true;
+        AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 1, ctx.CurrentTime);
+        Assert.True(Has(ctx, Ruby.AllNodes[4]));
+        AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 0, ctx.CurrentTime);
+        Assert.False(Has(ctx, Ruby.AllNodes[4]));
+    }
+
+    [Fact]
+    public void Essence_Of_The_Conqueror_Follows_The_Logs_Events_In_A_Replay()
+    {
+        var ctx = Fight(Build("Rime", 80, GemColor.Ruby));
+        ctx.Boss = true;
+        ctx.Player.FollowsLog = true;
+        AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 1, ctx.CurrentTime);
+        Assert.False(Has(ctx, Ruby.AllNodes[4]));
     }
 
     [Fact]
@@ -226,14 +247,16 @@ public class GemOverrideTests
     public void Unyielding_Vitality_Heals_At_The_Overridden_Period_Of_Each_Rank()
     {
         var ctx = Fight(Build("Rime", 220, GemColor.Ruby), Line("unyielding_vitality", "seconds", 5), Line("unyielding_vitality_ii", "seconds", 1));
+        ctx.AddEnemy(1, 1, "Enemy");
+        var speed = 1.0 + ctx.Player.GetHaste(SimTime.Zero);
         var healed = new List<double>();
-        ctx.Player.OnHealingDone += (_, _, _, at) => healed.Add(at.CurrentTime.TotalSeconds);
+        ctx.Player.OnHealingDone += (_, _, _, at) => healed.Add(Math.Round(at.CurrentTime.TotalSeconds * speed, 1));
         Lose(ctx, 0.5);
-        ctx.RunUntil(SimTime.FromSeconds(10.5));
+        ctx.RunUntil(SimTime.FromSeconds(10.0 / speed + 0.01));
         Assert.Equal([5, 10], healed);
         AnomalousOrbs.SetResidue(ctx.Player, GemColor.Ruby, 2, ctx.CurrentTime);
-        ctx.RunUntil(SimTime.FromSeconds(17.5));
-        Assert.Equal([5, 10, 15, 16, 17], healed);
+        ctx.RunUntil(SimTime.FromSeconds(13.1 / speed));
+        Assert.Equal([5, 10, 11, 12, 13], healed);
     }
 
     [Fact]
@@ -243,10 +266,15 @@ public class GemOverrideTests
         Lose(ctx, 0.9);
         var healed = new List<double>();
         ctx.Player.OnHealingDone += (done, _, _, _) => healed.Add(done.Amount / ctx.HeroMember.Health.Max);
-        ctx.RemoveEnemy(ctx.AddEnemy(1, 1, "Enemy"), defeated: true);
+        var enemy = ctx.AddEnemy(1, 1, "Enemy");
+        ctx.Player.TriggerDamageDealt(new DamageContext(ctx.Player, enemy, 1, "Attack", default, 1, false, ctx.CurrentTime, ctx));
+        ctx.RemoveEnemy(enemy, defeated: true);
         ctx.RunUntil(SimTime.FromSeconds(30));
-        Assert.Equal(3, healed.Count);
-        Assert.All(healed, share => Assert.Equal(0.1, share, 9));
+        var expertise = 1.0 + ctx.Player.Expertise(SimTime.Zero);
+        var ticks = 9.0 / 3.0 * (1.0 + ctx.Player.GetHaste(SimTime.Zero));
+        Assert.Equal((int)Math.Ceiling(ticks), healed.Count);
+        Assert.All(healed.SkipLast(1), share => Assert.Equal(0.1 * expertise, share, 9));
+        Assert.Equal(0.1 * expertise * ticks, healed.Sum(), 3);
     }
 
     [Fact]

@@ -152,6 +152,25 @@ public class ExternalHealingTests
     }
 
     [Fact]
+    public void A_Prevented_Boss_Mechanic_Is_No_Death_No_Lethal_Mechanic_No_Missed_Defensive_And_No_External_Healing()
+    {
+        var (result, probes) = Fight((ctx, _, _) =>
+        {
+            var calls = 0;
+            At(ctx, 1.0, c => c.HeroMember.BeforeDeath += (_, _) => ++calls == 1);
+            KindHit(ctx, 2.0, 2 * Max, DamagePatternDefaults.BossTankBuster);
+            Hit(ctx, 5.0, 60_000);
+        }, [2.1, 5.1]);
+
+        Assert.Equal(new Probe(2.1, Max, false), probes[0]);
+        Assert.Equal(new Probe(5.1, 25_000, false), probes[1]);
+        Assert.Equal(0, result.Deaths!.Deaths);
+        Assert.Empty(result.Tank!.MissedDefensives!);
+        Assert.Equal(0, result.Tank.LethalTankBusters);
+        Assert.Equal(35_000 / 10.0, result.MeanExternalHealingRequired!.Value, 6);
+    }
+
+    [Fact]
     public void Helenas_Defensives_From_The_Game_Data_Are_Grand_Melee_And_Shield_Slam()
     {
         Assert.Equal(0.8, GameDefensives.ByAbility[1465].MultiplierOn(DamageSchool.Magic), 9);

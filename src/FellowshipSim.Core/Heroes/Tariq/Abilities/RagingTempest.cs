@@ -13,6 +13,7 @@ public partial class RagingTempest : TariqAbility
         StatModifier.Add(StatType.Expertise, t.Of<Tuning>().PulsatingSingleDamageSelfBuffCritChanceIncreasePerStack)) with { ReapplyKeepsExpiry = true });
 
     private readonly RagingCurrents _currents;
+    private PeriodicEffect? _strikes;
 
     public RagingTempest(Tariq owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -20,6 +21,8 @@ public partial class RagingTempest : TariqAbility
         AoeTargetThreshold = Tunings.Of<Tuning>().AoeImpactTargetThresholdForDamageScale;
         IgnoresGcd = true;
         _currents = new RagingCurrents(owner);
+        owner.FightBegun += _ => _strikes = null;
+        owner.OnDied += ctx => _strikes?.Stop(ctx);
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
@@ -43,7 +46,8 @@ public partial class RagingTempest : TariqAbility
         ctx.Schedule(SimTime.FromSeconds(Tuned.LandingSeconds),
             c => DealAoeDamage(c, WildSwing.AreaAround(c, target), extraCritChance: hero.LightningCritChance), Name);
 
-        PeriodicEffect.BeginHasted(ctx, hero, RagingCurrents.AbilityName, Tuned.BuffSeconds, _currents.Tuned.PeriodSeconds,
-            tickOnStart: false, partialFinalTick: false, onTick: (c, _) => _currents.Strike(c), damageLogId: _currents.DamageLogId, tickHaste: TickHaste.Rate);
+        var period = _currents.Tuned.PeriodSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
+        _strikes = PeriodicEffect.Begin(ctx, RagingCurrents.AbilityName, Tuned.BuffSeconds, period,
+            tickOnStart: false, partialFinalTick: false, onTick: (c, _) => _currents.Strike(c), damageLogId: _currents.DamageLogId);
     }
 }

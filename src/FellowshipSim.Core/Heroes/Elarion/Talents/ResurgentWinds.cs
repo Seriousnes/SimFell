@@ -29,11 +29,11 @@ public partial class ResurgentWinds : Talent
         hero.GetAbility<LunarlightMark>()!.Cast += Grant;
         hero.OnCastCompleted += (ability, _, _) =>
         {
-            if (hero.SimContext is not { } ctx || !IsOffensive(ability)) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) Grant(ctx);
+            if (hero.SimContext is not { } ctx || !CanProc(ability)) return;
+            if (highwind.ResurgentWindsRoll.Roll(ctx, ProcKey, Tuned.ProcChance)) Grant(ctx);
         };
     }
 
-    private static bool IsOffensive(Ability ability) =>
-        ability is FocusedShot or CelestialShot or Multishot or HighwindArrow or HeartseekerBarrage or StarfallVolley;
+    private static bool CanProc(Ability ability) =>
+        ability is FocusedShot or CelestialShot or Multishot or HeartseekerBarrage or StarfallVolley;
 }

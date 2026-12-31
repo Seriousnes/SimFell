@@ -27,6 +27,8 @@ public class EnemyTarget : Actor
 
     public bool HasDied { get; internal set; }
 
+    public int? CreatureId { get; set; }
+
     public bool IsBoss { get; set; }
 
     public double CritChance { get; set; } = DamageTakenFormula.EnemyCritChance;

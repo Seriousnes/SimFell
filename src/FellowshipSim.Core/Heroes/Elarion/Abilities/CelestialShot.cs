@@ -44,13 +44,15 @@ public partial class CelestialShot : ElarionAbility
         if (impetus)
         {
             Owner.Auras.ConsumeStack(Impetus, now);
-            LunarlightMark.Mark(ctx, target, Tuned.ImpetusMarkStacks);
             ImpetusConsumed?.Invoke(ctx, target);
         }
         else
         {
             Pay(ctx, CostAt(now));
         }
-        DealDamage(ctx, target);
+        DealDamage(ctx, target, onLanded: (c, _) =>
+        {
+            if (impetus && target is { IsSleeping: false }) LunarlightMark.Mark(c, target, Tuned.ImpetusMarkStacks);
+        });
     }
 }

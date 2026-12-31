@@ -74,7 +74,7 @@ public partial class EldrinChronomancerGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.SphereAoe },
             Hits =
             [
-                new() { EffectId = 834, Name = "Arcane Reconstruction", Healing = true, Coefficient = 0.5, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Arcane", CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 834, Name = "Arcane Reconstruction", Healing = true, Coefficient = 0.5, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Arcane", CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [

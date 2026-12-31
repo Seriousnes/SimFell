@@ -31,17 +31,31 @@ public class RelicAccursedTrophy
     }
 
     [Fact]
-    public void Accursed_Trophy_A_Second_Ultimate_Gives_A_Second_Stack_Of_Drakheims_Absolution()
+    public void Each_Of_Accursed_Trophys_Applications_Of_Effect_3269_Lasts_20_Seconds_From_Its_Own_Start()
     {
         var fight = StepFights.Of("Rime", relics: [AccursedTrophy.RelicItemId]);
+        var plainMainStat = fight.MainStat();
         fight.FillResources();
 
         fight.Cast<WrathOfWinter>();
+        var first = fight.CompletedAt("Wrath of Winter");
+        fight.WaitUntil(first + 8);
         fight.Set(Hero.SpiritPoints, 100);
-
         fight.Cast<WrathOfWinter>();
+        var second = fight.CompletedAt("Wrath of Winter");
 
-        Assert.Equal(2, fight.Stacks(AccursedTrophy.Buff));
+        using var check = new Checks(fight);
+        check.True(second > first + 7);
+        check.Ratio(1.44, fight.MainStat() / plainMainStat);
+        fight.WaitUntil(first + 20 - 0.1);
+        check.Equal(2, fight.Stacks(AccursedTrophy.Buff));
+        fight.WaitUntil(first + 20 + 0.1);
+        check.Equal(1, fight.Stacks(AccursedTrophy.Buff));
+        check.Ratio(1.2, fight.MainStat() / plainMainStat);
+        fight.WaitUntil(second + 20 - 0.1);
+        check.True(fight.Has(AccursedTrophy.Buff));
+        fight.WaitUntil(second + 20 + 0.1);
+        check.False(fight.Has(AccursedTrophy.Buff));
     }
 
     [Theory]

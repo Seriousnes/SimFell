@@ -1,8 +1,10 @@
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Customization.Aspects;
 using FellowshipSim.Core.Customization.Sigils;
 using FellowshipSim.Core.Customization.WeaponAbilities;
 using FellowshipSim.Core.Heroes.Mara.Talents;
 using FellowshipSim.Core.Heroes.Rime.Talents;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Tests.Functional;
 
@@ -100,7 +102,7 @@ public class SigilHuntersFocus
     [InlineData("Elarion", "Highwind Arrow", true)]
     [InlineData("Elarion", "Starfall Volley", true)]
     [InlineData("Elarion", "Multishot", true)]
-    [InlineData("Elarion", "Lunarlight Mark", true)]
+    [InlineData("Elarion", "Lunarlight Mark", false)]
     [InlineData("Elarion", "Event Horizon", false)]
     [InlineData("Elarion", "Skystrider's Grace", false)]
     [InlineData("Elarion", "Skystrider's Supremacy", false)]
@@ -169,8 +171,8 @@ public class SigilHuntersFocus
     [InlineData("Rime", "Obsidian Skin", false)]
     [InlineData("Rime", "Sanctuary", false)]
 
-    [InlineData("Rime", "Al'zerac's Shackle", true)]
-    [InlineData("Rime", "Fated Strike", true)]
+    [InlineData("Rime", "Al'zerac's Shackle", false)]
+    [InlineData("Rime", "Fated Strike", false)]
     [InlineData("Rime", "Nature's Fury", true)]
     [InlineData("Rime", "Voidbringer's Touch", true)]
     [InlineData("Rime", "Zeraleth's Hunger", true)]
@@ -191,6 +193,29 @@ public class SigilHuntersFocus
 
         Assert.Equal(gives ? before + 1 : before, fight.Stacks(FocusedHaste));
     }
+
+    [Theory]
+    [InlineData("Gunde", 2291)]
+    [InlineData("Gunde", 2290)]
+    [InlineData("Mara", 1213)]
+    [InlineData("Mara", 2309)]
+    [InlineData("Rime", 1009)]
+    [InlineData("Elarion", 1584)]
+    public void Abilities_Without_A_TargetingAbility_Give_No_Focused_Haste_And_No_Ruby_Storm_Roll_Though_Their_Tags_Pass_The_Query(string hero, int ability)
+    {
+        var fight = StepFights.Of(hero, augmentations: [new(HuntersFocus.SigilId, 1), new(RubyStorm.AspectId, 1)]);
+        var procs = fight.ForceProcs(key => key == RubyStorm.ProcKey ? false : null);
+        fight.FillResources();
+        if (ability == StealthSkitteringBladesId) fight.Cast("Brooding Shadows");
+
+        fight.Cast(fight.Hero.Abilities.Single(own => own.Id == ability).Name);
+
+        Assert.Contains(ability, GameAbilityTags.TargetedOffensive);
+        Assert.Equal(0, fight.Stacks(FocusedHaste));
+        Assert.Empty(procs.ChancesOf(RubyStorm.ProcKey));
+    }
+
+    private const int StealthSkitteringBladesId = 2309;
 
     private static readonly Dictionary<string, int> WeaponAbilities = typeof(NaturesFury).Assembly.GetTypes()
         .Where(type => type.Namespace == typeof(NaturesFury).Namespace && typeof(FellowshipSim.Core.Domain.Ability).IsAssignableFrom(type) && !type.IsAbstract && !type.IsNested)

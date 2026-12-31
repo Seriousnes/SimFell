@@ -9,12 +9,11 @@ public partial class ForbiddenTechnique : Talent
 
     public const int DebuffEffectId = 1508;
     public const int EruptionEffectId = 1509;
-    public const int ReductionEffectId = 3140;
 
     public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, DebuffEffectId,
         t.Of<Tuning>().DamageBuilderDuration, t.Of<Tuning>().DamageBuilderMaxStackCount) with { ReapplyKeepsExpiry = true });
 
-    public static readonly AuraDef Reduction = AuraDef.Tuned(t => AuraDef.Effect("Forbidden Technique: Damage Reduction", ReductionEffectId,
+    public static readonly AuraDef Reduction = AuraDef.Tuned(t => AuraDef.Internal("Forbidden Technique: Damage Reduction",
         t.Of<Tuning>().MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionDuration));
 
     public override string Name => TalentName;
@@ -25,6 +24,7 @@ public partial class ForbiddenTechnique : Talent
     private EnemyTarget? _marked;
     private double _accumulated;
     private bool _erupting;
+    private int _stacks;
     private int _reductionStacks;
     private SimTime _markEnds;
     private PeriodicEffect? _eruptions;
@@ -56,7 +56,9 @@ public partial class ForbiddenTechnique : Talent
             Follow(ctx);
             if (hit.Target == null || hit.Target != _marked) return;
             if (!_erupting && Accumulates(hit, hero, vortex, eruptionId)) _accumulated += hit.Amount * Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageDealtMultiplier;
-            if (hit.AbilityId == EarthfistBarrage.AbilityId) hit.Target.Auras.Apply(Debuff, ctx.CurrentTime);
+            if (hit.AbilityId != EarthfistBarrage.AbilityId) return;
+            _stacks = Math.Min(_stacks + 1, Tuned.DamageBuilderMaxStackCount);
+            hit.Target.Auras.Apply(Debuff, ctx.CurrentTime);
         };
         hero.OnEnemyDefeated += (ctx, enemy) =>
         {
@@ -71,6 +73,7 @@ public partial class ForbiddenTechnique : Talent
     {
         if (hit.AbilityId == eruptionId || hit.AbilityId == hero.WeaponAbility?.DamageLogId) return false;
         if (hit.AbilityId == LogIds.Effect(AlzeracsShackle.FreezeEffectId) || hit.AbilityId == LogIds.Effect(AlzeracsShackle.SlowEffectId)) return false;
+        if (hit.AbilityId == LogIds.Effect(IciclesOfAnzhyr.CurseEffectId)) return false;
         return hit.AbilityId != vortex?.DamageLogId || vortex.IsHeldAt(hit.Timestamp);
     }
 
@@ -82,7 +85,8 @@ public partial class ForbiddenTechnique : Talent
         _marked?.Auras.Remove(Debuff, ctx.CurrentTime);
         _marked = target;
         _accumulated = 0.0;
-        _reductionStacks = 1;
+        _stacks = 1;
+        if (!hero.Auras.HasAura(Reduction, ctx.CurrentTime)) _reductionStacks = 1;
         target.Auras.Apply(Debuff, ctx.CurrentTime);
         _markEnds = ctx.CurrentTime + SimTime.FromSeconds(Tuned.DamageBuilderDuration);
         _eruptions = PeriodicEffect.Begin(ctx, TalentName, Tuned.DamageBuilderDuration, Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderPeriod, tickOnStart: false, partialFinalTick: false,
@@ -102,12 +106,9 @@ public partial class ForbiddenTechnique : Talent
     private void Tick(SimulationContext ctx, Hero hero, EnemyTarget target, int eruptionId)
     {
         Erupt(ctx, hero, target, eruptionId);
-        var now = ctx.CurrentTime;
-        var stacks = target.Auras.GetStacks(Debuff, now);
-        if (stacks < 1) return;
-        _reductionStacks = Math.Max(_reductionStacks, stacks);
         Reduce(ctx, hero);
-        target.Auras.Apply(Debuff, now, setStacks: 1);
+        _stacks = 1;
+        target.Auras.Apply(Debuff, ctx.CurrentTime, setStacks: 1);
     }
 
     private void End(SimulationContext ctx, Hero hero, EnemyTarget target, int eruptionId)
@@ -118,15 +119,10 @@ public partial class ForbiddenTechnique : Talent
 
     private void Reduce(SimulationContext ctx, Hero hero)
     {
-        var now = ctx.CurrentTime;
-        if (hero.Auras.Get(Reduction, now) is { } current)
-        {
-            hero.Auras.Apply(current.Def, now);
-            return;
-        }
+        _reductionStacks = Math.Max(_reductionStacks, _stacks);
         var reduction = Tuned.MeleeDamageImmediateSelfBuffTalentDamageBuilderDamageReductionPerStack * _reductionStacks;
         hero.Auras.Apply(TunedReduction.WithModifiers(StatModifier.Add(StatType.PhysicalDamageReduction, reduction),
-            StatModifier.Add(StatType.MagicDamageReduction, reduction)), now);
+            StatModifier.Add(StatType.MagicDamageReduction, reduction)), ctx.CurrentTime);
     }
 
     private void Erupt(SimulationContext ctx, Hero hero, EnemyTarget target, int eruptionId)

@@ -65,18 +65,15 @@
             Time limit (s)
             <input type="number" min="1" step="any" @bind:get="State.Dungeon.TimeLimitSeconds" @bind:set="v => Change(State.Dungeon with { TimeLimitSeconds = v })" />
         </label>
-        @if (DifficultyShown)
-        {
-            <label class="field">
-                Difficulty
-                <select @bind:get="State.Dungeon.Difficulty" @bind:set="v => Change(State.Dungeon with { Difficulty = v })">
-                    @foreach (var level in DifficultyScaling.Levels)
-                    {
-                        <option @key="level.Eternal" value="@level.Eternal">@level.Label</option>
-                    }
-                </select>
-            </label>
-        }
+        <label class="field">
+            Difficulty
+            <select @bind:get="State.Dungeon.Difficulty" @bind:set="v => Change(State.Dungeon with { Difficulty = v })">
+                @foreach (var level in DifficultyScaling.Levels)
+                {
+                    <option @key="level.Eternal" value="@level.Eternal">@level.Label</option>
+                }
+            </select>
+        </label>
     </div>
 
     <div class="affixes" role="group" aria-label="Dungeon affixes">
@@ -175,8 +172,6 @@
     [Parameter] public EventCallback OnChanged { get; set; }
 
     [Parameter] public bool LogLink { get; set; } = true;
-
-    private static readonly bool DifficultyShown = false;
 
     private const long MaxDungeonBytes = 1024 * 1024;
 

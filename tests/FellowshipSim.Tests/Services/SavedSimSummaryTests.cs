@@ -38,7 +38,7 @@ public sealed class SavedSimSummaryTests : IDisposable
         Assert.Equal(840.0, summary.MeanHps);
         Assert.Equal(0.25, summary.DeathsAFight);
         Assert.Equal(5000, summary.MeanDps);
-        Assert.Equal(string.Join(" · ", $"{1900:N0} EHRPS", $"{2600:N0} DTPS", "840 HPS", "0.25 deaths a fight"), summary.Values);
+        Assert.Equal(string.Join(" · ", $"{1900:N0} EHRPS", $"{2600:N0} DTPS", "840 HPS", $"{0.25} deaths a fight"), summary.Values);
         Assert.Equal(summary.Values, RecentResult.Of(summary).Values);
         Assert.Equal($"{5000:N0} DPS", RecentResult.Of(summary).Value);
     }

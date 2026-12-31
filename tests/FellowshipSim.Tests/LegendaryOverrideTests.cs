@@ -166,7 +166,7 @@ public class LegendaryOverrideTests
         }
         var plain = FirstHit(0, out _);
         Assert.Equal(multiplier, FirstHit(100, out var kept) / plain, 6);
-        Assert.InRange(kept, left, left + 5);
+        Assert.Equal(left + 6, kept);
     }
 
     [Theory]
