@@ -680,12 +680,30 @@ public class VigourTests
         var procs = new ForcedProcs(ctx.Outcomes, key => key == BeaconInTheDark.ProcKey ? true : null);
         ctx.Outcomes = procs;
         hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal([0.15], procs.ChancesOf(BeaconInTheDark.ProcKey));
+        Assert.Equal(0.0350337, Assert.Single(procs.ChancesOf(BeaconInTheDark.ProcKey)), 6);
+        Assert.Equal(0.15, BeaconInTheDark.Constants.ProcChance, 9);
         Assert.True(hero.Auras.HasAura(BeaconInTheDark.Buff, ctx.CurrentTime));
         ctx.BeginCast(hero, hero.RadiantBlast, ctx.ActiveEnemies[0]);
         Assert.Equal(2, procs.ChancesOf(BeaconInTheDark.ProcKey).Count);
         Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast, ctx.CurrentTime), 9);
         Assert.Equal(0.5, BeaconInTheDark.Constants.CritChanceOverride, 9);
+    }
+
+    [Fact]
+    public void Beacon_In_The_Darks_15_Percent_Rises_With_Each_Dawnflare_And_Radiant_Blast_Without_A_Proc_By_Its_ControlledRandomBool()
+    {
+        var (ctx, hero, _) = Fight(BeaconInTheDark.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == BeaconInTheDark.ProcKey ? false : null);
+        ctx.Outcomes = procs;
+        var enemy = ctx.ActiveEnemies[0];
+        hero.Dawnflare.Execute(ctx, enemy);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        hero.Dawnflare.Execute(ctx, enemy);
+        var chances = procs.ChancesOf(BeaconInTheDark.ProcKey);
+        Assert.Equal(3, chances.Count);
+        Assert.Equal(0.0350337, chances[0], 6);
+        Assert.Equal(0.0688400, chances[1], 6);
+        Assert.Equal(0.1014620, chances[2], 6);
     }
 
     [Fact]
