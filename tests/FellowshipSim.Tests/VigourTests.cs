@@ -486,6 +486,26 @@ public class VigourTests
     }
 
     [Fact]
+    public void Enlightened_Soul_Extends_Soulbrands_Debuff_With_Its_Ticks_By_Effect_1315()
+    {
+        var (ctx, hero, _) = Fight(EnlightenedSoul.TalentId);
+        var enemy = ctx.ActiveEnemies[0];
+        var hits = Hits(hero);
+        hero.Soulbrand.Execute(ctx, enemy);
+        double Remains() => (enemy.Auras.Get(Soulbrand.Debuff, ctx.CurrentTime)!.ExpiresAt - ctx.CurrentTime).TotalSeconds;
+        Assert.Equal(24, Remains(), 1);
+        RunTo(ctx, 10);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        Assert.Equal(17, Remains(), 1);
+        RunTo(ctx, 26.9);
+        Assert.True(enemy.Auras.HasAura(Soulbrand.Debuff, ctx.CurrentTime));
+        Assert.Contains(hits, hit => hit.Id == Soulbrand.DotLogId);
+        RunTo(ctx, 27.1);
+        Assert.False(enemy.Auras.HasAura(Soulbrand.Debuff, ctx.CurrentTime));
+        Assert.False(hero.Soulbrand.Brands(enemy));
+    }
+
+    [Fact]
     public void Divine_Lights_3_Stacks_Of_3103_Give_One_Proc_3104_And_A_Free_Circle_Of_Twice_The_Healing()
     {
         var (ctx, hero, _) = Fight(DivineLight.TalentId);

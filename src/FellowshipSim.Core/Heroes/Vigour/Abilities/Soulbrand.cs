@@ -89,11 +89,12 @@ public partial class Soulbrand : RuneAbility
 
     public void Extend(SimulationContext ctx, double seconds)
     {
-        foreach (var (_, brand) in _brands)
+        foreach (var (enemy, brand) in _brands)
         {
             if (!brand.Effect.IsActive) continue;
             var left = Math.Max(0.0, (brand.Effect.End - ctx.CurrentTime).TotalSeconds);
-            brand.Effect.Refresh(ctx, Math.Min(left + seconds, DurationSeconds));
+            var extended = Math.Min(left + seconds, DurationSeconds);
+            if (brand.Effect.Refresh(ctx, extended)) enemy.Auras.Apply(_debuff.WithDuration(extended), ctx.CurrentTime);
         }
     }
 
