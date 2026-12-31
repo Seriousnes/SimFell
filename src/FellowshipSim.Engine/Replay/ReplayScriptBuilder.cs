@@ -108,7 +108,6 @@ public static class ReplayScriptBuilder
         public static readonly JsonEncodedText FromPlayer = JsonEncodedText.Encode(ReplayScriptFields.FromPlayer);
         public static readonly JsonEncodedText MitigationUnlogged = JsonEncodedText.Encode(ReplayScriptFields.MitigationUnlogged);
         public static readonly JsonEncodedText ToughnessTierShare = JsonEncodedText.Encode(ReplayScriptFields.ToughnessTierShare);
-        public static readonly JsonEncodedText AllyToughnessShare = JsonEncodedText.Encode(ReplayScriptFields.AllyToughnessShare);
         public static readonly JsonEncodedText Absorb = JsonEncodedText.Encode(ReplayScriptFields.Absorb);
         public static readonly JsonEncodedText Attacker = JsonEncodedText.Encode(ReplayScriptFields.Attacker);
         public static readonly JsonEncodedText HitAbilityId = JsonEncodedText.Encode(ReplayScriptFields.HitAbilityId);
@@ -250,9 +249,8 @@ public static class ReplayScriptBuilder
                 foreach (var aura in playerHero.MemberAuras) _memberAuraIds.Add(aura.LogId);
                 foreach (var id in playerHero.MemberEffectLogIds) _memberEffectIds.Add(id);
                 _writesDifficulty = playerHero.ReplayReadsDifficulty;
+                if (playerHero is Core.Heroes.Helena.Helena) _toughnessModel = new ToughnessTierModel();
             }
-            _toughnessOwner = _players.Contains(_playerId) && IsHelena(_playerId) ? _playerId : _players.Where(IsHelena).Select(id => (int?)id).FirstOrDefault();
-            if (_toughnessOwner != null) _toughnessModel = new ToughnessTierModel();
             foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
             if (_memberEffectIds.Count > 0)
             {
@@ -348,7 +346,6 @@ public static class ReplayScriptBuilder
             SampleEnemyHealth(in rawEvent);
             FollowPlayerDeath(in rawEvent);
             FollowMembers(in rawEvent);
-            FollowAllyToughness(in rawEvent);
             AddHealthEvents(in rawEvent);
             if (_selfDamage != null) AddSelfDamage(in rawEvent);
             if (rawEvent.SourceId == _playerId && rawEvent.Type is RawEventType.BeginCast or RawEventType.Cast or RawEventType.BeginChannel or RawEventType.EndChannel)
@@ -551,7 +548,7 @@ public static class ReplayScriptBuilder
                 _hitResourceSharesNow.Clear();
                 ReadShares(in resources, _hitResourceSharesNow);
             }
-            if (_toughnessOwner == _playerId) FollowToughness(in rawEvent, in resources, onPlayer);
+            FollowToughness(in rawEvent, in resources, onPlayer);
             WriteHealthEvent(in rawEvent, onPlayer);
             if (rawEvent.Type == RawEventType.Cast && rawEvent.SourceId is { } caster && !_players.Contains(caster)) return;
             if (resources.HasAbsorb) _playerAbsorb = resources.Absorb;
@@ -563,31 +560,6 @@ public static class ReplayScriptBuilder
         private ToughnessTierModel? _toughnessModel;
         private ToughnessTierModel.Reading? _toughnessReading;
         private double? _toughnessTierShare;
-
-        private int? _toughnessOwner;
-        private double? _allyToughnessShare;
-        private readonly Dictionary<int, double> _allyResourceShares = new();
-
-        private bool IsHelena(int id) =>
-            _actors.TryGetValue(id, out var actor) && Str(actor[FellowshipLogsFields.SubType]) == Core.Heroes.Helena.Helena.HeroName;
-
-        private void FollowAllyToughness(in RawEvent rawEvent)
-        {
-            _allyToughnessShare = null;
-            if (_toughnessModel == null || _toughnessOwner is not { } owner || owner == _playerId) return;
-            var onOwner = rawEvent.TargetId == owner;
-            if (onOwner || rawEvent.SourceId == owner)
-            {
-                _toughnessReading = null;
-                _allyResourceShares.Clear();
-                ref readonly var resources = ref onOwner ? ref rawEvent.TargetResources : ref rawEvent.SourceResources;
-                ReadShares(in resources, _allyResourceShares);
-                FollowToughness(in rawEvent, in resources, onOwner);
-                _toughnessTierShare = null;
-                return;
-            }
-            if (rawEvent.Type == RawEventType.Damage && rawEvent.TargetId == _playerId) _allyToughnessShare = _toughnessModel.ShareAt(rawEvent.Timestamp);
-        }
 
         private void FollowToughness(in RawEvent rawEvent, in RawUnitResources resources, bool onPlayer)
         {
@@ -604,7 +576,7 @@ public static class ReplayScriptBuilder
                 _toughnessTierShare = _toughnessModel.Hit(rawEvent.Timestamp, rawEvent.SourceId, writes, damage, _toughnessReading);
                 return;
             }
-            var playerSide = onPlayer && (rawEvent.Type == RawEventType.Absorbed || (rawEvent.IsAura && rawEvent.SourceId == _toughnessOwner));
+            var playerSide = onPlayer && (rawEvent.Type == RawEventType.Absorbed || (rawEvent.IsAura && rawEvent.SourceId == _playerId));
             _toughnessModel.Observe(rawEvent.Timestamp, rawEvent.SourceId, playerSide, _toughnessReading);
         }
 
@@ -705,7 +677,6 @@ public static class ReplayScriptBuilder
             WriteShares(writer, ScriptNames.ResourceSharesBefore, _hitResourceSharesBefore);
             if (fromPlayer) writer.WriteBoolean(ScriptNames.FromPlayer, true);
             if (_toughnessTierShare is { } tierShare) writer.WriteNumber(ScriptNames.ToughnessTierShare, tierShare);
-            if (_allyToughnessShare is { } allyShare) writer.WriteNumber(ScriptNames.AllyToughnessShare, allyShare);
             if (fromPlayer && rawEvent.UnmitigatedAmount.IsNone && rawEvent.Absorbed.IsNone) writer.WriteBoolean(ScriptNames.MitigationUnlogged, true);
             writer.WriteEndObject();
         }
