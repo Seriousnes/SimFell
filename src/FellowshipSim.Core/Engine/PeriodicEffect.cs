@@ -396,12 +396,12 @@ public sealed class PeriodicEffect
             effect.End = end;
             ScheduleEnd(c);
         };
-        effect._changePeriod = (seconds, delayed) =>
+        effect._changePeriod = seconds =>
         {
             basePeriodSeconds = seconds;
             effect.Period = seconds;
-            effect._nextHastedTick?.ChangeBaseSeconds(seconds, delayed);
-            predictor?.ChangeBaseSeconds(seconds, delayed);
+            effect._nextHastedTick?.ChangeBaseSeconds(seconds);
+            predictor?.ChangeBaseSeconds(seconds);
         };
 
         if (tickOnStart)
@@ -424,9 +424,9 @@ public sealed class PeriodicEffect
     }
 
     private Action<SimulationContext, double>? _refresh;
-    private Action<double, bool>? _changePeriod;
+    private Action<double>? _changePeriod;
 
-    public void ChangePeriod(double basePeriodSeconds, bool delayed) => _changePeriod?.Invoke(basePeriodSeconds, delayed);
+    public void ChangePeriod(double basePeriodSeconds) => _changePeriod?.Invoke(basePeriodSeconds);
 
     public bool Refresh(SimulationContext ctx, double durationSeconds)
     {

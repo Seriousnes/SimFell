@@ -49,7 +49,7 @@ public partial class VolatilePoison : MaraAbility
         target.Auras.Apply(Debuff, ctx.CurrentTime);
         if (_active.GetValueOrDefault(target) is { IsActive: true } running && running.Refresh(ctx, duration))
         {
-            running.ChangePeriod(period, delayed: false);
+            running.ChangePeriod(period);
             return;
         }
         PeriodicEffect? poison = null;

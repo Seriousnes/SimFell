@@ -190,6 +190,29 @@ public class MaraTalents
         check.Seconds(2.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
     }
 
+    [Theory]
+    [InlineData(true, 0, 2.5, 5.0)]
+    [InlineData(true, 1, 2.5, 5.0 + 1.0 / 30.0)]
+    [InlineData(true, 2, 2.5, 5.0 + 1.0 / 30.0)]
+    [InlineData(false, 2, 3.0, 6.0)]
+    public void Bloodrushs_Scaler_At_A_Refresh_Delays_The_Bleeds_Tick_By_One_Frame_By_GA_Mara_BleedAttackSpender_2209(bool bloodrush, int refreshes, double first, double second)
+    {
+        var fight = StepFights.Mara(talents: bloodrush ? [Bloodrush.TalentId] : []);
+        var bleed = ((Mara)fight.Hero).Hemorrhage;
+        var enemy = fight.Context.ActiveEnemies[0];
+
+        bleed.ApplyFromStrike(fight.Context, enemy, 18.0);
+        var start = fight.Now;
+        fight.Wait(3.75);
+        for (var i = 0; i < refreshes; i++) bleed.ApplyFromStrike(fight.Context, enemy, 18.0);
+        fight.Wait(3.0);
+
+        var ticks = fight.Damage("Hemorrhage");
+        using var check = new Checks(fight);
+        check.Equal(first, (ticks[0].Time - start).TotalSeconds, 0.003);
+        check.Equal(second, (ticks[1].Time - start).TotalSeconds, 0.003);
+    }
+
     [Fact]
     public void Gushing_Blood_Spreads_The_Bleed_To_4_More_Enemies_During_Maiden_Of_Death()
     {

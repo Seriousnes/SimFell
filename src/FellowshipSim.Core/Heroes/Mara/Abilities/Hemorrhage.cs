@@ -36,8 +36,10 @@ public partial class Hemorrhage : MaraDot
             Reapply(ctx, Apply(ctx, target, durationSeconds), others);
             return;
         }
-        Apply(ctx, target, durationSeconds, ApplicationPeriodScaler());
+        Apply(ctx, target, durationSeconds, SetsPeriodScaler ? ApplicationPeriodScaler() : null);
     }
+
+    private bool SetsPeriodScaler => ApplicationPeriodMultipliers.Count + AbilityPeriodMultipliers.Count > 0;
 
     private double ApplicationPeriodScaler()
     {

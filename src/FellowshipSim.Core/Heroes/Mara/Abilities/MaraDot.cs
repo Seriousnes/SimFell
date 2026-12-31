@@ -82,14 +82,14 @@ public abstract class MaraDot : MaraAbility
 
     protected double BasePeriod(Instance dot) => PeriodSeconds * dot.PeriodScaler;
 
-    private void SetPeriodScaler(Instance dot, double scaler)
+    private void SetPeriodScaler(Instance dot, double? scaler)
     {
-        if (scaler == dot.PeriodScaler) return;
-        dot.PeriodScaler = scaler;
-        dot.Effect?.ChangePeriod(BasePeriod(dot), delayed: false);
+        if (scaler == null && dot.PeriodScaler == 1.0) return;
+        dot.PeriodScaler = scaler ?? 1.0;
+        dot.Effect?.ChangePeriod(BasePeriod(dot));
     }
 
-    protected Instance Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double periodScaler = 1.0)
+    protected Instance Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double? periodScaler = null)
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
@@ -107,7 +107,7 @@ public abstract class MaraDot : MaraAbility
             }
         }
 
-        var fresh = new Instance(target) { End = now + SimTime.FromSeconds(duration), PeriodScaler = periodScaler };
+        var fresh = new Instance(target) { End = now + SimTime.FromSeconds(duration), PeriodScaler = periodScaler ?? 1.0 };
         _active[target] = fresh;
         target.Auras.Apply(Debuff, now);
         fresh.Effect = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, BasePeriod(fresh), tickOnStart: false, partialFinalTick: true,

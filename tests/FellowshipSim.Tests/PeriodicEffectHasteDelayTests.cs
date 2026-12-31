@@ -228,7 +228,7 @@ public class PeriodicEffectHasteDelayTests
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 20.0, Period, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) => ticks.Add(c.CurrentTime.TotalSeconds), damageLogId: LogId, target: enemy, tickHaste: TickHaste.Delay);
         ctx.RunUntil(SimTime.FromSeconds(0.5));
-        ctx.RunInFrame(inTimers, () => effect.ChangePeriod(Period / 2.0, delayed: true));
+        ctx.RunInFrame(inTimers, () => effect.ChangePeriod(Period / 2.0));
 
         ctx.RunUntil(SimTime.FromSeconds(4.0));
 
