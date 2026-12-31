@@ -102,7 +102,7 @@ public partial class KaldursonEldsupptokGameCreature : GameCreature
             [
                 new() { EffectId = 240, Name = "Blazing Slam", Coefficient = 2.4, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
                 new() { EffectId = 2044, Name = "Blazing Slam", Coefficient = 2.1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 239, Coefficient = 2.4, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical },
+                new() { EffectId = 239, Coefficient = 2.4, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false },
                 new() { EffectId = 2326, Name = "Blazing Earth", Coefficient = 1.5, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "EnemyMagicalOT", Period = 2 },
                 new() { EffectId = 2328, Name = "Furious Stomp", Coefficient = 0.2, Attribute = CreatureAttribute.UserDefined, School = DamageSchool.Magic, Element = "Fire", CalculationPreset = "FlatTrue", Period = 0.5 },
             ],

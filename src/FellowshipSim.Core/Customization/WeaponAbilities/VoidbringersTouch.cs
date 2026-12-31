@@ -14,7 +14,6 @@ public partial class VoidbringersTouch : Ability
 
     public VoidbringersTouch(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        TargetedOffensive = true;
         BaseCoefficient = Tunings.Of<Tuning>().MaxDamageCoefficient;
         SetCooldown(AbilityCooldown);
         IgnoresGcd = true;

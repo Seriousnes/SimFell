@@ -90,4 +90,39 @@ public class AspectBraveMachinations
         fight.WaitUntil(end + 0.1);
         check.True(fight.IsReady("Icicles of An'zhyr"));
     }
+
+    [Fact]
+    public void Brave_Machinations_Takes_The_Cooldown_Off_A_Third_Of_A_Second_After_The_Critical_Strike()
+    {
+        var fight = StepFights.Of("Rime", crit: 1.0, weaponAbilityId: IciclesOfAnzhyr.AbilityId, augmentations: [new(BraveMachinations.AspectId, 4)]);
+        var weapon = fight.Ability("Icicles of An'zhyr");
+
+        fight.StartCast(weapon);
+        while (fight.Damage(weapon.Name).Count == 0) fight.Wait(0.01);
+        var hit = fight.Damage(weapon.Name)[0].Time.TotalSeconds;
+        var end = fight.CompletedAt(weapon.Name) + 40;
+        double End() => fight.Now.TotalSeconds + fight.Hero.GetCooldownRemains(weapon, fight.Now);
+
+        using var check = new Checks(fight);
+        fight.WaitUntil(hit + 0.33);
+        check.Seconds(end, End());
+        fight.WaitUntil(hit + 0.34);
+        check.Seconds(end - 12, End());
+    }
+
+    [Fact]
+    public void A_Critical_Heal_Of_The_Weapon_Ability_Takes_A_Share_Of_Its_Cooldown_Off()
+    {
+        var fight = StepFights.Of("Rime", weaponAbilityId: TwilightSkybolt.AbilityId, augmentations: [new(BraveMachinations.AspectId, 4)]);
+        var weapon = fight.Ability("Twilight Skybolt");
+        var hero = fight.Hero;
+
+        fight.Cast(weapon.Name, crit: false);
+        var end = fight.CompletedAt(weapon.Name) + 20;
+        fight.Context.HeroMember.Health.Lose(100, fight.Context);
+        fight.Context.ApplyHeal(hero, weapon, fight.Context.HeroMember, 10, canCrit: true, 1.0, 2.0, 0.0);
+        fight.Wait(0.4);
+
+        AssertSeconds(end - 6, fight.Now.TotalSeconds + fight.RechargeRemaining<TwilightSkybolt>());
+    }
 }

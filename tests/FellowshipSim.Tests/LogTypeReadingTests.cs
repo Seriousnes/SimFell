@@ -48,7 +48,7 @@ public class LogTypeReadingTests
             {"schema":"fellowship-replay/2","commands":[{"t":1.5,"kind":"external_aura","type":"applydebuffstack","ability_name":"Rend"},
               {"t":2.5,"kind":"external_aura","type":"applybuffpartial","ability_name":"Rend"}]}
             """);
-        Assert.Equal(["1.500 applydebuffstack Rend ( -> )", "2.500  Rend ( -> )"], script.Commands.Select(c => c.ToString()));
+        Assert.Equal([$"{1.5:F3} applydebuffstack Rend ( -> )", $"{2.5:F3}  Rend ( -> )"], script.Commands.Select(c => c.ToString()));
     }
 
     [Fact]
@@ -71,10 +71,11 @@ public class LogTypeReadingTests
         var kinds = Enum.GetValues<CommandKind>().Where(k => k != CommandKind.Other).ToList();
         var commands = string.Join(",", kinds.Select(k => $$"""{"t":1,"kind":"{{k.LogText()}}"}"""));
         var script = Read($$"""{"schema":"fellowship-replay/2","commands":[{{commands}}]}""");
-        Assert.Equal(16, kinds.Select(k => k.LogText()).Distinct().Count());
+        Assert.Equal(17, kinds.Select(k => k.LogText()).Distinct().Count());
         Assert.Equal(kinds, script.Commands.Select(c => c.Kind));
         Assert.Equal("member_death", CommandKind.MemberDeath.LogText());
         Assert.Equal("member_revive", CommandKind.MemberRevive.LogText());
+        Assert.Equal("harmonious_soul", CommandKind.HarmoniousSoul.LogText());
     }
 
     [Fact]

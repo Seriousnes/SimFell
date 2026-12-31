@@ -74,8 +74,8 @@ public static class PatternReader
             var flags = EffectCalculationPresets.ByName(preset)?.Flags ?? default;
             var logged = prepared.Difficulty * h.DebuffScale;
             var counted = (h.Avoided ? prepared.Landed.GetValueOrDefault(new TargetAbility(h.Target, h.Ability)) : h.Base) * logged;
-            return new LoggedHit(h.Time / SimTime.MillisecondsPerSecond, h.Phase, h.Target, h.Ability, DamageTakenShares.ClassOf(school, flags), h.Avoided,
-                h.Base * logged, counted, h.Amount, h.Absorbed, h.AbsorbLeft, flags, h.HitType == (int)RawHitType.Immune);
+            return new LoggedHit(h.Time / SimTime.MillisecondsPerSecond, h.Target, DamageTakenShares.ClassOf(school, flags), h.Avoided,
+                counted, h.Amount, h.Absorbed, h.AbsorbLeft, h.HitType == (int)RawHitType.Immune);
         })];
     }
 
@@ -89,12 +89,6 @@ public static class PatternReader
     private sealed record Prepared(List<Hit> Hits, Dictionary<Hit, PatternTerms> Terms,
         Dictionary<TargetAbility, double> Landed, double BossSeconds, double TrashSeconds, int? Tank, Dictionary<int, int> CreatureOf, double Difficulty,
         List<TimeWindow> BossWindows, List<TimeWindow> CombatWindows, double Start);
-
-    internal static IReadOnlyList<TimeWindow> BossWindows(ReadOnlyMemory<byte> wholeFight)
-    {
-        string? fight = null;
-        return Prepare(wholeFight, FightParty.Read(wholeFight), ref fight).BossWindows;
-    }
 
     internal static FightPhaseWindows PhaseWindows(
         ReadOnlyMemory<byte> wholeFight)
@@ -240,7 +234,6 @@ public static class PatternReader
             }
             var group = reading.Group(name, target, count, cast[0].Phase, busterSchool);
             group.Casts++;
-            group.Fights.Add(fight);
             group.CastList.Add(new PatternCast(fight, phaseSeconds(cast[0]), (cast[0].Time - start) / SimTime.MillisecondsPerSecond,
                 [.. cast.Select(h => new PatternCastHit((h.Time - start) / SimTime.MillisecondsPerSecond, h.Target, BaseOf(h), h.HitType == (int)RawHitType.Critical, h.Avoided))]));
             foreach (var hit in cast)
@@ -250,7 +243,6 @@ public static class PatternReader
                 group.RateAmount += BaseOf(hit) * (name == AutoAttack ? hit.SwingWeight : 1.0);
                 if (!hit.Avoided && hit.HitType != (int)RawHitType.Critical) group.Amounts.Add(hit.Base);
                 var (school, preset, _) = terms[hit];
-                group.Presets[preset] = group.Presets.GetValueOrDefault(preset) + 1;
                 group.Schools[school] = group.Schools.GetValueOrDefault(school) + 1;
                 group.SchoolPresets[new SchoolPreset(school, preset)] = group.SchoolPresets.GetValueOrDefault(new SchoolPreset(school, preset)) + 1;
             }

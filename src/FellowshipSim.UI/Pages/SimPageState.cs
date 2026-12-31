@@ -58,6 +58,7 @@ public sealed class SimPageState
             BuildPlaced = true;
             if (value.Build.Hero.Equals(_actionListHero, StringComparison.OrdinalIgnoreCase)) return;
             SwapActionList(value.Build.Hero);
+            Position = null;
             PickOfferedDungeons();
             LeftOutItems.Clear();
             LockedSlots.Clear();
@@ -77,6 +78,8 @@ public sealed class SimPageState
     private int _maxLegendaries = SimSettings.DefaultMaxLegendaries;
 
     public int? DropTempers { get; set; }
+
+    public HeroPosition? Position { get; set; }
 
     public DungeonRun DropRun
     {
@@ -221,6 +224,7 @@ public sealed class SimPageState
                 ActionListValue = "";
             }
             UseSettings(sim);
+            Position = sim.Settings.Position;
             Overrides = sim.Settings.Overrides ?? [];
             if (profiles.Count > 1) UseCopies(profiles);
             ImportStatus = MessageState.None;
@@ -684,7 +688,8 @@ public sealed class SimPageState
         Composition: Party == null ? Composition : null,
         MaxLegendaries: MaxLegendaries,
         DropTempers: DropTempers,
-        Overrides: Overrides.Count > 0 ? Overrides : null);
+        Overrides: Overrides.Count > 0 ? Overrides : null,
+        Position: Position);
 
     public SimExtra Extra { get; set; } = SimExtra.None;
 

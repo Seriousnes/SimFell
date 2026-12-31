@@ -23,7 +23,7 @@ public class ElarionCastTimes
     [InlineData("Starfall Volley", 0.2)]
     public void An_Instant_Takes_The_Global_Cooldown_Of_1_5_Seconds_Over_1_Plus_Haste(string ability, double haste)
     {
-        var fight = StepFights.Elarion(haste: haste);
+        var fight = StepFights.Elarion(haste: haste).WithMultishotCharges();
 
         fight.Cast(ability);
 

@@ -159,6 +159,10 @@ public class LogDamage
 
     [JsonPropertyName(ReplayScriptFields.Mitigated)] public double Mitigated { get; set; }
 
+    [JsonPropertyName(ReplayScriptFields.FromBehind)]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? FromBehind { get; set; }
+
     public double TotalAmount => Amount + Absorbed;
 
     public double UnblockedAmount => TotalAmount + Math.Max(Blocked, Mitigated);

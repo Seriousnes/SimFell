@@ -33,6 +33,6 @@ public partial class TheStag : ProtectiveEnchant
             };
             return;
         }
-        TriggerAuraWatch.Bind(hero, triggerId, Buff);
+        TriggerAuraWatch.BindToAbility(hero, triggerId, Buff);
     }
 }

@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public abstract class DamageOverTime : Ability
 {
+    private const int MaxDebuffStacks = 99;
+
     protected DamageOverTime(Ardeos owner, int effectId, string name, double periodSeconds, double durationSeconds, DotStacking stacking)
         : base(owner, LogIds.Effect(effectId), name)
     {
@@ -9,7 +11,7 @@ public abstract class DamageOverTime : Ability
         Duration = durationSeconds;
         Stacking = stacking;
         TicksScaleWithHaste = stacking != DotStacking.Accumulate;
-        Debuff = AuraDef.Effect(name, effectId, maxStacks: 99);
+        Debuff = DebuffOf(effectId);
         AplName = AuraSlots.NameOfAura(name);
         owner.AddDot(this);
     }
@@ -32,9 +34,15 @@ public abstract class DamageOverTime : Ability
 
     public double CindersPerTick { get; protected set; }
 
+    public double CinderChance { get; protected set; } = 1.0;
+
+    public int CinderRollsPerTick { get; set; } = 1;
+
     public bool PartialFinalTick { get; protected set; } = true;
 
-    public AuraDef Debuff { get; }
+    public int StacksPerTick { get; protected set; }
+
+    public AuraDef Debuff { get; private set; }
 
     public List<Func<SimulationContext, DotInstance, double>> TickCritChanceBonuses { get; } = new();
 
@@ -50,11 +58,19 @@ public abstract class DamageOverTime : Ability
     public double DamagePerSecond(SimulationContext ctx, DotInstance dot) =>
         TickDamage(ctx, dot) * Ardeos.Dots.Rate(this, ctx.CurrentTime) / BasePeriod;
 
+    protected void UseEffect(int effectId)
+    {
+        DamageLogId = LogIds.Effect(effectId);
+        Debuff = DebuffOf(effectId);
+    }
+
+    private AuraDef DebuffOf(int effectId) => AuraDef.Effect(Name, effectId, maxStacks: MaxDebuffStacks);
+
     internal void Tick(SimulationContext ctx, DotInstance dot, double fraction)
     {
         var now = ctx.CurrentTime;
         var target = dot.Target;
-        if (CindersPerTick > 0) Ardeos.GainCinders(TickCinders(ctx, dot, fraction), ctx, target);
+        if (CindersPerTick > 0) RollForCinders(ctx, target);
         var extraCrit = 0.0;
         foreach (var bonus in TickCritChanceBonuses) extraCrit += bonus(ctx, dot);
         if (Stacking == DotStacking.Accumulate)
@@ -68,12 +84,18 @@ public abstract class DamageOverTime : Ability
         {
             DealDamage(ctx, target, damageMultiplier: fraction * StackMultiplier(dot), extraCritChance: extraCrit);
         }
-        dot.Ticks++;
+        if (StacksPerTick > 0) Ardeos.Dots.AddStacks(ctx, dot, StacksPerTick);
         Ticked?.Invoke(ctx, dot, fraction);
     }
 
-    protected virtual double TickCinders(SimulationContext ctx, DotInstance dot, double fraction) =>
-        CindersPerTick * dot.CinderScale * fraction / (TicksScaleWithHaste ? 1.0 + Owner.GetHaste(ctx.CurrentTime) : 1.0);
+    private void RollForCinders(SimulationContext ctx, EnemyTarget target)
+    {
+        var cinders = CindersPerTick / (1.0 + Owner.GetHaste(ctx.CurrentTime));
+        for (var roll = 0; roll < CinderRollsPerTick; roll++)
+        {
+            if (Ardeos.RollForTickCinders(ctx, CinderChance)) Ardeos.GainCinders(cinders, ctx, target);
+        }
+    }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target) { }
 }

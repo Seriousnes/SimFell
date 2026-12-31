@@ -24,7 +24,7 @@ public abstract class Hero : Actor
         OnEnemyDefeated += (ctx, enemy) => EarnSpiritPoints(enemy, 0.0, ctx);
         OnEnemyDefeated += (ctx, enemy) =>
         {
-            if (enemy.TallyName == BreakerOfChains.CreatureTallyName) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
+            if (enemy.CreatureId == SlavebindTotemGameCreature.ID) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
         };
         Auras.OnGained += (aura, _, now) => AuraChanged(aura, now);
         Auras.OnRemoved += (aura, now) => AuraChanged(aura, now);
@@ -70,6 +70,10 @@ public abstract class Hero : Actor
     public abstract GameHeroRecord Record { get; }
 
     public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
+
+    public HeroPosition Position { get => _position ?? (Record.Role == Role.Tank ? HeroPosition.Front : HeroPosition.Back); set => _position = value; }
+
+    private HeroPosition? _position;
 
     public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
 
@@ -421,6 +425,8 @@ public abstract class Hero : Actor
 
     protected virtual void OnFightBegins(SimulationContext ctx) { }
 
+    public virtual void OnPartyMade(SimulationContext ctx) { }
+
     public virtual void RegenerateResources(SimTime now) { }
 
     public List<ResourceDef> ResourceDefs { get; } = new();
@@ -472,9 +478,9 @@ public abstract class Hero : Actor
         }, "Spirit Refund");
     }
 
-    protected bool TriggerSpiritRefund(ResourceDef? resource, double amount, SimulationContext ctx)
+    protected bool TriggerSpiritRefund(ResourceDef? resource, double amount, SimulationContext ctx, double? chance = null)
     {
-        if (!RollSpiritRefund(ctx)) return false;
+        if (!RollSpiritRefund(ctx, chance ?? SpiritRefundChance(ctx.CurrentTime))) return false;
         Auras.Apply(RisingSpirit, ctx.CurrentTime);
         OnSpiritRefund?.Invoke(resource, amount, ctx);
         GainResource(SpiritPoints, SpiritPointsPerSpiritRefund, ctx);
@@ -501,14 +507,19 @@ public abstract class Hero : Actor
 
     public List<Func<SimTime, bool>> GuaranteedSpiritRefunds { get; } = new();
 
-    private bool RollSpiritRefund(SimulationContext ctx)
+    private double SpiritRefundChance(SimTime now)
+    {
+        var spirit = SpiritPercent(now);
+        return spirit / (1.0 + spirit);
+    }
+
+    private bool RollSpiritRefund(SimulationContext ctx, double chance)
     {
         foreach (var guaranteed in GuaranteedSpiritRefunds)
         {
             if (guaranteed(ctx.CurrentTime)) return true;
         }
-        var spirit = SpiritPercent(ctx.CurrentTime);
-        return ctx.Outcomes.RollProc(SpiritRefundProc, spirit / (1.0 + spirit), ctx);
+        return ctx.Outcomes.RollProc(SpiritRefundProc, chance, ctx);
     }
 
     public AuraDef Register(AuraDef def)

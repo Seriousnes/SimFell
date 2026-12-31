@@ -49,7 +49,7 @@ public partial class SkullsaberGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 488, Name = "Claw", Coefficient = 1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 488, Name = "Claw", Coefficient = 1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false, CalculationPreset = "EnemyPhysicalAutoAttack" },
             ],
         },
         new()
@@ -84,7 +84,7 @@ public partial class SkullsaberGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 493, Name = "Claw", Coefficient = 1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalDirect" },
+                new() { EffectId = 493, Name = "Claw", Coefficient = 1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false, CalculationPreset = "EnemyPhysicalDirect" },
                 new() { EffectId = 490, Name = "Skullsaber Ambush", Coefficient = 1, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, Element = "Bleed", CalculationPreset = "EnemyPhysicalOT", Period = 1, Duration = 10 },
             ],
             Applies =

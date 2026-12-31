@@ -282,6 +282,25 @@ public class RimeAbilities
     }
 
     [Theory]
+    [InlineData("Ice Comet", false)]
+    [InlineData("Rising Talons", true)]
+    public void The_Falloff_Counts_The_Enemies_At_The_Cast(string spender, bool icyTalons)
+    {
+        double FirstHit(int enemiesAtCast, int defeatedInFlight)
+        {
+            var fight = StepFights.Rime(enemies: enemiesAtCast, talents: icyTalons ? [IcyTalons.TalentId] : []).WithoutDamageSpread();
+            fight.RimeOf().WinterOrbs = 2;
+            fight.Context.BeginCast(fight.Hero, fight.Ability(spender), fight.Enemy);
+            foreach (var enemy in fight.Enemies().Skip(enemiesAtCast - defeatedInFlight).ToList()) fight.Defeat(enemy);
+            fight.Wait(4.0);
+            return fight.FirstHitOnEachEnemy(spender)[0];
+        }
+
+        using var check = new Checks();
+        check.Ratio(Math.Sqrt(12.0 / 20.0), FirstHit(20, defeatedInFlight: 10) / FirstHit(1, defeatedInFlight: 0));
+    }
+
+    [Theory]
     [InlineData(12)]
     [InlineData(13)]
     [InlineData(48)]

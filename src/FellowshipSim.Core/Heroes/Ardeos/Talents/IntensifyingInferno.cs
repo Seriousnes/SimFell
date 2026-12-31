@@ -16,7 +16,7 @@ public partial class IntensifyingInferno : Talent
         {
             if (cast.Ability != wave || cast.Target == null) return;
             var effects = ardeos.Dots.On(cast.Target).Count;
-            cast.DamageMultiplier *= 1.0 + Tuned.DamageIncreaseFromDotsDamageIncreasePerDot * effects;
+            cast.DamageMultiplier *= 1.0 + Math.Min(Tuned.DamageIncreaseFromDotsDamageIncreasePerDot * effects, Tuned.DamageIncreaseFromDotsDamageIncreaseMax);
         };
     }
 }

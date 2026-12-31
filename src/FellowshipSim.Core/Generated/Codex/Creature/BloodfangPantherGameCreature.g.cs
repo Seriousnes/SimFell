@@ -103,7 +103,7 @@ public partial class BloodfangPantherGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 1090, Name = "Slash Claws", Coefficient = 1.49, Attribute = CreatureAttribute.Strength, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalArea" },
-                new() { EffectId = 1087, School = DamageSchool.Physical },
+                new() { EffectId = 1087, School = DamageSchool.Physical, SchoolTagged = false },
             ],
             Applies =
             [

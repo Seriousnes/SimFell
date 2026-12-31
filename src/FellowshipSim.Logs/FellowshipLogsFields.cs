@@ -42,4 +42,5 @@ public static class FellowshipLogsFields
     public const string EncounterId = "encounterID";
     public const string PositionX = "x";
     public const string PositionY = "y";
+    public const string Facing = "facing";
 }
