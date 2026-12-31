@@ -169,6 +169,14 @@ public abstract class Hero : Actor
     public void RaiseMemberEffect(int logId, PartyMember member, double amount, SimulationContext ctx) =>
         OnMemberEffect?.Invoke(logId, member, amount, ctx);
 
+    public event Action<SimulationContext, PartyMember>? MemberDied;
+
+    internal void RaiseMemberDied(PartyMember member, SimulationContext ctx) => MemberDied?.Invoke(ctx, member);
+
+    public event Action<SimulationContext, PartyMember>? MemberRevived;
+
+    internal void RaiseMemberRevived(PartyMember member, SimulationContext ctx) => MemberRevived?.Invoke(ctx, member);
+
     public void AddLoggedPulse(ProcKey procKey, Action<SimulationContext, EnemyTarget?> pulse) => AddDefensiveProc(procKey, pulse);
 
     public List<AuraDef> BossAuras { get; } = new();

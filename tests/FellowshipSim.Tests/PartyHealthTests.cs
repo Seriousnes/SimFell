@@ -54,6 +54,33 @@ public class PartyHealthTests
     }
 
     [Fact]
+    public void A_Hero_Has_One_MemberDied_And_One_MemberRevived_For_Each_Death_And_Revive_In_Its_Party_In_Each_Iteration()
+    {
+        var hero = HeroImporter.Import(new CharacterBuild { Hero = "Vigour", PrimaryStat = 200, Stamina = 500 });
+        var events = new List<string>();
+        hero.MemberDied += (_, member) => events.Add($"{member.Spec.Name} died");
+        hero.MemberRevived += (_, member) => events.Add($"{member.Spec.Name} revived");
+        for (var iteration = 0; iteration < 2; iteration++)
+        {
+            events.Clear();
+            var ctx = new SimulationContext(hero) { Deaths = true };
+            ctx.MakeParty([new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700)]);
+            hero.ResetForIteration();
+            hero.BeginFight(ctx);
+            var tank = ctx.Party.Single(m => !m.IsHero);
+
+            ctx.Kill(tank);
+            ctx.Kill(tank);
+            ctx.Revive(tank, 0.5);
+            ctx.Revive(tank, 0.5);
+            ctx.Kill(ctx.HeroMember);
+            ctx.Kill(tank);
+
+            Assert.Equal(["Tanky died", "Tanky revived", $"{ctx.HeroMember.Spec.Name} died", "Tanky died"], events);
+        }
+    }
+
+    [Fact]
     public void Every_Hero_Record_Is_In_The_Table()
     {
         Assert.Equal(12, GameHeroData.Heroes.Count);

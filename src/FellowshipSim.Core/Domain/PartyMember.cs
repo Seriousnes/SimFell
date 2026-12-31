@@ -254,7 +254,12 @@ public sealed class PartyMember
             }
         }
         Died?.Invoke(this, ctx);
+        ctx.Player.RaiseMemberDied(this, ctx);
     }
 
-    internal void RaiseRevived(SimulationContext ctx) => Revived?.Invoke(this, ctx);
+    internal void RaiseRevived(SimulationContext ctx)
+    {
+        Revived?.Invoke(this, ctx);
+        ctx.Player.RaiseMemberRevived(this, ctx);
+    }
 }
