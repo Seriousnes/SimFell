@@ -37,7 +37,7 @@ internal sealed class HealthReplay
             : Prepare(script, options.AbsorbedPairSeconds);
         PreparedScripts.AddOrUpdate(script, _prepared);
         MakeParty();
-        _heroParts = HeroReplayParts.All.Where(part => script.Players.Values.Any(p => p.Hero == part.HeroName)).Select(part => part.HitPart(ctx)).ToList();
+        _heroParts = HeroReplayParts.All.Where(part => script.Players.Values.Any(p => p.Hero == part.HeroName)).Select(part => part.HitPart(script, ctx)).ToList();
         if (oracle != null)
         {
             oracle.HealTargetIds = _actorIds;
@@ -192,9 +192,9 @@ internal sealed class HealthReplay
 
     private bool Paused(double time)
     {
-        foreach (var (from, to) in _prepared.PausedSpans)
+        foreach (var part in _heroParts)
         {
-            if (time >= from && time <= to) return true;
+            if (part.HealthPaused(time)) return true;
         }
         return false;
     }
@@ -258,21 +258,7 @@ internal sealed class HealthReplay
     private sealed record Prepared(double AbsorbedPairSeconds, Func<LogHitTaken, HitTerms> Terms,
         Dictionary<LogHitTaken, double> ExternalParts, Dictionary<LogHitTaken, List<LogAbsorbed>> SharesOf,
         Dictionary<LogHitTaken, List<LogAbsorbed>> AllSharesOf, List<LoggedEvent> Logged,
-        List<TimeWindow> PausedSpans, IReadOnlySet<int> LoggedIds);
-
-    private static List<TimeWindow> PausedSpansOf(ReplayScript script)
-    {
-        var logId = LogIds.Effect(Core.Heroes.Aeona.Abilities.EpochBreak.MemberEffectId);
-        var events = script.Observations.Auras.Where(a => a.AbilityId == logId && a.Target.Id == script.Player.Id).OrderBy(a => a.Time).ToList();
-        var spans = new List<TimeWindow>();
-        for (var i = 0; i < events.Count; i++)
-        {
-            if (!events[i].IsGain) continue;
-            var end = events.Skip(i + 1).FirstOrDefault(a => a.IsLoss);
-            spans.Add(new TimeWindow(events[i].Time, end?.Time ?? events[i].Time + Core.Heroes.Aeona.Abilities.EpochBreak.AbilityDuration));
-        }
-        return spans;
-    }
+        IReadOnlySet<int> LoggedIds);
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<ReplayScript, Prepared> PreparedScripts = new();
 
@@ -301,7 +287,7 @@ internal sealed class HealthReplay
             .Concat(script.Observations.Heals.Where(h => h.Target == player && (h.Source != player || FollowedGemEffects.Heals.Contains(h.AbilityId))).Select((h, i) => new OrderedEvent(h.Time, 1, i, null, h)))
             .OrderBy(e => e.Time).ThenBy(e => e.Kind).ThenBy(e => e.Index)
             .Select(e => new LoggedEvent(e.Time, e.Hit, e.Heal)).ToList();
-        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken, frozenSpans: Shatterstrike.FrozenSpans(script)), parts, shares, allShares, logged, PausedSpansOf(script), IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
+        return new Prepared(pairSeconds, IncomingHitTerms.For(script.Observations.HitsTaken, frozenSpans: Shatterstrike.FrozenSpans(script)), parts, shares, allShares, logged, IncomingHitTerms.LoggedIds(script.Observations.HitsTaken));
     }
 
     internal static Dictionary<LogHitTaken, List<LogAbsorbed>> PairAbsorbed(ReplayScript script, double pairSeconds)

@@ -256,7 +256,7 @@ public static class ReplayScriptBuilder
             foreach (var part in HeroReplayParts.All)
             {
                 var owners = _players.Where(id => HeroOf(id) == part.HeroName).ToList();
-                if (owners.Count > 0) _heroParts.Add(part.ScriptPart(owners.Contains(_playerId) ? _playerId : owners[0], _playerId));
+                if (owners.Count > 0 && part.ScriptPart is { } scriptPart) _heroParts.Add(scriptPart(owners.Contains(_playerId) ? _playerId : owners[0], _playerId));
             }
             foreach (var logged in LogResources.All.Where(l => l.AtHitsTaken)) _hitResourceTypes.Add(logged.LogResourceType);
             if (_memberEffectIds.Count > 0)
