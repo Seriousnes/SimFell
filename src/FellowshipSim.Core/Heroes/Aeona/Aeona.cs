@@ -175,6 +175,7 @@ public sealed partial class Aeona : Hero
     public override void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
     {
         if (absorbLogId == LogIds.Effect(DeferredFate.AuraEffectId)) DeferredFate.Add(ctx, member, amount);
+        else base.TakeLoggedMemberAbsorbed(ctx, member, absorbLogId, amount);
     }
 
     public override void ResetForIteration()

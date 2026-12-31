@@ -68,19 +68,21 @@ public partial class DawnbreakerOrb : VigourAbility
         var lifetime = LifetimeSeconds;
         _activeUntil = ctx.CurrentTime + SimTime.FromSeconds(lifetime);
         Vigour.SpendRunes(Tuned.ResourceCost, ctx);
-        var power = (Vigour.Auras.HasAura(RunicProliferation.Buff, ctx.CurrentTime) ? Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier : 1.0)
-            * Vigour.TakeCastPower(ctx, this);
-        foreach (var multiplier in PowerMultipliers) power *= multiplier(ctx);
+        var keptPower = 1.0;
+        foreach (var multiplier in PowerMultipliers) keptPower *= multiplier(ctx);
+        var proliferationPower = Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
+        var healPower = RecapturedPower(ctx, keptPower, proliferationPower);
+        var damagePower = keptPower * (Proliferates(ctx.CurrentTime) ? proliferationPower : 1.0) * Vigour.TakeCastPower(ctx, this);
         var touches = (int)Math.Round(lifetime / Tuned.TouchSeconds);
         var touchesWithReturn = (Tuned.OrbLifetime + Tuned.ReturnSeconds) / Tuned.TouchSeconds;
         var healsPerTouch = Tuned.HealsPerCast / touchesWithReturn;
         Conjured?.Invoke(ctx);
-        Touch(ctx, power, healsPerTouch, HitChance(0.0), runes: true);
+        Touch(ctx, damagePower, healPower, healsPerTouch, HitChance(0.0), runes: true);
         for (var i = 1; i < touches; i++)
         {
             var seconds = i * Tuned.TouchSeconds;
             var runes = !ReturnPass || seconds < Tuned.ReturnStartSeconds;
-            ctx.Schedule(SimTime.FromSeconds(seconds), c => Touch(c, power, healsPerTouch, HitChance(seconds), runes), AbilityName);
+            ctx.Schedule(SimTime.FromSeconds(seconds), c => Touch(c, damagePower, healPower, healsPerTouch, HitChance(seconds), runes), AbilityName);
         }
     }
 
@@ -89,14 +91,15 @@ public partial class DawnbreakerOrb : VigourAbility
         : !ReturnPass || seconds < Tuned.ReturnStartSeconds ? Tuned.TurnHitsPerEnemy * Tuned.TouchSeconds / (Tuned.ReturnStartSeconds - Tuned.OutwardSeconds)
         : Tuned.ReturnHitsPerEnemy * Tuned.TouchSeconds / (Tuned.OrbLifetime + Tuned.ReturnSeconds - Tuned.ReturnStartSeconds);
 
-    private void Touch(SimulationContext ctx, double power, double healsPerTouch, double hitChance, bool runes)
+    private void Touch(SimulationContext ctx, double damagePower, Func<SimulationContext, double> healPower, double healsPerTouch, double hitChance, bool runes)
     {
+        var memberPower = healPower(ctx);
         var gain = runes ? Tuned.ResourceFractionGainPerHit : 0.0;
         var members = AreaMembers(ctx, healsPerTouch);
         for (var i = 0; i < members.Count; i++)
         {
             var member = members[i];
-            var done = Heal(ctx, member, Tuned.HealIntellectCoefficient * HealScale(member) * power);
+            var done = Heal(ctx, member, Tuned.HealIntellectCoefficient * HealScale(member) * memberPower);
             Healed?.Invoke(ctx, done, member);
             Vigour.GainRunes(gain, ctx);
         }
@@ -106,7 +109,7 @@ public partial class DawnbreakerOrb : VigourAbility
             if (!ctx.Outcomes.RollProc(OrbHitProcKey, hitChance, ctx) || i >= enemies.Count) continue;
             var enemy = ctx.Outcomes.ChooseTarget(DamageLogId, enemies, ctx, preferred: enemies[i]);
             if (enemy == null || enemy.IsSleeping) continue;
-            DealDamage(ctx, enemy, DamageScale(enemy) * power);
+            DealDamage(ctx, enemy, DamageScale(enemy) * damagePower);
             Vigour.GainRunes(gain, ctx);
         }
     }

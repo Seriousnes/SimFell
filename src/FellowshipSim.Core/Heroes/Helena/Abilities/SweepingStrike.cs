@@ -20,8 +20,8 @@ public partial class SweepingStrike : HelenaAbility
 
     public SweepingStrike(Helena owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        TargetedOffensive = true;
         var tuned = Tunings.Of<Tuning>();
+        AddsMartialCommand = true;
         BaseCoefficient = Coefficient;
         SetCooldown(AbilityCooldown);
         AoeTargetThreshold = tuned.DamageDamageScalingTargetCountThreshold;
@@ -42,9 +42,10 @@ public partial class SweepingStrike : HelenaAbility
         var falloff = targets.Count > Tuned.DamageDamageScalingTargetCountThreshold
             ? Math.Sqrt((double)Tuned.DamageDamageScalingTargetCountThreshold / targets.Count)
             : 1.0;
+        var damageScale = WithMartialCommand(falloff, ctx.CurrentTime);
         for (var i = 0; i < targets.Count; i++)
         {
-            DealDamage(ctx, targets[i], damageMultiplier: falloff);
+            DealDamage(ctx, targets[i], damageMultiplier: damageScale);
             _bleed?.ApplyTo(ctx, targets[i]);
         }
         Helena.Auras.Apply(BloodRallyBuff, ctx.CurrentTime);

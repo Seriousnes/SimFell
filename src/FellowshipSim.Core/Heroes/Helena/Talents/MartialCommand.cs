@@ -20,8 +20,12 @@ public partial class MartialCommand : Talent
     public static readonly AuraDef Passive = AuraDef.Tuned(t => AuraDef.Internal(TalentName, 0,
         modifiers: StatModifier.Add(StatType.Spirit, t.Of<Tuning>().TalentAddedSpiritPassive)));
 
-    private static double AllyMultiplier(Tunings tunings) =>
-        1.0 - tunings.Of<Tuning>().AllyShare * tunings.Of<SecondWind.Tuning>().PhysicalDamageReductionLevel4;
+    public static double AllyMultiplierAt(int toughnessTier) =>
+        AllyMultiplier(Tunings.Default, toughnessTier == 0 ? 0.0 : Helena.ToughnessTierReductions[toughnessTier - 1]);
+
+    private static double AllyMultiplier(Tunings tunings) => AllyMultiplier(tunings, tunings.Of<SecondWind.Tuning>().PhysicalDamageReductionLevel4);
+
+    private static double AllyMultiplier(Tunings tunings, double reduction) => 1.0 - tunings.Of<Tuning>().AllyShare * reduction;
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -29,7 +33,9 @@ public partial class MartialCommand : Talent
     public override void Bind(Hero hero)
     {
         hero.PassiveAuras.Add(Passive);
-        hero.AbilityDamageMultipliers.Add((_, now) => hero.Auras.HasAura(Siegebreaker.Buff, now) ? Tuned.SiegebreakerDamage : 1.0);
+        double Damage(SimTime now) => hero.Auras.HasAura(Siegebreaker.Buff, now) ? Tuned.SiegebreakerDamage : 1.0;
+        hero.AbilityDamageMultipliers.Add((ability, now) => ability is HelenaAbility { AddsMartialCommand: true } ? 1.0 : Damage(now));
+        if (hero is Helena helena) helena.MartialCommandDamage = Damage;
         if (hero.GetAbility<ShieldThrow>() is { } shieldThrow)
         {
             shieldThrow.Thrown += ctx => hero.GainResource(Hero.SpiritPoints, Tuned.SpiritPointGainNumPoints, ctx);

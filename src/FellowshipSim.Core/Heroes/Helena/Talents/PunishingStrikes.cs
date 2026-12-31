@@ -16,18 +16,24 @@ public partial class PunishingStrikes : Talent
     {
         if (hero is not Helena helena) return;
         hero.AddDefensiveProc(ProcKey, (ctx, _) => hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Tuned.StacksAtProc));
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         hero.OnDamageTaken += (taken, hit, ctx) =>
         {
-            if (hero.FollowsLog || taken.Outcome != IncomingHitOutcome.Block || !ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx, hit.Enemy)) return;
+            if (hero.FollowsLog || taken.Outcome != IncomingHitOutcome.Block || !roll.Roll(ctx, ProcKey, Tuned.ProcChance, hit.Enemy)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime, setStacks: Tuned.StacksAtProc);
         };
         var empowered = false;
         hero.OnCastResolving += cast =>
         {
-            empowered = cast.Ability is MeasuredStrike && hero.Auras.HasAura(Buff, cast.Time);
-            if (!empowered) return;
-            hero.Auras.ConsumeStack(Buff, cast.Time);
-            cast.DamageMultiplier *= Tuned.DamageMultiplier;
+            if (cast.Ability is not MeasuredStrike measuredStrike)
+            {
+                empowered = false;
+                return;
+            }
+            empowered = hero.Auras.HasAura(Buff, cast.Time);
+            measuredStrike.PunishingStrikesDamage = empowered ? Tuned.DamageMultiplier : 1.0;
+            if (empowered) hero.Auras.ConsumeStack(Buff, cast.Time);
         };
         helena.VeteranOfWarMultipliers.Add((_, source) => source is MeasuredStrike && empowered ? Tuned.CooldownReducementMultiplier : 1.0);
     }

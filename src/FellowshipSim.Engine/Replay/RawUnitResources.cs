@@ -26,6 +26,33 @@ internal struct RawUnitResources
         return Math.Cos(towardsUnit + target.Facing / FacingUnitsPerRadian) <= 0.0;
     }
 
+    public readonly void ReadInto(ReadOnlySpan<byte> raw, List<RawResource> into)
+    {
+        if (Resources.IsNone) return;
+        var reader = new Utf8JsonReader(Resources.Of(raw));
+        reader.Read();
+        while (reader.Read() && reader.TokenType != JsonTokenType.EndArray)
+        {
+            if (reader.TokenType != JsonTokenType.StartObject)
+            {
+                if (reader.TokenType == JsonTokenType.StartArray) reader.Skip();
+                continue;
+            }
+            int? type = null;
+            var amount = 0.0;
+            var max = 0.0;
+            while (reader.Read() && reader.TokenType == JsonTokenType.PropertyName)
+            {
+                if (reader.ValueTextEquals(RawEventNames.ResourceType.EncodedUtf8Bytes)) { reader.Read(); type = RawEvent.Int(ref reader); }
+                else if (reader.ValueTextEquals(RawEventNames.ResourceAmount.EncodedUtf8Bytes)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) amount = reader.GetDouble(); }
+                else if (reader.ValueTextEquals(RawEventNames.ResourceMax.EncodedUtf8Bytes)) { reader.Read(); if (reader.TokenType == JsonTokenType.Number) max = reader.GetDouble(); }
+                else reader.Read();
+                if (reader.TokenType is JsonTokenType.StartObject or JsonTokenType.StartArray) reader.Skip();
+            }
+            if (type is { } resourceType) into.Add(new RawResource(resourceType, amount, max));
+        }
+    }
+
     public static RawUnitResources Read(ref Utf8JsonReader reader, int offset)
     {
         var resources = default(RawUnitResources);

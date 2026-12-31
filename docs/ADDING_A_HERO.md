@@ -77,8 +77,8 @@ tools/regenerate-codex.sh
 - A new class does not compile until the script writes its half. `CODEX...` diagnostics show in the script's build alone.
 - A test has a game data value as a number, so a new export with another value fails it. The new number is part of the
   commit.
-- `codex-export/` is git-ignored: download it in each worktree. CI regenerates from the export of the committed hash and
-  fails on a difference.
+- `codex-export/` is git-ignored: download it in each worktree. CI downloads the current export and fails when its hash
+  differs from the committed one, or when the files it regenerates differ from the committed files.
 - After a merge conflict in the folder, take either side, run the script and commit.
 
 ## 1. The hero class
@@ -256,6 +256,7 @@ The deviations are the standard deviation of one fight, in percent of the mean, 
 | `ProcEvidence` | for each `ProcKey`: the aura or hit that proves the proc in the log |
 | `ClassTuningHistory` | past class tuning values |
 | `PartyBuffs` | buffs from other players |
+| `HeroReplayParts` | a hero's own reading of the log's events: its values at each hit taken, a resource's share and a damage-taken factor |
 
 1. Run the web app (`aspire run`), paste a log with your hero on **Log Replay** and click the player.
 2. Fix the biggest differences first. A whole ability off by a constant factor is usually a missing talent, buff or

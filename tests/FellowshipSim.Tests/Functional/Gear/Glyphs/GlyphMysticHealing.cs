@@ -79,9 +79,9 @@ public class GlyphMysticHealing
     }
 
     [Fact]
-    public void The_Mystic_Raises_Luminous_Barriers_Shield()
+    public void Luminous_Barriers_Shield_Has_No_Raise_Of_The_Mystic_By_CRAbsorptionEffect_1321()
     {
-        AssertRatio(Raised, Ratio("Vigour", (ctx, hero, _) =>
+        AssertRatio(1.0, Ratio("Vigour", (ctx, hero, _) =>
         {
             hero.GetAbility<LuminousBarrier>()!.Execute(ctx, hero.CurrentTarget!);
             return ctx.HeroMember.AbsorbAmount(ctx.CurrentTime);

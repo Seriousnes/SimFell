@@ -75,16 +75,6 @@ public sealed partial class Sylvie : Hero
         return cost * factor;
     }
 
-    public override void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
-    {
-        foreach (var absorb in member.Absorbs)
-        {
-            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
-            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
-            return;
-        }
-    }
-
     public void SpendMana(double amount, SimulationContext ctx) => SpendResource(Mana, amount, ctx);
 
     public void GainMana(double amount, SimulationContext ctx) => GainResource(Mana, amount, ctx);
@@ -100,6 +90,12 @@ public sealed partial class Sylvie : Hero
         Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
         ManaRegeneration = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
             Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime);
+
+        MemberDied += (ctx, dead) =>
+        {
+            if (dead.IsHero) EndNaturalSelection(ctx);
+        };
+        MemberRevived += ReturnNaturalSelection;
 
         Abilities.Add(FluttercallHeal = new FluttercallHeal(this));
         Abilities.Add(RestoreLife = new FluttercallRestoreLife(this));
@@ -120,29 +116,19 @@ public sealed partial class Sylvie : Hero
         OnSpiritRefund += (_, _, ctx) => PricklyVine.Spawn(ctx, CurrentTarget);
     }
 
-    public event Action<SimulationContext, PartyMember>? MemberDied;
-
     public event Action<PartyMember>? MemberJoined;
 
-    private readonly HashSet<PartyMember> _watched = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<PartyMember> _joined = new(ReferenceEqualityComparer.Instance);
 
     private SimulationContext? _fight;
 
-    private void WatchParty(SimulationContext ctx)
+    private void JoinParty(SimulationContext ctx)
     {
-        if (!ReferenceEquals(_fight, ctx)) _watched.Clear();
+        if (!ReferenceEquals(_fight, ctx)) _joined.Clear();
         _fight = ctx;
         foreach (var member in ctx.Party)
         {
-            if (!_watched.Add(member)) continue;
-            MemberJoined?.Invoke(member);
-            member.Died += (dead, c) =>
-            {
-                if (c != _fight) return;
-                if (dead.IsHero) EndNaturalSelection(c);
-                MemberDied?.Invoke(c, dead);
-            };
-            member.Revived += (revived, c) => { if (c == _fight) ReturnNaturalSelection(c, revived); };
+            if (_joined.Add(member)) MemberJoined?.Invoke(member);
         }
     }
 
@@ -182,7 +168,7 @@ public sealed partial class Sylvie : Hero
 
     public override void OnPartyMade(SimulationContext ctx)
     {
-        WatchParty(ctx);
+        JoinParty(ctx);
         if (FollowsLog) return;
         foreach (var member in ctx.Party.Where(m => !m.IsHero))
         {
@@ -193,7 +179,7 @@ public sealed partial class Sylvie : Hero
 
     protected override void OnFightBegins(SimulationContext ctx)
     {
-        WatchParty(ctx);
+        JoinParty(ctx);
         BeginNaturalSelection(ctx);
         ManaRegeneration.Start(ctx);
         Protect.BeginFight(ctx);

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 
 namespace FellowshipSim.Engine.Replay;
@@ -7,6 +8,8 @@ internal readonly record struct RawSlice(int Start, int Length, JsonTokenType To
     public bool IsNone => Token == JsonTokenType.None;
 
     public ReadOnlySpan<byte> Of(ReadOnlySpan<byte> raw) => raw.Slice(Start, Length);
+
+    public double Number(ReadOnlySpan<byte> raw) => Token == JsonTokenType.Number ? double.Parse(Of(raw), CultureInfo.InvariantCulture) : 0.0;
 
     public static RawSlice Read(ref Utf8JsonReader reader, int offset)
     {

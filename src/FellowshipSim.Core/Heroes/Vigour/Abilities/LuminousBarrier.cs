@@ -35,7 +35,7 @@ public partial class LuminousBarrier : RuneAbility
     public double ShieldAmount(SimulationContext ctx, double power)
     {
         var now = ctx.CurrentTime;
-        return Tuned.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power * Owner.AbilityHealMultiplier(this, now);
+        return Tuned.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -51,10 +51,16 @@ public partial class LuminousBarrier : RuneAbility
     public Absorb? Shield(SimulationContext ctx, PartyMember member, double amount)
     {
         var now = ctx.CurrentTime;
-        var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, Owner) && a.EffectId == AbsorbEffectId && a.IsActive(now));
+        var old = member.AbsorbOf(Owner, AbsorbEffectId, now);
+        if (old != null) member.Actor.Auras.Apply(Residual, now);
+        if (old != null && ctx.FinalAbsorbValue(member, Owner, amount) < old.Amount)
+        {
+            old.EndTime = now + SimTime.FromSeconds(DurationSeconds);
+            ScheduleEnd(ctx, member, old);
+            return old;
+        }
         var absorb = ctx.ApplyAbsorb(member, Owner, AbsorbEffectId, amount, DurationSeconds, Tuned.ConsumptionScaler, this);
         if (absorb == null) return null;
-        if (old != null) member.Actor.Auras.Apply(Residual, now);
         ScheduleEnd(ctx, member, absorb);
         return absorb;
     }
@@ -85,6 +91,7 @@ public partial class LuminousBarrier : RuneAbility
 
     public override void Connect()
     {
+        base.Connect();
         Owner.OnAbsorbed += (absorb, member, amount, ctx) =>
         {
             if (absorb.EffectId != AbsorbEffectId || absorb.Amount > 0) return;

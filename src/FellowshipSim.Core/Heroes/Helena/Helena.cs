@@ -71,6 +71,8 @@ public sealed partial class Helena : Hero
         BindToughness();
     }
 
+    public Func<SimTime, double> MartialCommandDamage { get; set; } = _ => 1.0;
+
     public double ToughnessShare => ResourceAmount(Toughness) / Toughness.Max;
 
     public double ToughnessStatMultiplier(SimTime now) =>
@@ -122,7 +124,9 @@ public sealed partial class Helena : Hero
     public static readonly AuraDef ToughnessLossProtection = AuraDef.Tuned(t => AuraDef.Internal($"{ShieldsUp.AbilityName}: Toughness loss protection",
         t.Of<ShieldsUp.Tuning>().TemporaryTougnessLossProtectionDurationInSeconds));
 
-    private EnemyTarget? _hitEnemy;
+    public List<Func<IncomingHit, SimTime, double>> IncomingHitMultipliers { get; } = new();
+
+    private IncomingHit? _incomingHit;
     private ScheduledEvent? _toughnessDecay;
     private PartyMember? _factorMember;
 
@@ -162,13 +166,17 @@ public sealed partial class Helena : Hero
             _factorMember = ctx.HeroMember;
             ctx.HeroMember.IncomingDamageFactors += (_, c) =>
             {
-                var factor = LingeringConcussionFactor(_hitEnemy, c.CurrentTime);
+                var factor = LingeringConcussionFactor(_incomingHit?.Enemy, c.CurrentTime);
+                if (_incomingHit is { } incoming)
+                {
+                    foreach (var multiplier in IncomingHitMultipliers) factor *= multiplier(incoming, c.CurrentTime);
+                }
                 return FollowsLog ? factor * (1.0 - ToughnessReduction(_toughnessTier)) : factor;
             };
         };
         OnIncomingHit += (hit, ctx) =>
         {
-            _hitEnemy = hit.Enemy;
+            _incomingHit = hit;
             var now = ctx.CurrentTime;
             var tier = Tiers.TierAt(ToughnessShare);
             if (FollowsLog)

@@ -16,6 +16,10 @@ public partial class HoldTheLine : HelenaAbility
 
     public const double BarrierLoggedConsumptionScaler = 1.0;
 
+    public const double BarrierCapInPools = 2.0;
+
+    public const double BarrierAddedShareOfCap = 0.25;
+
     public double BarrierConsumptionScaler { get; set; }
 
     private readonly ShieldSlam.Tuning _shieldSlam;
@@ -30,13 +34,25 @@ public partial class HoldTheLine : HelenaAbility
 
     public double BarrierDamage(SimTime now) => BarrierAmount(now) / BarrierConsumptionScaler;
 
+    private double AddedToBarrier(SimulationContext ctx, double remaining)
+    {
+        var pool = BarrierAmount(ctx.CurrentTime) * ctx.MemberStat(ctx.HeroMember, StatType.IncomingAbsorptionMultiplier);
+        var cap = Math.Round(Tuned.BarrierCapInPools * pool, MidpointRounding.AwayFromZero);
+        return Math.Clamp(cap - remaining, 0.0, Tuned.BarrierAddedShareOfCap * cap);
+    }
+
     public Absorb? ApplyBarrier(SimulationContext ctx)
     {
         var source = _barrierSource ??= new BarrierAbility(Helena);
         var now = ctx.CurrentTime;
-        var amount = BarrierAmount(now);
+        var running = Helena.Auras.HasAura(Barrier, now) ? ctx.HeroMember.AbsorbOf(Helena, BarrierEffectId, now) : null;
         Helena.Auras.Apply(Barrier, now);
-        return BarrierAbsorb = ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, amount, _shieldSlam.AbsorbProcDuration, BarrierConsumptionScaler, source);
+        if (running != null)
+        {
+            ctx.RenewAbsorb(running, ctx.HeroMember, AddedToBarrier(ctx, running.Amount), _shieldSlam.AbsorbProcDuration);
+            return running;
+        }
+        return BarrierAbsorb = ctx.ApplyAbsorb(ctx.HeroMember, Helena, BarrierEffectId, BarrierAmount(now), _shieldSlam.AbsorbProcDuration, BarrierConsumptionScaler, source);
     }
 
     private sealed class BarrierAbility(Helena owner) : Ability(owner, LogIds.Effect(BarrierEffectId), Barrier.Name)

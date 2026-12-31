@@ -136,6 +136,28 @@ public class VigourTests
     }
 
     [Fact]
+    public void A_Rune_Of_Renewal_Is_Gone_From_A_Revived_Member_By_Effect_1316s_RemoveOnDeath()
+    {
+        var (ctx, hero, _) = Fight(GreaterRenewal.TalentId);
+        var heals = Heals(hero);
+        var member = ctx.HeroMember;
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1);
+        ctx.Kill(member);
+        Assert.False(hero.RuneOfRenewal.HasRune(member, ctx.CurrentTime));
+        Assert.True(ctx.Revive(member, 0.1));
+        Assert.False(hero.RuneOfRenewal.HasRune(member, ctx.CurrentTime));
+
+        hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1.1);
+        Assert.DoesNotContain(heals, heal => heal.Id == RuneOfRenewal.EchoLogId);
+
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        var runes = heals.Where(heal => heal.Id == RuneOfRenewal.AbilityId).ToList();
+        Assert.Equal(1.0, runes[1].Raw / runes[0].Raw, 9);
+    }
+
+    [Fact]
     public void Luminous_Barrier_Absorbs_12_128_Intellect()
     {
         var (ctx, hero, _) = Fight();
@@ -145,6 +167,47 @@ public class VigourTests
         Assert.Equal(0.5, LuminousBarrier.ConsumptionScaler);
         Assert.Equal(2, hero.RunesHeld, 6);
         Assert.Equal(20, hero.GetCooldownRemains(hero.LuminousBarrier, ctx.CurrentTime), 3);
+    }
+
+    [Theory]
+    [InlineData(1.0, 0.0, 1.0, true)]
+    [InlineData(0.6, 0.0, 1.0, false)]
+    [InlineData(0.6, 0.7, 0.6, true)]
+    [InlineData(1.2, 0.0, 1.2, true)]
+    public void A_New_Luminous_Barrier_Replaces_A_Remaining_Absorb_It_Reaches_And_Else_Refreshes_Its_12_Seconds_By_GA_Vigor_SingleTargetAbsorb(
+        double power, double taken, double left, bool replaces)
+    {
+        var (ctx, hero, _) = Fight();
+        var barrier = hero.LuminousBarrier;
+        var full = barrier.ShieldAmount(ctx, 1.0);
+        var first = barrier.Shield(ctx, ctx.HeroMember, full)!;
+        first.Amount -= full * taken;
+        RunTo(ctx, 5);
+        var second = barrier.Shield(ctx, ctx.HeroMember, full * power)!;
+        Assert.Equal(replaces, !ReferenceEquals(first, second));
+        Assert.Same(second, Assert.Single(ctx.HeroMember.Absorbs));
+        Assert.Equal(full * left, second.Amount, 6);
+        Assert.Equal(17, second.EndTime.TotalSeconds, 6);
+        Assert.True(hero.Auras.HasAura(LuminousBarrier.Residual, ctx.CurrentTime));
+        RunTo(ctx, 16.9);
+        Assert.Equal(full * left, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        RunTo(ctx, 17.1);
+        Assert.Equal(0, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void A_Logged_Absorbed_Part_Of_1001321_On_A_Member_Takes_0_5_Of_It_From_The_Barrier_By_Its_AbsorbConsumptionScaler()
+    {
+        var (ctx, hero, _) = Fight();
+        var member = ctx.Party.First(m => !m.IsHero);
+        var barrier = hero.LuminousBarrier;
+        var full = barrier.ShieldAmount(ctx, 1.0);
+        var absorb = barrier.Shield(ctx, member, full)!;
+        hero.TakeLoggedMemberAbsorbed(ctx, member, LogIds.Effect(MeticulousRunesmith.AbsorbEffectId), full);
+        Assert.Equal(full, absorb.Amount, 6);
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+        hero.TakeLoggedMemberAbsorbed(ctx, member, LuminousBarrier.AbsorbLogId, full);
+        Assert.Equal(full * 0.5, absorb.Amount, 6);
     }
 
     [Fact]
@@ -365,23 +428,66 @@ public class VigourTests
         Assert.Equal(12, ExpansiveMind.Buff.Duration.TotalSeconds, 9);
     }
 
-    [Fact]
-    public void Ruptured_Soul_Takes_Every_Tick_Left_Of_A_Brand()
+    [Theory]
+    [InlineData(0.0, null, null, new[] { 0.033, 3.0, 6.0, 9.0, 12.0 })]
+    [InlineData(0.25, null, null, new[] { 0.033, 2.4, 4.8, 7.2, 9.6, 12.0 })]
+    [InlineData(0.0, 4.0, null, new[] { 0.033, 3.0, 4.033, 7.0, 10.0, 13.0, 16.0 })]
+    [InlineData(0.0, null, 4.0, new[] { 0.033, 3.0, 6.0, 9.0, 12.0 })]
+    public void Expansive_Minds_Effect_1294_Ticks_At_Application_And_Each_3_Seconds_Over_The_Haste_Of_Its_Application(double haste, double? refresh, double? hasteChange, double[] ticks)
+    {
+        var (ctx, hero, _) = Fight(ExpansiveMind.TalentId);
+        ctx.Outcomes = new ForcedProcs(ctx.Outcomes, key => key == ExpansiveMind.ProcKey ? true : null);
+        var plain = hero.GetHaste(ctx.CurrentTime);
+        AuraDef Hasted(double to) => AuraDef.Internal("Test Haste", 0, 1, StatModifier.Add(StatType.Haste, to - plain));
+        hero.Auras.Apply(Hasted(haste), ctx.CurrentTime);
+        Assert.Equal(haste, hero.GetHaste(ctx.CurrentTime), 9);
+        hero.SpendMana(1000, ctx);
+        var gains = new List<double>();
+        hero.OnResourceGained += (resource, amount, _, c) => { if (resource == Vigour.Mana && Math.Abs(amount - 28.8) < 1e-6) gains.Add(c.CurrentTime.TotalSeconds); };
+        hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        if (refresh is { } again)
+        {
+            RunTo(ctx, again);
+            hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        }
+        if (hasteChange is { } change)
+        {
+            RunTo(ctx, change);
+            hero.Auras.Apply(Vigour.SpiritOfHeroismBuff, ctx.CurrentTime);
+        }
+        RunTo(ctx, 30);
+        Assert.Equal(ticks, gains.Select(at => Math.Round(at, 3)));
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.0, false, 0.1875, 1.6)]
+    [InlineData(5.5, 0.0, false, 0.16875, 1.3066666667)]
+    [InlineData(10.0, 0.3, false, 0.1298076923, 1.0666666667)]
+    [InlineData(3.5, 0.0, true, 0.16875, 1.4133333333)]
+    public void Ruptured_Souls_Graph_Gives_Half_The_Runes_Left_And_0_16_Intellect_For_Each_3_Seconds_Left_Of_30(double at, double haste, bool empowered, double runes, double coefficient)
     {
         var (ctx, hero, _) = Fight(RupturedSoul.TalentId, RunicRevelations.TalentId);
-        var other = ctx.AddEnemy(2, 1, "Other", maxHealth: 100_000_000);
-        var hits = Hits(hero);
+        var plain = hero.GetHaste(ctx.CurrentTime);
+        hero.Auras.Apply(AuraDef.Internal("Test Haste", 0, 1, StatModifier.Add(StatType.Haste, haste - plain)), ctx.CurrentTime);
+        if (empowered) hero.Auras.Apply(RunicProliferation.Buff, ctx.CurrentTime);
         var branded = ctx.ActiveEnemies[0];
+        var hits = Hits(hero);
+        hero.Dawnflare.Execute(ctx, branded);
+        for (var i = 2; i <= 3; i++)
+        {
+            var other = ctx.AddEnemy(i, 1, "Other", maxHealth: 100_000_000);
+            other.Auras.Apply(AuraDef.Internal("Test Damage Taken", 0, 1, StatModifier.More(StatType.IncomingDamageMultiplier, 1.5)), ctx.CurrentTime);
+        }
         hero.Soulbrand.Execute(ctx, branded);
-        var runes = hero.RunesHeld;
+        RunTo(ctx, at);
+        var held = hero.RunesHeld;
         ctx.RemoveEnemy(branded, defeated: true, died: true);
-        var ticks = 10 * (1 + hero.GetHaste(ctx.CurrentTime));
-        Assert.Equal(runes + 0.5 * ticks * 0.0375, hero.RunesHeld, 5);
-        var tick = 3.019 * PerCoefficient(hits, Soulbrand.RemnantLogId, 3 * 3.019);
-        var explosion = hits.Single(h => h.Id == RupturedSoul.TalentId);
-        Assert.Equal(0.16 * ticks * tick, explosion.Amount, 1e-4 * explosion.Amount);
-        Assert.DoesNotContain(branded, ctx.ActiveEnemies);
-        Assert.Contains(other, ctx.ActiveEnemies);
+        Assert.Equal(runes, hero.RunesHeld - held, 9);
+        var explosions = hits.Where(h => h.Id == RupturedSoul.TalentId).ToList();
+        Assert.Equal(2, explosions.Count);
+        Assert.All(explosions, e => Assert.False(e.Crit));
+        var perCoefficient = hits.Where(h => h.Id == Dawnflare.AbilityId).Select(h => (h.Crit ? h.Amount / 2 : h.Amount) / 3.795).Single();
+        Assert.All(explosions, e => Assert.Equal(coefficient, e.Amount / perCoefficient, 6));
     }
 
     [Fact]
@@ -421,22 +527,81 @@ public class VigourTests
     }
 
     [Fact]
-    public void Divine_Light_Stacks_To_4_Free_Circles_Of_Twice_The_Healing()
+    public void Enlightened_Soul_Extends_Soulbrands_Debuff_With_Its_Ticks_By_Effect_1315()
+    {
+        var (ctx, hero, _) = Fight(EnlightenedSoul.TalentId);
+        var enemy = ctx.ActiveEnemies[0];
+        var hits = Hits(hero);
+        hero.Soulbrand.Execute(ctx, enemy);
+        double Remains() => (enemy.Auras.Get(Soulbrand.Debuff, ctx.CurrentTime)!.ExpiresAt - ctx.CurrentTime).TotalSeconds;
+        Assert.Equal(24, Remains(), 1);
+        RunTo(ctx, 10);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        Assert.Equal(17, Remains(), 1);
+        RunTo(ctx, 26.9);
+        Assert.True(enemy.Auras.HasAura(Soulbrand.Debuff, ctx.CurrentTime));
+        Assert.Contains(hits, hit => hit.Id == Soulbrand.DotLogId);
+        RunTo(ctx, 27.1);
+        Assert.False(enemy.Auras.HasAura(Soulbrand.Debuff, ctx.CurrentTime));
+        Assert.False(hero.Soulbrand.Brands(enemy));
+    }
+
+    [Fact]
+    public void Each_Radiant_Blast_Adds_3_Seconds_To_Soulbrand_With_Enlightened_Soul_By_HotExtensionDurationIncrease()
+    {
+        var (ctx, hero, _) = Fight(EnlightenedSoul.TalentId);
+        var enemy = ctx.ActiveEnemies[0];
+        hero.Soulbrand.Execute(ctx, enemy);
+        RunTo(ctx, 10);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        Assert.Equal(30 + AuraContainer.ExpiryLagSeconds, enemy.Auras.Get(Soulbrand.Debuff, ctx.CurrentTime)!.ExpiresAt.TotalSeconds, 3);
+    }
+
+    [Fact]
+    public void Divine_Lights_3_Stacks_Of_3103_Give_One_Proc_3104_And_A_Free_Circle_Of_Twice_The_Healing()
     {
         var (ctx, hero, _) = Fight(DivineLight.TalentId);
-        for (var i = 0; i < 2; i++) hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(0, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
-        hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(1, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
-        for (var i = 0; i < 12; i++) hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal(4, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        var enemy = ctx.ActiveEnemies[0];
+        int Stacks() => hero.Auras.Active(ctx.CurrentTime).SingleOrDefault(a => a.Def.LogId == 1003103)?.Stacks ?? 0;
+        int Procs() => hero.Auras.Active(ctx.CurrentTime).SingleOrDefault(a => a.Def.LogId == 1003104)?.Stacks ?? 0;
+        for (var i = 1; i <= 2; i++)
+        {
+            hero.RadiantBlast.Execute(ctx, enemy);
+            Assert.Equal(i, Stacks());
+            Assert.Equal(0, Procs());
+            Assert.Equal(118, hero.CircleOfLight.ManaCostNow(ctx));
+        }
+        for (var i = 0; i < 7; i++)
+        {
+            hero.RadiantBlast.Execute(ctx, enemy);
+            Assert.Equal(3, Stacks());
+            Assert.Equal(1, Procs());
+        }
+        RunTo(ctx, 100);
+        Assert.Equal(1, Procs());
         var heals = Heals(hero);
+        var refunds = 0;
+        hero.OnSpiritRefund += (_, _, _) => refunds++;
+        hero.GuaranteedSpiritRefunds.Add(_ => true);
         var mana = hero.ManaHeld;
         Assert.Equal(0, hero.CircleOfLight.ManaCostNow(ctx));
-        hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.CircleOfLight.Execute(ctx, enemy);
         Assert.Equal(mana, hero.ManaHeld, 6);
-        Assert.All(heals.Where(h => h.Id == CircleOfLight.AbilityId), h => Assert.Equal(11.466 * Int(hero) * 2, h.Raw, 6));
-        Assert.Equal(3, hero.Auras.GetStacks(DivineLight.Buff, ctx.CurrentTime));
+        Assert.Equal(0, refunds);
+        Assert.Equal(15, hero.GetCooldownRemains(hero.CircleOfLight, ctx.CurrentTime), 3);
+        var circle = heals.Where(h => h.Id == CircleOfLight.AbilityId).ToList();
+        Assert.NotEmpty(circle);
+        Assert.All(circle, h => Assert.Equal(11.466 * Int(hero) * 2, h.Raw, 6));
+        Assert.Equal(0, Stacks());
+        Assert.Equal(0, Procs());
+        heals.Clear();
+        Assert.Equal(118, hero.CircleOfLight.ManaCostNow(ctx));
+        hero.CircleOfLight.Execute(ctx, enemy);
+        Assert.Equal(1, refunds);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        Assert.Equal(1, Stacks());
+        Assert.Equal(0, Procs());
     }
 
     [Fact]
@@ -450,6 +615,70 @@ public class VigourTests
         var free = heals.Where(h => h.Id == GreaterHeal.AbilityId).ToList();
         Assert.Equal(2, free.Count);
         Assert.All(free, h => Assert.Equal(16.524 * Int(hero) * 0.2, h.Raw, 6));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void The_Spirit_Proc_Handlers_1_Rune_After_0_2_Seconds_Triggers_Master_Of_Triage(bool legendary)
+    {
+        var (ctx, hero, _) = Fight([MasterOfTriage.TalentId], legendary ? [5898] : []);
+        var heals = Heals(hero);
+        hero.GuaranteedSpiritRefunds.Add(_ => true);
+        hero.SpendMana(1, ctx);
+        Assert.Equal(legendary ? 1 : 0, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
+        RunTo(ctx, 0.19);
+        Assert.Empty(heals);
+        Assert.Equal(3, hero.RunesHeld, 9);
+        RunTo(ctx, 0.21);
+        Assert.Equal(4, hero.RunesHeld, 9);
+        Assert.Equal(16.524 * 0.2 * hero.PrimaryAttribute(ctx.CurrentTime), Assert.Single(heals).Raw, 6);
+    }
+
+    [Fact]
+    public void Free_Greater_Heals_1347_Pick_The_Lowest_Health_Percentage_Again_For_Each_Heal_Without_An_Echo()
+    {
+        var (ctx, hero, script) = Fight(MasterOfTriage.TalentId, AlacritousHealing.TalentId);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1);
+        var first = ctx.HeroMember;
+        var second = ctx.Party[2];
+        foreach (var member in ctx.Party) member.Health.Set(member.Health.Max, ctx);
+        first.Health.Set(first.Health.Max * 0.5, ctx);
+        second.Health.Set(second.Health.Max * 0.501, ctx);
+        var heals = Heals(hero);
+        script.Requests.Clear();
+        var mana = hero.ManaHeld;
+        hero.GainRunes(2, ctx);
+        Assert.Equal([first, second], heals.Select(h => h.Member));
+        Assert.Equal(mana, hero.ManaHeld, 9);
+        var crit = hero.CritChance(ctx.CurrentTime);
+        Assert.All(script.Requests, r => Assert.Equal(crit + 0.2, r.CritChance, 9));
+        RunTo(ctx, 1.1);
+        Assert.DoesNotContain(heals, h => h.Id == RuneOfRenewal.EchoLogId);
+        hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1.2);
+        Assert.Contains(heals, h => h.Id == RuneOfRenewal.EchoLogId);
+    }
+
+    [Fact]
+    public void Free_Greater_Heals_1347_Pick_At_Random_Among_Tied_Living_Members()
+    {
+        var (ctx, hero, _) = Fight(MasterOfTriage.TalentId);
+        ctx.Party[1].Health.Lose(ctx.Party[1].Health.Max, ctx);
+        Assert.True(ctx.Party[1].Health.IsDead);
+        var picked = new int[4];
+        var heals = Heals(hero);
+        for (var i = 0; i < 300; i++)
+        {
+            foreach (var member in ctx.Party.Where(m => !m.Health.IsDead)) member.Health.Set(member.Health.Max, ctx);
+            hero.SpendRunes(hero.RunesHeld, ctx);
+            hero.GainRunes(1, ctx);
+            picked[ctx.Party.ToList().IndexOf(heals[^1].Member)]++;
+        }
+        Assert.Equal(300, heals.Count);
+        Assert.Equal(0, picked[1]);
+        Assert.All(new[] { picked[0], picked[2], picked[3] }, count => Assert.InRange(count, 70, 130));
     }
 
     [Fact]
@@ -520,6 +749,42 @@ public class VigourTests
         Assert.False(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Each_Levitate_With_Talent_181_Resets_Circle_Of_Light_And_Radiant_Blast(bool talent)
+    {
+        var (ctx, hero, _) = Fight(talent ? [AscendingAvatar.TalentId] : []);
+        double Remains(Ability ability) => hero.GetCooldownRemains(ability, ctx.CurrentTime);
+        for (var cast = 0; cast < 2; cast++)
+        {
+            RunTo(ctx, cast * 20.0);
+            hero.CircleOfLight.Execute(ctx, ctx.ActiveEnemies[0]);
+            hero.RadiantBlast.Execute(ctx, ctx.ActiveEnemies[0]);
+            Assert.True(Remains(hero.CircleOfLight) > 0);
+            Assert.True(Remains(hero.RadiantBlast) > 0);
+            hero.Levitate.Execute(ctx, ctx.ActiveEnemies[0]);
+            Assert.Equal(talent, Remains(hero.CircleOfLight) == 0);
+            Assert.Equal(talent, Remains(hero.RadiantBlast) == 0);
+            hero.Auras.Remove(AvatarOfLight.Buff, ctx.CurrentTime);
+        }
+    }
+
+    [Theory]
+    [InlineData(9.0, 1.0, 6.0)]
+    [InlineData(5.0, 3.0, 8.0)]
+    public void Levitates_Graph_Refreshes_Avatar_Of_Light_1333_To_5_Seconds(double held, double at, double end)
+    {
+        var (ctx, hero, _) = Fight(AscendingAvatar.TalentId);
+        hero.Auras.Apply(AvatarOfLight.Buff.WithDuration(held), ctx.CurrentTime);
+        RunTo(ctx, at);
+        hero.Levitate.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, end - 0.1);
+        Assert.True(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+        RunTo(ctx, end + 0.1);
+        Assert.False(hero.Auras.HasAura(AvatarOfLight.Buff, ctx.CurrentTime));
+    }
+
     [Fact]
     public void Beacon_In_The_Dark_Resets_Radiant_Blast_And_Gives_The_Next_50_Percent_Crit()
     {
@@ -527,12 +792,30 @@ public class VigourTests
         var procs = new ForcedProcs(ctx.Outcomes, key => key == BeaconInTheDark.ProcKey ? true : null);
         ctx.Outcomes = procs;
         hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
-        Assert.Equal([0.15], procs.ChancesOf(BeaconInTheDark.ProcKey));
+        Assert.Equal(0.0350337, Assert.Single(procs.ChancesOf(BeaconInTheDark.ProcKey)), 6);
+        Assert.Equal(0.15, BeaconInTheDark.Constants.ProcChance, 9);
         Assert.True(hero.Auras.HasAura(BeaconInTheDark.Buff, ctx.CurrentTime));
         ctx.BeginCast(hero, hero.RadiantBlast, ctx.ActiveEnemies[0]);
         Assert.Equal(2, procs.ChancesOf(BeaconInTheDark.ProcKey).Count);
         Assert.Equal(0, hero.GetCooldownRemains(hero.RadiantBlast, ctx.CurrentTime), 9);
         Assert.Equal(0.5, BeaconInTheDark.Constants.CritChanceOverride, 9);
+    }
+
+    [Fact]
+    public void Beacon_In_The_Darks_15_Percent_Rises_With_Each_Dawnflare_And_Radiant_Blast_Without_A_Proc_By_Its_ControlledRandomBool()
+    {
+        var (ctx, hero, _) = Fight(BeaconInTheDark.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == BeaconInTheDark.ProcKey ? false : null);
+        ctx.Outcomes = procs;
+        var enemy = ctx.ActiveEnemies[0];
+        hero.Dawnflare.Execute(ctx, enemy);
+        hero.RadiantBlast.Execute(ctx, enemy);
+        hero.Dawnflare.Execute(ctx, enemy);
+        var chances = procs.ChancesOf(BeaconInTheDark.ProcKey);
+        Assert.Equal(3, chances.Count);
+        Assert.Equal(0.0350337, chances[0], 6);
+        Assert.Equal(0.0688400, chances[1], 6);
+        Assert.Equal(0.1014620, chances[2], 6);
     }
 
     [Fact]
@@ -595,6 +878,197 @@ public class VigourTests
         Assert.Equal(1, hero.Auras.GetStacks(HarmonizingRefractions.Buff, ctx.CurrentTime));
         Assert.Equal(18, HarmonizingRefractions.Buff.Duration.TotalSeconds, 9);
         Assert.Equal(3, HarmonizingRefractions.Buff.MaxStacks);
+    }
+
+    [Fact]
+    public void Harmonizing_Refractions_1_5_Stays_On_The_Echoes_Until_A_New_Rune_Of_Renewal()
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        var heals = Heals(hero);
+        hero.Auras.Apply(HarmonizingRefractions.Buff, ctx.CurrentTime);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(8.971 * Int(hero) * 1.5, heals.Single(h => h.Id == RuneOfRenewal.AbilityId).Raw, 6);
+        Assert.False(hero.Auras.HasAura(HarmonizingRefractions.Buff, ctx.CurrentTime));
+        double Echo(double at)
+        {
+            RunTo(ctx, at);
+            heals.Clear();
+            hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+            RunTo(ctx, at + 0.1);
+            return heals.Single(h => h.Id == RuneOfRenewal.EchoLogId).Raw / heals.Single(h => h.Id == GreaterHeal.AbilityId).Raw;
+        }
+        Assert.Equal(0.35 * 1.5, Echo(25), 6);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(0.35, Echo(26), 6);
+    }
+
+    private static AuraDef PowerBuff(int buff) => buff == 1001334 ? RunicProliferation.Buff : HarmonizingRefractions.Buff;
+
+    private static double DamagePerCoefficient(SimulationContext ctx, Vigour hero, List<RecordedHit> hits)
+    {
+        hero.Dawnflare.Execute(ctx, ctx.ActiveEnemies[0]);
+        return Normal(hits.Last(h => h.Id == 1004)) / 3.795;
+    }
+
+    private static double Normal(RecordedHit hit) => hit.Crit ? hit.Amount / 2 : hit.Amount;
+
+    [Theory]
+    [InlineData(1002294, 1, false, 1.5, 1.5)]
+    [InlineData(1002294, 2, true, 1.5, 1.5)]
+    [InlineData(1002294, 0, true, 1.0, 1.5)]
+    [InlineData(1002294, 0, false, 1.0, 1.0)]
+    [InlineData(1001334, 1, false, 1.2, 1.2)]
+    [InlineData(1001334, 1, true, 1.2, 1.2)]
+    [InlineData(1001334, 0, true, 1.0, 1.2)]
+    [InlineData(1001334, 0, false, 1.0, 1.0)]
+    public void Soulbrands_Dot_1315_Has_A_Buff_Of_The_Cast_Or_The_Tick_Once_And_Its_Remnant_2432_The_Casts(int buff, int stacks, bool atTick, double remnant, double tick)
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        var aura = PowerBuff(buff);
+        var hits = Hits(hero);
+        var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+        double Last(int id) => Normal(hits.Last(h => h.Id == id)) / perCoefficient;
+        if (stacks > 0) hero.Auras.Apply(aura, ctx.CurrentTime, stacks: stacks);
+        hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.Auras.Remove(aura, ctx.CurrentTime);
+        Assert.Equal(3 * 3.019 * remnant, Last(1002432), 6);
+        if (atTick) hero.Auras.Apply(aura, ctx.CurrentTime);
+        RunTo(ctx, 3.1);
+        Assert.Equal(3.019 * tick, Last(1001315), 6);
+        hero.Auras.Remove(aura, ctx.CurrentTime);
+        RunTo(ctx, 6.1);
+        Assert.Equal(3.019 * remnant, Last(1001315), 6);
+        Assert.Equal(2, hits.Count(h => h.Id == 1001315));
+    }
+
+    [Theory]
+    [InlineData(1002294)]
+    [InlineData(1001334)]
+    public void A_New_Soulbrand_Replaces_The_Buffs_Of_The_Casts_Dot_1315(int buff)
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        var aura = PowerBuff(buff);
+        var hits = Hits(hero);
+        var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+        hero.Auras.Apply(aura, ctx.CurrentTime);
+        hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.Auras.Remove(aura, ctx.CurrentTime);
+        RunTo(ctx, 3.1);
+        hits.Clear();
+        hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 6.1);
+        Assert.Equal(3.019, Normal(hits.Single(h => h.Id == 1001315)) / perCoefficient, 6);
+    }
+
+    [Theory]
+    [InlineData(false, 1.2, 0.6 * 1.2)]
+    [InlineData(true, 0.0, 1.2)]
+    public void A_Grand_Design_With_A_Cast_Time_Has_The_0_6_Of_Overcharged_And_The_1_2_Of_1334(bool grandProliferation, double castSeconds, double power)
+    {
+        var (ctx, hero, _) = Fight(grandProliferation ? [GrandProliferation.TalentId] : []);
+        var hits = Hits(hero);
+        var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+        hero.GainRunes(6, ctx);
+        hero.Auras.Apply(RunicProliferation.Buff, ctx.CurrentTime);
+        foreach (var rune in hero.Abilities.OfType<RuneAbility>()) rune.Held = true;
+        Assert.Equal(castSeconds, hero.LuminousBarrier.GetAdjustedCastTime(ctx.CurrentTime).TotalSeconds, 9);
+        var heals = Heals(hero);
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        var runes = heals.Where(h => h.Id == RuneOfRenewal.AbilityId).ToList();
+        Assert.Equal(4, runes.Count);
+        Assert.All(runes, h => Assert.Equal(8.971 * Int(hero) * power, h.Raw, 6));
+        hero.LuminousBarrier.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.All(ctx.Party, m => Assert.Equal(12.128 * Int(hero) * power, m.AbsorbAmount(ctx.CurrentTime), 6));
+        hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
+        Assert.Equal(3 * 3.019 * power, Normal(hits.Single(h => h.Id == 1002432)) / perCoefficient, 6);
+        RunTo(ctx, 3.1);
+        Assert.Equal(3.019 * power, Normal(hits.Single(h => h.Id == 1001315)) / perCoefficient, 6);
+    }
+
+    [Theory]
+    [InlineData(false, 0.6 * 1.2)]
+    [InlineData(true, 1.2)]
+    public void Grand_Proliferation_Leaves_Out_The_0_6_Of_Overcharged_If_1334_Is_On_At_The_Start_Of_The_Cast(bool atStart, double power)
+    {
+        foreach (var logId in new[] { RuneOfRenewal.AbilityId, LuminousBarrier.AbilityId, Soulbrand.AbilityId })
+        {
+            var (ctx, hero, _) = Fight(GrandProliferation.TalentId);
+            var hits = Hits(hero);
+            var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+            var heals = Heals(hero);
+            var rune = hero.Abilities.OfType<RuneAbility>().Single(a => a.Id == logId);
+            rune.Held = true;
+            if (atStart) hero.RunicProliferation.Execute(ctx, ctx.ActiveEnemies[0]);
+            Assert.Equal(atStart, rune.GetAdjustedCastTime(ctx.CurrentTime) == SimTime.Zero);
+            Assert.True(ctx.BeginCast(hero, rune, ctx.ActiveEnemies[0], hold: true).Succeeded);
+            RunTo(ctx, 0.5);
+            Assert.Equal(!atStart, hero.CurrentCast != null);
+            if (!atStart) Assert.True(ctx.BeginCast(hero, hero.RunicProliferation, ctx.ActiveEnemies[0]).Succeeded);
+            RunTo(ctx, 2.0);
+            if (rune is RuneOfRenewal) Assert.Equal(8.971 * Int(hero) * power, heals.First(h => h.Id == RuneOfRenewal.AbilityId).Raw, 6);
+            else if (rune is LuminousBarrier) Assert.All(ctx.Party, m => Assert.Equal(12.128 * Int(hero) * power, m.AbsorbAmount(ctx.CurrentTime), 6));
+            else Assert.Equal(3 * 3.019 * power, Normal(hits.Single(h => h.Id == 1002432)) / perCoefficient, 6);
+        }
+    }
+
+    [Fact]
+    public void The_Grand_Designs_0_6_Stays_On_Each_Tick_Of_Soulbrands_Dot_1315()
+    {
+        var (ctx, hero, _) = Fight();
+        var hits = Hits(hero);
+        var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+        hero.Soulbrand.Held = true;
+        hero.Soulbrand.Execute(ctx, ctx.ActiveEnemies[0]);
+        hero.Soulbrand.Held = false;
+        Assert.Equal(3 * 3.019 * 0.6, Normal(hits.Single(h => h.Id == 1002432)) / perCoefficient, 6);
+        RunTo(ctx, 3.1);
+        Assert.Equal(3.019 * 0.6, Normal(hits.Last(h => h.Id == 1001315)) / perCoefficient, 6);
+        hero.Auras.Apply(RunicProliferation.Buff, ctx.CurrentTime);
+        RunTo(ctx, 6.1);
+        Assert.Equal(3.019 * 0.6 * 1.2, Normal(hits.Last(h => h.Id == 1001315)) / perCoefficient, 6);
+        Assert.Equal(2, hits.Count(h => h.Id == 1001315));
+    }
+
+    [Theory]
+    [InlineData(1002294, 1, false, 1.5, 1.5)]
+    [InlineData(1002294, 2, true, 1.5, 1.5)]
+    [InlineData(1002294, 0, true, 1.0, 1.5)]
+    [InlineData(1001334, 1, false, 1.2, 1.2)]
+    [InlineData(1001334, 1, true, 1.2, 1.2)]
+    [InlineData(1001334, 0, true, 1.0, 1.2)]
+    public void Dawnbreaker_Orbs_Heal_1310_Has_A_Buff_Of_The_Cast_Or_The_Heal_Once_And_Its_Damage_1311_The_Casts(int buff, int stacks, bool atHeal, double cast, double heal)
+    {
+        var (ctx, hero, _) = Fight([], [5898]);
+        for (var i = 2; i <= 9; i++) ctx.AddEnemy(i, 1, "Enemy", maxHealth: 100_000_000);
+        var aura = PowerBuff(buff);
+        var hits = Hits(hero);
+        var perCoefficient = DamagePerCoefficient(ctx, hero, hits);
+        hits.Clear();
+        var heals = Heals(hero);
+        var healsOfTheFirstHalf = 0;
+        var healsOfTheSecondHalf = 0;
+        for (var orb = 0; orb < 8; orb++)
+        {
+            var start = orb * 6.0;
+            RunTo(ctx, start);
+            if (stacks > 0) hero.Auras.Apply(aura, ctx.CurrentTime, stacks: stacks);
+            hero.DawnbreakerOrb.Execute(ctx, ctx.ActiveEnemies[0]);
+            hero.Auras.Remove(aura, ctx.CurrentTime);
+            heals.Clear();
+            if (atHeal) hero.Auras.Apply(aura, ctx.CurrentTime);
+            RunTo(ctx, start + 2.55);
+            Assert.All(heals, h => Assert.Equal(7.225 * hero.DawnbreakerOrb.HealScale(h.Member) * heal, h.Raw / Int(hero), 6));
+            healsOfTheFirstHalf += heals.Count;
+            heals.Clear();
+            hero.Auras.Remove(aura, ctx.CurrentTime);
+            RunTo(ctx, start + 5.5);
+            Assert.All(heals, h => Assert.Equal(7.225 * hero.DawnbreakerOrb.HealScale(h.Member) * cast, h.Raw / Int(hero), 6));
+            healsOfTheSecondHalf += heals.Count;
+        }
+        Assert.NotEqual(0, healsOfTheFirstHalf);
+        Assert.NotEqual(0, healsOfTheSecondHalf);
+        Assert.NotEmpty(hits);
+        Assert.All(hits, h => Assert.Equal(5.328 * 2.5 * cast, Normal(h) / perCoefficient, 6));
     }
 
     [Fact]

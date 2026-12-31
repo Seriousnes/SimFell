@@ -259,11 +259,13 @@ public sealed class PartyMember
             }
         }
         Died?.Invoke(this, ctx);
+        ctx.Player.RaiseMemberDied(this, ctx);
     }
 
     internal void RaiseRevived(SimulationContext ctx)
     {
         if (Actor is Hero hero) hero.TriggerRevived(ctx);
         Revived?.Invoke(this, ctx);
+        ctx.Player.RaiseMemberRevived(this, ctx);
     }
 }

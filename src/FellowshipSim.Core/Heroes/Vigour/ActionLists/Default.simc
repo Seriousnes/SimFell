@@ -16,7 +16,7 @@ actions+=/radiant_blast
 actions+=/dawnbreaker_orb,if=runes>=3|buff.runic_proliferation.up
 actions+=/luminous_barrier,target_if=min:member.health.pct,if=(member.health.pct<80|member.role.tank)&runes>=3
 actions+=/greater_heal,target_if=min:member.health.pct,if=member.health.pct<40
-actions+=/soulbrand,if=!dot.soulbrand.ticking&runes>=2&party.health.pct.min>60
+actions+=/soulbrand,if=dot.soulbrand.remains<9&runes>=2&party.health.pct.min>60
 actions+=/twilight_skybolt,if=party.health.pct.min>60
 actions+=/dawnflare,if=party.health.pct.min>50
 actions+=/greater_heal,target_if=min:member.health.pct

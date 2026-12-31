@@ -10,6 +10,7 @@ public partial class SweepingStrikeBleed : HelenaAbility
     public const double Coefficient = 0.6;
     public const double PeriodSeconds = 1.5;
     public const double DurationSeconds = 12.0;
+    public const double CarryOverLimit = 0.3;
 
     public static readonly AuraDef Debuff = AuraDef.Tuned(t => AuraDef.Effect("Sweeping Strike", EffectId, t.Of<Tuning>().DurationSeconds));
 
@@ -52,12 +53,18 @@ public partial class SweepingStrikeBleed : HelenaAbility
         SameFight(ctx);
         var now = ctx.CurrentTime;
         var duration = Tuned.DurationSeconds;
-        if (_active.Remove(target, out var old))
+        if (_active.TryGetValue(target, out var running))
         {
-            if (old.IsActive) duration += Math.Max(0.0, (old.End - now).TotalSeconds);
-            old.Stop(ctx);
+            var refreshed = duration + Math.Clamp((running.End - now).TotalSeconds, 0.0, duration * Tuned.CarryOverLimit);
+            if (running.Refresh(ctx, refreshed))
+            {
+                target.Auras.Apply(_debuff.WithDuration(refreshed), now);
+                return;
+            }
+            _active.Remove(target);
+            running.Stop(ctx);
         }
-        target.Auras.Apply(_debuff.WithDuration(duration), now);
+        target.Auras.Apply(_debuff, now);
         PeriodicEffect? bleed = null;
         bleed = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, Tuned.PeriodSeconds, tickOnStart: false, partialFinalTick: true,
             onTick: (c, fraction) =>

@@ -8,6 +8,8 @@ public partial class CircleOfLight : VigourAbility
 
     public event Action<SimulationContext, HealingDone, PartyMember>? Healed;
 
+    public event Action<SimulationContext>? EmpowermentSpent;
+
     public AuraDef? Empowerment { get; set; }
 
     public double EmpoweredHealMultiplier { get; set; } = 1.0;
@@ -41,6 +43,7 @@ public partial class CircleOfLight : VigourAbility
         if (Empowered(ctx.CurrentTime))
         {
             Vigour.Auras.ConsumeStack(Empowerment!, ctx.CurrentTime);
+            EmpowermentSpent?.Invoke(ctx);
             multiplier = EmpoweredHealMultiplier;
         }
         var members = Pulse(ctx, Tuned.HealIntellectCoefficient * multiplier, Tuned.MembersHealed);

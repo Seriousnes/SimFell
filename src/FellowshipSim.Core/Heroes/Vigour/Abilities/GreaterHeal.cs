@@ -31,8 +31,7 @@ public partial class GreaterHeal : VigourAbility
 
     public void FreeHeal(SimulationContext ctx, double efficiency)
     {
-        var member = PartyTargets.LeastHealth(ctx);
-        if (member == null) return;
+        if (FreeHealTarget(ctx) is not { } member) return;
         FreeHealing = true;
         try
         {
@@ -42,5 +41,12 @@ public partial class GreaterHeal : VigourAbility
         {
             FreeHealing = false;
         }
+    }
+
+    private static PartyMember? FreeHealTarget(SimulationContext ctx)
+    {
+        if (PartyTargets.LeastHealth(ctx) is not { } least) return null;
+        var tied = ctx.Party.Where(member => !member.Health.IsDead && member.Health.Share <= least.Health.Share).ToList();
+        return tied.Count == 1 ? least : MemberRolls.Select(ctx.PartyRng, tied, 1.0)[0];
     }
 }

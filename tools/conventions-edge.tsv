@@ -14,6 +14,7 @@ src/FellowshipSim.Engine/Replay/Finding.cs	A review finding: its facts, text of 
 src/FellowshipSim.Engine/Replay/HealthMeasure.cs	The health tables of a review page and its findings JSON, with the outcome names as their row labels.
 src/FellowshipSim.Engine/Replay/LogAuraTimeline.cs	The log's auras on the player, with the log's names of the auras the engine does not track, for a step of a review page.
 src/FellowshipSim.Engine/Replay/LogCastCounts.cs	The log's casts counted by the log's ability names, for a review page's cast columns.
+src/FellowshipSim.Engine/Replay/LogHitTaken.cs	A hit taken of a replay script: the values a hero's replay part adds, by their JSON names.
 src/FellowshipSim.Engine/Replay/PatternReader.cs	A whole-fight file's incoming hits, and the kind names of a profile's incoming_hit lines.
 src/FellowshipSim.Engine/Replay/PatternReading.cs	A damage pattern read from whole-fight files, each kind's preset chosen by the log's preset names.
 src/FellowshipSim.Engine/Replay/RawFightHead.cs	A whole-fight file's head: its JSON property names.

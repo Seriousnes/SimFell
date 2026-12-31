@@ -21,6 +21,7 @@ using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
 using FellowshipSim.Tests.Functional;
+using HelenaAttack = FellowshipSim.Core.Heroes.Helena.Abilities.Attack;
 using UnfoldingDoom = FellowshipSim.Core.Heroes.Aeona.Abilities.UnfoldingDoom;
 
 namespace FellowshipSim.Tests;
@@ -224,6 +225,18 @@ public class LegendaryOverrideTests
         }
         Check(8.0, 0.8);
         Check(20.0, 0.5, Ability("solar_shield", "buff_duration", 20), Legendary("fortress_in_the_sands", "reduction_incoming_damage_multiplier", 0.5));
+    }
+
+    [Theory]
+    [InlineData(null, 1 / 1.2)]
+    [InlineData(2.0, 0.5)]
+    public void Razor_Crash_Divides_An_Enemys_Damage_By_1_2_After_A_Miss(double? division, double scale)
+    {
+        var fight = Fight(Build("Helena", RazorCrash.ChestItemId), division is { } value ? [Legendary("razor_crash", "damage_division", value)] : []);
+        fight.ForceProcs(key => key == HelenaAttack.MissedProcKey ? true : null);
+        fight.Apply(RazorCrash.AgonizingWound, on: fight.Enemy);
+        fight.Ability<HelenaAttack>().Execute(fight.Context, fight.Enemy);
+        Assert.Equal(scale, fight.Enemy.DamageScale(fight.Now), 9);
     }
 
     [Theory]
@@ -453,13 +466,14 @@ public class LegendaryOverrideTests
         }
     }
 
-    private static readonly HashSet<string> PeriodsAndStacksThatBreakAFightAt0 =
+    private static readonly HashSet<string> ValuesThatBreakAFightAt0 =
     [
         "CarrionOnslaught.dot_transfer_talent_instant_aoe_with_buff_damage_and_orbs_period",
         "CarrionOnslaught.instant_aoe_with_buff_damage_and_orbs_new_max_stack_limit",
         "ChronoTrigger.tick_interval_multiplier",
         "Explosivo.period",
         "FromTheShadows.tick_period_multiplier",
+        "RazorCrash.damage_division",
         "VexirasVenom.tick_interval",
     ];
 
@@ -504,7 +518,7 @@ public class LegendaryOverrideTests
     public async Task Each_Value_At_0_Changes_The_Fight_Or_Names_Its_Line(string record, string slug)
     {
         var profile = SweepProfile(ValueOf(record, slug).Record);
-        if (PeriodsAndStacksThatBreakAFightAt0.Contains($"{record}.{slug}"))
+        if (ValuesThatBreakAFightAt0.Contains($"{record}.{slug}"))
         {
             var problem = await Assert.ThrowsAsync<SimEngineException>(() => Sim(profile, Legendary(record, slug, 0)));
             Assert.EndsWith($"legendary.{record}.{slug}=0", problem.Message);

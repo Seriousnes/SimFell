@@ -20,9 +20,11 @@ public partial class SwordAndBoard : Talent
     public override void Bind(Hero hero)
     {
         if (hero.GetAbility<PowerStrike>() is not { } powerStrike || hero.GetAbility<ShieldSlam>() is not { } shieldSlam) return;
+        var roll = new ControlledRandomBool();
+        hero.FightBegun += _ => roll.Reset();
         powerStrike.Struck += ctx =>
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.Chance, ctx)) return;
+            if (!roll.Roll(ctx, ProcKey, Tuned.Chance)) return;
             hero.CooldownOf(shieldSlam).GrantCharge(ctx.CurrentTime);
             hero.Auras.Apply(HoldTheLine.Empowered, ctx.CurrentTime);
         };

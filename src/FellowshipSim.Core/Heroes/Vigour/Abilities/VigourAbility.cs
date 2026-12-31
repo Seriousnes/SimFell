@@ -38,6 +38,20 @@ public abstract class VigourAbility : Ability
         if (cost > 0) Vigour.SpendMana(cost, ctx);
     }
 
+    protected bool Proliferates(SimTime now) => Vigour.Auras.HasAura(RunicProliferation.Buff, now);
+
+    protected Func<SimulationContext, double> RecapturedPower(SimulationContext cast, double keptPower, double proliferationPower)
+    {
+        var proliferated = Proliferates(cast.CurrentTime);
+        var powers = Vigour.RecapturedPowers.Select(capture => capture(cast)).ToList();
+        return ctx =>
+        {
+            var power = keptPower * (proliferated || Proliferates(ctx.CurrentTime) ? proliferationPower : 1.0);
+            foreach (var multiplier in powers) power *= multiplier(ctx);
+            return power;
+        };
+    }
+
     protected static double Falloff(int count, double threshold) =>
         threshold > 0 && count > threshold ? Math.Sqrt(threshold / count) : 1.0;
 }

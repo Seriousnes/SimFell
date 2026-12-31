@@ -34,7 +34,7 @@ public partial class Soulbrand : RuneAbility
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
-    private readonly record struct BrandState(PeriodicEffect Effect, double Power);
+    private readonly record struct BrandState(PeriodicEffect Effect, Func<SimulationContext, double> Power);
 
     private readonly Remnant _remnant;
     private readonly Tick _tick;
@@ -55,7 +55,7 @@ public partial class Soulbrand : RuneAbility
 
     protected override double ProliferationPower => Tuned.InstantResourceGainBuffRuneAbilityEnhancementMultiplier;
 
-    public event Action<SimulationContext, EnemyTarget, double, double>? BrandedEnemyDied;
+    public event Action<SimulationContext, EnemyTarget, double>? BrandedEnemyDied;
 
     public Soulbrand(Vigour owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -81,9 +81,8 @@ public partial class Soulbrand : RuneAbility
         ctx.EnemyDemising += (c, enemy) =>
         {
             if (!_brands.Remove(enemy, out var brand) || !brand.Effect.IsActive) return;
-            var left = (brand.Effect.End - c.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds;
-            var ticksLeft = Math.Max(0.0, left) / brand.Effect.PeriodSecondsAt(c.CurrentTime);
-            BrandedEnemyDied?.Invoke(c, enemy, ticksLeft, _tick.BaseDamage(c, enemy, brand.Power));
+            var left = brand.Effect.End - c.CurrentTime - SimTime.FromSeconds(AuraContainer.ExpiryLagSeconds);
+            BrandedEnemyDied?.Invoke(c, enemy, left.TotalSeconds);
             brand.Effect.Stop(c);
         };
     }
@@ -92,11 +91,12 @@ public partial class Soulbrand : RuneAbility
 
     public void Extend(SimulationContext ctx, double seconds)
     {
-        foreach (var (_, brand) in _brands)
+        foreach (var (enemy, brand) in _brands)
         {
             if (!brand.Effect.IsActive) continue;
-            var left = Math.Max(0.0, (brand.Effect.End - ctx.CurrentTime).TotalSeconds);
-            brand.Effect.Refresh(ctx, Math.Min(left + seconds, DurationSeconds));
+            var left = Math.Max(0.0, (brand.Effect.End - ctx.CurrentTime).TotalSeconds - AuraContainer.ExpiryLagSeconds);
+            var extended = Math.Min(left + seconds, DurationSeconds);
+            if (brand.Effect.Refresh(ctx, extended)) enemy.Auras.Apply(_debuff.WithDuration(extended), ctx.CurrentTime);
         }
     }
 
@@ -118,13 +118,14 @@ public partial class Soulbrand : RuneAbility
         var selected = ctx.Outcomes.SelectTargets(RemnantLogId, candidates, ctx);
         var struck = selected.Count > GrandDesignTargets ? selected.Take(GrandDesignTargets).ToList() : selected;
         PayRunes(ctx, grandDesign);
-        var power = Power(ctx, grandDesign);
-        foreach (var enemy in struck) Brand(ctx, enemy, power);
+        var tickPower = RecapturedPower(ctx, KeptPower(ctx, grandDesign), ProliferationPower);
+        var remnantPower = Power(ctx, grandDesign);
+        foreach (var enemy in struck) Brand(ctx, enemy, remnantPower, tickPower);
     }
 
-    private void Brand(SimulationContext ctx, EnemyTarget enemy, double power)
+    private void Brand(SimulationContext ctx, EnemyTarget enemy, double remnantPower, Func<SimulationContext, double> power)
     {
-        _remnant.DealDamage(ctx, enemy, power);
+        _remnant.DealDamage(ctx, enemy, remnantPower);
         if (DurationSeconds <= 0) return;
         if (_brands.TryGetValue(enemy, out var old) && old.Effect.IsActive && old.Effect.Refresh(ctx, DurationSeconds))
         {
@@ -141,7 +142,7 @@ public partial class Soulbrand : RuneAbility
             {
                 if (enemy.IsSleeping) return;
                 var brandPower = _brands.TryGetValue(enemy, out var brand) ? brand.Power : power;
-                _tick.DealDamage(c, enemy, brandPower * fraction);
+                _tick.DealDamage(c, enemy, brandPower(c) * fraction);
                 Vigour.GainRunes(Tuned.ResourceFractionGainPerTick * fraction, c);
                 Vigour.GainMana(Tuned.ManaGainPerTick * Vigour.ManaMax * fraction, c);
             },

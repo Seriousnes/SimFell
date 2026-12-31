@@ -156,7 +156,15 @@ public abstract class Hero : Actor
         return true;
     }
 
-    public virtual void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount) { }
+    public virtual void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
+    {
+        foreach (var absorb in member.Absorbs)
+        {
+            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
+            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
+            return;
+        }
+    }
 
     public virtual IReadOnlyList<int> MemberEffectLogIds => [];
 
@@ -164,6 +172,14 @@ public abstract class Hero : Actor
 
     public void RaiseMemberEffect(int logId, PartyMember member, double amount, SimulationContext ctx) =>
         OnMemberEffect?.Invoke(logId, member, amount, ctx);
+
+    public event Action<SimulationContext, PartyMember>? MemberDied;
+
+    internal void RaiseMemberDied(PartyMember member, SimulationContext ctx) => MemberDied?.Invoke(ctx, member);
+
+    public event Action<SimulationContext, PartyMember>? MemberRevived;
+
+    internal void RaiseMemberRevived(PartyMember member, SimulationContext ctx) => MemberRevived?.Invoke(ctx, member);
 
     public void AddLoggedPulse(ProcKey procKey, Action<SimulationContext, EnemyTarget?> pulse) => AddDefensiveProc(procKey, pulse);
 

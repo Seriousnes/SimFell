@@ -6,15 +6,18 @@ public partial class BeaconInTheDark : Talent
     public const int BuffEffectId = 1307;
     public static readonly AuraDef Buff = AuraDef.Effect(TalentName, BuffEffectId) with { IsProc = true };
 
+    private readonly ControlledRandomBool _stream = new();
+
     public override string Name => TalentName;
     public override int Id => TalentId;
 
     public override void Bind(Hero hero)
     {
         var vigour = (Vigour)hero;
+        hero.FightBegun += _ => _stream.Reset();
         void Roll(SimulationContext ctx)
         {
-            if (!ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) return;
+            if (!_stream.Roll(ctx, ProcKey, Tuned.ProcChance)) return;
             hero.Auras.Apply(Buff, ctx.CurrentTime);
             hero.CooldownOf(vigour.RadiantBlast).ResetAll();
         }

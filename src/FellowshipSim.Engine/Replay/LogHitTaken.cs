@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace FellowshipSim.Engine.Replay;
@@ -36,7 +37,9 @@ public class LogHitTaken
 
     [JsonPropertyName(ReplayScriptFields.ResourceSharesBefore)] public Dictionary<int, double>? ResourceSharesBefore { get; set; }
 
-    [JsonPropertyName(ReplayScriptFields.ToughnessTierShare)] public double? ToughnessTierShare { get; set; }
+    [JsonExtensionData] public Dictionary<string, JsonElement>? HeroValues { get; set; }
+
+    public double? HeroValue(string name) => HeroValues != null && HeroValues.TryGetValue(name, out var value) ? value.GetDouble() : null;
 
     public double? ResourceShare(int logType)
     {

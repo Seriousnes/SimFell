@@ -26,5 +26,11 @@ public partial class HarmonizingRefractions : Legendary
             vigour.Auras.ConsumeStack(Buff, ctx.CurrentTime);
             return Tuned.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier;
         });
+        vigour.RecapturedPowers.Add(cast =>
+        {
+            var heldAtCast = vigour.Auras.HasAura(Buff, cast.CurrentTime);
+            return ctx => heldAtCast || vigour.Auras.HasAura(Buff, ctx.CurrentTime)
+                ? Tuned.TalentSpiritProcBuffNextRuneSpenderIncreasedPowerMultiplier : 1.0;
+        });
     }
 }

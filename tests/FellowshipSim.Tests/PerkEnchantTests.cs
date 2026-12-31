@@ -163,6 +163,22 @@ public class PerkEnchantTests
     }
 
     [Fact]
+    public void Vigours_Levitate_1003_Triggers_The_Viper_For_8_Seconds_And_Lightshapers_Ward_Does_Not()
+    {
+        var (ctx, enemy) = Fight("Vigour", TheViper.ProtectiveEnchantId);
+        Cast(ctx, ctx.Player.GetAbility<Core.Heroes.Vigour.Abilities.LightshapersWard>()!, enemy);
+        Assert.False(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        var levitate = ctx.Player.GetAbility<Core.Heroes.Vigour.Abilities.Levitate>()!;
+        Assert.Equal(1003, levitate.Id);
+        var start = ctx.CurrentTime;
+        Cast(ctx, levitate, enemy);
+        ctx.RunUntil(start + SimTime.FromSeconds(7.9));
+        Assert.True(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+        ctx.RunUntil(start + SimTime.FromSeconds(8.1));
+        Assert.False(ctx.Player.Auras.HasAura(TheViper.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
     public void Rimes_Frost_Ward_Triggers_The_Dragons_10_Percent_Absorb_And_The_Viper()
     {
         var (ctx, enemy) = Fight("Rime", TheDragon.ProtectiveEnchantId, TheViper.ProtectiveEnchantId);

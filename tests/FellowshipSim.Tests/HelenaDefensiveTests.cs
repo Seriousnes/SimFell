@@ -170,6 +170,78 @@ public class HelenaDefensiveTests
         Assert.Equal(0.8, secondHero.GetAbility<HoldTheLine>()!.ApplyBarrier(secondContext)!.ConsumptionScaler, 9);
     }
 
+    private static Absorb BarrierLeftWith(SimulationContext ctx, HoldTheLine holdTheLine, double left)
+    {
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        while (barrier.Amount > left + 1) ctx.HeroMember.TakeMitigatedDamage((barrier.Amount - left) / 2, ctx);
+        return barrier;
+    }
+
+    [Theory]
+    [InlineData(1.0, 1.5)]
+    [InlineData(0.4, 0.9)]
+    public void A_Barrier_On_A_Running_Barrier_Adds_A_Quarter_Of_Twice_The_Pool_By_GA_Warmaster_MeleeCleave_2200_To_4230(double left, double after)
+    {
+        var (ctx, hero, _, _) = Fight();
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        var pool = holdTheLine.BarrierAmount(ctx.CurrentTime);
+        var barrier = BarrierLeftWith(ctx, holdTheLine, left * pool);
+        ctx.RunUntil(SimTime.FromSeconds(5));
+        Assert.Same(barrier, holdTheLine.ApplyBarrier(ctx));
+        Assert.Same(barrier, Assert.Single(ctx.HeroMember.Absorbs));
+        Assert.Equal(after * pool, barrier.Amount, 1.5);
+        Assert.Equal(17.0, barrier.EndTime.TotalSeconds, 6);
+    }
+
+    [Fact]
+    public void A_Renewed_Barrier_Loses_Unscarred_Souls_0_8_Consumption_By_The_Absorption_Hook_At_0x145071042()
+    {
+        var (ctx, hero, _, _) = Fight(UnscarredSoul.TalentId);
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        Assert.Equal(0.8, ConsumedShare());
+        holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(1.0, ConsumedShare());
+        ctx.RunUntil(SimTime.FromSeconds(13));
+        barrier = holdTheLine.ApplyBarrier(ctx)!;
+        Assert.Equal(0.8, ConsumedShare());
+
+        double ConsumedShare()
+        {
+            var before = barrier.Amount;
+            ctx.HeroMember.TakeMitigatedDamage(1000, ctx);
+            return Math.Round((before - barrier.Amount) / 1000, 6);
+        }
+    }
+
+    [Fact]
+    public void Barriers_Stop_At_The_Rounded_Double_Of_The_Pool_By_GA_Warmaster_MeleeCleave_3709_To_4146()
+    {
+        var (ctx, hero, _, _) = Fight();
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        var cap = Math.Round(2 * holdTheLine.BarrierAmount(ctx.CurrentTime));
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        for (var i = 0; i < 4; i++) holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(cap, barrier.Amount, 6);
+        hero.Auras.Apply(AuraDef.Internal("Test Weakness", 0, 1, StatModifier.More(StatType.PrimaryAttribute, 0.5)), ctx.CurrentTime);
+        holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(cap, barrier.Amount, 6);
+    }
+
+    [Fact]
+    public void The_Added_Barrier_Has_The_Incoming_Absorption_Multiplier_Alone_By_GA_Warmaster_MeleeCleave_3065()
+    {
+        var (ctx, hero, _, _) = Fight();
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        hero.Auras.Apply(AuraDef.Internal("Test Absorption", 0, 1, StatModifier.More(StatType.IncomingAbsorptionMultiplier, 0.5),
+            StatModifier.More(StatType.OutgoingAbsorptionMultiplier, 1.15)), ctx.CurrentTime);
+        var pool = holdTheLine.BarrierAmount(ctx.CurrentTime);
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        Assert.Equal(0.5 * 1.15 * pool, barrier.Amount, 6);
+        holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(0.5 * 1.15 * pool + 0.25 * Math.Round(2 * 0.5 * pool), barrier.Amount, 6);
+    }
+
     [Theory]
     [InlineData(false, 6, 0.05)]
     [InlineData(true, 12, 0.04)]
@@ -232,22 +304,106 @@ public class HelenaDefensiveTests
     }
 
     [Fact]
-    public void Second_Wind_Comes_At_30_Percent_Of_Max_Health_Prevented()
+    public void Second_Wind_Comes_With_The_Hit_After_29_Percent_Of_Max_Health_Prevented_As_Effect_1214_Has_29_Stacks()
     {
         var (ctx, hero, enemy, _) = Fight(SecondWind.TalentId);
-        var max = ctx.HeroMember.Health.Max;
-        var perHit = 1000 * Passive * 0.65 * 0.35 / 0.65;
-        var needed = (int)Math.Ceiling(0.3 * max / perHit);
-        for (var i = 0; i < needed - 1; i++)
+        var needed = (int)Math.Ceiling(0.29 * ctx.HeroMember.Health.Max / (1000 * Passive * 0.35));
+        void Hit()
         {
             SetToughness(hero, 1.0);
+            ctx.HeroMember.Health.Restore(1e9, ctx);
             ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
         }
-        Assert.False(hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime));
-        SetToughness(hero, 1.0);
-        ctx.DealDamageTo(ctx.HeroMember, Magic(enemy, 1000));
-        Assert.True(hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime));
+        bool Up() => hero.Auras.HasAura(SecondWind.Buff, ctx.CurrentTime);
+        void BuildUp()
+        {
+            for (var i = 0; i < needed; i++)
+            {
+                Hit();
+                Assert.False(Up());
+            }
+            Hit();
+            Assert.True(Up());
+        }
+        BuildUp();
+        for (var i = 0; i < needed; i++) Hit();
         Assert.Equal(14.0, SecondWind.Buff.Duration.TotalSeconds);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(14.1));
+        Assert.False(Up());
+        BuildUp();
+    }
+
+    [Fact]
+    public void Punishing_Strikes_Rolls_A_Block_With_ControlledRandomBools_0_06()
+    {
+        var (ctx, hero, enemy, hits) = Fight(PunishingStrikes.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == PunishingStrikes.ProcKey ? false : null);
+        ctx.Outcomes = procs;
+        hits.Outcome = IncomingHitOutcome.Block;
+        for (var i = 0; i < 3; i++)
+            ctx.DealDamageTo(ctx.HeroMember, new IncomingHit(enemy, 1, "Attack", 10, DamageSchool.Physical, EffectCalculationPresets.EnemyPhysicalAutoAttack.Flags));
+        Assert.Equal([1 - 0.99435335, 1 - Math.Pow(0.99435335, 2), 1 - Math.Pow(0.99435335, 3)], procs.ChancesOf(PunishingStrikes.ProcKey), (a, b) => Math.Abs(a - b) < 1e-6);
+        Assert.False(hero.Auras.HasAura(PunishingStrikes.Buff, ctx.CurrentTime));
+    }
+
+    [Theory]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, true)]
+    [InlineData(false, true, true)]
+    public void Attack_Rolls_A_Miss_Of_0_05_Then_A_Dodge_Of_0_05_And_Either_Deals_No_Damage_As_Attribute_Gather_145095CF5(bool misses, bool dodges, bool avoided)
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == Attack.MissedProcKey ? misses : key == Attack.DodgedProcKey ? dodges : null);
+        ctx.Outcomes = procs;
+        var dealt = new List<double>();
+        hero.OnDamageDealt += (in hit) => { if (hit.AbilityId == 978) dealt.Add(hit.Amount); };
+        hero.GetAbility<Attack>()!.ResolveCast(ctx, enemy);
+        Assert.Equal([0.05], procs.ChancesOf(Attack.MissedProcKey));
+        Assert.Equal(misses ? [] : [0.05], procs.ChancesOf(Attack.DodgedProcKey));
+        Assert.Equal(avoided, dealt.Sum() == 0);
+    }
+
+    [Fact]
+    public void An_Enemy_That_Casts_Has_No_Dodge()
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == Attack.MissedProcKey ? false : null);
+        ctx.Outcomes = procs;
+        enemy.BeginCast(ctx, "Bolt", 3.0);
+        hero.GetAbility<Attack>()!.ResolveCast(ctx, enemy);
+        Assert.Equal([0.0], procs.ChancesOf(Attack.DodgedProcKey));
+    }
+
+    [Fact]
+    public void Sword_And_Board_Rolls_A_Power_Strike_With_ControlledRandomBools_0_5()
+    {
+        var (ctx, hero, enemy, _) = Fight(SwordAndBoard.TalentId);
+        var procs = new ForcedProcs(ctx.Outcomes, key => key == SwordAndBoard.ProcKey ? false : null);
+        ctx.Outcomes = procs;
+        for (var i = 0; i < 3; i++) hero.GetAbility<PowerStrike>()!.ResolveCast(ctx, enemy);
+        Assert.Equal([1 - 0.64523506, 1 - Math.Pow(0.64523506, 2), 1 - Math.Pow(0.64523506, 3)], procs.ChancesOf(SwordAndBoard.ProcKey), (a, b) => Math.Abs(a - b) < 1e-6);
+    }
+
+    [Theory]
+    [InlineData(2.0, 15.6)]
+    [InlineData(10.0, 14.0)]
+    public void Sweeping_Strikes_Bleed_Refreshes_To_12_Seconds_And_At_Most_3_6_Left_And_Keeps_Its_1_5_Second_Timer(double refreshAt, double seconds)
+    {
+        var (ctx, hero, enemy, _) = Fight();
+        var bleed = hero.GetAbility<SweepingStrikeBleed>()!;
+        var ticks = new List<double>();
+        hero.OnDamageDealt += (in hit) => { if (hit.AbilityId == 1001276) ticks.Add(hit.Timestamp.TotalSeconds); };
+        var start = ctx.CurrentTime;
+        bleed.ApplyTo(ctx, enemy);
+        ctx.RunUntil(start + SimTime.FromSeconds(refreshAt));
+        var interval = ticks[0] - start.TotalSeconds;
+        bleed.ApplyTo(ctx, enemy);
+        Assert.Equal(seconds, (enemy.Auras.Get(SweepingStrikeBleed.Debuff, ctx.CurrentTime)!.ExpiresAt - ctx.CurrentTime).TotalSeconds, 0.1);
+        ctx.RunUntil(start + SimTime.FromSeconds(refreshAt + seconds - 0.2));
+        Assert.True(bleed.IsOn(enemy, ctx));
+        for (var i = 1; i < ticks.Count; i++) Assert.Equal(interval, ticks[i] - ticks[i - 1], 0.02);
+        ctx.RunUntil(start + SimTime.FromSeconds(refreshAt + seconds + 0.2));
+        Assert.False(bleed.IsOn(enemy, ctx));
     }
 
     private readonly record struct ShieldMasteryFight(SimulationContext Ctx, Helena Hero, EnemyTarget Enemy, ScriptedIncomingHits Hits,
@@ -374,5 +530,53 @@ public class HelenaDefensiveTests
         Assert.Equal(0.49, hero.ToughnessShare, 9);
         ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(10));
         Assert.Equal(0.48, hero.ToughnessShare, 9);
+    }
+
+    [Theory]
+    [InlineData(1, 1.15)]
+    [InlineData(4, 0.65)]
+    [InlineData(16, 0.4)]
+    public void Effect_1239_Adds_15_Percent_To_Effect_1274s_Falloff(int enemies, double damageScale)
+    {
+        var (ctx, hero, enemy, _) = Fight(MartialCommand.TalentId);
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(i + 1, 1, "Enemy");
+        hero.Auras.Apply(Siegebreaker.Buff, ctx.CurrentTime);
+        var scales = DamageScales(ctx, hero, hero.GetAbility<SweepingStrike>()!, enemy, 981, 3.756);
+        Assert.Equal(enemies, scales.Count);
+        Assert.All(scales, scale => Assert.Equal(damageScale, scale, 9));
+    }
+
+    private sealed class EvenHits(IOutcomeSource inner) : OutcomeSourceDecorator(inner)
+    {
+        public override HitOutcome ResolveHit(in HitRequest hit, SimulationContext ctx) => Inner.ResolveHit(hit, ctx) with { IsCrit = false, Spread = 1.0 };
+    }
+
+    private static List<double> DamageScales(SimulationContext ctx, Helena hero, Ability ability, EnemyTarget enemy, int logId, double coefficient)
+    {
+        ctx.Outcomes = new EvenHits(ctx.Outcomes);
+        var scales = new List<double>();
+        hero.OnDamageDealt += (in hit) =>
+        {
+            if (hit.AbilityId == logId) scales.Add(hit.Amount / (coefficient * hero.PrimaryAttribute(hit.Timestamp)));
+        };
+        Cast(ctx, ability, enemy);
+        return scales;
+    }
+
+    [Theory]
+    [InlineData(1, false, 1.15)]
+    [InlineData(12, false, 0.65)]
+    [InlineData(1, true, 2.15)]
+    [InlineData(12, true, 1.65)]
+    public void Effect_1239_And_The_Punishing_Strikes_Factor_Of_2_Add_To_Measured_Strikes_Falloff_As_GE_Warmaster_LightMelee_Damage(
+        int enemies, bool punishingStrikes, double damageScale)
+    {
+        var (ctx, hero, enemy, _) = Fight(MartialCommand.TalentId, PunishingStrikes.TalentId);
+        for (var i = 1; i < enemies; i++) ctx.AddEnemy(i + 1, 1, "Enemy");
+        hero.Auras.Apply(Siegebreaker.Buff, ctx.CurrentTime);
+        if (punishingStrikes) hero.Auras.Apply(PunishingStrikes.Buff, ctx.CurrentTime);
+        var scales = DamageScales(ctx, hero, hero.GetAbility<MeasuredStrike>()!, enemy, 980, 0.71);
+        Assert.Equal(enemies, scales.Count);
+        Assert.All(scales, scale => Assert.Equal(damageScale, scale, 9));
     }
 }

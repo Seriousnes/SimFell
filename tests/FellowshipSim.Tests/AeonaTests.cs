@@ -437,6 +437,26 @@ public class AeonaTests
     }
 
     [Fact]
+    public void A_Logged_Absorbed_Part_On_A_Member_Is_Stagger_For_1002739_And_Taken_From_Oblivions_Embrace_For_1002736_By_Its_AbsorbConsumptionScaler_Of_0_5()
+    {
+        var (ctx, hero, enemy) = Fight([OblivionsEmbrace.TalentId]);
+        foreach (var partyMember in ctx.Party) partyMember.Health.Set(partyMember.Health.Max, ctx);
+        hero.GainChrona(ctx, 30);
+        hero.Oblivion.Execute(ctx, enemy);
+        var member = ctx.Party.First(m => m.AbsorbAmount(ctx.CurrentTime) > 0);
+        var full = member.AbsorbAmount(ctx.CurrentTime);
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+
+        hero.TakeLoggedMemberAbsorbed(ctx, member, LogIds.Effect(DeferredFate.AuraEffectId), 100);
+        Assert.Equal(100, hero.DeferredFate.StaggerOf(member), 6);
+        Assert.Equal(full, member.AbsorbAmount(ctx.CurrentTime), 6);
+
+        hero.TakeLoggedMemberAbsorbed(ctx, member, LogIds.Effect(OblivionsEmbrace.AbsorbEffectId), full);
+        Assert.Equal(100, hero.DeferredFate.StaggerOf(member), 6);
+        Assert.Equal(full * 0.5, member.AbsorbAmount(ctx.CurrentTime), 6);
+    }
+
+    [Fact]
     public void Resonant_Fate_Gives_Amend_Fates_Member_12_Percent_Reduction_At_100_Stacks()
     {
         var (ctx, hero, enemy) = Fight([ResonantFate.TalentId]);
