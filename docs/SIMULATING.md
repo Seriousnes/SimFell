@@ -94,6 +94,8 @@ ability has five more values:
   of the main hit changes with it.
 - Of two lines of one value, the later one wins.
 - A line that matches nothing in the build is a problem of its line.
+- `override.sigil.patient_soul.uptime=0.8` sets the share of the fight Patient Soul is up, from 0 to 1 (1). The Expertise Rating is on
+  while the buff is up. The max health is its mean over the fight at every moment.
 - A number that gives a fight no end, an error or no finite result, or a fight that takes over 10 seconds of real time (60 in
   the browser app), ends the sim with one problem that names its overrides:
   `The fight has no end with these overrides: talent.bursting_swallows.proc_chance=1`.
