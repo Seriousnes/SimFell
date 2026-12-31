@@ -10,6 +10,8 @@ internal sealed class GuardedOutcomes(FightGuard guard, IOutcomeSource outcomes)
 
     public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => At(ctx).RollProc(procKey, chance, ctx, target);
 
+    public bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => outcomes.StrikesFromBehind(damageLogId, target, ctx);
+
     public IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
         At(ctx).SelectTargets(damageLogId, candidates, ctx);
 

@@ -410,6 +410,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
         return procced;
     }
 
+    public bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) =>
+        _hits.StruckFromBehind(damageLogId, target, ctx.CurrentTime.TotalSeconds, _options) ?? ctx.Player.Position == HeroPosition.Back;
+
     private bool ClaimResourceEvidence(ProcEvidence.Evidence evidence, SimulationContext ctx)
     {
         if (!_resourceRises.TryGetValue(evidence, out var rises))
@@ -847,6 +850,15 @@ public sealed class HitLedger
             if (filter(damage)) return damage;
         }
         return null;
+    }
+
+    private const double SideDelaySeconds = 0.05;
+
+    public bool? StruckFromBehind(int logId, EnemyTarget target, double now, ReplayOptions options)
+    {
+        var hit = Peek(logId, now - options.SameTickSeconds, now + options.SameTickSeconds + SideDelaySeconds,
+            h => h.Target.Id == target.Id && h.Target.Instance == target.InstanceId && !IsAccountedFor(h));
+        return hit?.FromBehind ?? (hit?.HitType == ReplayScriptBuilder.HitTypeDodge ? false : null);
     }
 
     public int TotalHits => _all.Count;

@@ -36,6 +36,8 @@ public interface IOutcomeSource
 {
     bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null);
 
+    bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => ctx.Player.Position == HeroPosition.Back;
+
     IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx);
 
     EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null);
@@ -85,6 +87,8 @@ public class RandomOutcomeSource : IOutcomeSource
     }
 
     public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
+
+    public virtual bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => ctx.Player.Position == HeroPosition.Back;
 
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 
