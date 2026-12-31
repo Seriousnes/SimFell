@@ -348,11 +348,6 @@ public abstract class Ability
         bool notReflectable = false) =>
         ctx.ApplyHeal(Owner, this, member, amount * Owner.AbilityHealMultiplier(this, ctx.CurrentTime), canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId, notReflectable);
 
-    public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
-        double periodSeconds, TickHaste tickHaste, string? name = null, int? logId = null) =>
-        PeriodicEffect.BeginHasted(ctx, Owner, name ?? Name, durationSeconds, periodSeconds, tickOnStart: false, partialFinalTick: true,
-            onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true, logId), tickHaste: tickHaste);
-
     public IReadOnlyList<PartyMember> AreaMembers(SimulationContext ctx, double members, int? logId = null) =>
         ctx.Outcomes.SelectMembers(logId ?? HealLogId, ctx.Party, members, ctx);
 
