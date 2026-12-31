@@ -7,6 +7,6 @@ internal static class HeroReplayParts
 {
     public static readonly HeroReplayPart[] All =
     [
-        new(Helena.HeroName, (owner, player) => new ToughnessScriptPart(owner, player), ctx => new ToughnessHitPart(ctx)),
+        new(Helena.HeroName, (owner, player) => new ToughnessScriptPart(owner, player), (_, ctx) => new ToughnessHitPart(ctx)),
     ];
 }
