@@ -525,6 +525,7 @@ internal sealed class BoundCooldown(Hero hero, Ability ability, BoundCooldown.Co
     public static BoundExpression For(Hero hero, Ability? ability, string property)
     {
         var read = PropertyExpression.CooldownPropertyOf(property);
+        if (ability?.ChargeAura is { } charge) return new BoundAuraCharges(hero, ability, charge, read);
         if (ability != null) return new BoundCooldown(hero, ability, read);
         return new BoundConstant(read is CooldownProperty.Ready or CooldownProperty.Charges or CooldownProperty.ChargesFractional ? 1.0 : 0.0);
     }

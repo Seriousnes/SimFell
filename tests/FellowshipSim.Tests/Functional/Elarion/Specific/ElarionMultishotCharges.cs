@@ -158,14 +158,35 @@ public class ElarionMultishotCharges
     [Theory]
     [InlineData(0, false)]
     [InlineData(2, true)]
-    public void A_List_Reads_The_Charges_By_The_Buffs_Name(int stacks, bool acts)
+    public void A_List_Reads_The_Charges_As_Those_Of_Any_Ability(int stacks, bool acts)
+    {
+        var fight = StepFights.Elarion();
+        fight.Cast<SkystridersSupremacy>();
+        if (stacks > 0) fight.Apply(Multishot.Charge, stacks: stacks);
+
+        var list = AplParser.ParseScript("actions=multishot,if=charges=2&cooldown.multishot.charges=2&cooldown.multishot.up").Bind(fight.Hero);
+
+        Assert.Equal(acts, list.TryAct(fight.Context));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, double.MaxValue, double.MaxValue)]
+    [InlineData(2, 2, 1, 0, double.MaxValue)]
+    [InlineData(5, 5, 1, 0, 0)]
+    public void Each_Cooldown_Value_Of_Multishot_Follows_Its_Charges(int stacks, double charges, double ready, double remains, double fullRecharge)
     {
         var fight = StepFights.Elarion();
         if (stacks > 0) fight.Apply(Multishot.Charge, stacks: stacks);
 
-        var list = AplParser.ParseScript("actions=multishot,if=buff.multishot_charge.up&buff.multishot_charge.stack=2").Bind(fight.Hero);
+        Assert.Equal(charges, Read("charges"));
+        Assert.Equal(charges, Read("charges_fractional"));
+        Assert.Equal(ready, Read("ready"));
+        Assert.Equal(remains, Read("remains"));
+        Assert.Equal(fullRecharge, Read("full_recharge_time"));
+        Assert.Equal(0, Read("duration"));
 
-        Assert.Equal(acts, list.TryAct(fight.Context));
+        double Read(string property) =>
+            AplParser.ParseExpression($"cooldown.multishot.{property}").EvaluateNumeric(fight.Hero, fight.Context);
     }
 
     [Fact]
@@ -183,8 +204,13 @@ public class ElarionMultishotCharges
     }
 
     [Fact]
-    public void The_Editors_Complete_The_Charges_Name() =>
-        Assert.Contains("multishot_charge", Completions.For(AplVocabulary.For("Elarion"), "buff.multi").Select(item => item.Text));
+    public void The_Editors_Name_The_Charges_By_The_Cooldown_Alone()
+    {
+        var vocabulary = AplVocabulary.For("Elarion");
+
+        Assert.Contains("charges", Completions.For(vocabulary, "cooldown.multishot.").Select(item => item.Text));
+        Assert.DoesNotContain("multishot_charge", Completions.For(vocabulary, "buff.multi").Select(item => item.Text));
+    }
 
     [Fact]
     public void The_Last_Fervent_Supremacy_And_Focused_Expanse_Stacks_Spend_No_Charge_By_Multishots_End_Graph()

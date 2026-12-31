@@ -9,6 +9,8 @@ public partial class Multishot : ElarionAbility
 
     public static readonly AuraDef Charge = AuraDef.Tuned(t => AuraDef.Internal("Multishot Charge", 0, t.Of<Tuning>().ChargeMaxStacks));
 
+    public override AuraDef? ChargeAura => Charge;
+
     public List<EmpoweringBuff> EmpoweringBuffs { get; } = new();
 
     public List<Func<SimTime, bool, double>> DamageMultipliers { get; } = new();

@@ -212,6 +212,8 @@ public abstract class Ability
 
     public virtual AuraDef? RecastEnds => null;
 
+    public virtual AuraDef? ChargeAura => null;
+
     public virtual SimTime NextCastChange(SimulationContext ctx) =>
         Cooldown > SimTime.Zero && Owner.FindCooldown(this) is { } state && state.ChargesAt(ctx.CurrentTime) == 0
             ? state.NextChargeAt

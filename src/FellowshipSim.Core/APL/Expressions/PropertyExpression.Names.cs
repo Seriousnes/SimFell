@@ -126,11 +126,11 @@ public partial class PropertyExpression
     {
         ["ready"] = new(new("Ready", "1 if the ability has a charge ready. Otherwise 0."), BoundCooldown.CooldownProperty.Ready),
         ["up"] = new(new("Ready (up)", "The same value as ready: 1 if the ability has a charge ready. Otherwise 0."), BoundCooldown.CooldownProperty.Ready),
-        [RemainsProperty] = new(new("Time until ready", "Seconds until the ability has a charge ready. 0 if a charge is ready now."), BoundCooldown.CooldownProperty.Remains),
+        [RemainsProperty] = new(new("Time until ready", "Seconds until the ability has a charge ready. 0 if a charge is ready now. For an ability with charges that no cooldown recharges (Multishot), the value without a charge is a very large number."), BoundCooldown.CooldownProperty.Remains),
         ["charges"] = new(new("Charges", "The number of charges that are ready now."), BoundCooldown.CooldownProperty.Charges),
         ["duration"] = new(new("Cooldown", "The base cooldown of the ability, in seconds."), BoundCooldown.CooldownProperty.Duration),
         ["full_recharge_time"] = new(new("Time to full charges",
-                "Seconds until all charges of the ability are ready. The value is the time that remains on the charge that recharges now, plus a full cooldown for each other missing charge. 0 if all charges are ready."),
+                "Seconds until all charges of the ability are ready. The value is the time that remains on the charge that recharges now, plus a full cooldown for each other missing charge. 0 if all charges are ready. For an ability with charges that no cooldown recharges (Multishot), the value with a charge missing is a very large number."),
             BoundCooldown.CooldownProperty.FullRechargeTime),
         ["charges_fractional"] = new(new("Charges (fractional)",
                 "The number of charges that are ready, plus the recharged part of the next charge. Example: 1.25 is a ready charge and a quarter of the next charge. If all charges are ready, the value is equal to charges."),
