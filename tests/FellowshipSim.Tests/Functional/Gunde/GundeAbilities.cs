@@ -159,22 +159,32 @@ public class GundeAbilities
         Assert.Empty(fight.Damage("Rend"));
     }
 
-    [Fact]
-    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_Of_The_34_Percent_From_The_Front_By_The_Binary_And_Logged_Swings()
+    [Theory]
+    [InlineData(HeroPosition.Back, 0.0)]
+    [InlineData(HeroPosition.Front, 0.05)]
+    public void Attack_Misses_5_Percent_From_Each_Side_And_Is_Dodged_5_Percent_From_The_Front_Alone_By_The_Binary(HeroPosition position, double dodge)
     {
         var fight = StepFights.Gunde();
+        fight.Hero.Position = position;
         var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
 
         fight.CastWhenReady("Attack");
 
         Assert.Equal(0.05, Assert.Single(procs.ChancesOf(Attack.MissedProcKey)), 9);
-        Assert.Equal(0.017, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+        Assert.Equal(dodge, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+    }
+
+    [Fact]
+    public void A_Sims_Gunde_Attacks_From_Behind()
+    {
+        Assert.Equal(HeroPosition.Back, StepFights.Gunde().Hero.Position);
     }
 
     [Fact]
     public void An_Enemy_With_A_Cast_Dodges_No_Attack_By_The_Binary()
     {
         var fight = StepFights.Gunde();
+        fight.Hero.Position = HeroPosition.Front;
         var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
 
         fight.Enemy.BeginCast(fight.Context, "Test Cast", 5);
