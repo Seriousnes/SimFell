@@ -136,6 +136,28 @@ public class VigourTests
     }
 
     [Fact]
+    public void A_Rune_Of_Renewal_Is_Gone_From_A_Revived_Member_By_Effect_1316s_RemoveOnDeath()
+    {
+        var (ctx, hero, _) = Fight(GreaterRenewal.TalentId);
+        var heals = Heals(hero);
+        var member = ctx.HeroMember;
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1);
+        ctx.Kill(member);
+        Assert.False(hero.RuneOfRenewal.HasRune(member, ctx.CurrentTime));
+        Assert.True(ctx.Revive(member, 0.1));
+        Assert.False(hero.RuneOfRenewal.HasRune(member, ctx.CurrentTime));
+
+        hero.GreaterHeal.Execute(ctx, ctx.ActiveEnemies[0]);
+        RunTo(ctx, 1.1);
+        Assert.DoesNotContain(heals, heal => heal.Id == RuneOfRenewal.EchoLogId);
+
+        hero.RuneOfRenewal.Execute(ctx, ctx.ActiveEnemies[0]);
+        var runes = heals.Where(heal => heal.Id == RuneOfRenewal.AbilityId).ToList();
+        Assert.Equal(1.0, runes[1].Raw / runes[0].Raw, 9);
+    }
+
+    [Fact]
     public void Luminous_Barrier_Absorbs_12_128_Intellect()
     {
         var (ctx, hero, _) = Fight();

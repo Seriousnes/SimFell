@@ -33,6 +33,11 @@ public partial class RuneOfRenewal : RuneAbility
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         TargetKind = AbilityTargetKind.LivingMember;
+        owner.MemberDied += (_, member) =>
+        {
+            _runes.Remove(member);
+            _runeScales.Remove(member);
+        };
     }
 
     public AuraDef Buff => AuraDef.Effect(AbilityName, BuffEffectId, DurationSeconds, 1, [.. RuneModifiers]);
