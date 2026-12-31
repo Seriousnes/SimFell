@@ -5,8 +5,6 @@ namespace FellowshipSim.Core.Heroes.Xavian;
 
 public sealed partial class Xavian : Hero
 {
-    public const double SpiritOfHeroismManaRegen = 6.0;
-
     public static readonly AuraDef SpiritOfHeroismBuff = AuraDef.Effect("Spirit of Heroism", 2662, SpiritOfHeroismSeconds,
         modifiers: StatModifier.Add(StatType.Haste, SpiritOfHeroismHaste)) with { KeepsOnDeath = true };
 
@@ -37,6 +35,8 @@ public sealed partial class Xavian : Hero
 
     public double ManaHeld => ResourceAmount(Mana);
 
+    public ManaRegeneration ManaRegeneration { get; private set; } = null!;
+
     public int SwiftReprievals(SimTime now) => Auras.GetStacks(SwiftReprieval, now);
 
     public event Action<SimulationContext, Ability>? OffensiveAbilityUsed;
@@ -53,6 +53,9 @@ public sealed partial class Xavian : Hero
         ClassHealTuning = Tuned.HeroBalancingHealAura;
         Stats.BaseHealth = Tuned.HeroBaseHealth;
         Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
+        ManaRegeneration = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
+            Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime) { SpiritOfHeroismOutOfCombat = false };
+        ManaRegeneration.Multipliers.Add(ctx => ManaRegeneration.InCombat(ctx) ? 1.0 + SpiritPercent(ctx.CurrentTime) : 1.0);
 
         Abilities.Add(new Attack(this));
         Abilities.Add(new SunStrike(this));
@@ -178,26 +181,7 @@ public sealed partial class Xavian : Hero
 
     public bool RollBrilliantSpirit(SimulationContext ctx) => TriggerSpiritRefund(null, 0.0, ctx, SpiritPercent(ctx.CurrentTime), _brilliantSpiritStream);
 
-    public double ManaPerSecond(SimulationContext ctx)
-    {
-        var now = ctx.CurrentTime;
-        var inCombat = ctx.ActiveEnemies.Count > 0;
-        var rate = inCombat ? Tuned.HeroManaRegenRate : Tuned.HeroOutOfCombatManaRegenRate;
-        var tick = inCombat ? Tuned.HeroManaRegenTickTime : Tuned.HeroOutOfCombatManaRegenTickTime;
-        var perSecond = Tuned.HeroMaxMana * rate / tick * (1.0 + SpiritPercent(now));
-        if (Auras.HasAura(SpiritOfHeroismBuff, now)) perSecond *= Tuned.SpiritOfHeroismManaRegen;
-        return perSecond;
-    }
-
-    protected override void OnFightBegins(SimulationContext ctx)
-    {
-        void Tick(SimulationContext tickContext)
-        {
-            GainMana(ManaPerSecond(tickContext) * Tuned.HeroManaRegenTickTime, tickContext);
-            tickContext.Schedule(SimTime.FromSeconds(Tuned.HeroManaRegenTickTime), Tick, "Mana regeneration");
-        }
-        ctx.Schedule(SimTime.FromSeconds(Tuned.HeroManaRegenTickTime), Tick, "Mana regeneration");
-    }
+    protected override void OnFightBegins(SimulationContext ctx) => ManaRegeneration.Start(ctx);
 
     public override void ResetForIteration()
     {

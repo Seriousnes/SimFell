@@ -26,22 +26,28 @@ public sealed class ManaRegeneration
     public double OutOfCombatRate { get; }
     public double OutOfCombatTickSeconds { get; }
 
-    public List<Func<SimTime, double>> Multipliers { get; } = new();
+    public List<Func<SimulationContext, double>> Multipliers { get; } = new();
+
+    public bool SpiritOfHeroismOutOfCombat { get; init; } = true;
+
+    public static bool InCombat(SimulationContext ctx) => ctx.ActiveEnemies.Count > 0;
+
+    private bool SpiritOfHeroismApplies(SimulationContext ctx) =>
+        (SpiritOfHeroismOutOfCombat || InCombat(ctx)) && _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, ctx.CurrentTime);
 
     public double TickPeriod(SimulationContext ctx)
     {
-        var tickSeconds = ctx.ActiveEnemies.Count > 0 ? TickSeconds : OutOfCombatTickSeconds;
-        var seconds = _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, ctx.CurrentTime) ? tickSeconds * SpiritOfHeroismTickTimeMultiplier : tickSeconds;
+        var tickSeconds = InCombat(ctx) ? TickSeconds : OutOfCombatTickSeconds;
+        var seconds = SpiritOfHeroismApplies(ctx) ? tickSeconds * SpiritOfHeroismTickTimeMultiplier : tickSeconds;
         var frames = Math.Ceiling(seconds / PeriodicEffect.ServerFrameSeconds - Tolerance.CountRounding);
         return Math.Max(1.0, frames) * PeriodicEffect.ServerFrameSeconds;
     }
 
     public double PerTick(SimulationContext ctx)
     {
-        var now = ctx.CurrentTime;
-        var perTick = _hero.Resources.Get(_mana).Max * (ctx.ActiveEnemies.Count > 0 ? Rate : OutOfCombatRate);
-        for (var i = 0; i < Multipliers.Count; i++) perTick *= Multipliers[i](now);
-        if (_hero.Auras.HasAura(_hero.SpiritOfHeroismAura, now)) perTick *= SpiritOfHeroismRateMultiplier;
+        var perTick = _hero.Resources.Get(_mana).Max * (InCombat(ctx) ? Rate : OutOfCombatRate);
+        for (var i = 0; i < Multipliers.Count; i++) perTick *= Multipliers[i](ctx);
+        if (SpiritOfHeroismApplies(ctx)) perTick *= SpiritOfHeroismRateMultiplier;
         return perTick;
     }
 

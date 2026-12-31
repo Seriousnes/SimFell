@@ -86,28 +86,48 @@ public class XavianOverrideTests
         Check(1000, 1000, OfXavian("max_mana", 1000));
     }
 
+    private static double ManaPerSecond(StepDriver fight) => XavianOf(fight).ManaRegeneration.PerSecond(fight.Context);
+
+    private static readonly AuraDef HalfSpirit = AuraDef.Internal("Half Spirit", 0, modifiers: StatModifier.Add(StatType.Spirit, 0.5));
+
     [Fact]
-    public void Xavians_Mana_Of_7_2_A_Second_And_6_Times_As_Much_Under_Spirit_Of_Heroism_Changes()
+    public void Xavians_Mana_Of_7_2_A_Second_In_Combat_Has_Passive_3249s_Spirit_And_4_5_Times_As_Much_With_Effect_2662()
     {
-        static void Check(double perSecond, double heroism, params EngineOverride[] lines)
+        static void Check(double perSecond, params EngineOverride[] lines)
         {
             var fight = Fight([], lines);
-            Assert.Equal(perSecond, XavianOf(fight).ManaPerSecond(fight.Context) / (1.0 + fight.Spirit()), 9);
+            fight.Apply(HalfSpirit);
+            Assert.Equal(perSecond * (1.0 + fight.Spirit()), ManaPerSecond(fight), 9);
             fight.Apply(Xavian.SpiritOfHeroismBuff);
-            Assert.Equal(heroism, XavianOf(fight).ManaPerSecond(fight.Context) / (1.0 + fight.Spirit()), 9);
+            Assert.Equal(perSecond * 4.5 * (1.0 + fight.Spirit()), ManaPerSecond(fight), 9);
         }
-        Check(7.2, 43.2);
-        Check(28.8, 57.6, OfXavian("max_mana", 2880), OfXavian("mana_regen_rate", 0.001), OfXavian("spirit_of_heroism_mana_regen", 2));
+        Check(7.2);
+        Check(28.8, OfXavian("max_mana", 2880), OfXavian("mana_regen_rate", 0.001));
+    }
+
+    [Fact]
+    public void Xavians_Mana_Follows_A_Spirit_Change_In_Combat_By_Passive_3249()
+    {
+        var fight = Fight([]);
+        var plain = ManaPerSecond(fight);
+        var spirit = fight.Spirit();
+        fight.Apply(HalfSpirit);
+        Assert.Equal(spirit + 0.5, fight.Spirit(), 9);
+        Assert.Equal(plain * (1.0 + fight.Spirit()) / (1.0 + spirit), ManaPerSecond(fight), 9);
     }
 
     [Theory]
     [InlineData(null, 0.0, 51.84)]
     [InlineData("out_of_combat_mana_regen_rate", 0.0072, 103.68)]
     [InlineData("out_of_combat_mana_regen_tick_time", 0.2, 25.92)]
-    public void Xavians_Mana_Of_51_84_A_Second_Out_Of_Combat_Changes(string? value, double amount, double perSecond)
+    public void Xavians_Mana_Of_51_84_A_Second_Out_Of_Combat_Has_No_Spirit_Of_3249_And_Nothing_Of_Effect_2662(string? value, double amount, double perSecond)
     {
         var fight = FightOf(0, [], value != null ? [OfXavian(value, amount)] : []);
-        Assert.Equal(perSecond, XavianOf(fight).ManaPerSecond(fight.Context) / (1.0 + fight.Spirit()), 9);
+        fight.Apply(HalfSpirit);
+        Assert.True(fight.Spirit() >= 0.5);
+        Assert.Equal(perSecond, ManaPerSecond(fight), 9);
+        fight.Apply(Xavian.SpiritOfHeroismBuff);
+        Assert.Equal(perSecond, ManaPerSecond(fight), 9);
     }
 
     [Theory]
