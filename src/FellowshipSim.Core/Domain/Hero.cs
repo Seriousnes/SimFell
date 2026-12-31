@@ -71,6 +71,10 @@ public abstract class Hero : Actor
 
     public bool TakesLoggedHealth => Record.Role is Role.Tank or Role.Healer;
 
+    public HeroPosition Position { get => _position ?? (Record.Role == Role.Tank ? HeroPosition.Front : HeroPosition.Back); set => _position = value; }
+
+    private HeroPosition? _position;
+
     public EngineOverrides Overrides { get; internal set; } = EngineOverrides.None;
 
     internal FightGuard? FightGuard { get; set; }

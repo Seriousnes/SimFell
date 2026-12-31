@@ -189,6 +189,7 @@ public static partial class SimcProfileEdits
         if (SimProfile.BoolSettingNames.Contains(key) || key == SimcProfile.StatsFromOldProfileKey) return Words(Bools);
         if (key == SimProfile.Composition) return Words([PartyCompositionLine.Default]);
         if (key == SimProfile.DropTempers) return Words([SimProfile.MostDropTempers]);
+        if (key == SimProfile.Position) return Words(SimProfile.PositionNames);
         if (key == SimProfile.Dungeon) return Words([.. DefaultDungeons.Names, .. GameDungeon.All.Where(d => d.Name.Length > 0 && d.Placements.Count > 0).Select(d => d.Name)]);
         if (key == DungeonProfile.AffixesKey)
         {
