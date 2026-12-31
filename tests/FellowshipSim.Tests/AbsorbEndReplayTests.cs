@@ -12,14 +12,15 @@ public class AbsorbEndReplayTests
     private const int NaturalProtectorEffect = 2240;
     private const double Pool = 500.0;
 
-    private const string Hit = """
-        , { "timestamp": 103000, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999901, "hitType": 1,
-          "unmitigatedAmount": 300, "amount": 0, "absorbed": 300 },
-        { "timestamp": 103000, "type": "absorbed", "sourceID": 1, "targetID": 1, "abilityGameID": 1002240, "attackerID": 27, "attackerInstance": 1,
+    private const string Absorbed = """
+        , { "timestamp": 103000, "type": "absorbed", "sourceID": 1, "targetID": 1, "abilityGameID": 1002240, "attackerID": 27, "attackerInstance": 1,
           "amount": 300, "extraAbilityGameID": 999901 }
         """;
 
-    private static string HitAt(int milliseconds) => Hit.Replace("\"timestamp\": 103000, \"type\": \"damage\"", $"\"timestamp\": {100000 + milliseconds}, \"type\": \"damage\"");
+    private static string Hit(int milliseconds) => $$"""
+        , { "timestamp": {{100000 + milliseconds}}, "type": "damage", "sourceID": 27, "sourceInstance": 1, "targetID": 1, "abilityGameID": 999901, "hitType": 1,
+          "unmitigatedAmount": 300, "amount": 0, "absorbed": 300 }
+        """;
 
     private static string Aura(int milliseconds, string type, int target, int source = Player) =>
         $$""", { "timestamp": {{100000 + milliseconds}}, "type": "{{type}}", "sourceID": {{source}}, "targetID": {{target}}, "abilityGameID": 1002240, "absorb": 500, "duration": 20000 }""";
@@ -97,7 +98,7 @@ public class AbsorbEndReplayTests
     [InlineData(Pool, 3001)]
     public void An_Absorb_Takes_The_Hit_Of_Its_Last_Absorbed_Part_And_Ends_Once(double pool, int hitTime)
     {
-        var run = new Run(Player, pool, Aura(1000, "applybuff", Player) + HitAt(hitTime) + Aura(3000, "removebuff", Player));
+        var run = new Run(Player, pool, Aura(1000, "applybuff", Player) + Absorbed + Aura(3000, "removebuff", Player) + Hit(hitTime));
         Assert.Equal(300.0, run.Absorbed, 6);
         Assert.Equal(0.0, run.PoolAtFour);
         Assert.Equal(1, run.Ends);
