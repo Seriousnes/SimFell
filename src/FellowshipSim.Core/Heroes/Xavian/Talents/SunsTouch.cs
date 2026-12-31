@@ -19,6 +19,6 @@ public partial class SunsTouch : Talent
             (ctx, member, amount) => xavian.BrilliantFlash.HealAmount(ctx, member, amount, periodic: true));
         hero.Register(dot.Debuff);
         xavian.BrilliantFlash.Dealt += (ctx, enemy, dealt) => dot.Apply(ctx, enemy, dealt * Tuned.DotHotDirectValueToPeriodicValueScaler);
-        xavian.BrilliantFlash.SelfHealed += (ctx, done) => hot.Add(ctx, ctx.HeroMember, done.Amount * Tuned.DotHotDirectValueToPeriodicValueScaler);
+        xavian.BrilliantFlash.SelfHealed += (ctx, done) => hot.Add(ctx, ctx.HeroMember, done.Raw * Tuned.DotHotDirectValueToPeriodicValueScaler);
     }
 }

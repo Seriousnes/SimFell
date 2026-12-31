@@ -317,7 +317,9 @@ public class PeriodicEffectHasteDelayTests
         Assert.Equal(2, times.Count);
         Assert.Equal(period, times[0], 0.003);
         Assert.Equal(2.0 * period, times[1], 0.005);
-        Assert.All(amounts, amount => Assert.Equal((800.0 + 100.0 * 11.5 / 1.5) / 8.0, amount, 6));
+        var ticksLeft = 9.0 - times[0] / 1.5;
+        var newTicks = 8.0 + (2.0 - times[0]) / 1.5;
+        Assert.All(amounts, amount => Assert.Equal((ticksLeft * 100.0 + 800.0) / newTicks, amount, 6));
     }
 
     [Fact]

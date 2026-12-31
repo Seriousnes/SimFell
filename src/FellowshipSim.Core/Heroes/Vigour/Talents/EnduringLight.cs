@@ -14,6 +14,6 @@ public partial class EnduringLight : Talent
         var circle = ((Vigour)hero).CircleOfLight;
         var hot = new AccumulatingHot(hero, TalentName, Tuned.HotDuration, Tuned.HotPeriod, GamePeriodicEffects.HasteByEffect[HotEffectId],
             (ctx, member, amount) => circle.HealAmount(ctx, member, amount, periodic: true));
-        circle.Healed += (ctx, done, member) => hot.Add(ctx, member, (done.Amount + done.Overheal) * Tuned.HealToHotScaler);
+        circle.Healed += (ctx, done, member) => hot.Add(ctx, member, done.Raw * Tuned.HealToHotScaler);
     }
 }
