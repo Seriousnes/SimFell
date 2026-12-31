@@ -77,8 +77,8 @@ tools/regenerate-codex.sh
 - A new class does not compile until the script writes its half. `CODEX...` diagnostics show in the script's build alone.
 - A test has a game data value as a number, so a new export with another value fails it. The new number is part of the
   commit.
-- `codex-export/` is git-ignored: download it in each worktree. CI regenerates from the export of the committed hash and
-  fails on a difference.
+- `codex-export/` is git-ignored: download it in each worktree. CI downloads the current export and fails when its hash
+  differs from the committed one, or when the files it regenerates differ from the committed files.
 - After a merge conflict in the folder, take either side, run the script and commit.
 
 ## 1. The hero class

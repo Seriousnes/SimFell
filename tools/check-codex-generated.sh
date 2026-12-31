@@ -3,6 +3,7 @@ set -euo pipefail
 
 cd "$(dirname "$0")/.."
 folder=src/FellowshipSim.Core/Generated/Codex
+commands="Run tools/download-codex-export.sh and tools/regenerate-codex.sh, and commit $folder."
 
 summary() {
   if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
@@ -22,12 +23,15 @@ exported=$(for file in entities.jsonl settings.json; do
 done)
 committed=$(tr -d '\r' < "$folder/codex-export.sha256")
 if [ "$exported" != "$committed" ]; then
-  message="The Codex export differs from the one the committed generated files are from, so they are not checked. Run tools/download-codex-export.sh and tools/regenerate-codex.sh, and commit $folder."
-  echo "::warning::$message"
-  echo "Committed: $committed"
-  echo "Exported:  $exported"
-  summary "$message"
-  exit 0
+  message="The Codex export differs from the one the committed generated files are from. $commands"
+  echo "::error::$message"
+  hashes="Committed:
+$committed
+Exported:
+$exported"
+  echo "$hashes"
+  summary "$message" "$hashes"
+  exit 1
 fi
 
 tools/regenerate-codex.sh
@@ -36,7 +40,7 @@ if [ -z "$changes" ]; then
   echo "The Codex generators' files match the committed files."
   exit 0
 fi
-message="The Codex generators' files differ from the committed files. Run tools/regenerate-codex.sh and commit $folder."
+message="The Codex generators' files differ from the committed files. $commands"
 echo "::error::$message"
 echo "$changes"
 git --no-pager diff --stat -- "$folder"
