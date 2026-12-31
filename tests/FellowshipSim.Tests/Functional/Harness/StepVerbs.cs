@@ -92,6 +92,7 @@ public static class StepVerbs
     public static void FillResources(this StepDriver fight)
     {
         foreach (var resource in fight.Hero.ResourceDefs) fight.Set(resource, fight.Hero.Resources.Get(resource).Max);
+        if (fight.Hero is Core.Heroes.Elarion.Elarion) fight.WithMultishotCharges();
     }
 
     public static double Haste(this StepDriver fight) => fight.Hero.GetHaste(fight.Now);

@@ -27,6 +27,8 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public PartyComposition Composition { get; init; } = PartyComposition.Default;
 
+    public HeroPosition? Position { get; init; }
+
     public int CompositionDifficulty => Dungeon?.Difficulty ?? EnemyDifficulty;
 
     public SimTime Length(SimTime duration, FightSeed seed)

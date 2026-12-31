@@ -248,8 +248,8 @@ public class GearOverrideTests
             Assert.Equal(dune, Assert.Single(fight.Hero.Auras.Get(TheDune.BuffOf(heroId)!, fight.Now)!.Modifiers).Value);
         }
         Check(0.85, 12.0, 0.6);
-        Check(0.5, 20.0, 0.25, Enchant("the_wolf", "big_incoming_damage_multiplier", 0.5), Enchant("the_wolf", "duration", 20),
-            Enchant("the_dune", "magical_incoming_damage_multiplier", 0.25));
+        Check(0.5, 20.0, 0.25, Enchant("the_wolf", "rime_damage_reduction", 0.5), Enchant("the_wolf", "duration", 20),
+            Enchant("the_dune", "rime_magic_damage_reduction", 0.75));
     }
 
     [Theory]
@@ -319,6 +319,20 @@ public class GearOverrideTests
     }
 
     [Fact]
+    public void The_Monarchs_0_1_Percent_For_Each_Percent_Of_Haste_And_Its_Haste_Threshold_Of_50_Percent_Change()
+    {
+        static void Check(double acceleration, params EngineOverride[] lines)
+        {
+            var fight = Fight(WithGlyph(TheMonarch.GlyphId, 4), lines);
+            fight.Hero.Stats.BonusHaste += 0.6 - fight.Hero.GetHaste(fight.Now);
+            Assert.Equal(1.0 + acceleration, fight.Hero.CooldownRate(fight.Ability("Ice Blitz"), fight.Now) / fight.Hero.CooldownRate(fight.Ability("Bursting Ice"), fight.Now), 9);
+        }
+        Check(0.17);
+        Check(0.15, Glyph("the_monarch", "haste_threshold", 0.3));
+        Check(0.22, Glyph("the_monarch", "bonus_increase_per_haste_in_percentage", 0.2));
+    }
+
+    [Fact]
     public void The_Mystics_1_2_Percent_For_Each_3_Percent_Of_Spirit_Changes()
     {
         static void Check(double power, params EngineOverride[] lines)
@@ -358,18 +372,19 @@ public class GearOverrideTests
     [Fact]
     public void Gilded_Broachs_1_05_Main_Stat_And_Its_Heal_Of_0_4_Below_0_2_Of_Health_Change()
     {
-        static void Check(double mainStat, double health, double lost, params EngineOverride[] lines)
+        static void Check(double mainStat, double health, double healed, double lost, params EngineOverride[] lines)
         {
             var fight = Fight(WithRelic(GildedBroach.RelicItemId), lines);
             var plain = Fight(WithRelic(0));
             Assert.Equal(mainStat, fight.MainStat() / plain.MainStat(), 9);
+            fight.Context.Outcomes = new ScriptedHeals(fight.Context.Outcomes);
             var member = fight.Context.HeroMember.Health;
             member.Lose(member.Max * lost, fight.Context);
-            Assert.Equal(health, member.Current / member.Max, 6);
+            Assert.Equal(health + healed * (1.0 + fight.Context.Player.Expertise(SimTime.Zero)), member.Current / member.Max, 6);
         }
-        Check(1.05, 0.4, 0.6);
-        Check(1.05, 0.5, 0.9);
-        Check(1.5, 0.6, 0.6, Relic("gilded_broach", "power_scaler", 1.5), Relic("gilded_broach", "health_threshold", 0.5), Relic("gilded_broach", "heal_max_health_fraction", 0.2));
+        Check(1.05, 0.4, 0, 0.6);
+        Check(1.05, 0.1, 0.4, 0.9);
+        Check(1.5, 0.4, 0.2, 0.6, Relic("gilded_broach", "power_scaler", 1.5), Relic("gilded_broach", "health_threshold", 0.5), Relic("gilded_broach", "heal_max_health_fraction", 0.2));
     }
 
     [Theory]
@@ -586,5 +601,18 @@ public class GearOverrideTests
         var result = Sim(hero);
         Assert.True(double.IsFinite(result.MeanDps) && result.MeanDps > 0);
         Assert.True(result.MeanDtps is not { } taken || double.IsFinite(taken));
+    }
+
+    [Theory]
+    [InlineData(4, 4)]
+    [InlineData(10, 10)]
+    [InlineData(20, 15)]
+    public void The_Subduer_Takes_The_Tuned_Seconds_Off_And_At_Most_15(double tuned, double seconds)
+    {
+        var fight = Fight(WithGlyph(TheSubduer.GlyphId, 4), Glyph("the_subduer", "cooldown_value_reduction", tuned));
+        fight.Cast("Frigid Winds");
+        var end = fight.CompletedAt("Frigid Winds") + 60;
+        fight.Cast("Ice Blitz");
+        Assert.Equal(end - seconds, fight.Now.TotalSeconds + fight.Hero.GetCooldownRemains(fight.Ability("Frigid Winds"), fight.Now), 2);
     }
 }

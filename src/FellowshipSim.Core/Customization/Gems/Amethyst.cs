@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.Gems;
 
 public class Amethyst : Gem
@@ -58,9 +60,10 @@ public class Amethyst : Gem
     }
 
     private bool _reprieveBound, _healthInPlay;
-    private SimTime? _reprieveStart;
-    private double _reprieveTick, _reprieveSeconds, _reprievePeriod;
-    private readonly List<ScheduledEvent> _reprieveTicks = new();
+    private GemNode? _reprieveNode;
+    private SimTime _reprieveEnd;
+    private PeriodicEffect? _reprieve;
+    private readonly HashSet<EnemyTarget> _damaged = [];
 
     private void BindReapersReprieve(Hero hero)
     {
@@ -68,39 +71,41 @@ public class Amethyst : Gem
         _reprieveBound = true;
         hero.FightBegun += _ =>
         {
-            _reprieveStart = null;
+            _reprieveNode = null;
+            _reprieve = null;
             _healthInPlay = false;
-            _reprieveTicks.Clear();
+            _damaged.Clear();
         };
-        hero.OnEnemyDefeated += (ctx, _) =>
+        hero.OnDamageDealt += (in dmg) =>
         {
-            if (NodeInSlot(ReapersReprieveSlot) is not { } node) return;
-            foreach (var tick in _reprieveTicks) tick.Cancel();
-            _reprieveTicks.Clear();
-            _reprieveStart = ctx.CurrentTime;
-            _reprieveSeconds = node.Value(GemValue.Duration);
-            _reprievePeriod = node.Value(GemValue.Seconds);
-            _reprieveTick = node.Value(GemValue.HealPercent) * _reprievePeriod / _reprieveSeconds;
-            if (_healthInPlay) ScheduleReprieveTicks(hero, ctx);
+            if (dmg.Target is { } target) _damaged.Add(target);
+        };
+        hero.OnEnemyDefeated += (ctx, enemy) =>
+        {
+            if (!_damaged.Remove(enemy) || NodeInSlot(ReapersReprieveSlot) is not { } node) return;
+            var seconds = node.Value(GemValue.Duration);
+            _reprieveEnd = ctx.CurrentTime + SimTime.FromSeconds(seconds);
+            var refreshes = node == _reprieveNode && _reprieve?.Refresh(ctx, seconds) == true;
+            _reprieveNode = node;
+            if (!refreshes && _healthInPlay) BeginReprieve(hero, node, seconds, ctx);
         };
         hero.OnHealthChanged += (_, ctx) =>
         {
             if (_healthInPlay || hero.FollowsLog) return;
             _healthInPlay = true;
-            if (_reprieveStart != null) ScheduleReprieveTicks(hero, ctx);
+            if (_reprieveNode is { } node && _reprieveEnd > ctx.CurrentTime)
+                BeginReprieve(hero, node, (_reprieveEnd - ctx.CurrentTime).TotalSeconds, ctx);
         };
     }
 
-    private void ScheduleReprieveTicks(Hero hero, SimulationContext ctx)
+    private void BeginReprieve(Hero hero, GemNode node, double seconds, SimulationContext ctx)
     {
-        var share = _reprieveTick;
-        var ticks = (int)Math.Floor((_reprieveSeconds + Tolerance.Rounding) / _reprievePeriod);
-        for (var k = 1; k <= ticks; k++)
-        {
-            var at = _reprieveStart!.Value + SimTime.FromSeconds(k * _reprievePeriod);
-            if (at < ctx.CurrentTime) continue;
-            _reprieveTicks.Add(ctx.ScheduleAt(at, c => MaxHealthHeal.Instant(c, hero, share), "Reaper's Reprieve"));
-        }
+        _reprieve?.Stop(ctx);
+        var period = node.Value(GemValue.Seconds);
+        var share = node.Value(GemValue.HealPercent) * period / node.Value(GemValue.Duration);
+        _reprieve = PeriodicEffect.BeginHasted(ctx, hero, node.Name, seconds, period, tickOnStart: false, partialFinalTick: true,
+            onTick: (c, fraction) => MaxHealthHeal.WithExpertise(c, hero, share * fraction, periodic: true),
+            tickHaste: GamePeriodicEffects.HasteByEffect[node.IsRankTwo ? ReapersReprieveIIEffectId : ReapersReprieveEffectId]);
     }
 
     private double _sealedFateThreshold, _sealedFateBonus;

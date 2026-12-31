@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Domain;
@@ -113,6 +114,7 @@ public abstract class Ability
         CooldownId = owner.CooldownIdOf(this);
         Category = category;
         IgnoresCooldownRecovery = category is AbilityCategory.Weapon or AbilityCategory.Relic;
+        TargetedOffensive = category is AbilityCategory.Weapon or AbilityCategory.Relic && GameAbilityTags.TargetedOffensive.Contains(id);
         owner.SubscribeHits(this);
     }
 
@@ -347,11 +349,6 @@ public abstract class Ability
     public HealingDone HealAmount(SimulationContext ctx, PartyMember member, double amount, bool periodic = false, int? logId = null,
         bool notReflectable = false) =>
         ctx.ApplyHeal(Owner, this, member, amount * Owner.AbilityHealMultiplier(this, ctx.CurrentTime), canCrit: false, 0.0, 1.0, 0.0, periodic, logId ?? HealLogId, notReflectable);
-
-    public PeriodicEffect BeginPeriodicHeal(SimulationContext ctx, PartyMember member, double coefficientPerTick, double durationSeconds,
-        double periodSeconds, string? name = null, int? logId = null) =>
-        PeriodicEffect.BeginHasted(ctx, Owner, name ?? Name, durationSeconds, periodSeconds, tickOnStart: false, partialFinalTick: true,
-            onTick: (c, fraction) => Heal(c, member, coefficientPerTick * fraction, periodic: true, logId));
 
     public IReadOnlyList<PartyMember> AreaMembers(SimulationContext ctx, double members, int? logId = null) =>
         ctx.Outcomes.SelectMembers(logId ?? HealLogId, ctx.Party, members, ctx);

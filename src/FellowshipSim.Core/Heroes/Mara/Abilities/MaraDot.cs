@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public abstract class MaraDot : MaraAbility
@@ -5,11 +7,14 @@ public abstract class MaraDot : MaraAbility
     protected MaraDot(Mara owner, int effectId, string name, double coefficient, double periodSeconds, double durationSeconds)
         : base(owner, LogIds.Effect(effectId), name)
     {
+        _effectId = effectId;
         BaseCoefficient = coefficient;
         PeriodSeconds = periodSeconds;
         DurationSeconds = durationSeconds;
         Debuff = AuraDef.Effect(name, effectId);
     }
+
+    private readonly int _effectId;
 
     public double PeriodSeconds { get; }
 
@@ -77,14 +82,18 @@ public abstract class MaraDot : MaraAbility
 
     protected double BasePeriod(Instance dot) => PeriodSeconds * dot.PeriodScaler;
 
-    private void SetPeriodScaler(Instance dot, double scaler)
+    private void SetPeriodScaler(Instance dot, double? scaler)
     {
-        if (scaler == dot.PeriodScaler) return;
-        dot.PeriodScaler = scaler;
+        if (scaler == null && dot.PeriodScaler == 1.0) return;
+        dot.PeriodScaler = scaler ?? 1.0;
         dot.Effect?.ChangePeriod(BasePeriod(dot));
     }
 
-    protected Instance Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double periodScaler = 1.0)
+    private double Refreshed(double durationSeconds, double secondsLeft) => durationSeconds + Math.Min(secondsLeft, durationSeconds * RefreshCarryoverFraction);
+
+    public double AppliedSeconds(SimulationContext ctx, EnemyTarget target, double durationSeconds) => Refreshed(durationSeconds, Remaining(target, ctx));
+
+    protected Instance Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double? periodScaler = null)
     {
         SameFight(ctx);
         var now = ctx.CurrentTime;
@@ -92,7 +101,7 @@ public abstract class MaraDot : MaraAbility
         if (_active.TryGetValue(target, out var dot))
         {
             var left = Math.Max(0.0, (dot.End - now).TotalSeconds);
-            var refreshed = duration + Math.Min(left, duration * RefreshCarryoverFraction);
+            var refreshed = Refreshed(duration, left);
             if (dot.Effect is { } running && running.Refresh(ctx, refreshed))
             {
                 dot.End = now + SimTime.FromSeconds(refreshed);
@@ -102,13 +111,14 @@ public abstract class MaraDot : MaraAbility
             }
         }
 
-        var fresh = new Instance(target) { End = now + SimTime.FromSeconds(duration), PeriodScaler = periodScaler };
+        var fresh = new Instance(target) { End = now + SimTime.FromSeconds(duration), PeriodScaler = periodScaler ?? 1.0 };
         _active[target] = fresh;
         target.Auras.Apply(Debuff, now);
         fresh.Effect = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, BasePeriod(fresh), tickOnStart: false, partialFinalTick: true,
             (c, fraction) => Tick(c, fresh, fraction),
-            (c, stopped) => Ended(c, fresh, stopped),
-            damageLogId: DamageLogId, target: target, damageOverTime: DamageOverTime);
+            onEnd: (c, stopped) => Ended(c, fresh, stopped),
+            damageLogId: DamageLogId, target: target, damageOverTime: DamageOverTime,
+            tickHaste: GamePeriodicEffects.HasteByEffect[_effectId]);
         return fresh;
     }
 

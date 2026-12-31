@@ -2,6 +2,8 @@ namespace FellowshipSim.Core.Heroes.Mara.Abilities;
 
 public partial class Backstab : MaraAbility
 {
+    private static readonly TallyName AlwaysBehindTallyName = TallyName.Of(GodfallTitanGameCreature.NAME);
+
     public event Action<SimulationContext, EnemyTarget>? Struck;
 
     public Backstab(Mara owner) : this(owner, AbilityId, AbilityName)
@@ -25,7 +27,8 @@ public partial class Backstab : MaraAbility
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         Pay(ctx);
-        DealDamage(ctx, target, damageMultiplier: Tuned.DamageMultiplierBehind);
+        var behind = target.TallyName == AlwaysBehindTallyName || ctx.Outcomes.StrikesFromBehind(DamageLogId, target, ctx);
+        DealDamage(ctx, target, damageMultiplier: behind ? Tuned.DamageMultiplierBehind : 1.0);
         Struck?.Invoke(ctx, target);
     }
 }

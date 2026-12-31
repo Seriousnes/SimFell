@@ -42,6 +42,33 @@ public class StepDriverTests
     }
 
     [Fact]
+    public void A_Cast_With_The_Hero_Busy_Gives_A_Warning_With_Its_Ability_And_Time()
+    {
+        var fight = StepFights.Rime();
+
+        fight.Cast<ColdSnap>();
+        Assert.Empty(fight.Warnings);
+
+        fight.StartCast<FreezingTorrent>();
+        fight.Wait(1.5);
+        fight.TryCast<FrostBolt>();
+
+        Assert.Equal("Frost Bolt starts at 3.000s during the channel of Freezing Torrent", Assert.Single(fight.Warnings));
+    }
+
+    [Fact]
+    public void A_Refused_Cast_With_The_Hero_Busy_Gives_No_Warning()
+    {
+        var fight = StepFights.Rime();
+
+        fight.StartCast<BurstingIce>();
+        fight.Wait(0.5);
+
+        Assert.False(fight.TryCast<ColdSnap>().Succeeded);
+        Assert.Empty(fight.Warnings);
+    }
+
+    [Fact]
     public void Checks_Reports_Every_Failed_Check_With_Its_Expression_And_Time()
     {
         var fight = StepFights.Rime();

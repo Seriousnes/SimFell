@@ -11,7 +11,6 @@ public partial class TwilightSkybolt : Ability
 
     public TwilightSkybolt(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
-        TargetedOffensive = true;
         BaseCoefficient = Tunings.Of<Tuning>().DamagePrimaryAttributeCoefficient;
         SetCooldown(AbilityCooldown, AbilityCharges);
         ChargesRechargeWithHaste = true;

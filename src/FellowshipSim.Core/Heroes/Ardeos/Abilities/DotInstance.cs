@@ -2,8 +2,9 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Abilities;
 
 public sealed class DotInstance
 {
-    internal DotInstance(DamageOverTime effect, EnemyTarget target, SimTime now)
+    internal DotInstance(DamageOverTime effect, EnemyTarget target, SimTime now, RerateDelay delay)
     {
+        Delay = delay;
         Effect = effect;
         Target = target;
         AppliedAt = now;
@@ -19,18 +20,18 @@ public sealed class DotInstance
 
     public int Stacks { get; internal set; } = 1;
 
-    public int Ticks { get; internal set; }
-
     public double TickAmount { get; internal set; }
-
-    public double CinderScale { get; internal set; } = 1.0;
 
     internal double Progress;
     internal SimTime LastUpdate;
     internal SimTime LastTickAt;
     internal double Rate = 1.0;
+    internal double HeroHaste;
+    internal readonly RerateDelay Delay;
     internal ScheduledEvent? Event;
-    internal Action<SimulationContext>? TickAction, ExpireAction;
+    internal Action<SimulationContext>? TickAction, ExpireAction, RepeatAction;
+    internal bool IsTicking;
+    internal SimTime? RepeatAt;
 
     public double FullDurationSeconds { get; internal set; }
 

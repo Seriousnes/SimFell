@@ -187,6 +187,7 @@ public class SimulationContext
             actor.Auras.Tunings = Player.Auras.Tunings;
             _party.Add(new PartyMember(spec, actor, record, healer));
         }
+        Player.OnPartyMade(this);
         foreach (var member in _party) member.Health.Fill();
     }
 
@@ -203,6 +204,9 @@ public class SimulationContext
 
     public ScheduledEvent Schedule(SimTime delay, Action<SimulationContext> action, string label = "") =>
         Kernel.ScheduleAt(CurrentTime + delay, action, label);
+
+    public ScheduledEvent ScheduleTimer(SimTime delay, Action<SimulationContext> action, string label = "") =>
+        Schedule(delay, c => c.RunInFrame(inTimers: true, () => action(c)), label);
 
     public ScheduledEvent ScheduleAt(SimTime time, Action<SimulationContext> action, string label = "") =>
         Kernel.ScheduleAt(time < CurrentTime ? CurrentTime : time, action, label);
@@ -235,6 +239,7 @@ public class SimulationContext
         {
             enemy = new EnemyTarget(id, instanceId, name)
             {
+                CreatureId = GameCreatures.ByName(name)?.Id,
                 SpiritPointValue = GameCreatures.Named(name).Select(c => c.SpiritPoints).DefaultIfEmpty().Max(),
             };
             enemy.Auras.Tunings = Player.Auras.Tunings;
@@ -297,11 +302,11 @@ public class SimulationContext
 
     public CastAttempt BeginCast(Hero hero, Ability ability, EnemyTarget? target, bool force = false, PartyMember? member = null, bool? hold = null)
     {
-        var outer = AbilityActivation;
-        if (ExecutingTick == null && (CurrentTime - _lastAbilityEnd).TotalSeconds > AbilityQueueWindowSeconds) AbilityActivation = ++_activations;
+        var outer = InFrameTimers;
+        InFrameTimers = outer || (CurrentTime - _lastAbilityEnd).TotalSeconds <= AbilityQueueWindowSeconds;
         using var version = new HoldScope(ability, hold);
         try { return Activate(hero, ability, target, force, CastMemberOf(hero, ability, member), hold); }
-        finally { AbilityActivation = outer; }
+        finally { InFrameTimers = outer; }
     }
 
     private PartyMember? CastMemberOf(Hero hero, Ability ability, PartyMember? member) => ability.TargetKind switch
@@ -325,8 +330,17 @@ public class SimulationContext
 
     public Ability? PreviousGcdCast { get; private set; }
 
-    public int AbilityActivation { get; private set; }
-    private int _activations;
+    public bool InFrameTimers { get; internal set; }
+
+    internal int TickingDamageLogId { get; set; }
+
+    public void RunInFrame(bool inTimers, Action action)
+    {
+        var outer = InFrameTimers;
+        InFrameTimers = inTimers;
+        try { action(); }
+        finally { InFrameTimers = outer; }
+    }
 
     public double AbilityQueueWindowSeconds { get; set; }
     private SimTime _lastAbilityEnd = SimTime.FromSeconds(-1.0);
@@ -408,7 +422,13 @@ public class SimulationContext
         var cast = hero.CurrentCast;
         if (cast == null) return false;
         cast.CompletionEvent?.Cancel();
-        using (new HoldScope(cast.Ability, cast.Hold)) FinishCast(hero, cast.Ability, cast.Target, cast.Member);
+        var outer = InFrameTimers;
+        InFrameTimers = true;
+        try
+        {
+            using (new HoldScope(cast.Ability, cast.Hold)) FinishCast(hero, cast.Ability, cast.Target, cast.Member);
+        }
+        finally { InFrameTimers = outer; }
         _lastAbilityEnd = CurrentTime;
         return true;
     }
@@ -553,6 +573,7 @@ public class SimulationContext
         if (outcome.LandingDelay > SimTime.Zero)
         {
             hit.Tick = ExecutingTick is { } tick && tick.DamageLogId == hit.AbilityId ? tick : null;
+            hit.LandsInTimers = InFrameTimers && (IsTickOf(hit.AbilityId) || outcome.LandingDelay.TotalSeconds < PeriodicEffect.ServerFrameSeconds);
             Kernel.ScheduleAt(CurrentTime + outcome.LandingDelay, hit, hit.AbilityName);
             return released.BaseDamage * (outcome.IsCrit ? released.CritMultiplier : 1.0);
         }
@@ -577,8 +598,18 @@ public class SimulationContext
             hit.ForcedCrit);
     }
 
+    private bool IsTickOf(int damageLogId) =>
+        TickingDamageLogId == damageLogId || ExecutingTick?.DamageLogId == damageLogId || CurrentPeriodicEffect?.DamageLogId == damageLogId;
+
     private double Land(PendingHit hit)
     {
+        if (hit.LandsInTimers)
+        {
+            hit.LandsInTimers = false;
+            var inTimers = 0.0;
+            RunInFrame(inTimers: true, () => inTimers = Land(hit));
+            return inTimers;
+        }
         if (hit.Tick is { } tick)
         {
             hit.Tick = null;
@@ -615,8 +646,17 @@ public class SimulationContext
         return inTick;
     }
 
-    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, TallyName abilityName, double amount, bool isCrit) =>
-        Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0);
+    public SimTime EffectStart => _loggedHitTime ?? CurrentTime;
+
+    private SimTime? _loggedHitTime;
+
+    public void DealLoggedHit(Hero source, EnemyTarget target, int abilityId, TallyName abilityName, double amount, bool isCrit, SimTime loggedAt)
+    {
+        var outer = _loggedHitTime;
+        _loggedHitTime = loggedAt;
+        try { Deal(source, target, abilityId, abilityName, amount, isCrit, isCrit ? 1.0 : 0.0); }
+        finally { _loggedHitTime = outer; }
+    }
 
     private void Deal(Hero source, EnemyTarget? target, int abilityId, TallyName tallyName, double dealt, bool isCrit, double critChance,
         TallyName? abilityGroup = null)
@@ -730,7 +770,8 @@ public class SimulationContext
         var taken = new DamageTaken(unmitigated, unmitigated - amount - absorbed, blocked, absorbed, amount, outcome, Debuffed: debuffed, Armor: byArmor,
             Avoidance: byAvoidance, DamageReduction: mitigated - byArmor - byAvoidance - blocked, Staggered: staggered, OthersAbsorbed: othersAbsorbed, HitReduced: reduced);
         if (ExternalHealing is { } judge && ReferenceEquals(judge.Member, member)) judge.Judge(hit, beforeAbsorbs, absorbed, amount, this);
-        member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null);
+        member.Health.Lose(amount, this, amount >= member.Health.Current ? DeathCause.Of(hit) : null, out var prevented);
+        if (prevented) taken = taken with { Amount = 0, Absorbed = taken.Absorbed + amount, HitReduced = taken.HitReduced + amount };
         member.RaiseDamageTaken(taken, hit, this);
         return taken;
     }
@@ -747,13 +788,13 @@ public class SimulationContext
     }
 
     public HealingDone ApplyHeal(Hero source, Ability? ability, PartyMember member, double amount, bool canCrit, double critChance,
-        double critMultiplier, double spread, bool periodic = false, int? logId = null, bool notReflectable = false)
+        double critMultiplier, double spread, bool periodic = false, int? logId = null, bool notReflectable = false, bool incomingMultiplier = true)
     {
         if (member.Health.IsDead) return default;
         var outcome = Outcomes.ResolveHeal(new HealRequest(source, member, logId ?? ability?.Id ?? 0, canCrit, critChance, spread), this);
         var multiplier = 1.0;
         if (outcome.IsCrit) multiplier = critChance > 1.0 ? critMultiplier + (critChance - 1.0) * GrievousCritScalar : critMultiplier;
-        var heal = amount * multiplier * outcome.Spread * MemberStat(member, StatType.IncomingHealMultiplier);
+        var heal = amount * multiplier * outcome.Spread * (incomingMultiplier ? MemberStat(member, StatType.IncomingHealMultiplier) : 1.0);
         var restored = member.Health.Restore(heal, this);
         var done = new HealingDone(restored, Math.Max(0.0, heal - restored), outcome.IsCrit, periodic, notReflectable);
         source.RaiseHealingDone(done, ability, member, this);
@@ -773,6 +814,13 @@ public class SimulationContext
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);
         return absorb;
+    }
+
+    public void RenewAbsorb(Absorb absorb, PartyMember member, double addedAmount, double durationSeconds)
+    {
+        absorb.Amount += addedAmount;
+        absorb.EndTime = CurrentTime + SimTime.FromSeconds(durationSeconds);
+        if (absorb.Caster is Hero caster) caster.RaiseAbsorbApplied(absorb, member, this);
     }
 
     public IncomingHitChances IncomingChances(PartyMember member, EnemyTarget enemy, EffectCalculationFlags flags)
@@ -809,6 +857,7 @@ public class SimulationContext
     {
         CurrentTime = SimTime.Zero;
         _lastAbilityEnd = SimTime.FromSeconds(-1.0);
+        InFrameTimers = false;
         PreviousCast = null;
         PreviousGcdCast = null;
         Kernel.Clear();

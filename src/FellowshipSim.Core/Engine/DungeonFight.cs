@@ -161,6 +161,7 @@ internal sealed class DungeonFight
             var enemy = _ctx.AddEnemy(_enemyIds[state.Pull], entry.Slot + i, group.Name, maxHealth: group.Health!.Value * _dungeon.HealthScale * _ctx.Composition.EnemyHealth);
             enemy.Difficulty = _dungeon.Level;
             enemy.IsBoss = group.Boss;
+            enemy.CreatureId = group.Creature?.Id;
             enemy.CrowdControlImmune = CrowdControlImmunity.Of(group.Creature, group.Boss);
             enemy.IsPriority = group.Priority;
             enemy.SpiritPointValue = group.Spirit;

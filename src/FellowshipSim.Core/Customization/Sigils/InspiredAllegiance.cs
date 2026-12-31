@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.Sigils;
 
 public partial class InspiredAllegiance : Sigil
@@ -18,8 +20,9 @@ public partial class InspiredAllegiance : Sigil
             StatModifier.Add(StatType.HasteRating, ForRank(Tuned.BuffAdditionalHasteRatingByRank))));
         var cooldownSeconds = ForRank(Tuned.WeaponAbilityCooldownReductionInSecondsByRank);
         var rppm = new RealPpm(ProcKey, Tuned.SigilProcsPerMinute);
-        hero.OnCastCompleted += (_, _, now) =>
+        hero.OnCastCompleted += (ability, _, now) =>
         {
+            if (!GameAbilityTags.Offensive.Contains(ability.Id)) return;
             if (hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;
             hero.Auras.Apply(buff, now);
             if (hero.WeaponAbility is { } weapon) hero.ReduceCooldown(weapon, SimTime.FromSeconds(cooldownSeconds), now);

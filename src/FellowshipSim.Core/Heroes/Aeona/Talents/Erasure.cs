@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Heroes.Aeona.Abilities;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
@@ -82,7 +83,7 @@ public partial class Erasure : Talent
                     if (target.IsSleeping) return;
                     var done = c.ApplyDamage(aeona, target, pool.PerTick * fraction, DamageLogId, TalentTallyName, canCrit: false, 0.0, 1.0, forcedCrit: false);
                     aeona.MassRelay(c, oblivion, done, oblivion.Tuned.DamageToHealModifier);
-                }, damageLogId: DamageLogId, target: target);
+                }, damageLogId: DamageLogId, target: target, tickHaste: GamePeriodicEffects.HasteByEffect[EffectId]);
         };
     }
 }

@@ -17,6 +17,8 @@ public sealed partial class Gunde : Hero
 
     public const double FeatherPickupSeconds = 0.5;
 
+    private const string FeatherName = "Blood Feather";
+
     public static readonly ProcKey FeatherProcKey = ProcKey.Of("blood_feather");
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
@@ -47,10 +49,27 @@ public sealed partial class Gunde : Hero
 
     private OwedInBlood _owedInBlood = null!;
 
-    private readonly ControlledRandomBool _featherPerTick = new();
-    private readonly ControlledRandomBool _feathersPerTickOfOneEnemy = new();
-    private readonly ControlledRandomBool _featherPerDeath = new();
+    private readonly List<ControlledRandomBool> _randomStreams = new();
+    private readonly ControlledRandomBool _featherPerTick;
+    private readonly ControlledRandomBool _feathersPerTickOfOneEnemy;
+    private readonly ControlledRandomBool _featherPerDeath;
     private int _feathersAlive;
+
+    public Gunde()
+    {
+        _featherPerTick = NewRandomStream();
+        _feathersPerTickOfOneEnemy = NewRandomStream();
+        _featherPerDeath = NewRandomStream();
+    }
+
+    internal ControlledRandomBool NewRandomStream()
+    {
+        var stream = new ControlledRandomBool();
+        _randomStreams.Add(stream);
+        return stream;
+    }
+
+    public bool HasDied { get; private set; }
 
     public double FeatherGroupChanceOnOneEnemy { get; set; }
 
@@ -101,11 +120,13 @@ public sealed partial class Gunde : Hero
         };
         OnDied += ctx =>
         {
+            HasDied = true;
             if (!PulsesFollowLog) _owedInBlood.LoseStacksOnDeath(ctx.CurrentTime);
         };
         Auras.OnGained += (aura, before, now) =>
         {
-            if (aura.Id == OwedInBlood.Buff.Id && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero) FeatherCollected?.Invoke(ctx);
+            if (aura.Id == OwedInBlood.Buff.Id && aura.Stacks >= before && SimContext is { } ctx && now > SimTime.Zero)
+                ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherSecondsAfterPickup), c => FeatherCollected?.Invoke(c), FeatherName);
         };
     }
 
@@ -132,8 +153,8 @@ public sealed partial class Gunde : Hero
         ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds), c =>
         {
             for (var i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
-        }, "Blood Feather");
-        ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds + Tuned.FeatherSecondsAfterPickup), _ => _feathersAlive -= count, "Blood Feather");
+        }, FeatherName);
+        ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds + Tuned.FeatherSecondsAfterPickup), _ => _feathersAlive -= count, FeatherName);
     }
 
     internal Action<SimulationContext, EnemyTarget, double>? SunderedFleshCheck { get; set; }
@@ -144,9 +165,8 @@ public sealed partial class Gunde : Hero
     {
         ResetCombatState();
         Rend.Reset();
-        _featherPerTick.Reset();
-        _feathersPerTickOfOneEnemy.Reset();
-        _featherPerDeath.Reset();
+        foreach (var stream in _randomStreams) stream.Reset();
         _feathersAlive = 0;
+        HasDied = false;
     }
 }

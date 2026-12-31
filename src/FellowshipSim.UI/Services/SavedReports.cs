@@ -42,7 +42,7 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
         try
         {
             var bytes = SavedReportFile.GzipWithinLimit(sim, options.EngineVersion);
-            if (bytes.Length > SavedReportLimits.MaxReportBytes) throw new SavedReportException();
+            if (bytes.Length > SavedReportLimits.MaxReportBytes) throw new SavedReportException("The sim is larger than an online report can be.");
             await SendSaveAsync(sim.Id, bytes, ct);
             Set(sim.Id, ReportSaveState.Saved);
         }
@@ -61,7 +61,7 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
         }
         catch (JsonException)
         {
-            throw new SavedReportException();
+            throw new SavedReportException("The list of online reports is unreadable.");
         }
     }
 
@@ -83,9 +83,9 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
         if (!Enabled || !SavedReportId.IsValid(id)) return null;
         using var response = await ReadAsync(HttpMethod.Get, id, ct);
         if (IsMissing(response)) return null;
-        if (!response.IsSuccessStatusCode) throw new SavedReportException();
+        if (!response.IsSuccessStatusCode) throw new SavedReportException(AnswerProblem(response));
         _found[id] = true;
-        return SavedReportFile.Read(await response.Content.ReadAsStringAsync(ct)) ?? throw new SavedReportException();
+        return SavedReportFile.Read(await response.Content.ReadAsStringAsync(ct)) ?? throw new SavedReportException("The online report is unreadable.");
     }
 
     public async Task<bool?> HasAsync(string id, CancellationToken ct = default)
@@ -107,6 +107,8 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
     private static string PathOf(string id) => $"reports/{Uri.EscapeDataString(id)}";
 
     private static bool IsMissing(HttpResponseMessage response) => response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.NotFound;
+
+    private static string AnswerProblem(HttpResponseMessage response) => $"The online report service answered {(int)response.StatusCode} {response.ReasonPhrase}.";
 
     private void Set(string id, ReportSaveState state)
     {
@@ -145,15 +147,15 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, Func<HttpContent>? content, CancellationToken ct)
     {
-        if (!Enabled) throw new SavedReportException();
-        var token = await TokenAsync(ct) ?? throw new SavedReportException();
+        if (!Enabled) throw new SavedReportException("Online reports are off.");
+        var token = await TokenAsync(ct) ?? throw new SavedReportException("The FellowshipLogs sign-in has ended.");
         using var request = new HttpRequestMessage(method, $"{options.ApiAddress!.TrimEnd('/')}/{path}") { Content = content?.Invoke() };
         request.Headers.Authorization = new AuthenticationHeaderValue(BearerScheme, token);
         var response = await AnswerAsync(request, ct);
         if (response.IsSuccessStatusCode) return response;
         using (response)
         {
-            throw new SavedReportException(response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode >= HttpStatusCode.InternalServerError);
+            throw new SavedReportException(AnswerProblem(response), response.StatusCode == HttpStatusCode.TooManyRequests || response.StatusCode >= HttpStatusCode.InternalServerError);
         }
     }
 
@@ -163,9 +165,9 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
         {
             return await signIn.AccessTokenAsync(ct);
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException exception)
         {
-            throw new SavedReportException(canRetry: true);
+            throw new SavedReportException($"FellowshipLogs gave no answer: {exception.Message}", canRetry: true);
         }
     }
 
@@ -177,7 +179,7 @@ public sealed class SavedReports(SavedReportsOptions options, LogsSignIn signIn,
         }
         catch (Exception exception) when (exception is HttpRequestException || (exception is OperationCanceledException && !ct.IsCancellationRequested))
         {
-            throw new SavedReportException(canRetry: true);
+            throw new SavedReportException($"The online report service gave no answer: {exception.Message}", canRetry: true);
         }
     }
 }

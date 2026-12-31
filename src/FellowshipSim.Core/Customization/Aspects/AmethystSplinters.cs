@@ -1,6 +1,7 @@
+using FellowshipSim.Core.Customization.Gems;
+using FellowshipSim.Core.Import;
 using System.Globalization;
 using System.Text.RegularExpressions;
-using FellowshipSim.Core.Customization.Gems;
 
 namespace FellowshipSim.Core.Customization.Aspects;
 
@@ -34,7 +35,7 @@ public partial class AmethystSplinters : Aspect
                     }
                     c.ApplyDamage(hero, target, TickValue * fraction, logId, DotTallyName, canCrit: false, 0.0, 1.0);
                 },
-                damageLogId: logId, target: target, damageOverTime: true);
+                damageLogId: logId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[DotEffectId]);
         }
     }
 
@@ -132,7 +133,7 @@ public partial class AmethystSplinters : Aspect
                         return;
                     }
                     heal.HealAmount(c, member, splinter.TickValue * fraction, periodic: true);
-                });
+                }, tickHaste: GamePeriodicEffects.HasteByEffect[HotEffectId]);
         };
     }
 }

@@ -305,6 +305,15 @@ public class AuraContainer
     }
 
     public void Remove(AuraDef def, SimTime now = default) => Remove(def.Id, now);
+
+    public void Expire(AuraDef def, SimTime now)
+    {
+        var outerTimers = _fight?.InFrameTimers ?? false;
+        _fight?.InFrameTimers = true;
+        try { Remove(def, now); }
+        finally { _fight?.InFrameTimers = outerTimers; }
+    }
+
     public void ConsumeStack(AuraDef def, SimTime now = default, int count = 1) => ConsumeStack(def.Id, now, count);
     public void Extend(AuraDef def, SimTime duration) => Extend(def.Id, duration);
 
@@ -361,6 +370,7 @@ public class AuraContainer
                 aura.Stacks -= count;
                 StatsChanged(aura.Def.StatMask);
                 OnStacksLost?.Invoke(aura, before, now);
+                NotifyTimers(aura);
             }
             else Remove(id, now);
         }
@@ -455,11 +465,17 @@ public class AuraContainer
         }
         _nextExpiry = next;
         QueueExpiry();
-        foreach (var aura in expired)
+        var outerTimers = _fight?.InFrameTimers ?? false;
+        _fight?.InFrameTimers = true;
+        try
         {
-            if (aura.Def.ExpiryRemovesOneStack && aura.Stacks > 1) LoseStackOnExpiry(aura);
-            else Remove(aura.Id, aura.ExpiresAt);
+            foreach (var aura in expired)
+            {
+                if (aura.Def.ExpiryRemovesOneStack && aura.Stacks > 1) LoseStackOnExpiry(aura);
+                else Remove(aura.Id, aura.ExpiresAt);
+            }
         }
+        finally { _fight?.InFrameTimers = outerTimers; }
         expired.Clear();
         _expired = expired;
     }

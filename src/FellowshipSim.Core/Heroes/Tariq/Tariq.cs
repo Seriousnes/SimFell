@@ -7,7 +7,12 @@ public sealed partial class Tariq : Hero
 {
     public static readonly ResourceDef Fury = new("Fury", Max: HeroMaxResources);
 
+    private const string FuryLossName = "Fury lost out of combat";
+
     public const double SpiritPointsPerRefund = 1.0;
+
+    public const double OutOfCombatTickInterval = 1.0;
+    public const double OutOfCombatShareLostPerTick = 0.02;
 
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    LeftHandPath.TalentId,     RideTheLightning.TalentId, SquareHammer.TalentId),
@@ -25,7 +30,13 @@ public sealed partial class Tariq : Hero
 
     public double LightningCritChance { get; internal set; }
 
-    public double FuryPerSecond { get; internal set; }
+    public double FuryPerBloodlineTick { get; internal set; }
+
+    public bool LosesFuryOutOfCombat { get; internal set; } = true;
+
+    private int _combatsEnded;
+
+    private int _furyRegenerations;
 
     public bool IsCharged(SimTime now) => Auras.HasAura(ThunderCall.Buff, now) || Auras.HasAura(RagingTempest.Buff, now);
 
@@ -57,14 +68,43 @@ public sealed partial class Tariq : Hero
 
     protected override void OnFightBegins(SimulationContext ctx)
     {
-        if (FuryPerSecond <= 0) return;
-        var period = SimTime.FromSeconds(Tunings.Of<Bloodline.Tuning>().PassiveResourceGenerationPeriod);
+        if (FuryPerBloodlineTick > 0) BeginFuryRegeneration(ctx);
+        if (!LosesFuryOutOfCombat) return;
+        ctx.EnemyDemising += (demiseContext, enemy) =>
+        {
+            if (demiseContext.ActiveEnemiesExcept(enemy).Count == 0) BeginFuryLoss(demiseContext);
+        };
+    }
+
+    internal void BeginFuryRegeneration(SimulationContext ctx)
+    {
+        var periodAtApplication = SimTime.FromSeconds(Tunings.Of<Bloodline.Tuning>().PassiveResourceGenerationPeriod / (1.0 + GetHaste(ctx.CurrentTime)));
+        var regeneration = ++_furyRegenerations;
         void Regen(SimulationContext tickContext)
         {
-            if (tickContext.ActiveEnemies.Count > 0) GainFury(FuryPerSecond, tickContext);
-            tickContext.Schedule(period, Regen, Bloodline.TalentName);
+            if (regeneration != _furyRegenerations) return;
+            GainFury(FuryPerBloodlineTick, tickContext);
+            tickContext.Schedule(periodAtApplication, Regen, Bloodline.TalentName);
         }
-        ctx.Schedule(period, Regen, Bloodline.TalentName);
+        ctx.Schedule(periodAtApplication, Regen, Bloodline.TalentName);
+    }
+
+    internal void EndFuryRegeneration() => _furyRegenerations++;
+
+    private void BeginFuryLoss(SimulationContext ctx)
+    {
+        var combat = ++_combatsEnded;
+        var period = SimTime.FromSeconds(Tuned.OutOfCombatTickInterval);
+        void Lose(SimulationContext tickContext)
+        {
+            var fury = Resources.Get(Fury);
+            if (combat != _combatsEnded || tickContext.ActiveEnemies.Count > 0 || fury.Current <= 0) return;
+            var lost = Math.Min(fury.Current, Tuned.OutOfCombatShareLostPerTick * Tuned.HeroMaxResources);
+            fury.Current -= lost;
+            NotifyResourceSpent(Fury, lost, tickContext.CurrentTime);
+            tickContext.Schedule(period, Lose, FuryLossName);
+        }
+        ctx.Schedule(period, Lose, FuryLossName);
     }
 
     public override void ResetForIteration() => ResetCombatState();

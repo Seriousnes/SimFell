@@ -1,4 +1,5 @@
 using FellowshipSim.Engine.Simc;
+using System.Collections;
 using System.Text.Json.Nodes;
 using FellowshipSim.Core.APL;
 using FellowshipSim.Core.APL.Editing;
@@ -682,6 +683,32 @@ public class SimcLanguageServerTests
     }
 
     [Fact]
+    public void A_Failed_Check_Is_A_Problem_On_The_First_Line()
+    {
+        var text = Base;
+        var card = SimcLanguage.CheckLines("seed=1", new FailingKeys());
+        const string failure = "The check failed with InvalidOperationException: no keys";
+        Assert.Equal([new SimProfileProblem(1, failure)], card.Problems);
+        Assert.Empty(card.Tokens);
+
+        var diagnostic = Assert.Single(SimcLanguageServer.Diagnostics(text, card))!;
+        Assert.Equal($"Line 1: {failure}.", (string?)diagnostic["message"]);
+        Assert.Equal(0, (int)diagnostic["range"]!["start"]!["line"]!);
+        Assert.Empty(SimcLanguageServer.SemanticTokenData(text, card));
+
+        Assert.StartsWith("The check failed with NullReferenceException", Assert.Single(Language.Check(null, null!).Problems).Problem);
+    }
+
+    private sealed class FailingKeys : IReadOnlyCollection<string>
+    {
+        public int Count => 1;
+
+        public IEnumerator<string> GetEnumerator() => throw new InvalidOperationException("no keys.");
+
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    [Fact]
     public void Every_Colour_Of_An_Override_And_A_Copy_Is_In_The_Extension()
     {
         var package = JsonNode.Parse(File.ReadAllText(Path.Combine(TestPaths.RepositoryRoot, "src", "FellowshipSim.VsCode", "package.json")))!;
@@ -729,7 +756,7 @@ public class SimcLanguageServerTests
     [Fact]
     public void A_Talents_Values_Complete_With_The_Talent_And_A_Gear_Records_When_It_Is_Equipped()
     {
-        Assert.Equal(["comet_spacing_seconds", "comets_from_striking_trice", "comets_from_striking_twice", "multi_strike_chance_to_strike_trice", "multi_strike_chance_to_strike_twice"],
+        Assert.Equal(["comets_from_striking_trice", "comets_from_striking_twice", "multi_strike_chance_to_strike_trice", "multi_strike_chance_to_strike_twice"],
             Items(Base + "override.talent.avalanche.|"));
         Assert.Equal(["avalanche"], Items(Base + "override.talent.|"));
         Assert.Empty(Items("rime=\"x\"\noverride.talent.|"));

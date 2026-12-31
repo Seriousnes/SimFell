@@ -8,7 +8,7 @@ public sealed class SimcLanguage
 {
     private readonly Vocabularies _vocabularies = new();
 
-    public SimcCheck? Check(string? path, string text) => Safely(() =>
+    public SimcCheck Check(string? path, string text) => Checked(() =>
     {
         var file = SimcFile.Of(path, text);
         var problems = SimProfileFile.Problems(file.Profile);
@@ -17,7 +17,7 @@ public sealed class SimcLanguage
         return new SimcCheck([.. tokens, .. actionLists.SelectMany(l => l.Tokens)], actionLists, problems);
     });
 
-    public CompletionList? Complete(string? path, string text, int offset, bool always) => Safely(() =>
+    public CompletionList? Complete(string? path, string text, int offset, bool always) => Completed(() =>
     {
         var file = SimcFile.Of(path, text);
         var line = text.AsSpan(0, Math.Clamp(offset, 0, text.Length)).Count('\n');
@@ -27,7 +27,7 @@ public sealed class SimcLanguage
         return SimcProfileEdits.Open(file, text, offset, always, actions);
     });
 
-    public static SimcCheck? CheckLines(string text, IReadOnlyCollection<string> keys, IReadOnlyList<CharacterBuild>? builds = null) => Safely(() =>
+    public static SimcCheck CheckLines(string text, IReadOnlyCollection<string> keys, IReadOnlyList<CharacterBuild>? builds = null) => Checked(() =>
     {
         var file = SimcFile.Of(null, text);
         var problems = LineProblems(text, builds is [var first, ..] ? first : null);
@@ -47,7 +47,7 @@ public sealed class SimcLanguage
         return new SimcCheck(SimcProfileTokens.Of(file, text, problems, comments: true), [], [.. problems.OrderBy(p => p.Line ?? 0)]);
     });
 
-    public static CompletionList? CompleteLines(string text, int offset, bool always, IReadOnlyCollection<string> keys, CharacterBuild? build = null) => Safely(() =>
+    public static CompletionList? CompleteLines(string text, int offset, bool always, IReadOnlyCollection<string> keys, CharacterBuild? build = null) => Completed(() =>
         SimcProfileEdits.Open(SimcFile.Of(null, text), text, offset, always, null, keys, build));
 
     private static List<SimProfileProblem> LineProblems(string text, CharacterBuild? build)
@@ -57,11 +57,24 @@ public sealed class SimcLanguage
         return SimProfile.Problems(character + text).Select(p => p with { Line = p.Line - above }).Where(p => p.Line is null or > 0).ToList();
     }
 
-    private static T? Safely<T>(Func<T?> work) where T : class
+    private static SimcCheck Checked(Func<SimcCheck> check)
     {
         try
         {
-            return work();
+            return check();
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            return new SimcCheck([], [], [new SimProfileProblem(1, FailedCheck.Problem(exception))]);
+        }
+    }
+
+    private static CompletionList? Completed(Func<CompletionList?> completion)
+    {
+        try
+        {
+            return completion();
         }
         catch (Exception exception)
         {

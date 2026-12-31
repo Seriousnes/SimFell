@@ -76,10 +76,29 @@ public class VolatilePoisonTests
         var longer = 8.0 / 6.0;
         var ticks = run.Ticks();
         Assert.Equal(period, ticks[0].Time, 0.01);
-        Assert.Equal(refresh + (0.5 * period * longer), ticks[1].Time, 0.01);
+        Assert.Equal(refresh + ((0.5 * period + PeriodicEffect.ServerFrameSeconds) * longer), ticks[1].Time, 0.01);
         Assert.Equal(ticks[1].Time + (period * longer), ticks[2].Time, 0.01);
         var eruption = Assert.Single(run.Eruptions());
         Assert.Equal(refresh + 8.0 + EruptionDelay, eruption.Time, 0.05);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void Refreshes_In_One_Frame_Delay_The_Next_Tick_By_One_Frame_By_The_Timer_Restart_At_0x143FEC037(int refreshes)
+    {
+        var run = new Run([.. Enumerable.Repeat(6.0, refreshes + 1)]);
+        var period = 1.0 / (1.0 + Haste);
+
+        run.Apply();
+        run.ToSeconds(1.5 * period);
+        for (var i = 0; i < refreshes; i++) run.Apply();
+        run.ToSeconds(3.5 * period);
+
+        var ticks = run.Ticks();
+        Assert.Equal(period, ticks[0].Time, 0.003);
+        Assert.Equal(2.0 * period + 1.0 / 30.0, ticks[1].Time, 0.003);
+        Assert.Equal(3.0 * period + 1.0 / 30.0, ticks[2].Time, 0.003);
     }
 
     [Fact]

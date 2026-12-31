@@ -890,7 +890,7 @@ public class AeonaTests
         hero.UnfoldingDoom.Execute(ctx, enemy);
         RunTo(ctx, 22);
 
-        Assert.Equal([2.6, 5.0, 7.4, 9.8, 12.2, 14.6, 17.25, 20.25, 21.02], times.Select(t => Math.Round(t, 2)));
+        Assert.Equal([2.63, 5.03, 7.43, 9.83, 12.23, 14.63, 17.28, 20.28, 21.02], times.Select(t => Math.Round(t, 2)));
     }
 
     [Fact]

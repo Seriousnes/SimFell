@@ -60,7 +60,7 @@ public sealed record PartyMemberLine(string Name, Role? Role = null, string? Her
         return new PartyMemberSpec(Name, role, record.Name, Stamina ?? heroStamina, Armor ?? heroArmor, shares,
             role == PartyRole.Dps ? DpsMemberDamageTaken.For(record) : 1.0, sustain,
             PrimaryStat ?? heroStats?.PrimaryStat ?? 0, CritRating ?? heroStats?.CritRating ?? 0, HasteRating ?? heroStats?.HasteRating ?? 0,
-            ExpertiseRating ?? heroStats?.ExpertiseRating ?? 0, SpiritRating ?? heroStats?.SpiritRating ?? 0);
+            ExpertiseRating ?? heroStats?.ExpertiseRating ?? 0, SpiritRating ?? heroStats?.SpiritRating ?? 0, StaminaGiven: Stamina != null);
     }
 
     public static PartyMemberLine Of(PartyMemberSpec spec) => new(spec.Name, spec.Role, spec.Hero, spec.Stamina, spec.Armor, spec.DamageTaken, spec.Sustain,

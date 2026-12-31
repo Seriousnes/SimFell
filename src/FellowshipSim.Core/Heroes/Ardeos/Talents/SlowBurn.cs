@@ -5,6 +5,7 @@ namespace FellowshipSim.Core.Heroes.Ardeos.Talents;
 public partial class SlowBurn : Talent
 {
     public const double ExtensionOverDurationSeconds = 3.0;
+    public const int AddedCinderRollCount = 1;
 
     public override string Name => TalentName;
     public override int Id => TalentId;
@@ -17,6 +18,7 @@ public partial class SlowBurn : Talent
         var searing = ardeos.GetAbility<SearingBlaze>()?.Dot;
         if (fireBall == null) return;
         var burn = fireBall.Dot;
+        burn.CinderRollsPerTick += Tuned.AddedCinderRollCount;
         var perTick = Tuned.ExtensionOverDurationSeconds * burn.BasePeriod / burn.Duration;
         burn.Ticked += (ctx, dot, fraction) =>
         {
@@ -25,7 +27,7 @@ public partial class SlowBurn : Talent
             for (var i = 0; i < on.Count; i++)
             {
                 var other = on[i];
-                if (other.Effect == engulfing || other.Effect == searing) ardeos.Dots.Extend(ctx, other, seconds, maxRemainingSeconds: other.FullDurationSeconds);
+                if (other.Effect == engulfing || other.Effect == searing) ardeos.Dots.Extend(ctx, other, seconds);
             }
         };
     }

@@ -202,19 +202,35 @@ public class PartyHealthTests
     }
 
     [Fact]
-    public void Before_Death_Keeps_The_Member_At_One_Health_Once_For_Each_Call()
+    public void Before_Death_Leaves_The_Members_Health_As_It_Is_Once_For_Each_Call()
     {
         var (ctx, _) = Fight("Rime");
         var member = ctx.HeroMember;
         var calls = 0;
         member.BeforeDeath += (_, _) => ++calls == 1;
+        member.Health.Lose(1000, ctx);
+        var before = member.Health.Current;
 
-        member.Health.Lose(member.Health.Max * 2, ctx);
-        Assert.Equal(1, member.Health.Current);
+        Assert.Equal(0, member.Health.Lose(member.Health.Max * 2, ctx));
+        Assert.Equal(before, member.Health.Current);
         Assert.False(member.Health.IsDead);
 
-        member.Health.Lose(5, ctx);
+        member.Health.Lose(before + 5, ctx);
         Assert.Equal(2, calls);
+        Assert.True(member.Health.IsDead);
+    }
+
+    [Fact]
+    public void A_Hit_Of_The_Members_Whole_Health_Kills_With_No_Before_Death_Call()
+    {
+        var (ctx, _) = Fight("Rime");
+        var member = ctx.HeroMember;
+        var calls = 0;
+        member.BeforeDeath += (_, _) => ++calls > 0;
+
+        member.Health.Lose(member.Health.Current, ctx);
+
+        Assert.Equal(0, calls);
         Assert.True(member.Health.IsDead);
     }
 

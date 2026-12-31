@@ -66,7 +66,7 @@ public partial class ChilgarTheDrownedGameCreature : GameCreature
             CastInterruptible = false,
             Hits =
             [
-                new() { EffectId = 210, Name = "Freezing Flood", Coefficient = 3, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Water", CalculationPreset = "EnemyPhysicalArea" },
+                new() { EffectId = 210, Name = "Freezing Flood", Coefficient = 3, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Water", CalculationPreset = "EnemyPhysicalArea" },
                 new() { EffectId = 2043, Name = "Freezing Waters", Coefficient = 2, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 1.5, MaxStacks = 1 },
             ],
             Applies =

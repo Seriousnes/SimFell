@@ -250,19 +250,15 @@ public class MaraOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, null, 2.0, 60.0, 1.2)]
-    [InlineData(4.0, 20.0, 1.5, 4.0, 20.0, 1.5)]
-    public void Seething_Poisons_Period_Duration_And_Bleed_Damage_Are_The_Overridden_Ones(double? tick, double? lasting, double? damage,
-        double period, double duration, double multiplier)
+    [InlineData(null, null, 2.0, 60.0)]
+    [InlineData(4.0, 20.0, 4.0, 20.0)]
+    public void Seething_Poisons_Period_And_Duration_Are_The_Overridden_Ones(double? tick, double? lasting, double period, double duration)
     {
-        var fight = Fight([], Lines(Ability("seething_poison", "tick_seconds", tick), Ability("seething_poison", "poison_seconds", lasting),
-            Ability("seething_poison", "hemorrhage_damage", damage)));
+        var fight = Fight([], Lines(Ability("seething_poison", "tick_seconds", tick), Ability("seething_poison", "poison_seconds", lasting)));
         var mara = fight.MaraOf();
         Assert.Equal(period, mara.SeethingPoison.PeriodSeconds);
-        var plain = mara.Hemorrhage.BaseDamage(fight.Context, fight.Enemy);
         mara.SeethingPoison.ApplyTo(fight.Context, fight.Enemy);
         Assert.Equal(duration, mara.SeethingPoison.Remaining(fight.Enemy, fight.Context), 6);
-        Assert.Equal(multiplier, mara.Hemorrhage.BaseDamage(fight.Context, fight.Enemy) / plain, 9);
     }
 
     [Theory]
@@ -565,8 +561,8 @@ public class MaraOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, null, 0.03, 2, 1.5)]
-    [InlineData(0.2, 6.0, 1.0, 0.2, 6, 1.0)]
+    [InlineData(null, null, null, 1 - 0.99858737, 3, 1.5)]
+    [InlineData(0.2, 6.0, 1.0, 1 - 0.9381754, 7, 1.0)]
     public void Corrosive_Spills_Chance_Duration_And_Period_Are_The_Overridden_Ones(double? odds, double? seconds, double? interval, double chance,
         int ticks, double period)
     {
@@ -574,7 +570,7 @@ public class MaraOverrideTests
             Talent("corrosive_spill", "debuff_tick_interval", interval)));
         var procs = fight.ForceProcs(key => key == CorrosiveSpill.ProcKey ? true : null);
         Hit<QueensFang>(fight, 1);
-        Assert.Equal(chance, Assert.Single(procs.ChancesOf(CorrosiveSpill.ProcKey)));
+        Assert.Equal(chance, Assert.Single(procs.ChancesOf(CorrosiveSpill.ProcKey)), 6);
         fight.Wait(8.0);
         var hits = fight.Ticks(CorrosiveSpill.DamageEffectId);
         Assert.Equal(ticks, hits.Count);
@@ -661,8 +657,8 @@ public class MaraOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, 4, 1.8)]
-    [InlineData(2.0, 2.0, 2, 2.4)]
+    [InlineData(null, null, 4, 1.5)]
+    [InlineData(2.0, 2.0, 2, 2.0)]
     public void Gushing_Bloods_Extra_Enemies_And_Bleed_Damage_Are_The_Overridden_Ones(double? extra, double? damage, int others, double multiplier)
     {
         var fight = Fight(8, [GushingBlood.TalentId], Lines(Talent("gushing_blood", "additional_max_targets", extra),
@@ -742,8 +738,8 @@ public class MaraOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, 0.2, 10.0)]
-    [InlineData(0.6, 25.0, 0.6, 25.0)]
+    [InlineData(null, null, 1 - 0.9381754, 10.0)]
+    [InlineData(0.6, 25.0, 1 - 0.51253676, 25.0)]
     public void The_Proc_Chances_Of_Seething_Burst_And_Venomous_Delight_And_Its_Energy_Are_The_Overridden_Ones(double? odds, double? energy,
         double chance, double gained)
     {
@@ -753,21 +749,21 @@ public class MaraOverrideTests
         fight.Set(Mara.Energy, 0);
         fight.MaraOf().SeethingPoison.ApplyTo(fight.Context, fight.Enemy);
         fight.Wait(2.1);
-        Assert.Equal(chance, Assert.Single(procs.ChancesOf(SeethingBurst.ProcKey)));
-        Assert.Equal([0.1, 0.1], procs.ChancesOf(VenomousDelight.ProcKey));
+        Assert.Equal(chance, Assert.Single(procs.ChancesOf(SeethingBurst.ProcKey)), 6);
+        Assert.All(procs.ChancesOf(VenomousDelight.ProcKey), rolled => Assert.Equal(1 - 0.9843581, rolled, 6));
         Assert.All(fight.Gains("Energy"), gain => Assert.Equal(gained, gain.Value, 9));
     }
 
     [Theory]
-    [InlineData(null, 0.3)]
-    [InlineData(0.8, 0.8)]
+    [InlineData(null, 1 - 0.86363286)]
+    [InlineData(0.8, 1 - 0.2365428)]
     public void Caustic_Wounds_Chance_Of_0_8_In_Place_Of_0_3_Is_The_Chance_Of_A_Backstab(double? odds, double chance)
     {
         var fight = Fight([CausticWounds.TalentId], Lines(Talent("caustic_wounds", "proc_chance", odds)));
         var procs = fight.ForceProcs(_ => null);
         Bleed(fight);
         fight.Cast<Backstab>();
-        Assert.Equal(chance, Assert.Single(procs.ChancesOf(CausticWounds.ProcKey)));
+        Assert.Equal(chance, Assert.Single(procs.ChancesOf(CausticWounds.ProcKey)), 6);
     }
 
     [Theory]

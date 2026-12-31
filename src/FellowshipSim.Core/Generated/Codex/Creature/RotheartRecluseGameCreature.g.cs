@@ -96,7 +96,7 @@ public partial class RotheartRecluseGameCreature : GameCreature
             [
                 new() { EffectId = 2401, Name = "Heartstopper", Coefficient = 0.33, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalOT", Period = 3, Duration = 45 },
                 new() { EffectId = 537, Coefficient = 18, Attribute = CreatureAttribute.Strength, School = DamageSchool.Magic, Element = "Nature", CalculationPreset = "EnemyMagicalDirect" },
-                new() { EffectId = 538, Coefficient = 0.33, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Nature", Period = 3, Duration = 45 },
+                new() { EffectId = 538, Coefficient = 0.33, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Nature", Period = 3, Duration = 45 },
             ],
             Applies =
             [

@@ -24,6 +24,7 @@ public class SylvieOverrideTests
         actions+=/safe_haven
         actions+=/life_petal
         actions+=/heart_bloom
+        actions+=/shroomsplosion,target_ally=1,target_if=min:member.health.pct,if=time<25
         actions+=/shroomsplosion
         actions+=/fluttercall_heal,target_if=min:member.health.pct,if=!buff.flutterswift.up
         actions+=/prickly_vine
@@ -50,13 +51,15 @@ public class SylvieOverrideTests
 
     private static SylvieFight Fight(int[] talents, params EngineOverride[] lines) => FightOf(Build(talents), 1, lines);
 
-    private static SylvieFight FightOf(CharacterBuild build, int enemies, params EngineOverride[] lines)
+    private static SylvieFight FightOf(CharacterBuild build, int enemies, params EngineOverride[] lines) => FightOf(build, enemies, delayShare: 0.0, lines);
+
+    private static SylvieFight FightOf(CharacterBuild build, int enemies, double delayShare, params EngineOverride[] lines)
     {
         Assert.All(lines, line => Assert.Contains(SylvieValues, value => value.IsNamedBy(line) && value.InRange(line.Amount)));
         var hero = (Sylvie)HeroImporter.Import(build, EngineOverrides.Of(lines));
         var ctx = new SimulationContext(hero) { Deaths = true };
         ctx.MakeParty(Others);
-        ctx.Outcomes = new ScriptedHeals(new NoDamageSpread(ctx.Outcomes)) { Outcome = new HealOutcome(false, 1.0) };
+        ctx.Outcomes = new ScriptedHeals(new ScriptedDelays(new NoDamageSpread(ctx.Outcomes)) { Share = delayShare }) { Outcome = new HealOutcome(false, 1.0) };
         for (var i = 1; i <= enemies; i++) ctx.AddEnemy(i, 1, $"Enemy {i}", maxHealth: 100_000_000);
         if (enemies > 0) hero.CurrentTarget = ctx.AllEnemies[0];
         hero.ResetForIteration();
@@ -353,7 +356,7 @@ public class SylvieOverrideTests
     [Theory]
     [InlineData(null, 0.0, 8, 16.0, 4)]
     [InlineData("duration", 20.0, 10, 20.0, 4)]
-    [InlineData("duration", 5.0, 2, 5.0, 4)]
+    [InlineData("duration", 5.0, 3, 5.0, 4)]
     [InlineData("duration", 0.0, 0, 0.0, 4)]
     [InlineData("period", 4.0, 4, 16.0, 4)]
     [InlineData("amount_of_boomshrooms", 7.0, 8, 16.0, 7)]
@@ -405,11 +408,11 @@ public class SylvieOverrideTests
     }
 
     [Theory]
-    [InlineData(null, 0.0, 10, 1.6, 31.6)]
-    [InlineData("vine_seconds", 12.0, 5, 1.6, 16.6)]
-    [InlineData("throw_period", 9.0, 4, 1.6, 31.6)]
+    [InlineData(null, 0.0, 10, 1.305, 31.305)]
+    [InlineData("vine_seconds", 12.0, 5, 1.305, 16.305)]
+    [InlineData("throw_period", 9.0, 4, 1.305, 31.305)]
     [InlineData("first_throw_seconds", 5.0, 10, 5.0, 35.0)]
-    [InlineData("wither_seconds", 6.0, 10, 1.6, 35.6)]
+    [InlineData("wither_seconds", 6.0, 10, 1.305, 35.305)]
     public void Prickly_Vine_Throws_Each_3_Of_Its_27_Seconds_And_Withers_For_2(string? value, double amount, int throws, double first, double gone)
     {
         var (ctx, hero, enemy) = Fight([], AbilityLine("prickly_vine", value, amount));
@@ -424,6 +427,20 @@ public class SylvieOverrideTests
         Assert.Equal(first, times[0], 3);
         RunTo(ctx, gone + 1.6);
         Assert.Equal(1, hero.Garden.MatureBoomshrooms(ctx.CurrentTime));
+    }
+
+    [Theory]
+    [InlineData(0.0, null, 1.305)]
+    [InlineData(1.0, null, 1.705)]
+    [InlineData(1.0, 2.0, 3.305)]
+    public void Prickly_Vines_Spawn_Delay_Of_Up_To_0_4_Seconds_Moves_Its_10_Throws(double share, double? delay, double first)
+    {
+        var (ctx, hero, enemy) = FightOf(Build([]), 1, share, delay is { } amount ? [Ability("prickly_vine", "most_spawn_delay_seconds", amount)] : []);
+        var times = new List<double>();
+        hero.PricklyVine.Thrown += c => times.Add(c.CurrentTime.TotalSeconds);
+        hero.PricklyVine.Execute(ctx, enemy);
+        RunTo(ctx, 40);
+        Assert.Equal(Enumerable.Range(0, 10).Select(launch => Math.Round(first + 3 * launch, 3)), times.Select(time => Math.Round(time, 3)));
     }
 
     [Fact]
@@ -463,6 +480,55 @@ public class SylvieOverrideTests
             Talent("rowdy_rootsap", "attack_speed_divider", 5));
     }
 
+    private static EngineOverride WholeParty => Ability("safe_haven", "members_covered", 4);
+
+    private static SylvieFight FightOfLine(string line)
+    {
+        var read = SimProfile.Parse($"{line}\nsylvie=\"x\"\nstamina=500\nactions=nettlebolt\n");
+        return FightOf(read.Profile.Build, 1, [.. read.Settings.Overrides ?? []]);
+    }
+
+    [Theory]
+    [InlineData("override.ability.safe_haven.members_covered=0", 0)]
+    [InlineData("override.ability.safe_haven.members_covered=1", 1)]
+    [InlineData("override.ability.safe_haven.members_covered=4", 4)]
+    public void A_Profile_Line_Sets_The_Members_In_Safe_Haven(string line, int covered)
+    {
+        var (ctx, hero, enemy) = FightOfLine(line);
+        hero.SafeHaven.Execute(ctx, enemy);
+        Assert.Equal(covered, ctx.Party.Count(m => m.Actor.Auras.HasAura(SafeHaven.Buff, ctx.CurrentTime)));
+    }
+
+    [Fact]
+    public void Safe_Haven_Covers_2_72_Members_On_Average()
+    {
+        var (ctx, hero, enemy) = Fight([]);
+        const int casts = 2000;
+        var covered = 0;
+        hero.SafeHaven.Covered += (_, _) => covered++;
+        for (var i = 0; i < casts; i++)
+        {
+            hero.GainMana(200, ctx);
+            hero.SafeHaven.Execute(ctx, enemy);
+        }
+        Assert.Equal(2.72, covered / (double)casts, 0.05);
+    }
+
+    [Theory]
+    [InlineData("override.ability.heart_bloom.members_per_pulse=1", 1)]
+    [InlineData("override.ability.heart_bloom.members_per_pulse=4", 4)]
+    public void A_Profile_Line_Sets_The_Members_Of_A_Heart_Bloom_Pulse(string line, int healed)
+    {
+        var (ctx, hero, enemy) = FightOfLine(line);
+        var pulses = new List<SimTime>();
+        hero.HeartBloom.PulseHealed += (c, _, _) => pulses.Add(c.CurrentTime);
+        hero.HeartBloom.Execute(ctx, enemy);
+        hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);
+        RunTo(ctx, 10);
+        Assert.NotEmpty(pulses);
+        Assert.All(pulses.GroupBy(time => time), pulse => Assert.Equal(healed, pulse.Count()));
+    }
+
     [Fact]
     public void Safe_Havens_15_Seconds_And_1_4_Change_With_Dryads_Haven_And_Natural_Protector()
     {
@@ -484,8 +550,8 @@ public class SylvieOverrideTests
             RunTo(ctx, seconds + 0.1);
             Assert.Equal(1, hero.LifePetal.Alive);
         }
-        Check(15.0, 1.4, 17.55, 18.0, 0.5);
-        Check(5.0, 2.0, 10.0, 30.0, 0.8, Ability("safe_haven", "duration", 5), Ability("safe_haven", "buff_incoming_heal_multiplier", 2),
+        Check(15.0, 1.4, 17.55, 18.0, 0.5, WholeParty);
+        Check(5.0, 2.0, 10.0, 30.0, 0.8, WholeParty, Ability("safe_haven", "duration", 5), Ability("safe_haven", "buff_incoming_heal_multiplier", 2),
             Talent("natural_protector", "target_absorb_intellect_coefficient", 10), Talent("natural_protector", "target_absorb_duration", 30),
             Talent("natural_protector", "target_absorb_absorb_damage_mitigation", 0.8));
     }
@@ -495,7 +561,7 @@ public class SylvieOverrideTests
     [InlineData(5.0, 2)]
     public void Natural_Protector_Shields_A_Member_Once_In_Safe_Havens_15_Seconds(double? duration, int shields)
     {
-        var (ctx, hero, enemy) = Fight([NaturalProtector.TalentId], duration is { } amount ? [Ability("safe_haven", "duration", amount)] : []);
+        var (ctx, hero, enemy) = Fight([NaturalProtector.TalentId], duration is { } amount ? [WholeParty, Ability("safe_haven", "duration", amount)] : [WholeParty]);
         var member = ctx.Party[2];
         var applied = 0;
         hero.OnAbsorbApplied += (_, on, _) => { if (on == member) applied++; };
@@ -546,17 +612,18 @@ public class SylvieOverrideTests
     [InlineData(null, 0.0, 12.0, 8, 6)]
     [InlineData("duration", 6.0, 6.0, 4, 6)]
     [InlineData("duration", 0.0, 0.0, 0, 6)]
-    [InlineData("sync_interval", 5.0, 12.0, 2, 6)]
+    [InlineData("sync_interval", 5.0, 12.0, 3, 6)]
     [InlineData("num_of_turrets", 2.0, 12.0, 8, 2)]
     public void Jubilee_Evens_The_Party_Every_1_5_Of_Its_12_Seconds_And_Spawns_6_Vines(string? value, double amount, double seconds, int evened, int vines)
     {
         var fight = Fight([], [OfSylvie("mana_regen_rate", 0), .. AbilityLine("fluttercall_jubilee", value, amount)]);
         var (ctx, hero, enemy) = fight;
         hero.GainResource(Hero.SpiritPoints, 100, ctx);
+        ctx.Party[1].Health.Set(ctx.Party[1].Health.Max, ctx);
         hero.GetAbility<FluttercallJubilee>()!.Execute(ctx, enemy);
         Assert.Equal(vines, hero.Garden.Vines(ctx.CurrentTime));
         Assert.Equal(seconds, SecondsOf(fight, FluttercallJubilee.Buff, ctx.Party[2].Actor));
-        var times = 0;
+        var times = Math.Abs(ctx.Party[1].Health.Share - ctx.Party[2].Health.Share) < 0.01 ? 1 : 0;
         for (var at = 0.25; at < 20.0; at += 0.5)
         {
             ctx.Party[1].Health.Set(ctx.Party[1].Health.Max, ctx);
@@ -608,9 +675,38 @@ public class SylvieOverrideTests
         Assert.Equal(chance, rolls.ChancesOf(SproutingNettles.ProcKey)[0], 9);
         Assert.True(hero.Auras.HasAura(SproutingNettles.Buff, ctx.CurrentTime));
         var hits = Hits(hero, Nettlebolt.AbilityId);
-        hero.Nettlebolt.Execute(ctx, enemy);
-        RunTo(ctx, 4);
+        ctx.BeginCast(hero, hero.Nettlebolt, enemy, force: true);
+        RunTo(ctx, 5);
         Assert.Equal(bolts, hits.Count);
+    }
+
+    [Fact]
+    public void Sprouting_Nettles_Takes_The_Proc_Present_At_The_Start_Of_A_Nettlebolt_Cast()
+    {
+        var (ctx, hero, enemy) = Fight([SproutingNettles.TalentId]);
+        var hits = Hits(hero, Nettlebolt.AbilityId);
+        ctx.BeginCast(hero, hero.Nettlebolt, enemy, force: true);
+        hero.Auras.Apply(SproutingNettles.Buff, ctx.CurrentTime);
+        RunTo(ctx, 3);
+        Assert.Single(hits);
+        Assert.True(hero.Auras.HasAura(SproutingNettles.Buff, ctx.CurrentTime));
+        ctx.BeginCast(hero, hero.Nettlebolt, enemy, force: true);
+        RunTo(ctx, 6);
+        Assert.Equal(4, hits.Count);
+        Assert.False(hero.Auras.HasAura(SproutingNettles.Buff, ctx.CurrentTime));
+    }
+
+    [Fact]
+    public void Sprouting_Nettles_Rolls_On_The_Direct_And_The_Periodic_Heals_Of_Restore_Life()
+    {
+        var (ctx, hero, enemy) = Fight([SproutingNettles.TalentId]);
+        var rolls = new ForcedProcs(ctx.Outcomes, _ => false);
+        ctx.Outcomes = rolls;
+        hero.RestoreLife.Execute(ctx, enemy);
+        RunTo(ctx, 2.01);
+        Assert.Single(rolls.ChancesOf(SproutingNettles.ProcKey));
+        RunTo(ctx, 20);
+        Assert.Equal(11, rolls.ChancesOf(SproutingNettles.ProcKey).Count);
     }
 
     [Fact]
@@ -667,7 +763,7 @@ public class SylvieOverrideTests
             hero.LifePetal.Execute(ctx, enemy);
             hero.PricklyVine.Execute(ctx, enemy);
             RunTo(ctx, 1.7);
-            Assert.Equal(extra * 5.899 * 300 * (1 - 0.68 * 1.6 / 14.0), Assert.Single(heals).Raw, 6);
+            Assert.Equal(extra * 5.899 * 300 * (1 - 0.68 * 1.305 / 14.0), Assert.Single(heals).Raw, 6);
             hero.RestoreLife.Execute(ctx, enemy);
             RunTo(ctx, 4);
             hero.FluttercallHeal.Assign(ctx, ctx.Party[1]);
@@ -701,22 +797,22 @@ public class SylvieOverrideTests
             var heals = Heals(hero);
             var struck = 0.0;
             hero.Shroomsplosion.Exploded += (c, _) => struck = c.CurrentTime.TotalSeconds;
-            hero.Shroomsplosion.Execute(ctx, enemy);
+            ctx.BeginCast(hero, hero.Shroomsplosion, enemy, force: true, member: ctx.Party[2]);
             RunTo(ctx, grown + 5);
             Assert.Equal(healing, heals.Count);
             Assert.All(heals, found => Assert.Equal(heal * 300, found.Raw, 6));
             Assert.Equal(last, struck - grown - 0.01, 3);
         }
-        Check(1.5, 5, 2.31, 0.6);
-        Check(6.0, 2, 1.0, 0.3, Ability("shroomsplosion", "growth_duration", 6), Ability("shroomsplosion", "growth_scale", 1),
+        Check(1.5, 5, 2.31, 0.4);
+        Check(6.0, 2, 1.0, 0.05, Ability("shroomsplosion", "growth_duration", 6), Ability("shroomsplosion", "growth_scale", 1),
             Ability("shroomsplosion", "send_out_delay_between_minion", 0.05), Talent("bloomin_boomshrooms", "ally_target_heal_max_num_of_minions_to_ally", 2),
             Talent("bloomin_boomshrooms", "ally_target_heal_heal_intellect_coefficient", 1));
     }
 
     [Theory]
-    [InlineData(null, 60.0)]
-    [InlineData(10.0, 10.0)]
-    public void Boomshrooms_Live_60_Seconds(double? life, double seconds)
+    [InlineData(null, 61.5)]
+    [InlineData(10.0, 11.5)]
+    public void Boomshrooms_Live_60_Seconds_After_Their_Growth_Of_1_5(double? life, double seconds)
     {
         var (ctx, hero, _) = Fight([], life is { } amount ? [Ability("shroomsplosion", "life_time", amount)] : []);
         hero.Shroomsplosion.Bud(ctx, 3);

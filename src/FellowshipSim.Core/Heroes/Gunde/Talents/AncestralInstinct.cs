@@ -15,10 +15,11 @@ public partial class AncestralInstinct : Talent
 
     public override void Bind(Hero hero)
     {
+        var stream = ((Gunde)hero).NewRandomStream();
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (ability is not (ReaversEdge or GrimCarve) || hero.SimContext is not { } ctx) return;
-            if (ctx.Outcomes.RollProc(ProcKey, Tuned.ProcChance, ctx)) hero.Auras.Apply(Buff, now);
+            if (stream.Roll(ctx, ProcKey, Tuned.ProcChance)) hero.Auras.Apply(Buff, now);
         };
     }
 }

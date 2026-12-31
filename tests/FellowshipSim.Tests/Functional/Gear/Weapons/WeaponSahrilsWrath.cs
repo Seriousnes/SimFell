@@ -1,3 +1,6 @@
+using FellowshipSim.Core.Customization.Aspects;
+using FellowshipSim.Core.Customization.Gems;
+using FellowshipSim.Core.Customization.Glyphs;
 using FellowshipSim.Core.Customization.WeaponAbilities;
 
 namespace FellowshipSim.Tests.Functional;
@@ -65,5 +68,40 @@ public class WeaponSahrilsWrath
         Assert.True(fight.Has(SahrilsWrath.SunderingWrath));
         fight.WaitUntil(start + 20 + 0.1);
         Assert.False(fight.Has(SahrilsWrath.SunderingWrath));
+    }
+
+    [Fact]
+    public void Sahrils_Wraths_Hits_Lack_The_Crit_Chance_Of_The_Sundering_Wrath_Its_Graph_Applies_After_Them()
+    {
+        var fight = StepFights.Of("Gunde", enemies: 3, weaponAbilityId: SahrilsWrath.AbilityId);
+        fight.Context.Outcomes = new LateLanding(fight.Context.Outcomes, seconds: 0.001);
+
+        fight.Cast<SahrilsWrath>();
+        fight.Wait(1);
+
+        using var check = new Checks(fight);
+        check.Equal(3, fight.Stacks(SahrilsWrath.SunderingWrath));
+        check.Equal(3, fight.Damage<SahrilsWrath>().Count);
+        foreach (var hit in fight.Damage<SahrilsWrath>()) check.Equal(0.0, hit.CritChance);
+    }
+
+    [Fact]
+    public void Sahrils_Wrath_Has_Brave_Machinations_88_And_Sealed_Fate_2483_On_Targets_Above_Half_Health_But_Not_The_Sinister_3182()
+    {
+        var fight = StepFights.Of("Gunde", crit: 0.05, enemies: 2, weaponAbilityId: SahrilsWrath.AbilityId, glyphs: [new(TheSinister.GlyphId, 4)],
+            augmentations: [new(BraveMachinations.AspectId, 4)], gemPower: new() { [GemColor.Amethyst] = 1250 });
+        var healthy = fight.Enemies()[0];
+        var wounded = fight.Enemies()[1];
+        fight.SetHealth(0.6, healthy);
+        fight.SetHealth(0.4, wounded);
+        var againstWounded = fight.Hero.CritChanceAgainst(wounded, fight.Now);
+
+        fight.Cast<SahrilsWrath>();
+
+        var chances = fight.Damage<SahrilsWrath>().Select(hit => hit.CritChance).Order().ToList();
+        using var check = new Checks(fight);
+        check.Equal(2, chances.Count);
+        check.Equal(againstWounded + 0.32, chances[0]);
+        check.Equal(againstWounded + 0.32 + 0.15, chances[1]);
     }
 }

@@ -6,7 +6,7 @@ public partial class Bloodcraze : Talent
 {
     public const int BuffEffectId = 3222;
     public const int DamageEffectId = 3221;
-    public const int Pulses = 2;
+    public const int Pulses = 3;
 
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect(TalentName, BuffEffectId, t.Of<Tuning>().TalentDuration));
 
@@ -19,17 +19,16 @@ public partial class Bloodcraze : Talent
         var pulse = new Pulse(gunde);
         var owedInBlood = gunde.GetAbility<OwedInBlood>()!;
         owedInBlood.StackShareLostOnDeath = 0.0;
+        var running = new List<ScheduledEvent>();
         owedInBlood.Spent += (ctx, _, stacks) =>
         {
             hero.Auras.Apply(Buff, ctx.CurrentTime);
             var multiplier = 1.0 + Tuned.DamageIncreasePerStack * stacks;
-            for (var i = 1; i <= Tuned.Pulses; i++)
+            foreach (var pending in running) pending.Cancel();
+            running.Clear();
+            for (var i = 0; i < Tuned.Pulses; i++)
             {
-                ctx.Schedule(SimTime.FromSeconds(Tuned.Period * i), c =>
-                {
-                    var targets = c.Outcomes.SelectTargets(pulse.DamageLogId, c.ActiveEnemies, c);
-                    if (targets.Count > 0) pulse.DealAoeDamage(c, targets, damageMultiplier: multiplier);
-                }, TalentName);
+                running.Add(ctx.Schedule(SimTime.FromSeconds(Tuned.Period * i), c => pulse.DealAoeDamage(c, c.ActiveEnemies, damageMultiplier: multiplier), TalentName));
             }
         };
     }

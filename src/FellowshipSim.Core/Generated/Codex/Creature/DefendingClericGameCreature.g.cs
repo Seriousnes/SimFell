@@ -71,7 +71,7 @@ public partial class DefendingClericGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 434, Name = "Purify", Coefficient = 1.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, Element = "Necromancy", CalculationPreset = "EnemyMagicalDirect" },
+                new() { EffectId = 434, Name = "Purify", Coefficient = 1.5, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Necromancy", CalculationPreset = "EnemyMagicalDirect" },
             ],
         },
         new()
