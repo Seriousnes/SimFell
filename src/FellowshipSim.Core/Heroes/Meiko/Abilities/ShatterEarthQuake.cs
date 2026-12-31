@@ -29,7 +29,7 @@ public partial class ShatterEarthQuake : MeikoAbility
                 {
                     if (enemy is { IsSleeping: false } && c.ActiveEnemies.Contains(enemy)) DealDamage(c, enemy);
                 },
-                damageLogId: DamageLogId, target: enemy);
+                damageLogId: DamageLogId, target: enemy, tickHaste: TickHaste.Rate);
         }
     }
 

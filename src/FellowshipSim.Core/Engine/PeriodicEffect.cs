@@ -210,12 +210,12 @@ public sealed class PeriodicEffect
         bool tickOnStart,
         bool partialFinalTick,
         Action<SimulationContext, double> onTick,
+        TickHaste tickHaste,
         Action<SimulationContext, bool>? onEnd = null,
         bool retimeOnHasteChange = true,
         int damageLogId = 0,
         EnemyTarget? target = null,
-        bool damageOverTime = false,
-        TickHaste tickHaste = TickHaste.Rate)
+        bool damageOverTime = false)
     {
         if (damageOverTime && damageLogId == 0) throw new ArgumentException("A damage over time needs its damage log ID.", nameof(damageLogId));
         if (basePeriodSeconds <= 0) throw new ArgumentOutOfRangeException(nameof(basePeriodSeconds));
@@ -426,9 +426,7 @@ public sealed class PeriodicEffect
     private Action<SimulationContext, double>? _refresh;
     private Action<double, bool>? _changePeriod;
 
-    public void ChangePeriod(double basePeriodSeconds) => _changePeriod?.Invoke(basePeriodSeconds, false);
-
-    public void ChangeTickRate(double basePeriodSeconds) => _changePeriod?.Invoke(basePeriodSeconds, true);
+    public void ChangePeriod(double basePeriodSeconds, bool delayed) => _changePeriod?.Invoke(basePeriodSeconds, delayed);
 
     public bool Refresh(SimulationContext ctx, double durationSeconds)
     {

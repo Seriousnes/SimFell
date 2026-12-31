@@ -36,7 +36,7 @@ public partial class LifePetal : SylvieAbility
         var lifespan = Tuned.LifeTime + Tuned.LifespanPadSeconds / haste;
         PeriodicEffect.BeginHasted(ctx, Owner, Name, lifespan, Tuned.HealHealPeriod, tickOnStart: false,
             partialFinalTick: false, onTick: (c, _) => Tick(c, sprouted, 1.0),
-            onEnd: (c, _) => Wither(c, sprouted));
+            onEnd: (c, _) => Wither(c, sprouted), tickHaste: TickHaste.Rate);
     }
 
     public void ExtraTick(SimulationContext ctx, double power)

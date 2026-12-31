@@ -85,7 +85,7 @@ public partial class VexirasVenom : Legendary
                     if (fraction < 1.0) fraction = Math.Min(1.0, fraction + (c.CurrentTime - applied.EndsAt).TotalSeconds / applied.Effect!.PeriodSecondsAt(c.CurrentTime));
                     c.ApplyDamage(owner, target, applied.TickValue * fraction, DamageLogId, EffectTallyName, canCrit: false, 0.0, 1.0);
                 },
-                (c, _) =>
+                onEnd: (c, _) =>
                 {
                     if (_active.GetValueOrDefault(target) != applied) return;
                     _active.Remove(target);

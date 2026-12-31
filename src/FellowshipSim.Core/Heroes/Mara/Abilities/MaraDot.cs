@@ -86,7 +86,7 @@ public abstract class MaraDot : MaraAbility
     {
         if (scaler == dot.PeriodScaler) return;
         dot.PeriodScaler = scaler;
-        dot.Effect?.ChangePeriod(BasePeriod(dot));
+        dot.Effect?.ChangePeriod(BasePeriod(dot), delayed: false);
     }
 
     protected Instance Apply(SimulationContext ctx, EnemyTarget target, double? durationSeconds = null, double periodScaler = 1.0)
@@ -112,7 +112,7 @@ public abstract class MaraDot : MaraAbility
         target.Auras.Apply(Debuff, now);
         fresh.Effect = PeriodicEffect.BeginHasted(ctx, Owner, Name, duration, BasePeriod(fresh), tickOnStart: false, partialFinalTick: true,
             (c, fraction) => Tick(c, fresh, fraction),
-            (c, stopped) => Ended(c, fresh, stopped),
+            onEnd: (c, stopped) => Ended(c, fresh, stopped),
             damageLogId: DamageLogId, target: target, damageOverTime: DamageOverTime,
             tickHaste: GamePeriodicEffects.HasteByEffect[_effectId]);
         return fresh;

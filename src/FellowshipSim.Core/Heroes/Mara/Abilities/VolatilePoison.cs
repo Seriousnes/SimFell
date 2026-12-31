@@ -49,7 +49,7 @@ public partial class VolatilePoison : MaraAbility
         target.Auras.Apply(Debuff, ctx.CurrentTime);
         if (_active.GetValueOrDefault(target) is { IsActive: true } running && running.Refresh(ctx, duration))
         {
-            running.ChangePeriod(period);
+            running.ChangePeriod(period, delayed: false);
             return;
         }
         PeriodicEffect? poison = null;
@@ -68,7 +68,7 @@ public partial class VolatilePoison : MaraAbility
                 }
                 DealDamage(c, target, damageMultiplier: fraction);
             },
-            (c, stopped) =>
+            onEnd: (c, stopped) =>
             {
                 if (_active.GetValueOrDefault(target) == poison)
                 {

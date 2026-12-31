@@ -60,6 +60,6 @@ public partial class SpiritedVortex : MeikoFinisher
         NextDodgeScale = 1.0;
         _vortex = PeriodicEffect.BeginHasted(ctx, Owner, Name, Tuned.AbilityDuration, Tuned.AbilityPeriod, tickOnStart: true, partialFinalTick: false,
             onTick: (c, _) => DealAoeDamage(c, c.ActiveEnemies.Count == 0 && target is { IsSleeping: false } ? [target] : c.ActiveEnemies, _vortexMultiplier),
-            damageLogId: DamageLogId);
+            damageLogId: DamageLogId, tickHaste: TickHaste.Rate);
     }
 }

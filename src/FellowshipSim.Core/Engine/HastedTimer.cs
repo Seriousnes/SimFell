@@ -82,7 +82,7 @@ public sealed class HastedTimer
         _baseSeconds - (_remainingBase - (_ctx.CurrentTime - _lastUpdate).TotalSeconds * (1.0 + _haste));
 
     public static HastedTimer Start(SimulationContext ctx, Hero hero, double baseSeconds, Action<SimulationContext> onFire, string label,
-        TickHaste tickHaste = TickHaste.Rate)
+        TickHaste tickHaste)
     {
         var timer = new HastedTimer(ctx, hero, baseSeconds, onFire, label, period: false, tickHaste);
         hero.Auras.AddTimer(timer);
@@ -120,7 +120,7 @@ public sealed class HastedTimer
         Finish();
     }
 
-    public void ChangeBaseSeconds(double baseSeconds, bool delayed = false)
+    public void ChangeBaseSeconds(double baseSeconds, bool delayed)
     {
         if (!IsActive) return;
         var now = _ctx.CurrentTime;

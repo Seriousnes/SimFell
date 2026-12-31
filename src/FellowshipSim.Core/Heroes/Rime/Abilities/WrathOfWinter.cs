@@ -38,7 +38,7 @@ public partial class WrathOfWinter : RimeAbility
 
         var duration = Tunings.Aura(Buff).Duration.TotalSeconds;
         PeriodicEffect.BeginHasted(ctx, hero, Name, duration, Tuned.OrbIntervalSeconds, tickOnStart: true, partialFinalTick: false,
-            onTick: (c, _) => hero.GenerateWinterOrbs(1, c), retimeOnHasteChange: false);
+            onTick: (c, _) => hero.GenerateWinterOrbs(1, c), retimeOnHasteChange: false, tickHaste: TickHaste.Rate);
         TriggerCooldown(ctx);
     }
 }

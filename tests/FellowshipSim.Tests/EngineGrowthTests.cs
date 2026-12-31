@@ -80,7 +80,7 @@ public class EngineGrowthTests
     {
         var (hero, ctx) = Fight("Rime");
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 8, 2, tickOnStart: false, partialFinalTick: true, onTick: (_, _) => { },
-            damageLogId: 1_999_003, target: ctx.AllEnemies[0], damageOverTime: true);
+            damageLogId: 1_999_003, target: ctx.AllEnemies[0], damageOverTime: true, tickHaste: TickHaste.Rate);
         for (var i = 1; i <= 1000; i++)
         {
             ctx.RunUntil(SimTime.FromSeconds(i * 0.1));

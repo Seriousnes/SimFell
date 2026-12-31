@@ -218,7 +218,7 @@ public class ExactReplayTests
         }
         var fight = new TickFight(log.ToArray());
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy);
+            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy, tickHaste: TickHaste.Rate);
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(6));
 
@@ -241,7 +241,7 @@ public class ExactReplayTests
         }
         var fight = new TickFight(log.ToArray());
         PeriodicEffect.BeginHasted(fight.Ctx, fight.Hero, "Test Dot", log[^1] + period / 2, 1.0, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy, damageOverTime: true);
+            onTick: (c, _) => fight.Tick(c), damageLogId: TickId, target: fight.Enemy, damageOverTime: true, tickHaste: TickHaste.Rate);
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(6));
 
@@ -275,7 +275,7 @@ public class ExactReplayTests
                 {
                     c.ApplyDamage(fight.Hero, enemy, 100 * fraction, TickId, TallyName.Of("Test Pulse"), canCrit: false, 0.0, 1.0);
                 }
-            }, damageLogId: TickId);
+            }, damageLogId: TickId, tickHaste: TickHaste.Rate);
 
         fight.Ctx.RunUntil(SimTime.FromSeconds(5));
 

@@ -188,7 +188,7 @@ public class HealingTests
         effect.HealHealthShare(ctx, tank, 0.01);
         effect.Heal(ctx, tank, 1.0, logId: 1001448);
         effect.HealAmount(ctx, tank, 100, logId: 1061);
-        effect.BeginPeriodicHeal(ctx, tank, 1.0, 2.0, 1.0, logId: 1001448);
+        effect.BeginPeriodicHeal(ctx, tank, 1.0, 2.0, 1.0, TickHaste.Rate, logId: 1001448);
         ctx.Schedule(SimTime.FromSeconds(3), _ => { }, "Test");
         ctx.RunUntil(SimTime.FromSeconds(3));
 
@@ -224,7 +224,7 @@ public class HealingTests
         var done = new List<HealingDone>();
         ctx.Player.OnHealingDone += (h, _, _, _) => done.Add(h);
 
-        var effect = heal.BeginPeriodicHeal(ctx, tank, 1.0, seconds, 2.0);
+        var effect = heal.BeginPeriodicHeal(ctx, tank, 1.0, seconds, 2.0, TickHaste.Rate);
         ctx.RunUntil(SimTime.FromSeconds(20));
 
         Assert.False(effect.IsActive);

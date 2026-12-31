@@ -129,7 +129,7 @@ public class PeriodicEffectHasteDelayTests
         var (hero, ctx, enemy) = Fight("rime");
         var ticks = Begin(ctx, hero, enemy, TickHaste.Delay, damageOverTime: true);
         PeriodicEffect.BeginHasted(ctx, hero, "Other", 1.0, 0.7, tickOnStart: false, partialFinalTick: false,
-            onTick: (c, _) => hero.Auras.Apply(Haste(), c.CurrentTime));
+            onTick: (c, _) => hero.Auras.Apply(Haste(), c.CurrentTime), tickHaste: TickHaste.Rate);
 
         ctx.RunUntil(SimTime.FromSeconds(4.0));
 
@@ -227,7 +227,7 @@ public class PeriodicEffectHasteDelayTests
         var effect = PeriodicEffect.BeginHasted(ctx, hero, "Test Dot", 20.0, Period, tickOnStart: false, partialFinalTick: false,
             onTick: (c, _) => ticks.Add(c.CurrentTime.TotalSeconds), damageLogId: LogId, target: enemy, tickHaste: TickHaste.Delay);
         ctx.RunUntil(SimTime.FromSeconds(0.5));
-        ctx.RunInFrame(inTimers, () => effect.ChangeTickRate(Period / 2.0));
+        ctx.RunInFrame(inTimers, () => effect.ChangePeriod(Period / 2.0, delayed: true));
 
         ctx.RunUntil(SimTime.FromSeconds(4.0));
 
@@ -285,7 +285,7 @@ public class PeriodicEffectHasteDelayTests
         if (tickHit)
         {
             PeriodicEffect.BeginHasted(ctx, hero, "Other", 1.0, 0.7, tickOnStart: false, partialFinalTick: false, onTick: (c, _) => Hit(c),
-                damageLogId: hitId, target: enemy);
+                damageLogId: hitId, target: enemy, tickHaste: TickHaste.Rate);
         }
         else ctx.Schedule(SimTime.FromSeconds(0.7), Hit, "Other");
 
