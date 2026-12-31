@@ -175,7 +175,9 @@ public sealed partial class Aeona : Hero
     private PartyMember? RelayMember(SimulationContext ctx, Ability ability)
     {
         if (FollowsLog && ctx.Outcomes.SelectMembers(ability.Id, ctx.Party, 1, ctx) is [var logged, ..]) return logged;
-        return PartyTargets.LeastHealth(ctx);
+        if (PartyTargets.LeastHealth(ctx) is not { } least) return null;
+        var tied = ctx.Party.Where(member => !member.Health.IsDead && member.Health.Share <= least.Health.Share).ToList();
+        return tied.Count > 1 && ctx.Outcomes.SelectMembers(ability.Id, tied, 1, ctx) is [var picked, ..] ? picked : least;
     }
 
     protected override void OnFightBegins(SimulationContext ctx)
