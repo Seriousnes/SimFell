@@ -152,7 +152,15 @@ public abstract class Hero : Actor
         return true;
     }
 
-    public virtual void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount) { }
+    public virtual void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
+    {
+        foreach (var absorb in member.Absorbs)
+        {
+            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
+            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
+            return;
+        }
+    }
 
     public virtual IReadOnlyList<int> MemberEffectLogIds => [];
 

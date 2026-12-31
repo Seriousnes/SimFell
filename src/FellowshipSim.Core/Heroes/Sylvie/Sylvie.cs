@@ -75,16 +75,6 @@ public sealed partial class Sylvie : Hero
         return cost * factor;
     }
 
-    public override void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
-    {
-        foreach (var absorb in member.Absorbs)
-        {
-            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
-            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
-            return;
-        }
-    }
-
     public void SpendMana(double amount, SimulationContext ctx) => SpendResource(Mana, amount, ctx);
 
     public void GainMana(double amount, SimulationContext ctx) => GainResource(Mana, amount, ctx);
