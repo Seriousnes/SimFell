@@ -249,6 +249,30 @@ public class XavianDefensiveTests
     }
 
     [Fact]
+    public void Each_Shining_Halo_Hit_Has_Sealed_Fates_0_15_Crit_Chance_Above_Half_Health_By_Gem_Ability_532()
+    {
+        var build = new CharacterBuild { Hero = "Xavian", PrimaryStat = 200, Stamina = 500, GemPower = { [GemColor.Amethyst] = 600 } };
+        var ctx = new SimulationContext(HeroImporter.Import(build)) { Deaths = false };
+        var healthy = ctx.AddEnemy(1, 1, "Healthy", maxHealth: 1e12);
+        var hurt = ctx.AddEnemy(2, 1, "Hurt", maxHealth: 1e12);
+        hurt.CurrentHealth = hurt.MaxHealth * 0.4;
+        var xavian = (Xavian)ctx.Player;
+        xavian.ResetForIteration();
+        xavian.BeginFight(ctx);
+        var plain = xavian.CritChance(SimTime.Zero);
+        var hits = new List<DamageContext>();
+        xavian.OnDamageDealtBy(ShiningHalo.AbilityId, (in DamageContext hit) => hits.Add(hit));
+        Cast(ctx, xavian.ShiningHalo, 0.1);
+        Assert.Equal(plain + 0.15, Assert.Single(hits, hit => hit.Target == healthy).CritChance, 9);
+        Assert.Equal(plain, Assert.Single(hits, hit => hit.Target == hurt).CritChance, 9);
+
+        healthy.CurrentHealth = healthy.MaxHealth * 0.4;
+        hits.Clear();
+        ctx.RunUntil(SimTime.FromSeconds(1.6));
+        Assert.Equal(plain, Assert.Single(hits, hit => hit.Target == healthy).CritChance, 9);
+    }
+
+    [Fact]
     public void Solaris_Deals_0_05_Of_Xavians_Overhealing_On_Himself_Half_A_Second_Later()
     {
         var ctx = Fight();
