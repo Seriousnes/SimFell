@@ -90,8 +90,6 @@ public class RandomOutcomeSource : IOutcomeSource
 
     public virtual bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => ctx.Player.Position == HeroPosition.Back;
 
-    public virtual bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => ctx.Player.Position == HeroPosition.Back;
-
     public virtual IReadOnlyList<EnemyTarget> SelectTargets(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) => candidates;
 
     public virtual IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx) =>
