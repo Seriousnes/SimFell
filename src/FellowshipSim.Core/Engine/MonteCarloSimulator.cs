@@ -319,6 +319,7 @@ public class MonteCarloSimulator
             Deaths = options.Deaths,
         };
         ctx.SeedRolls(seed);
+        if (options.Position is { } position) hero.Position = position;
         hero.ResetForIteration();
         recorder.Begin(fight, seconds);
         hero.BeginFight(ctx);
