@@ -782,6 +782,7 @@ public class SimulationContext
     public void RenewAbsorb(Absorb absorb, PartyMember member, double addedAmount, double durationSeconds)
     {
         absorb.Amount += addedAmount;
+        absorb.ConsumptionScaler = Absorb.UnscaledConsumption;
         absorb.EndTime = CurrentTime + SimTime.FromSeconds(durationSeconds);
         if (absorb.Caster is Hero caster) caster.RaiseAbsorbApplied(absorb, member, this);
     }

@@ -194,6 +194,27 @@ public class HelenaDefensiveTests
     }
 
     [Fact]
+    public void A_Renewed_Barrier_Loses_Unscarred_Souls_0_8_Consumption_By_The_Absorption_Hook_At_0x145071042()
+    {
+        var (ctx, hero, _, _) = Fight(UnscarredSoul.TalentId);
+        var holdTheLine = hero.GetAbility<HoldTheLine>()!;
+        var barrier = holdTheLine.ApplyBarrier(ctx)!;
+        Assert.Equal(0.8, ConsumedOf1000());
+        holdTheLine.ApplyBarrier(ctx);
+        Assert.Equal(1.0, ConsumedOf1000());
+        ctx.RunUntil(SimTime.FromSeconds(13));
+        barrier = holdTheLine.ApplyBarrier(ctx)!;
+        Assert.Equal(0.8, ConsumedOf1000());
+
+        double ConsumedOf1000()
+        {
+            var before = barrier.Amount;
+            ctx.HeroMember.TakeMitigatedDamage(1000, ctx);
+            return Math.Round((before - barrier.Amount) / 1000, 6);
+        }
+    }
+
+    [Fact]
     public void Barriers_Stop_At_The_Rounded_Double_Of_The_Pool_By_GA_Warmaster_MeleeCleave_3709_To_4146()
     {
         var (ctx, hero, _, _) = Fight();

@@ -2,13 +2,15 @@ namespace FellowshipSim.Core.Domain;
 
 public sealed class Absorb(Actor caster, int effectId, double amount, double consumptionScaler, SimTime endTime, Ability? ability = null)
 {
+    public const double UnscaledConsumption = 1.0;
+
     public Actor Caster { get; } = caster;
 
     public int EffectId { get; } = effectId;
 
     public double Amount { get; internal set; } = amount;
 
-    public double ConsumptionScaler { get; } = consumptionScaler;
+    public double ConsumptionScaler { get; internal set; } = consumptionScaler;
 
     public SimTime EndTime { get; set; } = endTime;
 
