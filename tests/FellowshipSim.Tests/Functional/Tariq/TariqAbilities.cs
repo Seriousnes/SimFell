@@ -12,16 +12,14 @@ public class TariqAbilities
     private readonly record struct SpinDamage(double Physical, double Lightning);
 
     [Fact]
-    public void Leap_Smash_Has_40_Percent_Crit_Chance_Of_Its_Own()
+    public void Leap_Smash_Has_No_Crit_Chance_Of_Its_Own_By_Its_Damage_Effect_1757()
     {
-        var fight = StepFights.Tariq().WithoutDamageSpread();
-        fight.Set(Tariq.Fury, 100);
-        fight.SetHealth(0.2);
+        var fight = StepFights.Tariq(crit: 0.1).WithoutDamageSpread();
 
         fight.Cast<LeapSmash>(crit: false);
         fight.Wait(0.5);
 
-        Assert.Equal(0.4, fight.Damage<LeapSmash>().Single().CritChance, 1e-9);
+        Assert.Equal(0.1, fight.Damage<LeapSmash>().Single().CritChance, 1e-9);
     }
 
     [Fact]

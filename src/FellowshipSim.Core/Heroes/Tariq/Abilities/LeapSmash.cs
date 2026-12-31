@@ -2,7 +2,6 @@ namespace FellowshipSim.Core.Heroes.Tariq.Abilities;
 
 public partial class LeapSmash : TariqAbility
 {
-    public const double AddedCritChance = 0.40;
     public const double LandingSeconds = 0.30;
 
     public event Action<SimulationContext, IReadOnlyList<EnemyTarget>>? Smashed;
@@ -13,7 +12,6 @@ public partial class LeapSmash : TariqAbility
         BaseCoefficient = tuned.StrengthCoefficient;
         SetCooldown(AbilityCooldown, scalesWithHaste: true);
         AoeTargetThreshold = tuned.TargetThresholdForDamageScale;
-        CritChanceBonus = tuned.AddedCritChance;
         IgnoresGcd = true;
     }
 

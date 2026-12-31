@@ -12,6 +12,7 @@ public partial class HighRoad : Talent
     public override void Bind(Hero hero)
     {
         if (hero is not Tariq tariq || hero.GetAbility<LeapSmash>() is not { } leapSmash) return;
+        leapSmash.CritChanceBonus += Tuned.MoveToLocationAoeDamageTalentIncreasedCriticalChanceAddedCrit;
         leapSmash.Smashed += (ctx, struck) =>
         {
             if (struck.Count > 0) tariq.GainFury(Tuned.FuryGain, ctx, struck[0]);

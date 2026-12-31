@@ -174,6 +174,20 @@ public class TariqTalents
     }
 
     [Fact]
+    public void High_Road_Gives_Leap_Smash_40_Percent_Crit_Chance_By_Its_Damage_Effect_1757()
+    {
+        var fight = WithTalent(HighRoad.TalentId, crit: 0.1);
+
+        fight.Cast<LeapSmash>();
+        fight.Cast<SkullCrusher>();
+        fight.Wait(0.5);
+
+        using var check = new Checks(fight);
+        check.Equal(0.5, fight.Damage<LeapSmash>().Single().CritChance);
+        check.Equal(0.1, fight.Damage<SkullCrusher>().Single().CritChance);
+    }
+
+    [Fact]
     public void High_Road_Shortens_Leap_Smash_By_10_Seconds_When_It_Hits_Nothing()
     {
         var fight = WithTalent(HighRoad.TalentId);
