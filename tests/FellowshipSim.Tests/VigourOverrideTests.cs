@@ -144,6 +144,16 @@ public class VigourOverrideTests
         Assert.Equal(held + 6.0 * perSecond, hero.ManaHeld, 6);
     }
 
+    [Theory]
+    [InlineData(1, 32.4)]
+    [InlineData(0, 51.84)]
+    public void Vigours_Mana_Is_4_5_Times_As_Much_In_Combat_And_The_Same_Out_Of_Combat_With_Effect_2277(int enemies, double perSecond)
+    {
+        var (ctx, hero, _) = FightOf([], enemies, []);
+        hero.Auras.Apply(Vigour.SpiritOfHeroismBuff, ctx.CurrentTime);
+        Assert.Equal(perSecond, hero.ManaRegeneration.PerSecond(ctx), 9);
+    }
+
     [Fact]
     public void Vigours_1692_Health_And_52_158_A_Stamina_Change_His_Health_And_The_Orbs_Scale()
     {

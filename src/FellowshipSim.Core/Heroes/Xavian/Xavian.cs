@@ -54,7 +54,7 @@ public sealed partial class Xavian : Hero
         Stats.BaseHealth = Tuned.HeroBaseHealth;
         Stats.StaminaToMaxHealth = Tuned.HeroStaminaToMaxHealthMultiplier;
         ManaRegeneration = new ManaRegeneration(this, Mana, Tuned.HeroManaRegenRate, Tuned.HeroManaRegenTickTime,
-            Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime) { SpiritOfHeroismOutOfCombat = false };
+            Tuned.HeroOutOfCombatManaRegenRate, Tuned.HeroOutOfCombatManaRegenTickTime);
         ManaRegeneration.Multipliers.Add(ctx => ManaRegeneration.InCombat(ctx) ? 1.0 + SpiritPercent(ctx.CurrentTime) : 1.0);
 
         Abilities.Add(new Attack(this));

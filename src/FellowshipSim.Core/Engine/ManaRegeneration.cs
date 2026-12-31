@@ -28,12 +28,9 @@ public sealed class ManaRegeneration
 
     public List<Func<SimulationContext, double>> Multipliers { get; } = new();
 
-    public bool SpiritOfHeroismOutOfCombat { get; init; } = true;
-
     public static bool InCombat(SimulationContext ctx) => ctx.ActiveEnemies.Count > 0;
 
-    private bool SpiritOfHeroismApplies(SimulationContext ctx) =>
-        (SpiritOfHeroismOutOfCombat || InCombat(ctx)) && _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, ctx.CurrentTime);
+    private bool SpiritOfHeroismApplies(SimulationContext ctx) => InCombat(ctx) && _hero.Auras.HasAura(_hero.SpiritOfHeroismAura, ctx.CurrentTime);
 
     public double TickPeriod(SimulationContext ctx)
     {
