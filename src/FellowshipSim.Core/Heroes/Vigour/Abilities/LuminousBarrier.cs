@@ -35,7 +35,7 @@ public partial class LuminousBarrier : RuneAbility
     public double ShieldAmount(SimulationContext ctx, double power)
     {
         var now = ctx.CurrentTime;
-        return Tuned.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power * Owner.AbilityHealMultiplier(this, now);
+        return Tuned.AbsorbIntellectCoefficient * Owner.PrimaryAttribute(now) * (1.0 + Owner.Expertise(now)) * power;
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
@@ -52,12 +52,21 @@ public partial class LuminousBarrier : RuneAbility
     {
         var now = ctx.CurrentTime;
         var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, Owner) && a.EffectId == AbsorbEffectId && a.IsActive(now));
+        if (old != null) member.Actor.Auras.Apply(Residual, now);
+        if (old != null && AppliedAmount(ctx, member, amount) < old.Amount)
+        {
+            old.EndTime = now + SimTime.FromSeconds(DurationSeconds);
+            ScheduleEnd(ctx, member, old);
+            return old;
+        }
         var absorb = ctx.ApplyAbsorb(member, Owner, AbsorbEffectId, amount, DurationSeconds, Tuned.ConsumptionScaler, this);
         if (absorb == null) return null;
-        if (old != null) member.Actor.Auras.Apply(Residual, now);
         ScheduleEnd(ctx, member, absorb);
         return absorb;
     }
+
+    private double AppliedAmount(SimulationContext ctx, PartyMember member, double amount) =>
+        amount * Owner.OutgoingAbsorptionMultiplier(ctx.CurrentTime) * ctx.MemberStat(member, StatType.IncomingAbsorptionMultiplier);
 
     private void ScheduleEnd(SimulationContext ctx, PartyMember member, Absorb absorb) =>
         ctx.ScheduleAt(absorb.EndTime, c =>

@@ -169,6 +169,32 @@ public class VigourTests
         Assert.Equal(20, hero.GetCooldownRemains(hero.LuminousBarrier, ctx.CurrentTime), 3);
     }
 
+    [Theory]
+    [InlineData(1.0, 0.0, 1.0, true)]
+    [InlineData(0.6, 0.0, 1.0, false)]
+    [InlineData(0.6, 0.7, 0.6, true)]
+    [InlineData(1.2, 0.0, 1.2, true)]
+    public void A_New_Luminous_Barrier_Replaces_A_Remaining_Absorb_It_Reaches_And_Else_Refreshes_Its_12_Seconds_By_GA_Vigor_SingleTargetAbsorb(
+        double power, double taken, double left, bool replaces)
+    {
+        var (ctx, hero, _) = Fight();
+        var barrier = hero.LuminousBarrier;
+        var full = barrier.ShieldAmount(ctx, 1.0);
+        var first = barrier.Shield(ctx, ctx.HeroMember, full)!;
+        first.Amount -= full * taken;
+        RunTo(ctx, 5);
+        var second = barrier.Shield(ctx, ctx.HeroMember, full * power)!;
+        Assert.Equal(replaces, !ReferenceEquals(first, second));
+        Assert.Same(second, Assert.Single(ctx.HeroMember.Absorbs));
+        Assert.Equal(full * left, second.Amount, 6);
+        Assert.Equal(17, second.EndTime.TotalSeconds, 6);
+        Assert.True(hero.Auras.HasAura(LuminousBarrier.Residual, ctx.CurrentTime));
+        RunTo(ctx, 16.9);
+        Assert.Equal(full * left, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime), 6);
+        RunTo(ctx, 17.1);
+        Assert.Equal(0, ctx.HeroMember.AbsorbAmount(ctx.CurrentTime));
+    }
+
     [Fact]
     public void A_Tapped_Rune_Is_Instant_And_A_Held_One_Is_A_Grand_Design()
     {
