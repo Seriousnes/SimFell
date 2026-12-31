@@ -329,6 +329,22 @@ public class GemPowerTests
     }
 
     [Fact]
+    public void Gilded_Broach_Heals_At_A_Loss_Below_20_Percent_After_Its_Cooldown_By_Ability_2328()
+    {
+        var (ctx, _) = Fight(new CharacterBuild { Relic1ItemId = GildedBroach.RelicItemId });
+        ctx.Outcomes = new ScriptedHeals(ctx.Outcomes);
+        var heal = 0.4 * (1.0 + ctx.Player.Expertise(SimTime.Zero));
+
+        Lose(ctx, 0.8);
+        Lose(ctx, 0.05 + heal);
+        Assert.Equal(0.15, Share(ctx), 9);
+        ctx.RunUntil(SimTime.FromSeconds(181));
+        Assert.Equal(0.15, Share(ctx), 9);
+        Lose(ctx, 0.05);
+        Assert.Equal(0.1 + heal, Share(ctx), 9);
+    }
+
+    [Fact]
     public void Might_Of_The_Minotaur_Is_Up_Only_Above_80_Percent_Health()
     {
         var (ctx, _) = Fight(Gem(GemColor.Ruby, 80), deaths: false);
