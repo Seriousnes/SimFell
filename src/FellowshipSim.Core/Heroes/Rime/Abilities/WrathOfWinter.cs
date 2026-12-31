@@ -12,10 +12,14 @@ public partial class WrathOfWinter : RimeAbility
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Wrath of Winter", BuffEffectId, t.Of<Tuning>().BuffSeconds,
         modifiers: StatModifier.More(StatType.DamageScale, t.Of<Tuning>().BuffDamage)));
 
+    private PeriodicEffect? _orbs;
+
     public WrathOfWinter(Rime owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         CastTime = SimTime.FromSeconds(AbilityCastTime);
         IgnoresGcd = true;
+        owner.FightBegun += _ => _orbs = null;
+        owner.OnDied += ctx => _orbs?.Stop(ctx);
     }
 
     protected override bool CanCast(SimulationContext ctx, bool explain, out CastRefusal refusal)
@@ -37,8 +41,9 @@ public partial class WrathOfWinter : RimeAbility
         hero.Auras.Apply(Buff, ctx.CurrentTime);
 
         var duration = Tunings.Aura(Buff).Duration.TotalSeconds;
-        PeriodicEffect.BeginHasted(ctx, hero, Name, duration, Tuned.OrbIntervalSeconds, tickOnStart: true, partialFinalTick: false,
-            onTick: (c, _) => hero.GenerateWinterOrbs(1, c), retimeOnHasteChange: false);
+        var period = Tuned.OrbIntervalSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
+        _orbs = PeriodicEffect.Begin(ctx, Name, duration, period, tickOnStart: true, partialFinalTick: false,
+            onTick: (c, _) => hero.GenerateWinterOrbs(1, c));
         TriggerCooldown(ctx);
     }
 }
