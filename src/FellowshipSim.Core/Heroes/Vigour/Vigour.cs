@@ -119,6 +119,16 @@ public sealed partial class Vigour : Hero
 
     public void GainMana(double amount, SimulationContext ctx) => GainResource(Mana, amount, ctx);
 
+    public override void TakeLoggedMemberAbsorbed(SimulationContext ctx, PartyMember member, int absorbLogId, double amount)
+    {
+        foreach (var absorb in member.Absorbs)
+        {
+            if (!ReferenceEquals(absorb.Caster, this) || LogIds.Effect(absorb.EffectId) != absorbLogId) continue;
+            member.TakeLoggedAbsorbedPart(absorb, amount, ctx);
+            return;
+        }
+    }
+
     public event Action<SimulationContext, PartyMember>? MemberDied;
 
     private readonly HashSet<PartyMember> _watched = new(ReferenceEqualityComparer.Instance);

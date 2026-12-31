@@ -196,6 +196,21 @@ public class VigourTests
     }
 
     [Fact]
+    public void A_Logged_Absorbed_Part_Of_1001321_On_A_Member_Takes_0_5_Of_It_From_The_Barrier_By_Its_AbsorbConsumptionScaler()
+    {
+        var (ctx, hero, _) = Fight();
+        var member = ctx.Party.First(m => !m.IsHero);
+        var barrier = hero.LuminousBarrier;
+        var full = barrier.ShieldAmount(ctx, 1.0);
+        var absorb = barrier.Shield(ctx, member, full)!;
+        hero.TakeLoggedMemberAbsorbed(ctx, member, LogIds.Effect(MeticulousRunesmith.AbsorbEffectId), full);
+        Assert.Equal(full, absorb.Amount, 6);
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+        hero.TakeLoggedMemberAbsorbed(ctx, member, LuminousBarrier.AbsorbLogId, full);
+        Assert.Equal(full * 0.5, absorb.Amount, 6);
+    }
+
+    [Fact]
     public void A_Tapped_Rune_Is_Instant_And_A_Held_One_Is_A_Grand_Design()
     {
         var (ctx, hero, _) = Fight();
