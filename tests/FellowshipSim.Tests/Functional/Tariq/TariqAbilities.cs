@@ -1,5 +1,6 @@
 using FellowshipSim.Core.Customization.Gems;
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Heroes.Tariq;
 using FellowshipSim.Core.Heroes.Tariq.Abilities;
 using FellowshipSim.Core.Heroes.Tariq.Talents;
@@ -596,6 +597,42 @@ public class TariqAbilities
         check.True(fight.Stacks(RagingTempest.Buff) > 0);
         fight.WaitUntil(start + 20 + 0.1);
         check.Equal(0, fight.Stacks(RagingTempest.Buff));
+    }
+
+    [Fact]
+    public void Raging_Currents_Keep_The_Period_Of_Their_Start_By_GA_Ink_Passive_EnhancedChargedBuff_PulsatingSingleDamage_1281_To_1640()
+    {
+        var fight = StepFights.Tariq();
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast<RagingTempest>();
+        var start = fight.CompletedAt("Raging Tempest");
+        fight.WaitUntil(start + 1.0);
+        fight.Hero.Auras.Apply(AuraDef.Internal("Test Haste", 0, 1, StatModifier.Add(StatType.Haste, 0.5)), fight.Now);
+        fight.WaitUntil(start + 21.0);
+
+        var strikes = fight.Damage("Raging Currents");
+
+        using var check = new Checks(fight);
+        check.Equal(26, strikes.Count);
+        for (var i = 1; i < strikes.Count; i++)
+            check.Seconds(1.0 / 1.3, (strikes[i].Time - strikes[i - 1].Time).TotalSeconds, what: $"time between strike {i} and strike {i + 1}");
+    }
+
+    [Theory]
+    [InlineData(0.0, 0.769)]
+    [InlineData(0.2, 0.667)]
+    public void Raging_Currents_First_Haste_Read_Includes_The_30_Percent_Of_Spirit_Of_Heroism_From_The_Same_Cast_By_GA_Shared_Passive_SpiritMechanic(
+        double haste, double period)
+    {
+        var fight = StepFights.Tariq(haste: haste);
+        fight.Set(Hero.SpiritPoints, 100);
+
+        fight.Cast<RagingTempest>();
+        var start = fight.CompletedAt("Raging Tempest");
+        fight.Wait(2.0);
+
+        Assert.Equal(period, fight.Damage("Raging Currents")[0].Time.TotalSeconds - start, 0.002);
     }
 
     [Fact]

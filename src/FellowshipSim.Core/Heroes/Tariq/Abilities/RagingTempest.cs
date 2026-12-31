@@ -43,7 +43,8 @@ public partial class RagingTempest : TariqAbility
         ctx.Schedule(SimTime.FromSeconds(Tuned.LandingSeconds),
             c => DealAoeDamage(c, WildSwing.AreaAround(c, target), extraCritChance: hero.LightningCritChance), Name);
 
-        PeriodicEffect.BeginHasted(ctx, hero, RagingCurrents.AbilityName, Tuned.BuffSeconds, _currents.Tuned.PeriodSeconds,
+        var period = _currents.Tuned.PeriodSeconds / (1.0 + hero.GetHaste(ctx.CurrentTime));
+        PeriodicEffect.Begin(ctx, RagingCurrents.AbilityName, Tuned.BuffSeconds, period,
             tickOnStart: false, partialFinalTick: false, onTick: (c, _) => _currents.Strike(c), damageLogId: _currents.DamageLogId);
     }
 }
