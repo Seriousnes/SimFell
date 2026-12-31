@@ -317,6 +317,7 @@ public class MonteCarloSimulator
             Reactions = options.ReactionDelays ? ReactionDelays.Measured : null,
             ProcReactionTime = SimTime.FromSeconds(options.ProcReactionSeconds),
             Deaths = options.Deaths,
+            BreakerOfChainsShare = options.BreakerOfChainsShare,
         };
         ctx.SeedRolls(seed);
         if (options.Position is { } position) hero.Position = position;

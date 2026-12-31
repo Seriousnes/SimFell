@@ -295,6 +295,7 @@ public sealed class SimPageState
         }
         if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.MaxLegendaries)) MaxLegendaries = settings.MaxLegendaries;
         if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.DropTempers)) DropTempers = settings.DropTempers;
+        if (keys.Contains(SimProfile.Iterations) || keys.Contains(SimProfile.BreakerOfChainsShare)) BreakerOfChainsShare = settings.BreakerOfChainsShare;
         if (keys.Contains(SimProfile.Seed)) Seed = settings.Seed;
         if (keys.Contains(SimProfile.Dungeon))
         {
@@ -448,6 +449,8 @@ public sealed class SimPageState
     public bool IncomingDamage { get; set; } = true;
 
     public bool Deaths { get; set; } = true;
+
+    public double BreakerOfChainsShare { get; set; } = FightOptions.DefaultBreakerOfChainsShare;
 
     public IReadOnlyList<PartyMemberLine>? Party { get; set; }
 
@@ -681,6 +684,7 @@ public sealed class SimPageState
         ProcReactionSeconds: ProcReactionMilliseconds / Core.Engine.SimTime.MillisecondsPerSecond,
         TargetError: TargetError,
         Deaths: Deaths,
+        BreakerOfChainsShare: BreakerOfChainsShare,
         Party: Party,
         IncomingDamage: IncomingDamage,
         EnemyDifficulty: EnemyDifficulty,

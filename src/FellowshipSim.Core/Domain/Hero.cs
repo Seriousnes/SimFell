@@ -24,7 +24,7 @@ public abstract class Hero : Actor
         OnEnemyDefeated += (ctx, enemy) => EarnSpiritPoints(enemy, 0.0, ctx);
         OnEnemyDefeated += (ctx, enemy) =>
         {
-            if (enemy.CreatureId == SlavebindTotemGameCreature.ID) Auras.Apply(BreakerOfChains.Buff, ctx.CurrentTime);
+            BreakerOfChains.OnEnemyDefeated(this, ctx, enemy);
         };
         Auras.OnGained += (aura, _, now) => AuraChanged(aura, now);
         Auras.OnRemoved += (aura, now) => AuraChanged(aura, now);

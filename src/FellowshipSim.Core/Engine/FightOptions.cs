@@ -16,6 +16,10 @@ public sealed record FightOptions(double LengthVariance = 0, bool HealthFollowsT
 
     public bool Deaths { get; init; } = true;
 
+    public const double DefaultBreakerOfChainsShare = 1.0;
+
+    public double BreakerOfChainsShare { get; init; } = DefaultBreakerOfChainsShare;
+
     public bool IncomingDamage { get; init; }
 
     public int EnemyDifficulty { get; init; } = DefaultEnemyDifficulty;

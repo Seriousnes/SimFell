@@ -37,6 +37,7 @@ option of the **Sim** page is a line of this text, and a sim's job is the text a
 | `incoming_damage` | a tank's or a healer's incoming damage (`true`); a DPS hero has none |
 | `deaths` | `false` counts no death: a hit that would kill is healed all the same (`true`) |
 | `position` | the side of the enemy the hero attacks from: `front` or `back`. Without the line a tank attacks from the front, and every other hero from the back. An enemy dodges a melee auto attack from its front alone |
+| `breaker_of_chains_share` | the share of Slavebind Totem deaths in the hero's range, from 0 to 1 (1). Each gives the hero Breaker of Chains |
 | `enemy_difficulty` | the Eternal level of a training fight's hits (38) |
 | `party_composition`, `party_member` | [The party](#the-party) |
 | `incoming_hit`, `damage_scale`, `damage_spread`, `damage_interval_spread` | [The damage pattern](#the-damage-pattern) |

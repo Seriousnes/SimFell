@@ -152,6 +152,8 @@ public class SimulationContext
 
     public bool Deaths { get; set; } = true;
 
+    public double BreakerOfChainsShare { get; set; } = FightOptions.DefaultBreakerOfChainsShare;
+
     public PartyComposition Composition { get; private set; } = PartyComposition.Default;
 
     public void UseComposition(PartyComposition composition, int difficulty)

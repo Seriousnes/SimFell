@@ -26,6 +26,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     public const string Deaths = "deaths";
     public const string MaxLegendaries = "max_legendaries";
 
+    public const string BreakerOfChainsShare = "breaker_of_chains_share";
+
     public const string DropTempers = "drop_tempers";
 
     public const string MostDropTempers = "max";
@@ -74,7 +76,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
 
     public static IReadOnlyList<string> SettingNames { get; } =
         [Iterations, TargetError, Threads, Seed, Duration, Targets, LengthVariance, HealthFollowsTime, Boss, StartingSpirit, ReactionDelays, ProcReaction, Deaths, IncomingDamage, EnemyDifficulty,
-         Composition, MaxLegendaries, DropTempers, Position, .. PatternSettingNames];
+         BreakerOfChainsShare, Composition, MaxLegendaries, DropTempers, Position, .. PatternSettingNames];
 
     public static IReadOnlyList<string> BoolSettingNames { get; } = [HealthFollowsTime, Boss, ReactionDelays, Deaths, IncomingDamage];
 
@@ -240,7 +242,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
             Read(MaxLegendaries, SimSettings.DefaultMaxLegendaries, v => Integer(v, min: 1)),
             Read<int?>(DropTempers, null, v => v == MostDropTempers ? null : Integer(v, min: 0)),
             Overrides: ReadOverrides(overrideLines),
-            Position: Read(Position, (HeroPosition?)null, PositionOf));
+            Position: Read(Position, (HeroPosition?)null, PositionOf),
+            BreakerOfChainsShare: Read(BreakerOfChainsShare, FightOptions.DefaultBreakerOfChainsShare, Share));
         var role = GameHeroData.ByName(profile.Build.Hero)?.Role;
         if (hasHeroLine && role == Role.Dps && hits.Count > 0) throw Error(hits[0].Line, hits[0].Text, IncomingHitDpsProblem);
         if (settings.Party is { } members && members.Count != PartyMemberLine.Members) throw Error(party[^1].Line, party[^1].Text, PartyMemberLine.CountProblem);
@@ -400,6 +403,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (Settings.DropTempers is { } dropTempers) text.AppendLine($"{DropTempers}={Text(dropTempers)}");
         if (Settings.Position is { } position) text.AppendLine($"{Position}={PositionText(position)}");
         if (!Settings.Deaths) text.AppendLine($"{Deaths}={Text(Settings.Deaths)}");
+        if (Settings.BreakerOfChainsShare != FightOptions.DefaultBreakerOfChainsShare) text.AppendLine($"{BreakerOfChainsShare}={Text(Settings.BreakerOfChainsShare)}");
         if (!Settings.IncomingDamage) text.AppendLine($"{IncomingDamage}={Text(Settings.IncomingDamage)}");
         if (Settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) text.AppendLine($"{EnemyDifficulty}={Text(Settings.EnemyDifficulty)}");
         foreach (var setting in GivenPatternSettings(Settings)) text.AppendLine($"{setting.Key}={Text(setting.Get(Settings.Pattern!))}");
@@ -513,6 +517,7 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
         if (settings.DropTempers != null) keys.Add(DropTempers);
         if (settings.Position != null) keys.Add(Position);
         if (!settings.Deaths) keys.Add(Deaths);
+        if (settings.BreakerOfChainsShare != FightOptions.DefaultBreakerOfChainsShare) keys.Add(BreakerOfChainsShare);
         if (!settings.IncomingDamage) keys.Add(IncomingDamage);
         foreach (var setting in GivenPatternSettings(settings)) keys.Add(setting.Key);
         if (settings.EnemyDifficulty != FightOptions.DefaultEnemyDifficulty) keys.Add(EnemyDifficulty);
@@ -544,6 +549,8 @@ public sealed record SimProfile(SimcProfile Profile, SimSettings Settings, IRead
     private static double Seconds(string value) => Number(value) is > 0 and var seconds ? seconds : throw new FormatException($"'{value}' is not a number of seconds above 0");
 
     private static double NonNegative(string value) => Number(value) is >= 0 and var number ? number : throw new FormatException($"'{value}' is below 0");
+
+    private static double Share(string value) => Number(value) is >= 0 and <= 1 and var share ? share : throw new FormatException($"'{value}' is not a share from 0 to 1");
 
     private static double Spread(string value) => Number(value) is >= 0 and <= IncomingHitLine.MaxSpread and var spread ? spread : throw new FormatException($"'{value}' is not a spread from 0 to {Text(IncomingHitLine.MaxSpread)}");
 
