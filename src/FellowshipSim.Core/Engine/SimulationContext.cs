@@ -761,12 +761,14 @@ public class SimulationContext
         return done;
     }
 
+    public double FinalAbsorbValue(PartyMember member, Hero caster, double amount) =>
+        amount * caster.OutgoingAbsorptionMultiplier(CurrentTime) * MemberStat(member, StatType.IncomingAbsorptionMultiplier);
+
     public Absorb? ApplyAbsorb(PartyMember member, Hero caster, int effectId, double amount, double durationSeconds, double consumptionScaler,
         Ability? ability = null)
     {
         if (member.Health.IsDead) return null;
-        var absorb = new Absorb(caster, effectId,
-            amount * caster.OutgoingAbsorptionMultiplier(CurrentTime) * MemberStat(member, StatType.IncomingAbsorptionMultiplier), consumptionScaler,
+        var absorb = new Absorb(caster, effectId, FinalAbsorbValue(member, caster, amount), consumptionScaler,
             CurrentTime + SimTime.FromSeconds(durationSeconds), ability);
         member.AddAbsorb(absorb);
         caster.RaiseAbsorbApplied(absorb, member, this);

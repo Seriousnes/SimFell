@@ -51,9 +51,9 @@ public partial class LuminousBarrier : RuneAbility
     public Absorb? Shield(SimulationContext ctx, PartyMember member, double amount)
     {
         var now = ctx.CurrentTime;
-        var old = member.Absorbs.FirstOrDefault(a => ReferenceEquals(a.Caster, Owner) && a.EffectId == AbsorbEffectId && a.IsActive(now));
+        var old = member.AbsorbOf(Owner, AbsorbEffectId, now);
         if (old != null) member.Actor.Auras.Apply(Residual, now);
-        if (old != null && AppliedAmount(ctx, member, amount) < old.Amount)
+        if (old != null && ctx.FinalAbsorbValue(member, Owner, amount) < old.Amount)
         {
             old.EndTime = now + SimTime.FromSeconds(DurationSeconds);
             ScheduleEnd(ctx, member, old);
@@ -64,9 +64,6 @@ public partial class LuminousBarrier : RuneAbility
         ScheduleEnd(ctx, member, absorb);
         return absorb;
     }
-
-    private double AppliedAmount(SimulationContext ctx, PartyMember member, double amount) =>
-        amount * Owner.OutgoingAbsorptionMultiplier(ctx.CurrentTime) * ctx.MemberStat(member, StatType.IncomingAbsorptionMultiplier);
 
     private void ScheduleEnd(SimulationContext ctx, PartyMember member, Absorb absorb) =>
         ctx.ScheduleAt(absorb.EndTime, c =>
