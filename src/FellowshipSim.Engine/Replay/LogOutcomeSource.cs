@@ -483,7 +483,6 @@ public sealed class LogOutcomeSource : IOutcomeSource
         var logId = evidence.LogId;
         var hit = _hits.Peek(logId, now + evidence.MinDelaySeconds - _options.SameTickSeconds, now + _options.SameTickSeconds + evidence.DelaySeconds,
             h => Free(h) && (evidence.HitTypes == null || (h.HitType is { } type && evidence.HitTypes.Contains(type)))
-                 && (!evidence.FromBehind || h.FromBehind != false)
                  && (target == null || evidence.AnyEnemy || (h.Target.Id == target.Id && h.Target.Instance == target.InstanceId))
                  && (evidence.StackLossLogId == 0 || LostStackAt(evidence.StackLossLogId, h.Target, h.Time) == evidence.StackLoss)
                  && (evidence.QuietBeforeSeconds == 0.0 || _hits.Peek(logId, h.Time - evidence.QuietBeforeSeconds, h.Time - _options.SameTickSeconds, _ => true) == null));
