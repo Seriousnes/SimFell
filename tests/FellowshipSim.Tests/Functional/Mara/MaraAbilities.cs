@@ -566,30 +566,15 @@ public class MaraAbilities
         AssertRatio(1.0, Hit(0.4) / Hit(0));
     }
 
-    [Fact]
-    public void Each_Backstab_Has_A_Flat_63_Percent_Chance_From_Behind_By_The_Facing_Of_1445_Logged_Hits()
-    {
-        var fight = StepFights.Mara();
-        var procs = fight.ForceProcs(key => key == Backstab.FromBehindProcKey || key == StealthBackstab.StealthFromBehindProcKey ? false : null);
-
-        fight.Cast<Backstab>();
-        fight.Cast<Backstab>();
-        fight.Cast<BroodingShadows>();
-        fight.Cast<StealthBackstab>();
-
-        Assert.Equal([0.63, 0.63], procs.ChancesOf(Backstab.FromBehindProcKey));
-        Assert.Equal([0.63], procs.ChancesOf(StealthBackstab.StealthFromBehindProcKey));
-    }
-
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void A_Backstab_From_Behind_Deals_1_4_Times_One_From_The_Front_By_StrongerBehindAttackBuilder(bool stealth)
     {
-        double HitOf(bool behind)
+        double HitFrom(HeroPosition position)
         {
             var fight = StepFights.Mara().WithoutDamageSpread();
-            fight.ForceProcs(key => key == Backstab.FromBehindProcKey || key == StealthBackstab.StealthFromBehindProcKey ? behind : null);
+            fight.Hero.Position = position;
             if (!stealth)
             {
                 fight.Cast<Backstab>(crit: false);
@@ -600,25 +585,43 @@ public class MaraAbilities
             return fight.Damage<StealthBackstab>().First().Value;
         }
 
-        Assert.Equal(1.4, HitOf(behind: true) / HitOf(behind: false), 6);
+        Assert.Equal(1.4, HitFrom(HeroPosition.Back) / HitFrom(HeroPosition.Front), 6);
     }
 
     [Fact]
-    public void Attack_Misses_5_Percent_And_Is_Dodged_5_Percent_From_The_Front_By_An_Enemy_With_No_Cast()
+    public void A_Sims_Backstabs_Are_All_From_Behind_With_No_Roll_For_The_Side()
     {
         var fight = StepFights.Mara();
+        var procs = fight.ForceProcs(_ => null);
+
+        fight.Cast<Backstab>();
+        fight.Cast<BroodingShadows>();
+        fight.Cast<StealthBackstab>();
+
+        Assert.Equal(HeroPosition.Back, fight.Hero.Position);
+        Assert.Empty(procs.Rolls);
+    }
+
+    [Theory]
+    [InlineData(HeroPosition.Back, 0.0)]
+    [InlineData(HeroPosition.Front, 0.05)]
+    public void Attack_Misses_5_Percent_From_Each_Side_And_Is_Dodged_5_Percent_From_The_Front_Alone(HeroPosition position, double dodge)
+    {
+        var fight = StepFights.Mara();
+        fight.Hero.Position = position;
         var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
 
         fight.Cast<Attack>();
 
         Assert.Equal([0.05], procs.ChancesOf(Attack.MissedProcKey));
-        Assert.Equal(0.0185, Assert.Single(procs.ChancesOf(Attack.DodgedProcKey)), 9);
+        Assert.Equal([dodge], procs.ChancesOf(Attack.DodgedProcKey));
     }
 
     [Fact]
     public void An_Enemy_With_A_Cast_Dodges_No_Attack()
     {
         var fight = StepFights.Mara();
+        fight.Hero.Position = HeroPosition.Front;
         var procs = fight.ForceProcs(key => key == Attack.MissedProcKey || key == Attack.DodgedProcKey ? false : null);
 
         fight.Enemy.BeginCast(fight.Context, "Test Cast", 5);

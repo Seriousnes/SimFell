@@ -22,8 +22,6 @@ public sealed partial class Mara : Hero
 
     public const double CreepingDeathPerHaste = 0.5;
 
-    public const double BehindShare = 0.63;
-
     public static readonly TalentSlot[] TalentTree = TalentSlot.Tree(
         TalentSlot.InRow(1, 2,    RedLedger.TalentId,          CorrosiveSpill.TalentId,    AssassinsGuile.TalentId),
         TalentSlot.InRow(2, 1,    Bloodrush.TalentId,          VenomousDelight.TalentId,   EfficientKiller.TalentId),
