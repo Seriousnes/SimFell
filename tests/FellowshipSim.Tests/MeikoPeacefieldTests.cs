@@ -62,4 +62,49 @@ public class MeikoPeacefieldTests
         Assert.Equal(crit.Serenity / plain.Serenity, crit.Ticks[0].Raw / plain.Ticks[0].Raw, 9);
         Assert.All(crit.Ticks, tick => Assert.False(tick.IsCrit));
     }
+
+    private readonly record struct TickLook(double Time, double Raw);
+
+    private static List<TickLook> TwoSerenities(Action<SimulationContext> between)
+    {
+        var hero = HeroImporter.Import(new CharacterBuild { Hero = "Meiko", PrimaryStat = 200, Stamina = 500, Talents = [Peacefield.TalentId] });
+        var ctx = new SimulationContext(hero) { Deaths = true };
+        ctx.MakeParty([]);
+        var heals = new ScriptedHeals(ctx.Outcomes) { Outcome = new HealOutcome(true, 1.0) };
+        ctx.Outcomes = heals;
+        var enemy = ctx.AddEnemy(1_000_000_000, 1, "Enemy");
+        hero.BeginFight(ctx);
+        ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max - 1, ctx);
+        var ticks = new List<TickLook>();
+        hero.OnHealingDone += (done, ability, _, _) =>
+        {
+            if (ability is Peacefield.Hot) ticks.Add(new TickLook(ctx.CurrentTime.TotalSeconds, done.Raw));
+        };
+        hero.GetAbility<Serenity>()!.Execute(ctx, enemy);
+        heals.Outcome = new HealOutcome(false, 1.0);
+        ctx.RunUntil(SimTime.FromSeconds(2));
+        between(ctx);
+        ctx.RunUntil(SimTime.FromSeconds(30));
+        return ticks;
+    }
+
+    [Fact]
+    public void A_New_Serenity_Replaces_The_Running_Peacefield_By_StackCountMax_1_Of_Effect_2256()
+    {
+        var ticks = TwoSerenities(ctx => ctx.Player.GetAbility<Serenity>()!.Execute(ctx, ctx.ActiveEnemies[0]));
+        Assert.Equal([1.5, 3.5, 5.0, 6.5, 8.0, 9.5, 11.0], ticks.Select(tick => Math.Round(tick.Time, 1)));
+        Assert.True(ticks[0].Raw > 1.5 * ticks[1].Raw);
+        Assert.All(ticks.Skip(1), tick => Assert.Equal(ticks[1].Raw, tick.Raw, 6));
+    }
+
+    [Fact]
+    public void Meikos_Death_Ends_Peacefield_By_RemoveOnDeath_Of_Effect_2256()
+    {
+        var ticks = TwoSerenities(ctx =>
+        {
+            ctx.Kill(ctx.HeroMember);
+            ctx.Revive(ctx.HeroMember, 0.5);
+        });
+        Assert.Single(ticks);
+    }
 }
