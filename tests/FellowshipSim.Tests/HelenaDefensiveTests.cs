@@ -199,14 +199,14 @@ public class HelenaDefensiveTests
         var (ctx, hero, _, _) = Fight(UnscarredSoul.TalentId);
         var holdTheLine = hero.GetAbility<HoldTheLine>()!;
         var barrier = holdTheLine.ApplyBarrier(ctx)!;
-        Assert.Equal(0.8, ConsumedOf1000());
+        Assert.Equal(0.8, ConsumedShare());
         holdTheLine.ApplyBarrier(ctx);
-        Assert.Equal(1.0, ConsumedOf1000());
+        Assert.Equal(1.0, ConsumedShare());
         ctx.RunUntil(SimTime.FromSeconds(13));
         barrier = holdTheLine.ApplyBarrier(ctx)!;
-        Assert.Equal(0.8, ConsumedOf1000());
+        Assert.Equal(0.8, ConsumedShare());
 
-        double ConsumedOf1000()
+        double ConsumedShare()
         {
             var before = barrier.Amount;
             ctx.HeroMember.TakeMitigatedDamage(1000, ctx);
