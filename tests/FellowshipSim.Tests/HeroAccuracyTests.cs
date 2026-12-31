@@ -28,6 +28,8 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         IReadOnlyList<IssueCount> Issues, IReadOnlyDictionary<string, int> UnmodeledAbilities, IReadOnlyList<string> UnmodeledCustomizations,
         IReadOnlyList<ProcAccuracy>? Procs = null, HealthMeasure.Tables? Health = null);
 
+    private const int FreeDiceThreads = 8;
+
     private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
 
     [Fact]
@@ -40,19 +42,14 @@ public class HeroAccuracyTests(ITestOutputHelper output)
         }
         var label = Environment.GetEnvironmentVariable("ACCURACY_LABEL") ?? DateTime.Now.ToString("yyyyMMdd-HHmmss");
         var iterations = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_FREEDICE_ITERATIONS"), out var configuredIterations) ? configuredIterations : 100;
-        var threads = int.TryParse(Environment.GetEnvironmentVariable("ACCURACY_THREADS"), out var configuredThreads) ? configuredThreads : 8;
         var library = new ReplayLibrary(Path.Combine(TestPaths.RepositoryRoot, "data"));
 
         var fights = new List<FightAccuracy>();
         var results = new List<ReplayResult>();
         var freeDice = new List<FreeDiceReplay.Result>();
         var health = new List<HealthMeasure.Tables>();
-        var only = Environment.GetEnvironmentVariable("ACCURACY_FIGHTS") is { Length: > 0 } list
-            ? list.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal)
-            : null;
         foreach (var (reportCode, fightId, playerId) in library.ListDownloadedFights())
         {
-            if (only != null && !only.Contains($"{reportCode}#{fightId}")) continue;
             var raw = await library.GetRawFightBytesAsync(null, reportCode, fightId, playerId);
             foreach (var player in ReplayScriptBuilder.Players(raw).Where(p => p.Id == playerId && p.Hero.Equals(hero, StringComparison.OrdinalIgnoreCase)))
             {
@@ -61,7 +58,7 @@ public class HeroAccuracyTests(ITestOutputHelper output)
 
                 var result = new ReplayDriver(ReplayDriver.CreateHero(script), script, new ReplayOptions { StopOnFirstFailure = false }).Run();
                 var (exactDamage, logDamage) = ReplayReportWriter.DamageTotals(result);
-                var dice = iterations > 0 ? FreeDiceReplay.Run(script, iterations, maxThreads: threads) : null;
+                var dice = iterations > 0 ? FreeDiceReplay.Run(script, iterations, maxThreads: FreeDiceThreads) : null;
                 if (dice != null) freeDice.Add(dice);
                 results.Add(result);
                 health.Add(HealthMeasure.From(result, dice?.ExpectedOutcomes));
