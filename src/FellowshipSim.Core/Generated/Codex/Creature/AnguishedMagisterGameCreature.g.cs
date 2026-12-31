@@ -76,7 +76,7 @@ public partial class AnguishedMagisterGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.Threat },
             Hits =
             [
-                new() { EffectId = 573, Name = "Attack", Coefficient = 1.47, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, CalculationPreset = "EnemyPhysicalAutoAttack" },
+                new() { EffectId = 573, Name = "Attack", Coefficient = 1.47, Attribute = CreatureAttribute.Strength, Spread = 0.2, School = DamageSchool.Physical, SchoolTagged = false, CalculationPreset = "EnemyPhysicalAutoAttack" },
             ],
         },
         new()

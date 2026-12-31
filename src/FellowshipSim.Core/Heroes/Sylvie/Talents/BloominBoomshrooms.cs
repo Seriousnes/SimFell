@@ -9,15 +9,11 @@ public partial class BloominBoomshrooms : Talent
 
     public override void Bind(Hero hero)
     {
-        var sylvie = (Sylvie)hero;
-        var shroom = sylvie.Shroomsplosion;
-        var sent = 0;
-        var cast = SimTime.FromSeconds(-1);
-        shroom.Exploded += (ctx, _) =>
+        var shroom = ((Sylvie)hero).Shroomsplosion;
+        shroom.TargetAllies(Tuned.AllyTargetHealMaxNumOfMinionsToAlly);
+        shroom.Exploded += (ctx, member) =>
         {
-            if (ctx.CurrentTime - cast > SimTime.FromSeconds(1)) { cast = ctx.CurrentTime; sent = 0; }
-            if (sent++ >= Tuned.AllyTargetHealMaxNumOfMinionsToAlly) return;
-            if (PartyTargets.LeastHealth(ctx) is { } member)
+            if (member is { Health.IsDead: false })
                 shroom.Heal(ctx, member, Tuned.AllyTargetHealHealIntellectCoefficient, logId: LogIds.Effect(HealEffectId));
         };
     }

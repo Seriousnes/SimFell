@@ -8,7 +8,9 @@ public partial class LifePetal : SylvieAbility
 
     public const double LeastElapsedShare = 0.01;
 
-    private readonly List<SimTime> _sprouted = new();
+    private readonly record struct Petal(SimTime Sprouted, bool RandomAmongTied);
+
+    private readonly List<Petal> _petals = new();
 
     public event Action<SimulationContext>? Withered;
 
@@ -19,29 +21,29 @@ public partial class LifePetal : SylvieAbility
         ChargesRechargeWithHaste = true;
     }
 
-    public int Alive => _sprouted.Count;
+    public int Alive => _petals.Count;
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)
     {
         PayMana(ctx);
         TriggerCooldown(ctx);
-        Sprout(ctx);
+        Sprout(ctx, randomAmongTied: true);
     }
 
-    public void Sprout(SimulationContext ctx)
+    public void Sprout(SimulationContext ctx, bool randomAmongTied)
     {
-        var sprouted = ctx.CurrentTime;
-        _sprouted.Add(sprouted);
-        var haste = 1.0 + Owner.GetHaste(sprouted);
+        var petal = new Petal(ctx.CurrentTime, randomAmongTied);
+        _petals.Add(petal);
+        var haste = 1.0 + Owner.GetHaste(petal.Sprouted);
         var lifespan = Tuned.LifeTime + Tuned.LifespanPadSeconds / haste;
-        PeriodicEffect.BeginHasted(ctx, Owner, Name, lifespan, Tuned.HealHealPeriod, tickOnStart: false,
-            partialFinalTick: false, onTick: (c, _) => Tick(c, sprouted, 1.0),
-            onEnd: (c, _) => Wither(c, sprouted));
+        PeriodicEffect.Begin(ctx, Name, lifespan, Tuned.HealHealPeriod / haste, tickOnStart: false,
+            partialFinalTick: false, onTick: (c, _) => Tick(c, petal, 1.0),
+            onEnd: (c, _) => Wither(c, petal));
     }
 
     public void ExtraTick(SimulationContext ctx, double power)
     {
-        for (var i = 0; i < _sprouted.Count; i++) Tick(ctx, _sprouted[i], power);
+        for (var i = 0; i < _petals.Count; i++) Tick(ctx, _petals[i], power);
     }
 
     public double Wane(double elapsedSeconds)
@@ -50,24 +52,27 @@ public partial class LifePetal : SylvieAbility
         return 1.0 + (Tuned.LowestPossibleHealScale - 1.0) * elapsedShare;
     }
 
-    private void Tick(SimulationContext ctx, SimTime sprouted, double power)
+    private void Tick(SimulationContext ctx, Petal petal, double power)
     {
-        var member = HealedMember(ctx);
-        if (member != null) Heal(ctx, member, Tuned.HealIntellectCoefficient * Wane((ctx.CurrentTime - sprouted).TotalSeconds) * power);
+        var member = HealedMember(ctx, petal);
+        if (member != null) Heal(ctx, member, Tuned.HealIntellectCoefficient * Wane((ctx.CurrentTime - petal.Sprouted).TotalSeconds) * power);
     }
 
-    private PartyMember? HealedMember(SimulationContext ctx)
+    private PartyMember? HealedMember(SimulationContext ctx, Petal petal)
     {
         if (Owner.FollowsLog && ctx.Outcomes.SelectMembers(HealLogId, ctx.Party, 1, ctx) is [var logged, ..]) return logged;
-        return PartyTargets.LeastHealth(ctx);
+        if (PartyTargets.LeastHealth(ctx) is not { } least) return null;
+        if (!petal.RandomAmongTied) return least;
+        var tied = ctx.Party.Where(member => !member.Health.IsDead && member.Health.Share <= least.Health.Share).ToList();
+        return tied.Count == 1 ? least : MemberRolls.Select(ctx.PartyRng, tied, 1.0)[0];
     }
 
-    private void Wither(SimulationContext ctx, SimTime sprouted)
+    private void Wither(SimulationContext ctx, Petal petal)
     {
-        _sprouted.Remove(sprouted);
+        _petals.Remove(petal);
         Sylvie.Shroomsplosion.Bud(ctx, Tuned.Boomshrooms);
         Withered?.Invoke(ctx);
     }
 
-    internal void ResetState() => _sprouted.Clear();
+    internal void ResetState() => _petals.Clear();
 }

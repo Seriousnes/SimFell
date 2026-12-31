@@ -25,6 +25,8 @@ public partial class FireFrogs : ArdeosAbility
 
     private SimulationContext? _fight;
 
+    private readonly ControlledRandomBool _toadRolls = new();
+
     public FireFrogs(Ardeos owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         TargetedOffensive = true;
@@ -48,7 +50,7 @@ public partial class FireFrogs : ArdeosAbility
         _fight = ctx;
         for (var frog = 0; frog < frogs; frog++)
         {
-            if (ToadChance > 0 && ctx.Outcomes.RollProc(ToadProcKey, ToadChance, ctx))
+            if (ToadChance > 0 && _toadRolls.Roll(ctx, ToadProcKey, ToadChance))
             {
                 ScheduleToad(ctx, firstAttackSeconds + frog * Tuned.FrogStaggerSeconds);
                 continue;
@@ -80,5 +82,9 @@ public partial class FireFrogs : ArdeosAbility
         }, AbilityName);
     }
 
-    public void ResetState() => _fight = null;
+    public void ResetState()
+    {
+        _fight = null;
+        _toadRolls.Reset();
+    }
 }

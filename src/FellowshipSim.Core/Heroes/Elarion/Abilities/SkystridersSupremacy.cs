@@ -24,7 +24,7 @@ public partial class SkystridersSupremacy : ElarionAbility
             now =>
             {
                 if (ChargesGranted > 0) Owner.Auras.ConsumeStack(CastBuff, now);
-            }));
+            }, LowersCost: true));
     }
 
     public override void Execute(SimulationContext ctx, EnemyTarget target)

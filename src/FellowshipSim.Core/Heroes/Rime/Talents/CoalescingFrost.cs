@@ -40,7 +40,7 @@ public partial class CoalescingFrost : Talent
         if (_fight != ctx)
         {
             _stacks.Clear();
-            ctx.EnemyDemising += (c, enemy) => Erupt(c, enemy, dying: true);
+            ctx.EnemyDemising += Erupt;
             _fight = ctx;
         }
 
@@ -50,17 +50,15 @@ public partial class CoalescingFrost : Talent
         _stacks[target] = new(stacks + added, expected);
         ctx.Schedule(SimTime.FromSeconds(Tuned.DurationSeconds), c =>
         {
-            if (_stacks.TryGetValue(target, out var current) && current.Version == expected) Erupt(c, target, dying: false);
+            if (_stacks.TryGetValue(target, out var current) && current.Version == expected) Erupt(c, target);
         }, "Coalescing Frost expires");
     }
 
-    private void Erupt(SimulationContext ctx, EnemyTarget target, bool dying)
+    private void Erupt(SimulationContext ctx, EnemyTarget target)
     {
         if (!_stacks.Remove(target, out var state) || state.Stacks <= 0) return;
-        var enemies = dying ? ctx.ActiveEnemiesExcept(target) : ctx.ActiveEnemies;
-        if (enemies.Count == 0) return;
         var eruption = _eruption!;
-        var struck = ctx.Outcomes.SelectTargets(eruption.DamageLogId, enemies, ctx);
+        var struck = ctx.Outcomes.SelectTargets(eruption.DamageLogId, ctx.ActiveEnemies, ctx);
         var around = 0;
         for (var i = 0; i < struck.Count; i++)
         {

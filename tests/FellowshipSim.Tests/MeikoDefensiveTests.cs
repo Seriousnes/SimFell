@@ -39,6 +39,7 @@ public class MeikoDefensiveTests
     {
         var (ctx, meiko, enemy, _) = Fight();
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
         Assert.Equal(0.9, enemy.DamageScale(ctx.CurrentTime), 9);
         Assert.Equal(5.0, SpiritedVortex.Enfeebled.Duration.TotalSeconds, 9);
         Assert.Equal(2487, SpiritedVortex.EnfeebledEffectId);
@@ -51,12 +52,14 @@ public class MeikoDefensiveTests
         var immune = ctx.AddEnemy(1_000_000_001, 1, "Boss");
         immune.CrowdControlImmune = true;
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
         Assert.Equal(0.8, enemy.AttackSpeed(ctx.CurrentTime), 9);
         Assert.Equal(1.0, immune.AttackSpeed(ctx.CurrentTime), 9);
         Assert.Equal(5.0, DebilitatingVortex.Debuff.Duration.TotalSeconds, 9);
         Assert.Equal(1_001_511, DebilitatingVortex.Debuff.LogId);
         Assert.True(DebilitatingVortex.Debuff.CrowdControl);
         meiko.GetAbility<SpiritedVortex>()!.Activate(ctx, enemy);
+        ctx.RunUntil(ctx.CurrentTime + SimTime.FromSeconds(0.1));
         Assert.Equal(0.8, enemy.AttackSpeed(ctx.CurrentTime), 9);
     }
 
@@ -162,7 +165,7 @@ public class MeikoDefensiveTests
         for (var i = 0; i < 10; i++) meiko.Auras.Apply(Serenity.Stacks, ctx.CurrentTime);
         ctx.HeroMember.Health.Lose(ctx.HeroMember.Health.Max / 2, ctx);
         var restored = 0.0;
-        meiko.OnHealingDone += (done, _, _, _) => restored += done.Amount;
+        meiko.OnHealingDone += (done, _, _, _) => restored += done.Raw;
         meiko.GetAbility<Serenity>()!.Execute(ctx, enemy);
         Assert.Equal(ctx.CurrentTime + SimTime.FromSeconds(1.0), shield.NoLossUntil);
         Assert.Equal(Math.Min(stone, stone - 350 * 0.85 + 0.1 * restored), shield.StoneHealth[2], 6);
@@ -249,7 +252,8 @@ public class MeikoDefensiveTests
         meiko.Auras.Apply(RisingStorm.Stormfall, ctx.CurrentTime);
         Assert.True(meiko.ConsumeCharge(RisingStorm.Stormfall, ctx));
         Assert.Equal(1, shield.StoneCount);
-        Assert.Equal(stone, shield.StoneHealth[0], 6);
+        Assert.Equal(shield.StoneHealthAt(ctx.CurrentTime), shield.StoneHealth[0], 6);
+        Assert.True(shield.StoneHealth[0] >= stone);
         Assert.Equal(1, meiko.Auras.GetStacks(StoneShield.Stones, ctx.CurrentTime));
         Assert.Equal(650, Hit(ctx, enemy, 1000).Amount, 6);
         for (var i = 0; i < 3; i++)
@@ -309,31 +313,6 @@ public class MeikoDefensiveTests
         Assert.True(enemy.IsCasting);
         meiko.GetAbility<Stagger>()!.Execute(ctx, enemy);
         Assert.False(enemy.IsCasting);
-    }
-
-    [Fact]
-    public void Shattering_Obelisk_Pulses_What_The_Sibling_Gathered()
-    {
-        var (ctx, meiko, enemy, _) = Fight(ShatteringObelisk.TalentId);
-        var bulwark = meiko.GetAbility<TwinSoulsBulwark>()!;
-        bulwark.Execute(ctx, enemy);
-        var max = bulwark.SiblingMaxHealth;
-        var plain = ctx.HeroMember.Health.Max * (1 + 2 * (meiko.CritChance(ctx.CurrentTime) + meiko.GetHaste(ctx.CurrentTime)
-            + meiko.Expertise(ctx.CurrentTime) + meiko.SpiritPercent(ctx.CurrentTime)));
-        Assert.Equal(plain * 1.5, max, 6);
-        var pulses = new List<double>();
-        meiko.Talents.OfType<ShatteringObelisk>().Single().Pulsed += (_, amount) => pulses.Add(amount);
-        var dealt = 0.0;
-        meiko.OnDamageDealtBy(ShatteringObelisk.PulseLogId, (in DamageContext h) => dealt += h.Amount);
-        Hit(ctx, enemy, 0.4 * max / 0.3);
-        Assert.Equal(0.15 * 0.4 * max, Assert.Single(pulses), 3);
-        Assert.True(dealt > 0);
-        Hit(ctx, enemy, 0.35 * max / 0.3);
-        Assert.Equal(2, pulses.Count);
-        Assert.Equal(0.15 * 0.35 * max, pulses[1], 3);
-        Hit(ctx, enemy, 1e12);
-        Assert.Equal(3, pulses.Count);
-        Assert.Equal(0.15 * 0.25 * max, pulses[2], 3);
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 
 namespace FellowshipSim.Core.Domain;
@@ -113,6 +114,7 @@ public abstract class Ability
         CooldownId = owner.CooldownIdOf(this);
         Category = category;
         IgnoresCooldownRecovery = category is AbilityCategory.Weapon or AbilityCategory.Relic;
+        TargetedOffensive = category is AbilityCategory.Weapon or AbilityCategory.Relic && GameAbilityTags.TargetedOffensive.Contains(id);
         owner.SubscribeHits(this);
     }
 

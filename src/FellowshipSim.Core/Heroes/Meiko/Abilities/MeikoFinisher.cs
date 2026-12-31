@@ -28,6 +28,11 @@ public abstract class MeikoFinisher : MeikoAbility
     {
         TriggerCooldown(ctx);
         Meiko.ClearCombo(ctx);
+        Finish(ctx, target);
+    }
+
+    protected virtual void Finish(SimulationContext ctx, EnemyTarget target)
+    {
         Strike(ctx, target);
         Meiko.RaiseFinished(ctx, this, target);
     }

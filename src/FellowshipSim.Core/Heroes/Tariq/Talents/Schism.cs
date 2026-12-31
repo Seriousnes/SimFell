@@ -9,22 +9,25 @@ public partial class Schism : Talent
     public const int HammerStormEffectId = 1747;
     public static readonly ProcKey SkullCrusherProcKey = ProcKey.Of("schism_skull_crusher");
     public static readonly ProcKey HammerStormProcKey = ProcKey.Of("schism_hammer_storm");
-    public static readonly BadLuckProc SkullCrusherProc = new(SkullCrusherProcKey);
-    public static readonly BadLuckProc HammerStormProc = new(HammerStormProcKey);
 
     public static readonly AuraDef SkullCrusherBuff = AuraDef.Tuned(t => AuraDef.Effect("Schism - Skull Crusher", SkullCrusherEffectId,
         maxStacks: t.Of<Tuning>().MaxStacks) with { IsProc = true });
     public static readonly AuraDef HammerStormBuff = AuraDef.Tuned(t => AuraDef.Effect("Schism - Hammer Storm", HammerStormEffectId,
         maxStacks: t.Of<Tuning>().MaxStacks) with { IsProc = true });
 
-    private double _procStep;
+    private readonly ControlledRandomBool _skullCrusherStream = new();
+    private readonly ControlledRandomBool _hammerStormStream = new();
 
     public override string Name => TalentName;
     public override int Id => TalentId;
 
     public override void Bind(Hero hero)
     {
-        _procStep = Tuned.ProcChance > 0 ? BadLuckProtection.StepFor(Tuned.ProcChance) : 0.0;
+        hero.FightBegun += _ =>
+        {
+            _skullCrusherStream.Reset();
+            _hammerStormStream.Reset();
+        };
         hero.OnCastResolving += cast =>
         {
             var buff = cast.Ability switch
@@ -42,8 +45,8 @@ public partial class Schism : Talent
         hero.OnCastCompleted += (ability, _, now) =>
         {
             if (hero.SimContext is not { } ctx) return;
-            if (ability is SkullCrusher && hero.RollBadLuckProc(ctx, HammerStormProc, _procStep)) hero.Auras.Apply(HammerStormBuff, now);
-            else if (ability is HammerStorm && hero.RollBadLuckProc(ctx, SkullCrusherProc, _procStep)) hero.Auras.Apply(SkullCrusherBuff, now);
+            if (ability is SkullCrusher && _skullCrusherStream.Roll(ctx, HammerStormProcKey, Tuned.ProcChance)) hero.Auras.Apply(HammerStormBuff, now);
+            else if (ability is HammerStorm && _hammerStormStream.Roll(ctx, SkullCrusherProcKey, Tuned.ProcChance)) hero.Auras.Apply(SkullCrusherBuff, now);
         };
     }
 }

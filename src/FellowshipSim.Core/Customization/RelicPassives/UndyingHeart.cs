@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.RelicPassives;
 
 public partial class UndyingHeart : RelicPassive
@@ -8,6 +10,9 @@ public partial class UndyingHeart : RelicPassive
     public static readonly AuraDef Buff = AuraDef.Tuned(t => AuraDef.Effect("Dark Prophecy", EffectId, t.Of<Tuning>().BuffDuration,
         modifiers: StatModifier.Add(StatType.Haste, t.Of<Tuning>().HasteBonus)) with { IsProc = true });
 
+    public static readonly AuraDef ProcCooldown = AuraDef.Tuned(t => AuraDef.Internal("Undying Heart cooldown",
+        t.Of<Tuning>().RelicPassiveCooldown));
+
     public override int Id => RelicPassiveId;
     public override string Name => RelicPassiveName;
     public override IReadOnlyList<RelicItem> Items => RelicPassiveItems;
@@ -15,9 +20,12 @@ public partial class UndyingHeart : RelicPassive
     public override void Bind(Hero hero)
     {
         var rppm = new RealPpm(ProcKey, Tuned.RelicPassiveProcsPerMinute, usesHaste: false);
-        hero.OnCastCompleted += (_, _, now) =>
+        hero.OnCastCompleted += (ability, _, now) =>
         {
-            if (hero.SimContext is { } ctx && rppm.Roll(hero, ctx)) hero.Auras.Apply(Buff, now);
+            if (!GameAbilityTags.UndyingHeartSkills.Contains(ability.Id)) return;
+            if (hero.SimContext is not { } ctx || hero.Auras.HasAura(ProcCooldown, now) || !rppm.Roll(hero, ctx)) return;
+            hero.Auras.Apply(Buff, now);
+            hero.Auras.Apply(ProcCooldown, now);
         };
     }
 }

@@ -94,7 +94,12 @@ public sealed class PartyMember
     {
         var absorbed = TakeByAbsorbs(amount, ctx);
         var lost = Math.Max(0.0, amount - absorbed);
-        Health.Lose(lost, ctx, cause);
+        Health.Lose(lost, ctx, cause, out var prevented);
+        if (prevented)
+        {
+            absorbed += lost;
+            lost = 0.0;
+        }
         SelfDamageTaken?.Invoke(this, lost, absorbed, ctx);
     }
 
@@ -127,6 +132,15 @@ public sealed class PartyMember
             if (absorb.IsActive(now)) sum += absorb.Amount;
         }
         return sum;
+    }
+
+    public Absorb? AbsorbOf(Actor caster, int effectId, SimTime now)
+    {
+        foreach (var absorb in _absorbs)
+        {
+            if (absorb.EffectId == effectId && ReferenceEquals(absorb.Caster, caster) && absorb.IsActive(now)) return absorb;
+        }
+        return null;
     }
 
     public event Action<PartyMember, HealingDone, Hero, Ability?, SimulationContext>? HealingTaken;
@@ -247,5 +261,9 @@ public sealed class PartyMember
         Died?.Invoke(this, ctx);
     }
 
-    internal void RaiseRevived(SimulationContext ctx) => Revived?.Invoke(this, ctx);
+    internal void RaiseRevived(SimulationContext ctx)
+    {
+        if (Actor is Hero hero) hero.TriggerRevived(ctx);
+        Revived?.Invoke(this, ctx);
+    }
 }

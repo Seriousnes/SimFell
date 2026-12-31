@@ -10,11 +10,15 @@ public partial class HighwindArrow : ElarionAbility
 
     public bool HasResurgentWinds { get; set; }
 
+    public ControlledRandomBool ResurgentWindsRoll { get; } = new();
+
     public int CastRicochets { get; set; }
 
     public event Action<SimulationContext>? Cast;
 
     public event Action<SimulationContext, int>? RicochetsMissed;
+
+    public event Action<SimulationContext>? StruckEnoughForCharge;
 
     public HighwindArrow(Elarion owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
@@ -50,26 +54,29 @@ public partial class HighwindArrow : ElarionAbility
         }
         var ricochets = CastRicochets;
         CastRicochets = Tuned.BaseRicochets;
-        var (castDamage, castCrit) = CastBonuses;
+        var castBonuses = CastBonuses;
         var struck = new HashSet<EnemyTarget>();
         if (target != null) struck.Add(target);
 
         void Ricochet(SimulationContext ricochetContext, int left)
         {
             var candidates = ricochetContext.ActiveEnemies.Where(e => !struck.Contains(e)).ToList();
-            var next = candidates.Count == 0 ? null : ricochetContext.Outcomes.ChooseTarget(DamageLogId, candidates, ricochetContext);
+            var next = candidates.Count == 0 ? null : ricochetContext.Outcomes.ChooseTarget(DamageLogId, candidates, ricochetContext,
+                MarkEndingFirst(candidates, ricochetContext.CurrentTime));
             if (next == null || !candidates.Contains(next))
             {
                 RicochetsMissed?.Invoke(ricochetContext, left);
                 return;
             }
             struck.Add(next);
+            var (castDamage, castCrit) = AfterCast(castBonuses);
             DealDamage(ricochetContext, next, damageMultiplier: castDamage * multiplier * Tuned.BounceDamageMultiplierAfterFirstHit, extraCritChance: castCrit,
                 onLanded: (cc, _) => After(cc, left - 1));
         }
 
         void After(SimulationContext ricochetContext, int left)
         {
+            if (struck.Count == Tuned.DamageBounceSelfBuffBounceHitsForProc) StruckEnoughForCharge?.Invoke(ricochetContext);
             if (left <= 0)
             {
                 RicochetsMissed?.Invoke(ricochetContext, 0);
@@ -81,4 +88,19 @@ public partial class HighwindArrow : ElarionAbility
         if (target != null) DealDamage(ctx, target, damageMultiplier: multiplier, onLanded: (c, _) => After(c, ricochets));
         Cast?.Invoke(ctx);
     }
+
+    private static EnemyTarget? MarkEndingFirst(IReadOnlyList<EnemyTarget> candidates, SimTime now)
+    {
+        EnemyTarget? first = null;
+        var end = SimTime.Infinite;
+        foreach (var enemy in candidates)
+        {
+            if (enemy.Auras.Get(LunarlightMark.Debuff, now) is not { } mark || (first != null && mark.ExpiresAt >= end)) continue;
+            first = enemy;
+            end = mark.ExpiresAt;
+        }
+        return first;
+    }
+
+    public override void ResetState() => ResurgentWindsRoll.Reset();
 }

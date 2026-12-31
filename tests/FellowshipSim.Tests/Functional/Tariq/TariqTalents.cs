@@ -28,7 +28,7 @@ public class TariqTalents
         fight.Seconds() + fight.Hero.GetCooldownRemains(fight.Ability<T>(), fight.Now);
 
     [Fact]
-    public void Left_Hand_Path_Gives_Face_Breaker_40_Percent_Crit_Chance()
+    public void Left_Hand_Path_Gives_Face_Breaker_40_Percent_Crit_Chance_By_Its_Damage_Effect()
     {
         var fight = WithTalent(LeftHandPath.TalentId, crit: 0.1);
 
@@ -54,38 +54,40 @@ public class TariqTalents
         Assert.Equal(0.0, fight.Haste(), 1e-9);
     }
 
-    [Fact]
-    public void Ride_The_Lightning_Generates_About_30_Fury_Over_Thunder_Call()
+    [Theory]
+    [InlineData("Thunder Call", 0.05, 220)]
+    [InlineData("Raging Tempest", 0.35, 283)]
+    public void Ride_The_Lightning_Ticks_For_21_Seconds_At_The_Haste_Of_The_Cast_By_Its_Effect(string cast, double haste, int ticks)
     {
         var fight = StepFights.Tariq(talents: [RideTheLightning.TalentId]);
+        fight.Set(Hero.SpiritPoints, 100);
 
-        fight.Cast<ThunderCall>();
-        var end = fight.CompletedAt("Thunder Call") + 21;
+        fight.Cast(cast);
+        Assert.Equal(haste, fight.Haste(), 1e-9);
+        var end = fight.CompletedAt(cast) + 21;
         fight.WaitUntil(end + 0.1);
         var furyAtTheEnd = fight.Amount(Tariq.Fury);
         fight.WaitUntil(end + 4.1);
 
         using var check = new Checks(fight);
-        check.True(furyAtTheEnd >= 30.0 && furyAtTheEnd <= 31.7);
+        check.Equal(ticks * 0.143, furyAtTheEnd, 1e-6);
         check.Equal(furyAtTheEnd, fight.Amount(Tariq.Fury));
     }
 
     [Fact]
-    public void Ride_The_Lightning_Generates_Fury_During_Raging_Tempest()
+    public void Ride_The_Lightning_Ends_At_The_Death_By_The_RemoveOnDeath_Tag_Of_Its_Effects()
     {
-        var fight = StepFights.Tariq(talents: [RideTheLightning.TalentId]);
-        fight.Set(Hero.SpiritPoints, 100);
+        var fight = WithTalent(RideTheLightning.TalentId);
+        fight.Cast<ThunderCall>();
+        fight.Wait(5);
+        Assert.Equal(0.05, fight.Haste(), 1e-9);
 
-        fight.Cast<RagingTempest>();
-        var end = fight.CompletedAt("Raging Tempest") + 20;
+        fight.Hero.TriggerDied(fight.Context);
+        var furyAtTheDeath = fight.Amount(Tariq.Fury);
+        fight.Wait(5);
 
-        fight.WaitUntil(end - 15);
-        Assert.True(fight.Amount(Tariq.Fury) > 5);
-
-        fight.WaitUntil(end + 0.1);
-        var furyAtTheEnd = fight.Amount(Tariq.Fury);
-        fight.WaitUntil(end + 5.1);
-        Assert.Equal(furyAtTheEnd, fight.Amount(Tariq.Fury), 1e-9);
+        Assert.Equal(0.0, fight.Haste(), 1e-9);
+        Assert.Equal(furyAtTheDeath, fight.Amount(Tariq.Fury));
     }
 
     [Fact]
@@ -202,7 +204,20 @@ public class TariqTalents
         check.Equal(6, fight.Damage<ChainLightning>().Count);
         check.True(fight.TryCast<ChainLightning>().Succeeded);
         check.Equal(1, chances.Count);
-        check.Equal(0.2, chances[0]);
+        check.Equal(0.0618246, chances[0], 1e-6);
+    }
+
+    [Fact]
+    public void Blood_And_Thunders_20_Percent_Rises_With_Each_Heavy_Strike_Without_A_Proc_By_Its_ControlledRandomBool()
+    {
+        var fight = WithTalent(BloodAndThunder.TalentId);
+        var roll = 0;
+        var procs = fight.ForceProcs(key => key == BloodAndThunder.ProcKey ? ++roll == 3 : null);
+
+        for (var i = 0; i < 4; i++) fight.CastWhenReady("Heavy Strike");
+        fight.Wait(1);
+
+        Assert.Equal([0.0618246, 0.1198269, 0.1742433, 0.0618246], procs.ChancesOf(BloodAndThunder.ProcKey), (expected, actual) => Math.Abs(expected - actual) < 1e-6);
     }
 
     [Fact]
@@ -219,8 +234,8 @@ public class TariqTalents
         Assert.Empty(fight.Damage<ChainLightning>());
     }
 
-    [Fact(Skip = "Whether a free Chain Lightning needs Thunder Call is not known: to check in game")]
-    public void Blood_And_Thunder_Chain_Lightning_Works_Without_Thunder_Call()
+    [Fact]
+    public void Blood_And_Thunder_Chain_Lightning_Works_Without_Thunder_Call_By_Its_Graph_And_194_Logged_Chains()
     {
         var fight = WithTalent(BloodAndThunder.TalentId);
         fight.ForceProcs(key => key == BloodAndThunder.ProcKey ? true : null);
@@ -231,8 +246,28 @@ public class TariqTalents
         Assert.Equal(6, fight.Damage<ChainLightning>().Count);
     }
 
+    [Theory]
+    [InlineData("Heavy Strike", BloodAndThunder.TalentId)]
+    [InlineData("Skull Crusher", AceOfSpades.TalentId)]
+    public void A_Free_Chain_Lightning_Starts_Half_A_Second_Later_On_The_Last_Enemy_Damaged_By_The_Talents_Graphs(string spell, int talent)
+    {
+        var fight = WithTalent(talent, enemies: 3);
+        var last = fight.Context.AllEnemies[2];
+        fight.ForceProcs(key => key == BloodAndThunder.ProcKey || key == AceOfSpades.ProcKey ? true : null);
+
+        Assert.True(fight.StartCast(fight.Ability(spell)).Succeeded);
+        fight.Context.ApplyDamage(fight.Hero, last, 1.0, canCrit: false);
+        fight.Wait(1);
+
+        var chain = fight.Damage<ChainLightning>();
+        using var check = new Checks(fight);
+        check.Equal(6, chain.Count);
+        check.True(chain[0].Target == last.Name, "the first hit is on the last enemy damaged");
+        check.Equal(fight.CompletedAt(spell) + 0.5, chain[0].Time.TotalSeconds, 0.002);
+    }
+
     [Fact]
-    public void Bloodline_Generates_1_Fury_Every_Second_In_Combat()
+    public void Bloodline_Generates_1_Fury_Every_Second_At_0_Haste()
     {
         var fight = WithTalent(Bloodline.TalentId);
         fight.Set(Tariq.Fury, 0);
@@ -245,25 +280,58 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Bloodline_Generates_No_Fury_Out_Of_Combat()
+    public void Bloodline_Keeps_Its_Period_When_Haste_Changes_In_The_Fight_By_The_Binarys_Dot_And_Hot_Filter()
+    {
+        var fight = WithTalent(Bloodline.TalentId);
+        fight.Set(Tariq.Fury, 0);
+        fight.Wait(2.05);
+
+        var before = fight.Hero.GetHaste(fight.Now);
+        fight.Apply(Hero.SpiritOfHeroism);
+        Assert.True(fight.Hero.GetHaste(fight.Now) > before);
+        fight.Wait(8);
+
+        Assert.Equal(10, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
+    public void Bloodline_Generates_Fury_Out_Of_Combat_By_Its_Infinite_Effect()
     {
         var fight = StepFights.Tariq(enemies: 0, talents: [Bloodline.TalentId]);
 
-        fight.Wait(10);
+        fight.Wait(10.05);
 
-        Assert.Equal(0, fight.Amount(Tariq.Fury));
+        Assert.Equal(10, fight.Amount(Tariq.Fury));
     }
 
-    [Fact(Skip = "Follows the combat logs (+50% per enemy), not the tooltip's +65%: to check against the game")]
-    public void The_Motherload_Adds_50_Percent_Per_Other_Enemy_The_Arc_Hits()
+    [Fact]
+    public void Bloodline_Starts_Again_At_A_Revive_With_The_Haste_Of_That_Moment_By_34_Logged_Lives()
     {
-        var crowdScenario = WithTalent(TheMotherload.TalentId, enemies: 3);
+        var fight = WithTalent(Bloodline.TalentId);
+        fight.Set(Tariq.Fury, 0);
+        fight.Wait(2.05);
+        fight.Hero.TriggerDied(fight.Context);
+        fight.Wait(5);
+        Assert.Equal(2, fight.Amount(Tariq.Fury));
+
+        fight.Apply(Hero.SpiritOfHeroism);
+        Assert.Equal(0.30, fight.Haste(), 1e-9);
+        fight.Hero.TriggerRevived(fight.Context);
+        fight.Wait(10.05);
+
+        Assert.Equal(15, fight.Amount(Tariq.Fury));
+    }
+
+    [Fact]
+    public void The_Motherload_Adds_50_Percent_Per_Other_Enemy_By_Its_Tuning_Row_And_3135_Logged_Hits()
+    {
+        var crowdScenario = WithTalent(TheMotherload.TalentId, enemies: 3).WithoutDamageSpread();
 
         crowdScenario.Cast<ThunderCall>();
         crowdScenario.Cast<ChainLightning>();
         var crowdHits = crowdScenario.Damage<ChainLightning>();
 
-        var singleScenario = WithTalent(TheMotherload.TalentId);
+        var singleScenario = WithTalent(TheMotherload.TalentId).WithoutDamageSpread();
 
         singleScenario.Cast<ThunderCall>();
         singleScenario.Cast<ChainLightning>();
@@ -275,10 +343,10 @@ public class TariqTalents
         Assert.All(singleHits, h => Assert.Equal(singleHits[0].Value, h.Value, 1e-6));
     }
 
-    [Fact(Skip = "Follows the combat logs (+50% per enemy), not the tooltip's +65%: to check against the game")]
-    public void Thunderstruck_And_The_Motherload_Add_Up_On_One_Arc()
+    [Fact]
+    public void Thunderstruck_And_The_Motherload_Add_Up_On_One_Arc_By_The_Motherloads_Graph()
     {
-        var fight = StepFights.Tariq(enemies: 3, talents: [Thunderstruck.TalentId, TheMotherload.TalentId]);
+        var fight = StepFights.Tariq(enemies: 3, talents: [Thunderstruck.TalentId, TheMotherload.TalentId]).WithoutDamageSpread();
         fight.Set(Tariq.Fury, 100);
 
         fight.Cast<ThunderCall>();
@@ -324,7 +392,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Pneuma_Gives_A_Spirit_Point_With_Each_Culling_Strike()
+    public void Pneuma_Gives_A_Spirit_Point_With_Each_Culling_Strike_By_Its_Graph()
     {
         var fight = WithTalent(Pneuma.TalentId);
         fight.Set(Tariq.Fury, 20);
@@ -374,7 +442,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Sledgehammer_Falls_Off_Beyond_8_Enemies()
+    public void Sledgehammer_Falls_Off_Beyond_8_Enemies_Other_Than_Its_Target_By_Its_Graph_And_335_Logged_Casts()
     {
         double Splash(int enemies)
         {
@@ -441,13 +509,29 @@ public class TariqTalents
         fight.Cast<WildSwing>();
 
         Assert.Equal(2, fight.Stacks(KillEmAll.Buff));
-        Assert.Equal(0.1, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-9);
+        Assert.Equal(0.0156419, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-6);
         Assert.Equal(0.0, fight.Hero.GetCooldownRemains(fight.Hero.GetAbility("Heavy Strike")!, fight.Now), 1e-9);
         var end = fight.CompletedAt("Wild Swing") + 8;
         fight.WaitUntil(end - 0.1);
         Assert.Equal(2, fight.Stacks(KillEmAll.Buff));
         fight.WaitUntil(end + 0.1);
         Assert.Equal(0, fight.Stacks(KillEmAll.Buff));
+    }
+
+    [Fact]
+    public void Kill_Em_All_Has_No_Roll_While_Its_Buff_Is_Up_And_A_Rising_10_Percent_By_Its_Graph_And_ControlledRandomBool()
+    {
+        var fight = WithTalent(KillEmAll.TalentId);
+        var roll = 0;
+        var procs = fight.ForceProcs(key => key == KillEmAll.ProcKey ? ++roll == 3 : null);
+
+        for (var i = 0; i < 5; i++) fight.CastWhenReady("Wild Swing");
+        Assert.Equal([0.0156419, 0.0310392, 0.0461956], procs.ChancesOf(KillEmAll.ProcKey), (expected, actual) => Math.Abs(expected - actual) < 1e-6);
+
+        fight.Remove(KillEmAll.Buff);
+        fight.CastWhenReady("Wild Swing");
+        Assert.Equal(0.0156419, procs.ChancesOf(KillEmAll.ProcKey).Last(), 1e-6);
+        Assert.Equal(4, procs.ChancesOf(KillEmAll.ProcKey).Count);
     }
 
     [Fact]
@@ -543,20 +627,32 @@ public class TariqTalents
         Assert.True(fight.TryCast<ChainLightning>().Succeeded);
     }
 
-    [Fact(Skip = "Whether Ace of Spades rolls for thunder bolts and each Hammer Storm spin separately is not known: to check in game")]
-    public void Ace_Of_Spades_Rolls_For_Every_Damage_Dealt_By_Skull_Crusher_And_Hammer_Storm()
+    [Theory]
+    [InlineData("Skull Crusher", 1, 1)]
+    [InlineData("Hammer Storm", 1, 3)]
+    [InlineData("Hammer Storm", 2, 6)]
+    public void Ace_Of_Spades_Rolls_For_Each_Physical_Hit_And_No_Thunder_Bolt_By_Its_Graph(string spender, int enemies, int rolls)
     {
-        var fight = WithTalent(AceOfSpades.TalentId);
+        var fight = WithTalent(AceOfSpades.TalentId, enemies: enemies);
         var procs = fight.ForceProcs(key => key == AceOfSpades.ProcKey ? false : null);
 
         fight.Cast<ThunderCall>();
-        fight.Cast<SkullCrusher>();
-        Assert.Equal(2, procs.ChancesOf(AceOfSpades.ProcKey).Count);
-
-        fight.Cast<HammerStorm>();
+        fight.Cast(spender);
         fight.Wait(1.5);
 
-        Assert.Equal(2 + 6, procs.ChancesOf(AceOfSpades.ProcKey).Count);
+        Assert.Equal(rolls, procs.ChancesOf(AceOfSpades.ProcKey).Count);
+    }
+
+    [Fact]
+    public void Ace_Of_Spades_Rolls_For_Each_Sledgehammer_Splash_By_Its_Damage_Tag()
+    {
+        var fight = StepFights.Tariq(enemies: 3, talents: [AceOfSpades.TalentId, Sledgehammer.TalentId]);
+        fight.Set(Tariq.Fury, 100);
+        var procs = fight.ForceProcs(key => key == AceOfSpades.ProcKey ? false : null);
+
+        fight.Cast<SkullCrusher>();
+
+        Assert.Equal(3, procs.ChancesOf(AceOfSpades.ProcKey).Count);
     }
 
     [Fact]
@@ -581,9 +677,8 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Schism_Has_Bad_Luck_Protection()
+    public void Schisms_Third_Skull_Crusher_In_A_Row_Without_A_Proc_Has_A_45_5_Percent_Chance_By_Its_ControlledRandomBool()
     {
-        var step = BadLuckProtection.StepFor(0.35);
         var fight = WithTalent(Schism.TalentId);
         var roll = 0;
         var procs = fight.ForceProcs(key => key == Schism.HammerStormProcKey ? ++roll == 3 : null);
@@ -597,10 +692,27 @@ public class TariqTalents
         var chances = procs.ChancesOf(Schism.HammerStormProcKey);
         using var check = new Checks(fight);
         check.Equal(4, chances.Count);
-        check.Equal(step, chances[0]);
-        check.Equal(2 * step, chances[1]);
-        check.Equal(3 * step, chances[2]);
-        check.Equal(step, chances[3]);
+        check.Equal(0.18324655, chances[0], 1e-6);
+        check.Equal(0.33291380, chances[1], 1e-6);
+        check.Equal(0.45515505, chances[2], 1e-6);
+        check.Equal(0.18324655, chances[3], 1e-6);
+    }
+
+    [Fact]
+    public void Schism_Has_One_Stream_For_Skull_Crusher_And_One_For_Hammer_Storm_By_Its_Two_Stream_Tags()
+    {
+        var fight = WithTalent(Schism.TalentId);
+        var procs = fight.ForceProcs(key => key == Schism.SkullCrusherProcKey || key == Schism.HammerStormProcKey ? false : null);
+
+        foreach (var spender in new[] { "Skull Crusher", "Skull Crusher", "Hammer Storm" })
+        {
+            fight.Set(Tariq.Fury, 100);
+            fight.CastWhenReady(spender);
+        }
+        fight.Wait(3);
+
+        Assert.Equal(0.33291380, procs.ChancesOf(Schism.HammerStormProcKey).Last(), 1e-6);
+        Assert.Equal(0.18324655, Assert.Single(procs.ChancesOf(Schism.SkullCrusherProcKey)), 1e-6);
     }
 
     [Fact]
@@ -686,7 +798,23 @@ public class TariqTalents
         check.Equal(1.0, fight.Damage<SkullCrusher>().Single().CritChance);
         check.Equal(1.0, fight.Damage("Thunder Call: Skull Crusher").Single().CritChance);
         check.Equal(1, chances.Count);
-        check.Equal(0.3, chances[0]);
+        check.Equal(0.13636714, chances[0], 1e-6);
+    }
+
+    [Fact]
+    public void Them_Bones_30_Percent_Rises_With_Each_Skull_Crusher_Without_A_Proc_By_Its_ControlledRandomBool()
+    {
+        var fight = WithTalent(ThemBones.TalentId);
+        var roll = 0;
+        var procs = fight.ForceProcs(key => key == ThemBones.ProcKey ? ++roll == 3 : null);
+
+        for (var i = 0; i < 4; i++)
+        {
+            fight.Set(Tariq.Fury, 100);
+            fight.CastWhenReady("Skull Crusher");
+        }
+
+        Assert.Equal([0.13636714, 0.25413828, 0.35584932, 0.13636714], procs.ChancesOf(ThemBones.ProcKey), (expected, actual) => Math.Abs(expected - actual) < 1e-6);
     }
 
     [Fact]
@@ -731,8 +859,8 @@ public class TariqTalents
         Assert.All(fight.Damage<HammerStorm>(), h => Assert.Equal(0.1, h.CritChance, 1e-9));
     }
 
-    [Fact(Skip = "Follows the combat logs (Heavy Strike's lightning gets no Crack the Sky), against the tooltip: to check against the game")]
-    public void Thunder_Call_Heavy_Strike_Does_Not_Gain_Crack_The_Sky()
+    [Fact]
+    public void Thunder_Call_Heavy_Strike_Does_Not_Gain_Crack_The_Sky_By_Its_Effect_And_19756_Logged_Hits()
     {
         var fight = WithTalent(CrackTheSky.TalentId, crit: 0.1);
         fight.Set(Hero.SpiritPoints, 100);
@@ -747,7 +875,7 @@ public class TariqTalents
     }
 
     [Fact]
-    public void Killing_In_The_Name_Gives_Culling_Strike_50_Percent_Crit_Chance()
+    public void Killing_In_The_Name_Gives_Culling_Strike_50_Percent_Crit_Chance_By_Its_Damage_Effect()
     {
         var fight = WithTalent(KillingInTheName.TalentId, crit: 0.1);
 

@@ -7,6 +7,12 @@ namespace FellowshipSim.Tests.Functional;
 
 public class GundeTalents
 {
+    private static void AssertFirstChances(double first, int rolls, IReadOnlyList<double> chances)
+    {
+        Assert.Equal(rolls, chances.Count);
+        for (var i = 0; i < rolls; i++) Assert.Equal(1.0 - Math.Pow(1.0 - first, i + 1), chances[i], 1e-5);
+    }
+
     private static double PlainHit<T>() where T : Ability
     {
         var fight = StepFights.Gunde().WithoutDamageSpread();
@@ -23,13 +29,26 @@ public class GundeTalents
 
         fight.Cast<BloodArc>();
 
-        Assert.All(procs.ChancesOf(DeathsArc.ProcKey), chance => Assert.Equal(0.3, chance, 1e-9));
+        AssertFirstChances(0.136367, 1, procs.ChancesOf(DeathsArc.ProcKey));
         Assert.True(fight.IsReady<BloodArc>());
 
         fight.Cast<BloodArc>();
 
         var hits = fight.Damage<BloodArc>();
         Assert.Equal(1.0, hits[1].CritChance - hits[0].CritChance, 1e-9);
+    }
+
+    [Fact]
+    public void Deaths_Arc_Rolls_Its_30_Percent_On_A_Controlled_Random_Bool()
+    {
+        var fight = StepFights.Gunde(talents: [DeathsArc.TalentId]);
+        var procs = fight.ForceProcs(key => key == DeathsArc.ProcKey ? false : null);
+
+        fight.Cast<BloodArc>();
+        fight.Wait(10);
+        fight.Cast<BloodArc>();
+
+        AssertFirstChances(0.136367, 2, procs.ChancesOf(DeathsArc.ProcKey));
     }
 
     [Fact]
@@ -104,16 +123,15 @@ public class GundeTalents
     [InlineData("Reaver's Edge")]
     [InlineData("Blood Arc")]
     [InlineData("Rupture")]
-    public void Grim_Harvest_Rolls_A_6_Percent_Chance_On_Each_Cast(string ability)
+    public void Grim_Harvest_Rolls_Its_6_Percent_On_A_Controlled_Random_Bool_On_Each_Cast(string ability)
     {
         var fight = StepFights.Gunde(talents: [GrimHarvest.TalentId]);
-        var procs = fight.ForceProcs(_ => null);
+        var procs = fight.ForceProcs(key => key == GrimHarvest.ProcKey ? false : null);
 
         fight.Cast(ability);
+        fight.Cast<HeartSplitter>();
 
-        var chances = procs.ChancesOf(GrimHarvest.ProcKey);
-        Assert.Single(chances);
-        Assert.Equal(0.06, chances[0], 1e-9);
+        AssertFirstChances(0.0056466, 2, procs.ChancesOf(GrimHarvest.ProcKey));
     }
 
     [Fact]
@@ -435,7 +453,7 @@ public class GundeTalents
 
     [Theory]
     [InlineData(10)]
-    public void Bloodcraze_Pulses_Twice_For_150_Percent_More_Per_Stack(int stacks)
+    public void Bloodcraze_Pulses_At_Once_And_On_Its_Period_Of_3_Seconds_For_150_Percent_More_Per_Stack(int stacks)
     {
         StepDriver Fight(int stacks)
         {
@@ -449,12 +467,70 @@ public class GundeTalents
         var twoStacksPulses = Fight(2).Ticks(Bloodcraze.DamageEffectId);
 
         var pulses = fight.Ticks(Bloodcraze.DamageEffectId);
-        Assert.Equal(2, pulses.Count);
+        Assert.Equal(3, pulses.Count);
         using var check = new Checks(fight);
-        check.Equal(3.0, pulses[0].Time.TotalSeconds, 0.05);
-        check.Equal(6.0, pulses[1].Time.TotalSeconds, 0.05);
+        for (var i = 0; i < pulses.Count; i++) check.Equal(3.0 * i, pulses[i].Time.TotalSeconds, 0.05);
         for (var i = 0; i < pulses.Count; i++)
             check.Ratio((1 + 1.5 * stacks) / (1 + 1.5 * 2), pulses[i].Value / twoStacksPulses[i].Value, what: $"pulse {i + 1}");
+    }
+
+    [Fact]
+    public void A_New_Owed_In_Blood_Ends_The_Running_Bloodcraze()
+    {
+        var fight = StepFights.Gunde(talents: [Bloodcraze.TalentId]);
+        fight.Apply(OwedInBlood.Buff, stacks: 10);
+        fight.Cast<OwedInBlood>();
+        fight.Wait(2);
+        fight.Hero.CooldownOf(fight.Ability<OwedInBlood>()).ResetAll();
+        fight.Apply(OwedInBlood.Buff, stacks: 10);
+        fight.Cast<OwedInBlood>();
+        var second = fight.CompletedAt("Owed in Blood");
+        fight.Wait(8);
+
+        var pulses = fight.Ticks(Bloodcraze.DamageEffectId).Select(pulse => pulse.Time.TotalSeconds).ToList();
+        double[] expected = [0.0, second, second + 3.0, second + 6.0];
+        Assert.Equal(expected.Length, pulses.Count);
+        for (var i = 0; i < expected.Length; i++) Assert.Equal(expected[i], pulses[i], 0.05);
+    }
+
+    [Fact]
+    public void Ravens_Precision_Explodes_Half_A_Second_After_The_Pickup()
+    {
+        var fight = StepFights.Gunde(talents: [RavensPrecision.TalentId]);
+        fight.Wait(0.1);
+        var picked = fight.Seconds() + 0.5;
+        ((Core.Heroes.Gunde.Gunde)fight.Hero).CollectFeathers(fight.Context, 1);
+        fight.Wait(2.0);
+
+        Assert.Equal(picked + 0.5, Assert.Single(fight.Ticks(RavensPrecision.DamageEffectId)).Time.TotalSeconds, 0.01);
+    }
+
+    [Theory]
+    [InlineData(false, 1.25)]
+    [InlineData(true, 1.0)]
+    public void Gundes_Death_Removes_Carnages_25_Percent_As_Effect_3207_Ignores_The_Dead(bool died, double multiplier)
+    {
+        var plain = PlainHit<GrimCarve>();
+        var fight = StepFights.Gunde(talents: [Carnage.TalentId]).WithoutDamageSpread();
+        if (died) fight.Hero.TriggerDied(fight.Context);
+
+        fight.Cast<GrimCarve>();
+        fight.Wait(0.3);
+
+        AssertRatio(multiplier, fight.Damage<GrimCarve>()[0].Value / plain);
+    }
+
+    [Theory]
+    [InlineData(false, 0.3)]
+    [InlineData(true, 0.0)]
+    public void Gundes_Death_Removes_Oathshatters_30_Percent_Crit_As_Effect_3215_Ignores_The_Dead(bool died, double crit)
+    {
+        var fight = StepFights.Gunde(talents: [Oathshatter.TalentId]);
+        if (died) fight.Hero.TriggerDied(fight.Context);
+
+        fight.Cast<HeartSplitter>();
+
+        Assert.Equal(crit, fight.Damage<HeartSplitter>()[0].CritChance, 1e-9);
     }
 
     [Fact]
@@ -553,7 +629,7 @@ public class GundeTalents
         fight.Cast<Warbound>();
 
         using var check = new Checks(fight);
-        foreach (var chance in procs.ChancesOf(AncestralInstinct.ProcKey)) check.Equal(0.4, chance, what: "Ancestral Instinct's chance");
+        check.Equal(0.235725, procs.ChancesOf(AncestralInstinct.ProcKey)[0], 1e-5, what: "Ancestral Instinct's first chance");
         check.Ratio(multiplier, fight.Damage<Warbound>().First().Value / plainWarboundDamage);
     }
 

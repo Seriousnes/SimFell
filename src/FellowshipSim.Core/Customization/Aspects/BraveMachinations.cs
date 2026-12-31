@@ -2,6 +2,7 @@ namespace FellowshipSim.Core.Customization.Aspects;
 
 public partial class BraveMachinations : Aspect
 {
+    public const double ReductionDelaySeconds = 0.33333;
 
     public override int Id => AspectId;
     public override string Name => AspectName;
@@ -24,14 +25,19 @@ public partial class BraveMachinations : Aspect
         };
         weapon.Hit += (in hit) =>
         {
-            if (fight != hit.SimContext)
-            {
-                fight = hit.SimContext;
-                armed = false;
-            }
-            if (!hit.IsCrit || !armed) return;
-            armed = false;
-            hero.ReduceCooldown(weapon, SimTime.FromSeconds(reduction * weapon.Cooldown.TotalSeconds), hit.Timestamp);
+            if (hit.IsCrit && hit.SimContext is { } ctx) TakeCooldownOff(ctx);
         };
+        hero.OnHealingDone += (heal, ability, _, ctx) =>
+        {
+            if (heal.IsCrit && ability == weapon) TakeCooldownOff(ctx);
+        };
+
+        void TakeCooldownOff(SimulationContext ctx)
+        {
+            if (fight != ctx || !armed) return;
+            armed = false;
+            ctx.Schedule(SimTime.FromSeconds(Tuned.ReductionDelaySeconds),
+                later => hero.ReduceCooldown(weapon, SimTime.FromSeconds(reduction * weapon.Cooldown.TotalSeconds), later.CurrentTime), Name);
+        }
     }
 }

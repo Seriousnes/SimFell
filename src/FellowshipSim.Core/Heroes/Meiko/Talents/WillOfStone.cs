@@ -14,7 +14,7 @@ public partial class WillOfStone : Talent
         shatterEarth.Slammed += (ctx, target) =>
         {
             hero.Auras.Apply(DoublePalmStrike.Buff, ctx.CurrentTime);
-            vortex.Activate(ctx, target);
+            vortex.ActivateOrRefresh(ctx, target);
         };
     }
 }

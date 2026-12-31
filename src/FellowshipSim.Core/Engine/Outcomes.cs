@@ -86,7 +86,7 @@ public class RandomOutcomeSource : IOutcomeSource
         _rng = rng;
     }
 
-    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
+    public virtual bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) => _rng.Roll(chance);
 
     public virtual bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => ctx.Player.Position == HeroPosition.Back;
 

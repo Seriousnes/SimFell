@@ -39,7 +39,7 @@ public sealed class TuningGenerator : IIncrementalGenerator
         context.RegisterSourceOutput(parts, static (spc, found) => WriteTunings(spc, found!));
 
         var rows = context.SyntaxProvider.CreateSyntaxProvider(
-                static (node, _) => node is CompilationUnitSyntax && !IsGenerated(node),
+                static (node, _) => node is CompilationUnitSyntax,
                 static (ctx, ct) => RowsOf(ctx, ct))
             .SelectMany(static (found, _) => found)
             .Collect();
@@ -114,6 +114,7 @@ public sealed class TuningGenerator : IIncrementalGenerator
     {
         var text = ctx.Node.SyntaxTree.GetText(ct).ToString();
         if (!text.Contains(TuningNames.Tuning) && !text.Contains(TuningNames.Tuned)) return [];
+        if (IsGenerated(ctx.Node) && !ctx.Node.DescendantNodes().OfType<ParameterSyntax>().Any(IsTuning)) return [];
         var rows = new HashSet<TunedRow>();
         foreach (var node in ctx.Node.DescendantNodes())
         {
@@ -129,6 +130,8 @@ public sealed class TuningGenerator : IIncrementalGenerator
         }
         return [.. rows];
     }
+
+    private static bool IsTuning(ParameterSyntax parameter) => parameter.Type is IdentifierNameSyntax type && type.Identifier.ValueText == TuningNames.Tuning;
 
     private static TunedRow? RowOf(INamedTypeSymbol tuning, string property)
     {

@@ -74,4 +74,19 @@ public class SigilHiddenPower
         check.Ratio(HiddenPower.SigilProcsPerMinute * (firstAfter - lastRoll) / 60, chances[5]);
         check.True(chances[5] > 5 * chances[4], "far above an ordinary roll's chance");
     }
+
+    [Theory]
+    [InlineData("Frost Ward", true)]
+    [InlineData("Revive", false)]
+    [InlineData("Major Dispel", false)]
+    [InlineData("Making Camp", false)]
+    public void Hidden_Power_Rolls_On_Skills_Without_The_Graphs_AbilityType_Skill_Secondary_Tag(string ability, bool rolls)
+    {
+        var fight = StepFights.Of("Rime", augmentations: [new(HiddenPower.SigilId, 1)]);
+        fight.ForceProcs(key => key == HiddenPower.ProcKey ? true : null);
+
+        fight.Cast(ability);
+
+        Assert.Equal(rolls ? 1 : 0, fight.Stacks(HiddenPower.Stack));
+    }
 }

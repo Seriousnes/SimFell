@@ -103,6 +103,20 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         return false;
     }
 
+    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    {
+        if (target != null && ProcEvidence.For(procKey) is { RollsEachEnemyInArea: true } evidence && !IsInArea(evidence, target, ctx)) return false;
+        return base.RollProc(procKey, chance, ctx, target);
+    }
+
+    private bool IsInArea(ProcEvidence.Evidence evidence, EnemyTarget target, SimulationContext ctx)
+    {
+        var from = ctx.CurrentTime.TotalSeconds + evidence.MinDelaySeconds;
+        var to = ctx.CurrentTime.TotalSeconds + evidence.DelaySeconds;
+        return HasLogHit(evidence.LogId, new UnitRef(target.Id, target.InstanceId), from, to)
+            || (!ctx.ActiveEnemies.Any(enemy => HasLogHit(evidence.LogId, new UnitRef(enemy.Id, enemy.InstanceId), from, to)) && Engaged([target], ctx).Count > 0);
+    }
+
     private bool HasLogHit(int damageLogId, UnitRef target, double from, double to)
     {
         if (!_hitsByKey.TryGetValue(new LogIdUnit(damageLogId, target), out var hits)) return false;
@@ -121,7 +135,10 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         for (var i = 0; i < engaged.Length; i++) engaged[i] = new HashSet<EnemyInstance>();
         foreach (var hit in script.Observations.Damage)
         {
-            engaged[Window(castTimes, engaged.Length, hit.Time)].Add(new EnemyInstance(hit.Target.Id, hit.Target.Instance));
+            var enemy = new EnemyInstance(hit.Target.Id, hit.Target.Instance);
+            var landed = Window(castTimes, engaged.Length, hit.Time);
+            engaged[landed].Add(enemy);
+            if (landed > 0) engaged[landed - 1].Add(enemy);
         }
         return new Engagement(castTimes, engaged);
     }
@@ -155,7 +172,7 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
             {
                 if (ctx.FindEnemy(unit.Id, unit.Instance) is { } enemy) struck.Add(enemy);
             }
-            if (struck.Count > 0) return struck;
+            if (struck.Any(candidates.Contains)) return struck;
         }
         return Engaged(candidates, ctx);
     }
@@ -173,8 +190,8 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
     {
-        if (preferred != null) return preferred;
         var engaged = Engaged(candidates, ctx);
+        if (preferred != null && (engaged.Count == 0 || engaged.Contains(preferred))) return preferred;
         return engaged.Count == 0 ? null : engaged[(int)(_rng.NextDouble() * engaged.Count) % engaged.Count];
     }
 

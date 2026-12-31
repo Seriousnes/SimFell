@@ -1,3 +1,5 @@
+using FellowshipSim.Core.Import;
+
 namespace FellowshipSim.Core.Customization.Sigils;
 
 public partial class HiddenPower : Sigil
@@ -23,8 +25,9 @@ public partial class HiddenPower : Sigil
         var revealed = hero.Register(hero.Tunings.Aura(Revealed).WithModifiers(
             StatModifier.Increased(StatType.PrimaryAttributeMultiplier, ForRank(Tuned.BuffAdditionalMainStatByRank))));
         var rppm = new RealPpm(ProcKey, Tuned.SigilProcsPerMinute);
-        hero.OnCastCompleted += (_, _, now) =>
+        hero.OnCastCompleted += (ability, _, now) =>
         {
+            if (!GameAbilityTags.PrimarySkills.Contains(ability.Id)) return;
             if (hero.SimContext is not { } ctx || hero.Auras.HasAura(revealed, now) || !rppm.Roll(hero, ctx)) return;
             if (hero.Auras.Apply(Stack, now).Stacks < Tuned.StacksNeeded) return;
             hero.Auras.Remove(Stack, now);

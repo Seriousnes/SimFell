@@ -31,7 +31,6 @@ public partial class AlzeracsShackle : Ability
     public AlzeracsShackle(Hero owner) : base(owner, AbilityId, AbilityName, AbilityCategory)
     {
         var tuned = Tunings.Of<Tuning>();
-        TargetedOffensive = true;
         BaseCoefficient = Coefficient;
         AoeTargetThreshold = tuned.TargetThreshold;
         SetCooldown(AbilityCooldown);

@@ -14,7 +14,8 @@ public partial class RubyStorm : Aspect
         var rppm = new RealPpm(ProcKey, Tuned.AspectProcsPerMinute);
         hero.OnCastCompleted += (ability, target, _) =>
         {
-            if (target == null || !ability.TargetedOffensive || hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;
+            if (ability.HealedAlly != null || (ability.StruckEnemy ?? target) == null) return;
+            if (!ability.TargetedOffensive || hero.SimContext is not { } ctx || !rppm.Roll(hero, ctx)) return;
             var enemies = ctx.Outcomes.SelectTargets(storm.DamageLogId, ctx.ActiveEnemies, ctx);
             for (var i = 0; i < enemies.Count; i++) storm.DealDamage(ctx, enemies[i]);
         };

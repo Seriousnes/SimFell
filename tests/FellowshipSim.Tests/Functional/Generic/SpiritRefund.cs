@@ -1,9 +1,23 @@
 using FellowshipSim.Core.Domain;
+using FellowshipSim.Core.Heroes.Xavian;
+using FellowshipSim.Core.Heroes.Xavian.Abilities;
 
 namespace FellowshipSim.Tests.Functional;
 
 public class SpiritRefund
 {
+    [Fact]
+    public void Brilliant_Flashs_Chance_Is_Spirit()
+    {
+        var fight = StepFights.Of("Xavian", spirit: 0.2);
+        var procs = fight.ForceProcs(key => key == Hero.SpiritRefundProc ? false : null);
+        ((Xavian)fight.Hero).GrantSwiftReprieval(fight.Context);
+
+        fight.Cast<BrilliantFlash>();
+
+        Assert.Equal(0.2, Assert.Single(procs.ChancesOf(Hero.SpiritRefundProc)), 9);
+    }
+
     [Theory]
     [InlineData("Rime", "Glacial Blast")]
     public void The_Chance_Is_Spirit_Over_1_Plus_Spirit(string hero, string spender)

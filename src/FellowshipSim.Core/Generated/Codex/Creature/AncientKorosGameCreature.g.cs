@@ -69,7 +69,7 @@ public partial class AncientKorosGameCreature : GameCreature
             Target = new() { Acquisition = CreatureTargetAcquisition.AIThreat, Selection = CreatureTargetSelection.RandomActorSet },
             Hits =
             [
-                new() { EffectId = 922, Name = "Shatterstrike", Coefficient = 3.33, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 922, Name = "Shatterstrike", Coefficient = 3.33, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Frost", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 924, Name = "Shatterstrike", Coefficient = 3.33, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalArea" },
                 new() { EffectId = 921, Name = "Shatterstrike: Converging Ice", Coefficient = 0.4, Attribute = CreatureAttribute.Intellect, School = DamageSchool.Magic, Element = "Frost", CalculationPreset = "EnemyMagicalOT", Period = 1.5, Duration = 12, MaxStacks = 1 },
             ],
@@ -119,7 +119,7 @@ public partial class AncientKorosGameCreature : GameCreature
             Hits =
             [
                 new() { EffectId = 915, Name = "Calamitous Fracture", Coefficient = 4.63, Attribute = CreatureAttribute.Intellect, Spread = 0.01, School = DamageSchool.Magic, Element = "Arcane", CalculationPreset = "EnemyMagicalArea" },
-                new() { EffectId = 916, Name = "Calamitous Fracture", Coefficient = 4.65, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, Element = "Arcane", CalculationPreset = "EnemyMagicalArea" },
+                new() { EffectId = 916, Name = "Calamitous Fracture", Coefficient = 4.65, Attribute = CreatureAttribute.Intellect, Spread = 0.2, School = DamageSchool.Magic, SchoolTagged = false, Element = "Arcane", CalculationPreset = "EnemyMagicalArea" },
             ],
             Applies =
             [
