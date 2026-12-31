@@ -69,6 +69,16 @@ public class HealthReplayTests
     }
 
     [Fact]
+    public void A_Saved_Hits_Toughness_Tier_Share_Is_Read_And_Written_By_Its_JSON_Name()
+    {
+        var hit = System.Text.Json.JsonSerializer.Deserialize<LogHitTaken>("{\"time\":1,\"toughness_tier_share\":0.55}")!;
+
+        Assert.Equal(0.55, hit.HeroValue("toughness_tier_share"));
+        Assert.Null(hit.HeroValue("ally_toughness_share"));
+        Assert.Contains("\"toughness_tier_share\":0.55", System.Text.Json.JsonSerializer.Serialize(hit));
+    }
+
+    [Fact]
     public void The_Script_Has_Each_Hit_Heal_Absorb_And_Members_Health()
     {
         using var doc = JsonDocument.Parse(ReplayScriptBuilder.Build(Encoding.UTF8.GetBytes(Fight), 1));

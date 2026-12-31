@@ -1,6 +1,6 @@
-using FellowshipSim.Core.Heroes.Helena;
+using HelenaHero = FellowshipSim.Core.Heroes.Helena.Helena;
 
-namespace FellowshipSim.Engine.Replay;
+namespace FellowshipSim.Engine.Replay.Heroes.Helena;
 
 internal sealed class ToughnessTierModel
 {
@@ -93,20 +93,20 @@ internal sealed class ToughnessTierModel
 
     private static double ReductionShare(int tier)
     {
-        var reduction = tier == 0 ? 0.0 : Helena.ToughnessTierReductions[tier - 1];
+        var reduction = tier == 0 ? 0.0 : HelenaHero.ToughnessTierReductions[tier - 1];
         return reduction / (1.0 - reduction);
     }
 
-    private double Loss(double damage, double data) => LoggedAmountScale * damage * ReductionShare(Helena.ToughnessTier(data / _maximum));
+    private double Loss(double damage, double data) => LoggedAmountScale * damage * ReductionShare(HelenaHero.ToughnessTier(data / _maximum));
 
     private double Nearest(double after, double damage, bool writes)
     {
         var best = after;
         var found = false;
-        for (var tier = 1; tier <= Helena.ToughnessTierReductions.Length; tier++)
+        for (var tier = 1; tier <= HelenaHero.ToughnessTierReductions.Length; tier++)
         {
             var candidate = writes ? after + LoggedAmountScale * damage * ReductionShare(tier) : after;
-            if (Helena.ToughnessTier(candidate / _maximum) != tier) continue;
+            if (HelenaHero.ToughnessTier(candidate / _maximum) != tier) continue;
             if (found && Math.Abs(candidate - _data) >= Math.Abs(best - _data)) continue;
             best = candidate;
             found = true;

@@ -256,6 +256,7 @@ The deviations are the standard deviation of one fight, in percent of the mean, 
 | `ProcEvidence` | for each `ProcKey`: the aura or hit that proves the proc in the log |
 | `ClassTuningHistory` | past class tuning values |
 | `PartyBuffs` | buffs from other players |
+| `HeroReplayParts` | a hero's own reading of the log's events: its values at each hit taken, a resource's share and a damage-taken factor |
 
 1. Run the web app (`aspire run`), paste a log with your hero on **Log Replay** and click the player.
 2. Fix the biggest differences first. A whole ability off by a constant factor is usually a missing talent, buff or
