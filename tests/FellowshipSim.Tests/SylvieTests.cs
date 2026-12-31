@@ -564,6 +564,24 @@ public class SylvieTests
     }
 
     [Fact]
+    public void A_Second_Natural_Protector_Loses_Its_0_5_Consumption_By_The_Absorption_Hook_At_0x145071042()
+    {
+        var (ctx, hero, _) = Fight(NaturalProtector.TalentId);
+        ctx.Outcomes = new ScriptedIncomingHits(ctx.Outcomes);
+        var enemy = ctx.ActiveEnemies[0];
+        var tank = ctx.Party[1];
+        tank.Health.Restore(tank.Health.Max, ctx);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        var shield = Assert.Single(tank.Absorbs);
+        Assert.Equal(1000.0, tank.TakeMitigatedDamage(1000, ctx), 6);
+        Assert.Equal(17.55 * Int - 500, shield.Amount, 6);
+        RunTo(ctx, 5);
+        ctx.BeginCast(hero, hero.IronleafWard, enemy, force: true, member: tank);
+        Assert.Equal(1000.0, tank.TakeMitigatedDamage(1000, ctx), 6);
+        Assert.Equal(17.55 * Int - 1500, shield.Amount, 6);
+    }
+
+    [Fact]
     public void A_Second_Natural_Protector_Keeps_The_Pool_And_Has_18_New_Seconds_By_GE_Mosse_Talent_TargetAbsorb_2240()
     {
         var (ctx, hero, _) = Fight(NaturalProtector.TalentId);
