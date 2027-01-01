@@ -400,8 +400,67 @@ public class MaraTalents
         check.Equal(3, chances.Count, what: "Corrosive Spill rolls");
         for (var i = 0; i < chances.Count; i++)
             check.Equal(1 - Math.Pow(0.99858737, i + 1), chances[i], 1e-6);
-        check.Equal(3, ticks.Count, what: "spill ticks");
+        check.Equal(2, ticks.Count, what: "spill ticks");
         check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
+    }
+
+    [Theory]
+    [InlineData(0.0, 2)]
+    [InlineData(0.1, 3)]
+    [InlineData(0.6, 4)]
+    public void Corrosive_Spill_Ticks_On_Application_And_Each_1_5_Seconds_For_3_Seconds_By_Effect_2310(double haste, int ticks)
+    {
+        var fight = SpillFight(haste);
+
+        fight.Cast<QueensFang>();
+        fight.Wait(5);
+
+        using var check = new Checks(fight);
+        check.Equal(ticks, fight.Ticks(CorrosiveSpill.DamageEffectId).Count, what: "spill ticks");
+    }
+
+    [Fact]
+    public void An_Enemy_Has_Its_Own_Corrosive_Spill_Timer_From_Its_Entry_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+
+        fight.Cast<QueensFang>();
+        var start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.WaitUntil(start + 1.2);
+        var second = fight.AddEnemy();
+        fight.Wait(5);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId).Where(t => t.Target == second.Name).ToList();
+        using var check = new Checks(fight);
+        check.Equal(2, ticks.Count, what: "ticks on the second enemy");
+        check.Seconds(start + 1.2, ticks[0].Time.TotalSeconds);
+        check.Seconds(start + 2.7, ticks[1].Time.TotalSeconds);
+    }
+
+    [Fact]
+    public void Two_Corrosive_Spills_Are_One_Effect_Until_The_Last_Area_Ends_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+
+        fight.Cast<QueensFang>();
+        var start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.WaitUntil(start + 2);
+        fight.Set(Mara.ComboPoints, 1);
+        fight.Cast<QueensFang>();
+        fight.Wait(6);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId);
+        using var check = new Checks(fight);
+        check.Equal(4, ticks.Count, what: "spill ticks");
+        for (var i = 0; i < ticks.Count; i++) check.Seconds(start + 1.5 * i, ticks[i].Time.TotalSeconds);
+    }
+
+    private static StepDriver SpillFight(double haste)
+    {
+        var fight = StepFights.Mara(haste: haste, talents: [CorrosiveSpill.TalentId]).WithoutDamageSpread();
+        fight.ForceProcs(key => key == CorrosiveSpill.ProcKey ? true : null);
+        fight.Set(Mara.ComboPoints, 1);
+        return fight;
     }
 
     [Fact]

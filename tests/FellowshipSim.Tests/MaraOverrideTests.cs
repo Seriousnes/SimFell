@@ -561,8 +561,8 @@ public class MaraOverrideTests
     }
 
     [Theory]
-    [InlineData(null, null, null, 1 - 0.99858737, 3, 1.5)]
-    [InlineData(0.2, 6.0, 1.0, 1 - 0.9381754, 7, 1.0)]
+    [InlineData(null, null, null, 1 - 0.99858737, 2, 1.5)]
+    [InlineData(0.2, 6.0, 1.0, 1 - 0.9381754, 6, 1.0)]
     public void Corrosive_Spills_Chance_Duration_And_Period_Are_The_Overridden_Ones(double? odds, double? seconds, double? interval, double chance,
         int ticks, double period)
     {
