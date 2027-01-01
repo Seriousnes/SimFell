@@ -103,10 +103,10 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
         return false;
     }
 
-    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
     {
         if (target != null && ProcEvidence.For(procKey) is { RollsEachEnemyInArea: true } evidence && !IsInArea(evidence, target, ctx)) return false;
-        return base.RollProc(procKey, chance, ctx, target);
+        return base.RollProc(procKey, chance, ctx, target, member);
     }
 
     private bool IsInArea(ProcEvidence.Evidence evidence, EnemyTarget target, SimulationContext ctx)

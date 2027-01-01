@@ -51,7 +51,7 @@ public static class ProcEvidence
         IReadOnlyList<int>? HitTypes = null, int StackLossLogId = 0, bool StackLoss = true,
         bool ReservesHit = false, int NotCausedByAbilityId = 0, bool EnemyDebuffApplied = false, bool AnyEnemy = false, double QuietBeforeSeconds = 0.0,
         bool EachHitProves = false, bool StrikesProofEnemy = false, bool RollsEachEnemyInArea = false, bool IsUnlogged = false,
-        IReadOnlyList<int>? OtherStackSpenders = null);
+        IReadOnlyList<int>? OtherStackSpenders = null, bool HealsMember = false);
 
     public static readonly Evidence[] All =
     [
@@ -66,6 +66,7 @@ public static class ProcEvidence
         new(Kindling.ProcKey, LogIds.Effect(Kindling.DamageEffectId), DelaySeconds: 0.45, MinDelaySeconds: -PeriodicEffect.ServerFrameSeconds,
             EnemyDebuffApplied: true),
         new(DiamondStrike.ProcKey, LogIds.Effect(DiamondStrike.DamageEffectId), DelaySeconds: 1.0),
+        new(DiamondStrike.HealProcKey, LogIds.Effect(DiamondStrike.HealEffectId), HealsMember: true),
         new(RubyStorm.ProcKey, LogIds.Effect(RubyStorm.DamageEffectId), DelaySeconds: 1.0),
 
         new(Gunde.FeatherProcKey, OwedInBlood.Buff.LogId),

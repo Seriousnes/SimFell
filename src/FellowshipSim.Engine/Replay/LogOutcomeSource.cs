@@ -234,6 +234,29 @@ public sealed class LogOutcomeSource : IOutcomeSource
         return new HealOutcome(heal.CanCrit && match?.Crit == true, 1.0);
     }
 
+    private readonly HashSet<LogHeal> _healProofs = new(ReferenceEqualityComparer.Instance);
+    private SimTime _healRollTime;
+    private double _healRollChance;
+
+    private double HealRollChance(SimTime now, double chance)
+    {
+        if (_healRollTime == now) return _healRollChance = Math.Max(_healRollChance, chance);
+        _healRollTime = now;
+        return _healRollChance = chance;
+    }
+
+    private bool ClaimHealEvidence(int healLogId, double now, PartyMember? member)
+    {
+        if (member == null || !HealTargetIds.TryGetValue(member, out var target)
+            || !_healsByKey.TryGetValue(new AbilityTarget(healLogId, target), out var heals)) return false;
+        foreach (var heal in heals)
+        {
+            if (heal.Time > now + _options.HealMatchSeconds) return false;
+            if (heal.Time >= now - _options.HealMatchSeconds && _healProofs.Add(heal)) return true;
+        }
+        return false;
+    }
+
     public IReadOnlyList<PartyMember> SelectMembers(int healLogId, IReadOnlyList<PartyMember> candidates, double members, SimulationContext ctx)
     {
         var selected = new List<PartyMember>();
@@ -385,7 +408,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
 
     private readonly SimulationRng _unloggedRolls = new(SimulationRng.DefaultSeed);
 
-    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    public bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
     {
         var evidence = ProcEvidence.For(procKey);
         if (evidence is { IsUnlogged: true }) return _unloggedRolls.Roll(chance);
@@ -405,7 +428,9 @@ public sealed class LogOutcomeSource : IOutcomeSource
         }
 
         var now = ctx.CurrentTime.TotalSeconds;
-        var procced = evidence.Resource != null
+        var procced = evidence.HealsMember
+            ? ClaimHealEvidence(evidence.LogId, now, member)
+            : evidence.Resource != null
             ? ClaimResourceEvidence(evidence, ctx)
             : evidence.EnemyDebuffApplied
             ? ClaimEnemyDebuffEvidence(evidence, now, target)
@@ -417,7 +442,7 @@ public sealed class LogOutcomeSource : IOutcomeSource
             ? ClaimAuraEvidence(evidence.LogId, now, evidence.NotCausedByAbilityId)
             : ClaimDamageEvidence(evidence, now, target);
         if (procced) stats.Procs++;
-        _verifier.CheckProc(ctx, procKey, chance, procced, target);
+        _verifier.CheckProc(ctx, procKey, evidence.HealsMember ? HealRollChance(ctx.CurrentTime, chance) : chance, procced, target);
         return procced;
     }
 

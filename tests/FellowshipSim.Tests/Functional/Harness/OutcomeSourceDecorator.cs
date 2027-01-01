@@ -7,8 +7,8 @@ public abstract class OutcomeSourceDecorator(IOutcomeSource inner) : IOutcomeSou
 {
     protected IOutcomeSource Inner { get; } = inner;
 
-    public virtual bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null) =>
-        Inner.RollProc(procKey, chance, ctx, target);
+    public virtual bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null) =>
+        Inner.RollProc(procKey, chance, ctx, target, member);
 
     public virtual bool StrikesFromBehind(int damageLogId, EnemyTarget target, SimulationContext ctx) => Inner.StrikesFromBehind(damageLogId, target, ctx);
 

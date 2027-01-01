@@ -25,11 +25,11 @@ public class BeguilersPresenceTests
 
     private sealed class Rolls(IOutcomeSource inner, bool stops) : OutcomeSourceDecorator(inner)
     {
-        public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+        public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
         {
             if (procKey == BeguilersPresence.EngagedKey) return true;
             if (procKey == BeguilersPresence.BefuddleStopKey || procKey == BeguilersPresence.MirrorImageStopKey) return stops;
-            return Inner.RollProc(procKey, chance, ctx, target);
+            return Inner.RollProc(procKey, chance, ctx, target, member);
         }
 
         public override double RollDelay(double maxSeconds, SimulationContext ctx) => 0;

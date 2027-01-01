@@ -105,7 +105,7 @@ public class RealPpmTests
         public bool Proc { get; set; }
         public List<double> Chances { get; } = [];
 
-        public new bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+        public new bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
         {
             Chances.Add(chance);
             return Proc;

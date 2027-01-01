@@ -29,7 +29,7 @@ public class RealPpm
 
     private SimulationContext? _fight;
 
-    public bool Roll(Hero hero, SimulationContext ctx, EnemyTarget? target = null)
+    public bool Roll(Hero hero, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
     {
         if (_fight != ctx)
         {
@@ -48,7 +48,7 @@ public class RealPpm
         var chance = drought * secondsSinceRoll / SimTime.SecondsPerMinute * rate;
         if (!_procced) chance = Math.Max(chance, rate / FirstProcFloorDivisor);
 
-        var procced = ctx.Outcomes.RollProc(ProcKey, Math.Clamp(chance, 0.0, 1.0), ctx, target);
+        var procced = ctx.Outcomes.RollProc(ProcKey, Math.Clamp(chance, 0.0, 1.0), ctx, target, member);
         if (procced)
         {
             _lastProc = now;

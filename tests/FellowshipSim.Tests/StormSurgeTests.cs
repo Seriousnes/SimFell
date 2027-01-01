@@ -24,11 +24,11 @@ public class StormSurgeTests
 
     private sealed class Rolls(IOutcomeSource inner, bool firstStrike, List<Discharge> discharges) : OutcomeSourceDecorator(inner)
     {
-        public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+        public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
         {
             if (procKey == StormSurge.FirstSpawnStrikeKey) return firstStrike;
             if (procKey == StormSurge.LaterSpawnStrikeKey || procKey == StormSurge.RepeatStrikeKey) return false;
-            return Inner.RollProc(procKey, chance, ctx, target);
+            return Inner.RollProc(procKey, chance, ctx, target, member);
         }
 
         public override double RollDelay(double maxSeconds, SimulationContext ctx) => 0;

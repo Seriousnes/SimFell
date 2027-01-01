@@ -9,9 +9,9 @@ public sealed class ForcedProcs(IOutcomeSource inner, Func<ProcKey, bool?> force
 
     public List<double> ChancesOf(ProcKey key) => Rolls.Where(r => r.Key == key).Select(r => r.Chance).ToList();
 
-    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null)
+    public override bool RollProc(ProcKey procKey, double chance, SimulationContext ctx, EnemyTarget? target = null, PartyMember? member = null)
     {
         Rolls.Add(new ProcRoll(procKey, chance));
-        return forceProc(procKey) ?? Inner.RollProc(procKey, chance, ctx, target);
+        return forceProc(procKey) ?? Inner.RollProc(procKey, chance, ctx, target, member);
     }
 }

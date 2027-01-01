@@ -7,13 +7,20 @@ public partial class DiamondStrike : Aspect
 {
     public const int DamageEffectId = 96;
     public const int AmplifyEffectId = 95;
+    public const int HealEffectId = 94;
+    public const int HealAmplifyEffectId = 97;
     public static readonly ProcKey ProcKey = ProcKey.Of("diamond_strike");
+    public static readonly ProcKey HealProcKey = ProcKey.Of("diamond_strike_heal");
     public const double AmplifySeconds = 20.0;
     public const int AmplifyMaxStacks = 5;
     public const double DamagePerAmplifyStack = 0.40;
+    public const double HealPerAmplifyStack = 0.40;
     public const double DamagePerHarmoniousSoulStack = 0.35;
 
     public static readonly AuraDef Amplified = AuraDef.Tuned(t => AuraDef.Effect("Diamond Strike: Amplified", AmplifyEffectId,
+        t.Of<Tuning>().AmplifySeconds, t.Of<Tuning>().AmplifyMaxStacks));
+
+    public static readonly AuraDef HealAmplified = AuraDef.Tuned(t => AuraDef.Effect("Diamond Strike: Amplified", HealAmplifyEffectId,
         t.Of<Tuning>().AmplifySeconds, t.Of<Tuning>().AmplifyMaxStacks));
 
     public override int Id => AspectId;
@@ -34,6 +41,33 @@ public partial class DiamondStrike : Aspect
             beam.DealDamage(ctx, target, damageMultiplier: (1.0 + Tuned.DamagePerAmplifyStack * amplified) * (1.0 + Tuned.DamagePerHarmoniousSoulStack * soul));
             target.Auras.Apply(Amplified, now);
         };
+        BindHeal(hero);
+    }
+
+    private void BindHeal(Hero hero)
+    {
+        var heal = new StrikeHeal(hero);
+        var coefficient = ForRank(Tuned.HealPrimaryAttributeCoefficientByRank);
+        var rppm = new RealPpm(HealProcKey, Tuned.AspectProcsPerMinute);
+        hero.OnHealingDone += (_, ability, member, ctx) =>
+        {
+            if (member.Health.IsDead || ability != null && IsTrait(ability)) return;
+            if (!rppm.Roll(hero, ctx, member: member)) return;
+            var now = ctx.CurrentTime;
+            var amplified = member.Actor.Auras.GetStacks(HealAmplified, now);
+            heal.Heal(ctx, member, coefficient * (1.0 + Tuned.HealPerAmplifyStack * amplified));
+            member.Actor.Auras.Apply(HealAmplified, now);
+        };
+    }
+
+    private static bool IsTrait(Ability ability) =>
+        GameAbilityTags.TraitLogIds.Contains(ability.HealLogId) || GameAbilityTags.TraitLogIds.Contains(ability.Id);
+
+    private sealed class StrikeHeal : Ability
+    {
+        public StrikeHeal(Hero owner) : base(owner, LogIds.Effect(HealEffectId), AspectName) => HealLogId = LogIds.Effect(HealEffectId);
+
+        public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }
 
     private sealed class Beam : Ability
