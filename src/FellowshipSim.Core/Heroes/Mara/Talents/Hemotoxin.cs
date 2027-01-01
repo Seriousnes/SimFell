@@ -7,6 +7,7 @@ public partial class Hemotoxin : Talent
     public const int PoisonEffectId = 2337;
     public const int BurstEffectId = 2338;
     public const int MaxStacks = 3;
+    public const double RefreshCarryover = 0.3;
     public static readonly ProcKey ProcKey = ProcKey.Of("hemotoxin");
 
     public override string Name => TalentName;
@@ -50,6 +51,7 @@ public partial class Hemotoxin : Talent
             owner.Tunings.Of<Tuning>().ExplosivePoisonPoisonTickInterval, owner.Tunings.Of<Tuning>().ExplosivePoisonPoisonDuration)
         {
             DamageOverTime = true;
+            RefreshCarryoverFraction = Tunings.Of<Tuning>().RefreshCarryover;
             _maxStacks = Tunings.Of<Tuning>().MaxStacks;
         }
 

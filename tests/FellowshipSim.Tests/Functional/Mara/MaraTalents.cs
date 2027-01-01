@@ -420,6 +420,33 @@ public class MaraTalents
         check.Seconds(1.5, (ticks[1].Time - ticks[0].Time).TotalSeconds);
     }
 
+    [Theory]
+    [InlineData(1.0, 2.7)]
+    [InlineData(8.0, 1.0)]
+    public void A_New_Hemotoxin_Stack_Carries_Over_Up_To_30_Percent_Of_The_Poisons_9_Seconds_By_Effect_2337(double wait, double carried)
+    {
+        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]);
+        var procs = true;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? procs : null);
+
+        fight.Cast<Backstab>();
+        var first = fight.CompletedAt("Backstab");
+        procs = false;
+        fight.WaitUntil(first + wait);
+        procs = true;
+        fight.Cast<Backstab>();
+        var refresh = fight.CompletedAt("Backstab");
+        procs = false;
+        var end = refresh + 9 + Math.Min(first + 9 - refresh, 2.7);
+
+        using var check = new Checks(fight);
+        check.Equal(refresh + 9 + carried, end, 0.05, what: "the poison's end");
+        fight.WaitUntil(end - 0.1);
+        check.True(fight.HasDebuff("Hemotoxin"), what: "the poison before its end");
+        fight.WaitUntil(end + 0.1);
+        check.False(fight.HasDebuff("Hemotoxin"), what: "the poison after its end");
+    }
+
     private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0, int? talent = null)
     {
         var fight = StepFights.Mara(haste: haste, enemies: 1 + others, talents: talent is { } added ? [Hemotoxin.TalentId, added] : [Hemotoxin.TalentId]).WithoutDamageSpread();
