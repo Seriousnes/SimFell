@@ -69,3 +69,69 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
+
+  discord:
+    name: Post the charts to Discord
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: reports
+          path: reports
+      - name: Take an image of each report's charts
+        env:
+          STYLE: >-
+            <style>html{zoom:1.5}main{padding:10px!important}#overview>header,#profiles{display:none}#overview>header+section{margin-top:0}</style>
+        run: |
+          mkdir -p charts
+          for report in reports/*.html; do
+            patch=$(basename "$report" .html)
+            sed "0,/<\/head>/s||$STYLE</head>|" "$report" > "charts/$patch.html"
+            npx --yes playwright@1.66.1 screenshot --channel chrome --viewport-size 1770,100 --full-page \
+              --wait-for-selector '#dps .bar img' --wait-for-timeout 3000 "file://$PWD/charts/$patch.html" "charts/$patch.png"
+          done
+      - name: Edit each patch's message, or post its first
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_REPORTS_WEBHOOK }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "::error::The repository has no DISCORD_REPORTS_WEBHOOK secret."
+            exit 1
+          fi
+          for record in reports/*.json; do
+            patch=$(basename "$record" .json)
+            title="**$(jq -r .patch.name "$record") / $(sed 's/-/ /g; s/\b./\u&/g' <<< "$patch")**"
+            payload=$(jq -nc --arg title "$title" --arg file "$patch.png" '{content: $title, attachments: [{id: 0, filename: $file}]}')
+            form=(--form-string "payload_json=$payload" -F "files[0]=@charts/$patch.png;type=image/png")
+
+            file="repos/$GITHUB_REPOSITORY/contents/.github/discord-messages/$patch.txt"
+            if ! stored=$(gh api "$file" 2> error.txt); then
+              if ! grep -q 'HTTP 404' error.txt; then cat error.txt; exit 1; fi
+              stored='{}'
+            fi
+            message=$(jq -r '.content // "" | gsub("\n"; "") | @base64d | rtrimstr("\n")' <<< "$stored")
+            sha=$(jq -r '.sha // ""' <<< "$stored")
+
+            if [ -n "$message" ]; then
+              status=$(curl -sS -o reply.json -w '%{http_code}' -X PATCH "${form[@]}" "$WEBHOOK/messages/$message")
+              if [ "$status" = 200 ]; then echo "$patch: edited message $message"; continue; fi
+              if [ "$status" != 404 ]; then cat reply.json; exit 1; fi
+            fi
+
+            curl -sS --fail-with-body -o reply.json "${form[@]}" "$WEBHOOK?wait=true" || { cat reply.json; exit 1; }
+            message=$(jq -er .id reply.json)
+            if ! gh api --silent -X PUT "$file" -f message="Reports: the Discord message of $patch" \
+              -f content="$(base64 <<< "$message")" ${sha:+-f sha="$sha"}; then
+              curl -sS -X DELETE "$WEBHOOK/messages/$message"
+              exit 1
+            fi
+            echo "$patch: posted message $message"
+          done

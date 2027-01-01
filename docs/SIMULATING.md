@@ -686,3 +686,6 @@ and DTPS charts, and each bar opens that profile's sim report.
 each gear slot and no stat line.
 `tools/write-reports.sh <patch>` sims the folder on the `Default` dungeon into `reports/<patch>.html` and
 `reports/<patch>.json`. The Reports workflow publishes them at https://simfelldev.github.io/SimFell/reports/.
+It also posts an image of each patch's charts to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
+message for each patch. A later run edits the patch's message, whose ID the workflow commits to
+`.github/discord-messages/<patch>.txt`.
