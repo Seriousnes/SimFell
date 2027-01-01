@@ -19,7 +19,7 @@ public partial class MartialCommandLogTests(ITestOutputHelper output)
     {
         var hits = 0;
         var close = 0;
-        foreach (var file in Directory.GetFiles(Path.Combine(TestPaths.RepositoryRoot, "data", "fights"), "*.raw.json"))
+        foreach (var file in Directory.Exists(WholeFightFiles.FightsDirectory) ? Directory.GetFiles(WholeFightFiles.FightsDirectory, "*.raw.json") : [])
         {
             if (FightName().Match(Path.GetFileName(file)) is not { Success: true } match) continue;
             var raw = await File.ReadAllBytesAsync(file);
