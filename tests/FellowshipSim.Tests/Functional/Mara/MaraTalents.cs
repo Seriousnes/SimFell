@@ -455,6 +455,27 @@ public class MaraTalents
         for (var i = 0; i < ticks.Count; i++) check.Seconds(start + 1.5 * i, ticks[i].Time.TotalSeconds);
     }
 
+    [Fact]
+    public void A_Corrosive_Spill_Ticks_On_Each_Enemy_From_Its_Entry_Until_It_Leaves_The_Area_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+        var first = fight.Context.AllEnemies[0];
+        var second = fight.AddEnemy();
+        var start = double.MaxValue;
+        fight.Context.Outcomes = new AreaTargets(fight.Context.Outcomes, 1002310, (enemy, now) => enemy == first ? now < start + 1.0 : now >= start + 1.2);
+
+        fight.Cast<QueensFang>();
+        start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.Wait(5);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId);
+        Assert.Single(ticks, t => t.Target == first.Name);
+        var later = ticks.Where(t => t.Target == second.Name).Select(t => t.Time.TotalSeconds - start).ToList();
+        Assert.Equal(2, later.Count);
+        Assert.InRange(later[0], 1.2, 1.24);
+        Assert.InRange(later[1], 2.7, 2.74);
+    }
+
     private static StepDriver SpillFight(double haste)
     {
         var fight = StepFights.Mara(haste: haste, talents: [CorrosiveSpill.TalentId]).WithoutDamageSpread();

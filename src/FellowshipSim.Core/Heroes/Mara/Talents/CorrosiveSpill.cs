@@ -36,6 +36,7 @@ public partial class CorrosiveSpill : Talent
         private readonly Dictionary<EnemyTarget, PeriodicEffect> _effects = new();
         private readonly Tuning _tuning;
         private int _areas;
+        private ScheduledEvent? _nextEntry;
 
         public Spill(Mara owner) : base(owner, LogIds.Effect(DamageEffectId), TalentName)
         {
@@ -48,9 +49,10 @@ public partial class CorrosiveSpill : Talent
         {
             _effects.Clear();
             _areas = 0;
-            ctx.EnemySpawned += enemy =>
+            _nextEntry = null;
+            ctx.EnemySpawned += _ =>
             {
-                if (_areas > 0) ctx.ScheduleAt(ctx.CurrentTime, c => Enter(c, enemy), TalentName);
+                if (_areas > 0) ctx.ScheduleAt(ctx.CurrentTime, LetIn, TalentName);
             };
             ctx.EnemyDemising += Leave;
         }
@@ -59,7 +61,35 @@ public partial class CorrosiveSpill : Talent
         {
             _areas++;
             ctx.ScheduleAt(ctx.EffectStart + SimTime.FromSeconds(_tuning.TalentDuration), RemoveArea, TalentName);
-            foreach (var enemy in ctx.ActiveEnemies.ToList()) Enter(ctx, enemy);
+            LetIn(ctx);
+        }
+
+        private List<EnemyTarget> Outside(SimulationContext ctx) => ctx.ActiveEnemies.Where(e => !_effects.ContainsKey(e)).ToList();
+
+        private void LetIn(SimulationContext ctx)
+        {
+            if (_areas == 0) return;
+            var outside = Outside(ctx);
+            if (outside.Count == 0) return;
+            foreach (var enemy in ctx.Outcomes.SelectApplicationTargets(DamageLogId, outside, ctx)) Enter(ctx, enemy);
+            if (Outside(ctx).Count > 0) AwaitEntry(ctx);
+        }
+
+        private void AwaitEntry(SimulationContext ctx)
+        {
+            if (_nextEntry is { IsPending: true }) return;
+            _nextEntry = ctx.ScheduleAt(ctx.CurrentTime + SimTime.FromSeconds(PeriodicEffect.ServerFrameSeconds), LetIn, TalentName);
+        }
+
+        private void Tick(SimulationContext ctx, EnemyTarget enemy)
+        {
+            if (ctx.Outcomes.SelectApplicationTargets(DamageLogId, [enemy], ctx).Count > 0)
+            {
+                DealDamage(ctx, enemy);
+                return;
+            }
+            Leave(ctx, enemy);
+            AwaitEntry(ctx);
         }
 
         private void RemoveArea(SimulationContext ctx)
@@ -70,9 +100,9 @@ public partial class CorrosiveSpill : Talent
 
         private void Enter(SimulationContext ctx, EnemyTarget enemy)
         {
-            if (_areas == 0 || enemy.IsSleeping || _effects.ContainsKey(enemy)) return;
+            if (enemy.IsSleeping || _effects.ContainsKey(enemy)) return;
             var effect = PeriodicEffect.BeginHasted(ctx, Owner, TalentName, double.PositiveInfinity, _tuning.DebuffTickInterval, tickOnStart: true,
-                partialFinalTick: false, onTick: (c, _) => DealDamage(c, enemy), damageLogId: DamageLogId, target: enemy,
+                partialFinalTick: false, onTick: (c, _) => Tick(c, enemy), damageLogId: DamageLogId, target: enemy,
                 tickHaste: GamePeriodicEffects.HasteByEffect[DamageEffectId]);
             if (enemy.IsSleeping) effect.Stop(ctx);
             else _effects[enemy] = effect;

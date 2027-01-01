@@ -182,11 +182,31 @@ public sealed class FreeDiceOutcomeSource : RandomOutcomeSource
 
     private readonly Dictionary<int, LoggedApplications> _applications = new();
 
+    private readonly Dictionary<int, LoggedStays> _stays = new();
+
     public override IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
     {
+        if (_options.AreaEffectPeriods.TryGetValue(effectLogId, out var period))
+        {
+            if (!_stays.TryGetValue(effectLogId, out var stays)) _stays[effectLogId] = stays = new LoggedStays(_script, effectLogId, period, _options);
+            return AreaTargets(stays, effectLogId, candidates, ctx);
+        }
         if (!_applications.TryGetValue(effectLogId, out var lines)) _applications[effectLogId] = lines = new LoggedApplications(_script, effectLogId);
         return lines.Enemies(ctx, _options);
     }
+
+    private readonly Dictionary<LogIdUnit, double> _lastOutside = new();
+
+    private List<EnemyTarget> AreaTargets(LoggedStays stays, int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
+    {
+        var now = ctx.CurrentTime.TotalSeconds;
+        var inside = stays.Inside(candidates, ctx);
+        if (inside.Count == 0) inside = Engaged(candidates, ctx).Where(e => !StaysOutside(new LogIdUnit(effectLogId, new UnitRef(e.Id, e.InstanceId)), now)).ToList();
+        foreach (var enemy in candidates.Except(inside)) _lastOutside[new LogIdUnit(effectLogId, new UnitRef(enemy.Id, enemy.InstanceId))] = now;
+        return inside;
+    }
+
+    private bool StaysOutside(LogIdUnit unit, double now) => _lastOutside.TryGetValue(unit, out var last) && now - last <= _options.AuraToleranceSeconds;
 
     public override EnemyTarget? ChooseTarget(int damageLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx, EnemyTarget? preferred = null)
     {

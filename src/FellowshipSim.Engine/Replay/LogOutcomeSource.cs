@@ -15,8 +15,15 @@ public sealed class LogOutcomeSource : IOutcomeSource
     private readonly ReplayScript _script;
     private readonly Dictionary<int, LoggedApplications> _applications = new();
 
+    private readonly Dictionary<int, LoggedStays> _stays = new();
+
     public IReadOnlyList<EnemyTarget> SelectApplicationTargets(int effectLogId, IReadOnlyList<EnemyTarget> candidates, SimulationContext ctx)
     {
+        if (_options.AreaEffectPeriods.TryGetValue(effectLogId, out var period))
+        {
+            if (!_stays.TryGetValue(effectLogId, out var stays)) _stays[effectLogId] = stays = new LoggedStays(_script, effectLogId, period, _options);
+            return stays.Inside(candidates, ctx);
+        }
         if (!_applications.TryGetValue(effectLogId, out var lines)) _applications[effectLogId] = lines = new LoggedApplications(_script, effectLogId);
         return lines.Enemies(ctx, _options);
     }

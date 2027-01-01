@@ -69,6 +69,11 @@ public class ReplayOptions
 
     public Dictionary<int, double> HitGroupSecondsById { get; set; } = new() { [Core.Heroes.Elarion.Abilities.Multishot.AbilityId] = MultishotGroupSeconds };
 
+    public Dictionary<int, double> AreaEffectPeriods { get; set; } = new()
+    {
+        [Core.Domain.LogIds.Effect(Core.Heroes.Mara.Talents.CorrosiveSpill.DamageEffectId)] = Core.Heroes.Mara.Talents.CorrosiveSpill.Constants.DebuffTickInterval,
+    };
+
     public HashSet<int> SingleTargetHitIds { get; set; } = [Core.Domain.LogIds.Effect(Core.Heroes.Sylvie.Abilities.PricklyVine.VineEffectId)];
 
     public double GroupSecondsOf(int logId) => HitGroupSecondsById.TryGetValue(logId, out var seconds) ? seconds : HitGroupSeconds;

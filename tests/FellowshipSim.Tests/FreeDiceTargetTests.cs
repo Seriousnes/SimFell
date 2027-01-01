@@ -99,6 +99,30 @@ public class FreeDiceTargetTests
         Assert.Equal(struck ? enemies[1] : null, dice.ChooseTarget(HitId, enemies, fight.Context));
     }
 
+    [Fact]
+    public void An_Enemy_Outside_A_Corrosive_Spill_Enters_It_At_A_Logged_Hit_1002310_Alone()
+    {
+        Assert.Empty(Entries(loggedSpill: false));
+        Assert.Equal(2.3, Assert.Single(Entries(loggedSpill: true)), 6);
+
+        static List<double> Entries(bool loggedSpill)
+        {
+            var fight = StepFights.Elarion(enemies: 2);
+            var enemies = fight.Context.AllEnemies;
+            var script = Script(HitId, 5.0, enemies[1]);
+            if (loggedSpill) script.Observations.Damage.Add(new LogDamage { AbilityId = 1002310, Time = 2.4, Target = new UnitRef(enemies[1].Id, enemies[1].InstanceId), Amount = 1 });
+            script.Commands.AddRange(new[] { 0.0, 2.0, 2.2, 4.0, 6.0 }.Select(time => new ReplayCommand { Kind = CommandKind.Cast, Time = time }));
+            var dice = new FreeDiceOutcomeSource(script, new SimulationRng(1), new ReplayOptions());
+            var entries = new List<double>();
+            for (var step = 36; step <= 60 && entries.Count == 0; step++)
+            {
+                fight.WaitUntil(step * 0.05);
+                if (dice.SelectApplicationTargets(1002310, [enemies[1]], fight.Context).Count > 0) entries.Add(step * 0.05);
+            }
+            return entries;
+        }
+    }
+
     private static ReplayScript Script(int abilityId, double time, params EnemyTarget[] hit)
     {
         var script = new ReplayScript();
