@@ -526,6 +526,30 @@ public class MaraTalents
         check.False(fight.HasDebuff("Hemotoxin"), what: "the poison after its end");
     }
 
+    [Fact]
+    public void Hemotoxins_Poison_Ticks_With_The_Hero_Stats_Of_Its_Latest_Application_By_Effect_2337()
+    {
+        var fight = StepFights.Mara(talents: [Hemotoxin.TalentId]).WithoutDamageSpread();
+        var procs = true;
+        fight.ForceProcs(key => key == Hemotoxin.ProcKey ? procs : null);
+        var doubled = AuraDef.Internal("Doubled Agility", 0, modifiers: StatModifier.Increased(StatType.PrimaryAttributeMultiplier, 2.0));
+
+        fight.Cast<Backstab>(crit: false);
+        procs = false;
+        fight.Wait(2);
+        fight.Hero.Auras.Apply(doubled, fight.Now);
+        fight.Wait(2);
+        procs = true;
+        fight.Cast<Backstab>(crit: false);
+        procs = false;
+        fight.Wait(3);
+
+        var ticks = fight.Ticks(Hemotoxin.PoisonEffectId).Select(t => t.Value / (t.IsCrit ? 2.0 : 1.0)).ToList();
+        using var check = new Checks(fight);
+        check.Ratio(1.0, ticks[2] / ticks[0], what: "a tick after the stat change");
+        check.Ratio(4.0, ticks[^1] / ticks[0], what: "a tick of two stacks after the new application");
+    }
+
     private static StepDriver BurstFight(int others = 0, int points = 1, bool seethingPoison = false, double haste = 0, int? talent = null)
     {
         var fight = StepFights.Mara(haste: haste, enemies: 1 + others, talents: talent is { } added ? [Hemotoxin.TalentId, added] : [Hemotoxin.TalentId]).WithoutDamageSpread();

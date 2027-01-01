@@ -40,6 +40,7 @@ public abstract class MaraDot : MaraAbility
         public double Multiplier = 1.0;
         public int Stacks = 1;
         public double PeriodScaler = 1.0;
+        public SourceSnapshot Source;
     }
 
     private readonly Dictionary<EnemyTarget, Instance> _active = new();

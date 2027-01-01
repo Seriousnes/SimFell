@@ -305,6 +305,24 @@ public abstract class Ability
             CritMultiplierAt(now));
     }
 
+    protected SourceSnapshot CaptureSource(SimulationContext ctx)
+    {
+        var now = ctx.CurrentTime;
+        var hitCrit = 0.0;
+        foreach (var bonus in HitCritChanceBonuses) hitCrit += bonus(ctx);
+        return new SourceSnapshot(ScalingStat(now), DamageScaleFor(ctx), Owner.Expertise(now), Owner.CritChance(now) + CritChanceBonus + hitCrit, CritMultiplierAt(now));
+    }
+
+    protected SimulationContext.HitNumbers NumbersFrom(in SourceSnapshot source, SimulationContext ctx, EnemyTarget target, double damageMultiplier)
+    {
+        var now = ctx.CurrentTime;
+        var expertiseAmp = ScalesWithExpertise ? 1.0 + source.Expertise : 1.0;
+        return new SimulationContext.HitNumbers(
+            BaseCoefficient * source.ScalingStat * expertiseAmp * source.DamageScale * Owner.DamageMultiplierAgainst(target, now)
+            * Owner.AbilityDamageMultiplier(this, now) * DamageMultiplier * damageMultiplier,
+            source.CritChance + Owner.CritChanceAgainst(target, now) - Owner.CritChance(now), source.CritMultiplier);
+    }
+
     public double DealKeptHit(SimulationContext ctx, EnemyTarget target, SimulationContext.HitNumbers numbers, TallyName name)
     {
         var hit = ctx.RentHit(Owner, target, DamageLogId, name, canCrit: true, forcedCrit: null, onLanded: null, snapshot: true);

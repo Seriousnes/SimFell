@@ -59,8 +59,11 @@ public partial class Hemotoxin : Talent
 
         public void AddStack(SimulationContext ctx, EnemyTarget target)
         {
-            if (_maxStacks > 0) ApplyStack(ctx, target, _maxStacks);
+            if (_maxStacks > 0) ApplyStack(ctx, target, _maxStacks).Source = CaptureSource(ctx);
         }
+
+        protected override void DealTick(SimulationContext ctx, Instance dot, double fraction) =>
+            DealKeptHit(ctx, dot.Target, NumbersFrom(dot.Source, ctx, dot.Target, fraction * dot.Stacks), TallyName);
     }
 
     private sealed class Burst : MaraAbility

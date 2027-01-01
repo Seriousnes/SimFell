@@ -59,18 +59,13 @@ public class AeonaDot : AeonaAbility
         public double Multiplier = 1.0;
         public double PeriodScaler = 1.0;
         public int Stacks = 1;
-        public double Intellect;
-        public double DamageScale;
-        public double Expertise;
-        public double CritChance;
-        public double CritMultiplier;
+        public SourceSnapshot Source;
         public bool Replaced;
     }
 
     private readonly Dictionary<EnemyTarget, Instance> _active = new();
     private readonly List<Instance> _earlier = new();
     private SimulationContext? _fight;
-    private Instance? _ticking;
 
     private void SameFight(SimulationContext ctx)
     {
@@ -184,7 +179,7 @@ public class AeonaDot : AeonaAbility
         {
             End = now + SimTime.FromSeconds(duration), Multiplier = multiplier, PeriodScaler = periodScaler, Stacks = stacks,
         };
-        if (_snapshotsSource) Capture(ctx, fresh);
+        if (_snapshotsSource) fresh.Source = CaptureSource(ctx);
         _active[target] = fresh;
         if (replaced != null)
         {
@@ -198,15 +193,8 @@ public class AeonaDot : AeonaAbility
             {
                 if (fresh.Target.IsSleeping) return;
                 var share = fraction * fresh.Multiplier * fresh.Stacks;
-                if (!_snapshotsSource)
-                {
-                    DealReported(c, fresh.Target, share);
-                    return;
-                }
-                var outer = _ticking;
-                _ticking = fresh;
-                try { DealReported(c, fresh.Target, SnapshotNumbers(c, fresh, share)); }
-                finally { _ticking = outer; }
+                if (_snapshotsSource) DealReported(c, fresh.Target, NumbersFrom(fresh.Source, c, fresh.Target, share));
+                else DealReported(c, fresh.Target, share);
             },
             onEnd: (c, stopped) => End(c, fresh),
             damageLogId: DamageLogId, target: target, damageOverTime: true, tickHaste: GamePeriodicEffects.HasteByEffect[_effectId]);
@@ -229,36 +217,6 @@ public class AeonaDot : AeonaAbility
         }
         else if (!_earlier.Remove(ended)) return;
         Removed?.Invoke(ctx, target, _leaving == target);
-    }
-
-    private void Capture(SimulationContext ctx, Instance instance)
-    {
-        var now = ctx.CurrentTime;
-        var hitCrit = 0.0;
-        foreach (var bonus in HitCritChanceBonuses) hitCrit += bonus(ctx);
-        instance.Intellect = ScalingStat(now);
-        instance.DamageScale = DamageScaleFor(ctx);
-        instance.Expertise = Owner.Expertise(now);
-        instance.CritChance = Owner.CritChance(now) + CritChanceBonus + hitCrit;
-        instance.CritMultiplier = CritMultiplierAt(now);
-    }
-
-    private SimulationContext.HitNumbers SnapshotNumbers(SimulationContext ctx, Instance instance, double share)
-    {
-        var now = ctx.CurrentTime;
-        var target = instance.Target;
-        return new SimulationContext.HitNumbers(BaseDamage(ctx, target, share),
-            instance.CritChance + Owner.CritChanceAgainst(target, now) - Owner.CritChance(now), instance.CritMultiplier);
-    }
-
-    public override double BaseDamage(SimulationContext ctx, EnemyTarget? target, double damageMultiplier = 1.0)
-    {
-        if (!_snapshotsSource || _ticking is not { } instance) return base.BaseDamage(ctx, target, damageMultiplier);
-        var now = ctx.CurrentTime;
-        var expertiseAmp = ScalesWithExpertise ? 1.0 + instance.Expertise : 1.0;
-        return BaseCoefficient * instance.Intellect * expertiseAmp * instance.DamageScale
-               * Owner.DamageMultiplierAgainst(target, now) * Owner.AbilityDamageMultiplier(this, now) * DamageMultiplier
-               * damageMultiplier;
     }
 
     public void SetPeriodScaler(SimulationContext ctx, double periodScaler)
