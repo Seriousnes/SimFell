@@ -48,7 +48,10 @@ public partial class CorrosiveSpill : Talent
         {
             _effects.Clear();
             _areas = 0;
-            ctx.EnemyArisen += Enter;
+            ctx.EnemySpawned += enemy =>
+            {
+                if (_areas > 0) ctx.ScheduleAt(ctx.CurrentTime, c => Enter(c, enemy), TalentName);
+            };
             ctx.EnemyDemising += Leave;
         }
 
