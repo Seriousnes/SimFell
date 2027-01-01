@@ -700,4 +700,4 @@ It then posts an image of each patch's charts, with a link to the report, to Dis
 message for each patch. A later run edits the patch's message, whose ID the workflow commits to
 `.github/discord-messages/<patch>.txt`.
 
-The reports, their index page and the Discord message name the sim's version: `0.5.0` is the release, and `0.5.0+3` is 3 commits after it.
+The reports, their index page and the Discord message name the version of SimFell, the latest release at the workflow's commit.

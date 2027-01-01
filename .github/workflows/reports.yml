@@ -52,8 +52,8 @@ jobs:
           echo "seed=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
       - name: Publish simfell and the site's tool
         run: |
-          version=$(git describe --tags --match 'v[0-9]*' | sed -E 's/^v//; s/-([0-9]+)-g[0-9a-f]+$/+\1/')
-          dotnet publish src/FellowshipSim.Cli -c Release "-p:SimFellVersion=$version" -o artifacts/tools/simfell
+          version=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          dotnet publish src/FellowshipSim.Cli -c Release "-p:SimFellVersion=${version#v}" -o artifacts/tools/simfell
           dotnet publish tools/reports-index.cs -c Release -o artifacts/tools/reports-index
       - uses: actions/upload-artifact@v7
         with:
