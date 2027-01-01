@@ -14,6 +14,9 @@ const int CancelledExitCode = 130;
 
 var command = new SimfellCommand();
 command.SetAction(RunAsync);
+var merge = new MergeCommand();
+merge.SetAction((parsed, cancel) => MergeAsync(merge, parsed, cancel));
+command.Subcommands.Add(merge);
 var parse = command.Parse(args, SimfellCommand.ParserConfiguration);
 var usageError = parse.Action as ParseErrorAction;
 string[] directiveErrors = parse.Action is HelpAction ? [] : [.. SimfellCommand.DirectiveErrors(parse)];
@@ -107,17 +110,15 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         return UsageExitCode;
     }
 
-    var results = new List<SimResult>(sims.Count);
-    var rows = new List<SimProfileReportRow>(sims.Count);
+    var profiles = new List<SimProfileResult>(sims.Count);
     var run = RunSeed.New();
     foreach (var (text, sim) in sims)
     {
-        var progress = new ProgressLine(error, sim.Profile.Build.Name, results.Count, sims.Count);
+        var progress = new ProgressLine(error, sim.Profile.Build.Name, profiles.Count, sims.Count);
         try
         {
-            var result = await engine.SimulateAsync(sim.Profile, sim.Settings with { Seeds = new FightSeeds(sim.Settings.Seed ?? run, Build: results.Count) }, progress, cancel);
-            rows.Add(SimProfileReportRow.Of(text, sim, result));
-            results.Add(result);
+            var result = await engine.SimulateAsync(sim.Profile, sim.Settings with { Seeds = new FightSeeds(sim.Settings.Seed ?? run, Build: profiles.Count) }, progress, cancel);
+            profiles.Add(new SimProfileResult(SimProfileReportRow.Of(text, sim, result), result));
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
         {
@@ -134,20 +135,51 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
         progress.Clear();
     }
 
-    if (results.Count == 1 && options.Format != CliOutputFormat.Html)
+    if (profiles.Count == 1 && options.Format is (CliOutputFormat.Json or CliOutputFormat.Text))
     {
         return await WriteAsync(options.Format == CliOutputFormat.Json
-            ? JsonSerializer.Serialize(results[0], JsonSerializerOptions.Web) + Environment.NewLine
-            : TextSummary.Format(results[0]), options.OutputPath, output, error);
+            ? JsonSerializer.Serialize(profiles[0].Result, JsonSerializerOptions.Web) + Environment.NewLine
+            : TextSummary.Format(profiles[0].Result), options.OutputPath, output, error);
     }
 
-    var report = new SimProfileReport(FellowshipSim.Logs.GamePatch.Current, DateTime.UtcNow, rows);
-    return await WriteAsync(options.Format switch
+    return await WriteAsync(TextOf(new SimProfileResults(FellowshipSim.Logs.GamePatch.Current, DateTime.UtcNow, profiles), options.Format), options.OutputPath, output, error);
+}
+
+static string TextOf(SimProfileResults results, CliOutputFormat format) => format switch
+{
+    CliOutputFormat.Json => JsonSerializer.Serialize(results.Report, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }) + Environment.NewLine,
+    CliOutputFormat.Html => SimProfileReportWriter.Render(results.Report, results.Results),
+    CliOutputFormat.Results => JsonSerializer.Serialize(results, SimProfileResults.Json) + Environment.NewLine,
+    _ => TextSummary.Format(results.Report),
+};
+
+static async Task<int> MergeAsync(MergeCommand merge, ParseResult parse, CancellationToken cancel)
+{
+    var error = parse.InvocationConfiguration.Error;
+    var parts = new List<SimProfileResults>();
+    foreach (var file in parse.GetRequiredValue(merge.Files))
     {
-        CliOutputFormat.Json => JsonSerializer.Serialize(report, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }) + Environment.NewLine,
-        CliOutputFormat.Html => SimProfileReportWriter.Render(report, results),
-        _ => TextSummary.Format(report),
-    }, options.OutputPath, output, error);
+        try
+        {
+            parts.Add(JsonSerializer.Deserialize<SimProfileResults>(await File.ReadAllTextAsync(file, cancel), SimProfileResults.Json)
+                ?? throw new JsonException("The file is null."));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException)
+        {
+            error.WriteLine($"simfell: {file}: {exception.Message}");
+            return 1;
+        }
+    }
+    try
+    {
+        var format = Enum.Parse<CliOutputFormat>(parse.GetRequiredValue(merge.Format), ignoreCase: true);
+        return await WriteAsync(TextOf(SimProfileResults.Merge(parts), format), parse.GetValue(merge.Output), parse.InvocationConfiguration.Output, error);
+    }
+    catch (SimEngineException exception)
+    {
+        error.WriteLine($"simfell: {exception.Message}");
+        return 1;
+    }
 }
 
 static async Task<int> RankAsync(CliOptions options, RankingOptions ranking, LocalSimEngine engine, SimProfile sim, TextWriter output, TextWriter error,

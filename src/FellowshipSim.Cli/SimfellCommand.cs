@@ -28,6 +28,8 @@ public sealed class SimfellCommand : RootCommand
 
         --rank is an option of one profile. It ranks changes to the profile's gear in place of its sim, as the modes of the Sim page do. Each ranking has options of its own, and an option without its ranking is an error.
 
+        --format results writes each profile's row and its whole sim result, and the merge command makes one report of such files.
+
         Progress is on stderr. Ctrl+C cancels the sim (exit code 130).
         """;
 
@@ -240,7 +242,7 @@ public sealed class SimfellCommand : RootCommand
 
     public Option<string> Format { get; } = new("--format")
     {
-        Description = $"Result format. {NameOf(CliOutputFormat.Json)} is the SimResult record of one profile and the SimProfileReport record of two or more. {NameOf(CliOutputFormat.Html)} is a page with a row for each profile and a bar chart for each stat. A ranking is the SavedRanking record, or a page of its table.",
+        Description = $"Result format. {NameOf(CliOutputFormat.Json)} is the SimResult record of one profile and the SimProfileReport record of two or more. {NameOf(CliOutputFormat.Html)} is a page with a row for each profile and a bar chart for each stat. {NameOf(CliOutputFormat.Results)} is the SimProfileResults record, which the merge command reads. A ranking is the SavedRanking record, or a page of its table.",
         HelpName = string.Join('|', Formats),
         DefaultValueFactory = _ => NameOf(CliOutputFormat.Text),
         AllowMultipleArgumentsPerToken = true,
@@ -317,6 +319,8 @@ public sealed class SimfellCommand : RootCommand
         if (profiles > 1 && importFight) result.AddError($"--import-fight is a fight for one profile, and there are {profiles} --profile options.");
         if (profiles > 1 && result.GetResult(PrintProfile) != null) result.AddError($"--print-profile writes one profile, and there are {profiles} --profile options.");
         if (profiles > 1 && result.GetResult(Rank) != null) result.AddError($"--rank ranks changes to one profile, and there are {profiles} --profile options.");
+        if (result.GetResult(Rank) != null && result.GetValue(Format) == NameOf(CliOutputFormat.Results))
+            result.AddError($"--format {NameOf(CliOutputFormat.Results)} is a format of sims, and --rank runs a ranking.");
         foreach (var error in RankingArguments.Errors(result, this)) result.AddError(error);
     }
 

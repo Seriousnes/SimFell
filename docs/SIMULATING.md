@@ -595,7 +595,7 @@ profile. A profile with no sim settings has 100 iterations here. `simfell --help
   `--reactions <on|off>`, `--proc-reaction <ms>`
 - Logged fight: `--import-fight <file>` with `--player <id|name>`
 - Gear rankings: `--rank` and [its options](#rank-gear-from-the-command-line)
-- Output: `--format <text|json|html>`, `--output <file>`, and `--print-profile`, which writes the profile and runs no sim
+- Output: `--format <text|json|html|results>`, `--output <file>`, and `--print-profile`, which writes the profile and runs no sim
 
 The exit code is 0 for a finished run, 1 for a profile, fight or file the engine refuses, 2 for a usage error and 130 for
 Ctrl+C.
@@ -680,12 +680,22 @@ Each `--profile` option is one more profile, simmed in turn with the same option
 A profile with no `actions` line has its hero's built-in `Default` action list. `--format html` is a page with DPS, HPS
 and DTPS charts, and each bar opens that profile's sim report.
 
+`--format results` is a JSON file with each profile's row and its whole sim result. `simfell merge` makes one report of such
+files, with the profiles in the order of the files:
+
+```
+dotnet run --project src/FellowshipSim.Cli -c Release -- merge rime.json mara.json --format html --output report.html
+```
+
+`--format` is `json` (the default) or `html`, and the files are of one patch.
+
 ### Profiles and reports of a patch
 
 `profiles/<patch>/<patch>_<hero>.simc` is each hero's profile for a patch: the character's lines alone, with an item in
 each gear slot and no stat line.
 `tools/write-reports.sh <patch>` sims the folder on the `Default` dungeon into `reports/<patch>.html` and
-`reports/<patch>.json`. The Reports workflow publishes them at https://simfelldev.github.io/SimFell/reports/.
+`reports/<patch>.json`. The Reports workflow sims each profile in a job of its own, all with one seed, merges the results and
+publishes the reports at https://simfelldev.github.io/SimFell/reports/.
 It also posts an image of each patch's charts to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
 message for each patch. A later run edits the patch's message, whose ID the workflow commits to
 `.github/discord-messages/<patch>.txt`.

@@ -263,6 +263,8 @@ dungeon. `ExpectedGains` works out a dungeon's two numbers over the Low and the 
   `client/src/simReport.ts`. `npm test` in `client/` runs the client's tests.
 - `tools/write-reports.sh <patch>` writes a patch's reports, and `tools/reports-index.cs` the GitHub Pages site. The
   Reports and Release workflows run in `SimFellDev/SimFell` alone.
+- The Reports workflow runs the script's two halves apart: `--sim <results file> <profile>...` in one job for each profile,
+  then `--merge <patch> <results file>...`. `SIMFELL` is the path of a published `simfell.dll`, and `REPORTS_SEED` the seed.
 
 ## Folders
 

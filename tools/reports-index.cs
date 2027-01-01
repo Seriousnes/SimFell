@@ -126,8 +126,8 @@ const string Style = """
 """;
 
 var inv = CultureInfo.InvariantCulture;
-if (args.Length != 1) throw new ArgumentException("Usage: dotnet run tools/reports-index.cs -- <the site's folder>");
-var root = Path.GetDirectoryName((string)AppContext.GetData("EntryPointFileDirectoryPath")!)!;
+if (args.Length != 1) throw new ArgumentException("Usage, in the repository's folder: dotnet run tools/reports-index.cs -- <the site's folder>");
+var root = Directory.GetCurrentDirectory();
 var site = Path.GetFullPath(args[0]);
 var siteReports = Path.Combine(site, Folder);
 if (Directory.Exists(siteReports)) throw new InvalidOperationException($"{siteReports} exists: the site's folder has its {Folder}/ folder already.");

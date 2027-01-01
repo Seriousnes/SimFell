@@ -54,7 +54,7 @@ public class SimfellCommandTests
         Assert.All(SimfellCommand.Summary.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries), paragraph => Assert.Contains(paragraph, help));
         Assert.Contains($"--format <{string.Join('|', SimfellCommand.Formats)}>", help);
         Assert.Contains($": {SimfellCommand.NameOf(CliOutputFormat.Text)}]", help);
-        Assert.Equal(["text", "json", "html"], SimfellCommand.Formats);
+        Assert.Equal(["text", "json", "html", "results"], SimfellCommand.Formats);
     }
 
     [Theory]
@@ -92,6 +92,7 @@ public class SimfellCommandTests
     [InlineData("--import-fight f.raw.json", "--import-fight needs --player: the player of the fight the hero plays as.")]
     [InlineData("--player 66", "--player is a player of --import-fight's fight, and there is no --import-fight.")]
     [InlineData("--import-fight f.raw.json --player 66 --dungeon Default", "--dungeon and --import-fight both set the dungeon: give one of them.")]
+    [InlineData("--rank droptimizer --format results", "--format results is a format of sims, and --rank runs a ranking.")]
     [InlineData("--profile b.simc --print-profile", "--print-profile writes one profile, and there are 2 --profile options.")]
     [InlineData("--profile b.simc --profile c.simc --import-fight f.raw.json --player 66", "--import-fight is a fight for one profile, and there are 3 --profile options.")]
     public void A_Usage_Error_Of_A_SimFell_Rule_Has_The_Rules_Message(string options, string message) =>

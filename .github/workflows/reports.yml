@@ -27,10 +27,13 @@ concurrency:
 
 jobs:
   build:
-    name: Build the site
+    name: Build the tools
     if: github.repository == 'SimFellDev/SimFell'
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 30
+    outputs:
+      profiles: ${{ steps.run.outputs.profiles }}
+      seed: ${{ steps.run.outputs.seed }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,14 +42,81 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 10.0.x
-      - uses: actions/configure-pages@v6
-      - name: Sim each folder of profiles
+      - name: List the profiles and pick the run's seed
+        id: run
         run: |
-          for folder in profiles/*/; do
-            tools/write-reports.sh "$(basename "$folder")"
+          profiles=$(printf '%s\n' profiles/*/*.simc | jq -Rnc '[inputs | split("/") | {patch: .[1], name: (.[2] | rtrimstr(".simc"))}]')
+          echo "profiles=$profiles" >> "$GITHUB_OUTPUT"
+          echo "seed=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
+      - name: Publish simfell and the site's tool
+        run: |
+          dotnet publish src/FellowshipSim.Cli -c Release -o artifacts/tools/simfell
+          dotnet publish tools/reports-index.cs -c Release -o artifacts/tools/reports-index
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tools
+          path: artifacts/tools
+          retention-days: 1
+
+  sim:
+    name: Sim ${{ matrix.profile.name }}
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        profile: ${{ fromJson(needs.build.outputs.profiles) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: tools
+          path: artifacts/tools
+      - name: Sim the profile
+        env:
+          SIMFELL: artifacts/tools/simfell/simfell.dll
+          REPORTS_SEED: ${{ needs.build.outputs.seed }}
+          PATCH: ${{ matrix.profile.patch }}
+          PROFILE: ${{ matrix.profile.name }}
+        run: tools/write-reports.sh --sim "artifacts/results/$PATCH/$PROFILE.json" "profiles/$PATCH/$PROFILE.simc"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ matrix.profile.patch }}-${{ matrix.profile.name }}
+          path: artifacts/results
+          retention-days: 1
+
+  site:
+    name: Build the site
+    needs: sim
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/configure-pages@v6
+      - uses: actions/download-artifact@v8
+        with:
+          name: tools
+          path: artifacts/tools
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: results-*
+          path: artifacts/results
+          merge-multiple: true
+      - name: Merge each patch's results into its report
+        env:
+          SIMFELL: artifacts/tools/simfell/simfell.dll
+        run: |
+          for folder in artifacts/results/*/; do
+            tools/write-reports.sh --merge "$(basename "$folder")" "$folder"*.json
           done
       - name: Write the site's folder
-        run: dotnet run tools/reports-index.cs -- site
+        run: dotnet artifacts/tools/reports-index/reports-index.dll site
       - uses: actions/upload-artifact@v7
         with:
           name: reports
@@ -58,7 +128,7 @@ jobs:
 
   deploy:
     name: Deploy to GitHub Pages
-    needs: build
+    needs: site
     runs-on: ubuntu-latest
     permissions:
       pages: write
@@ -72,7 +142,7 @@ jobs:
 
   discord:
     name: Post the charts to Discord
-    needs: build
+    needs: site
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

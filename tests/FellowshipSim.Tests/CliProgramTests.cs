@@ -9,6 +9,7 @@ using FellowshipSim.Core.Domain;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Engine;
 using FellowshipSim.Logs;
+using FellowshipSim.Reports;
 using FellowshipSim.UI.Build;
 
 namespace FellowshipSim.Tests;
@@ -83,6 +84,62 @@ public sealed class CliProgramTests : IDisposable
         var page = File.ReadAllText(html);
         Assert.Equal(report.Rows.Count, Regex.Matches(page, "<tr class=\"hero-row\"").Count);
         Assert.All(report.Rows, r => Assert.Contains($"<pre>{WebUtility.HtmlEncode(r.Profile)}</pre>", page));
+    }
+
+    [Theory]
+    [InlineData("json")]
+    [InlineData("html")]
+    public void Results_Of_Profiles_Simmed_Apart_Merge_Into_The_Report_Of_Their_Rows_And_Results(string format)
+    {
+        var files = new List<string>();
+        foreach (var path in FilesOfEachRole())
+        {
+            files.Add(Path.ChangeExtension(path, ".json"));
+            Assert.Equal(0, Run("--profile", path, "--iterations", "2", "--threads", "1", "--seed", "1", "--format", "results", "--output", files[^1]));
+        }
+        var output = Path.Combine(_folder, "report");
+
+        Assert.Equal(0, Run(["merge", .. files, "--format", format, "--output", output]));
+
+        var parts = files.Select(f => JsonSerializer.Deserialize<SimProfileResults>(File.ReadAllText(f), SimProfileResults.Json)!).ToList();
+        var report = new SimProfileReport(GamePatch.Current, parts.Max(p => p.CreatedAt), [.. parts.Select(p => Assert.Single(p.Profiles).Row)]);
+        Assert.Equal(format == "html"
+            ? SimProfileReportWriter.Render(report, [.. parts.Select(p => p.Profiles[0].Result)])
+            : JsonSerializer.Serialize(report, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }) + Environment.NewLine, File.ReadAllText(output));
+    }
+
+    [Fact]
+    public async Task The_Results_Of_Several_Profiles_Read_Back_As_Their_Sims_Results()
+    {
+        var paths = FilesOfEachRole();
+        var output = Path.Combine(_folder, "results.json");
+        string[] args = [.. Profiles(paths), "--iterations", "2", "--threads", "1", "--seed", "1", "--format", "results", "--output", output];
+        var options = CliOptions.Of(new SimfellCommand().Parse(args, SimfellCommand.ParserConfiguration));
+
+        Assert.Equal(0, Run(args));
+
+        var results = JsonSerializer.Deserialize<SimProfileResults>(File.ReadAllText(output), SimProfileResults.Json)!.Results;
+        Assert.Equal(paths.Count, results.Count);
+        for (var i = 0; i < paths.Count; i++)
+        {
+            var sim = options.Read(File.ReadAllText(paths[i]));
+            var expected = await new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings with { Seeds = new FightSeeds(1, Build: i) }, null);
+            Assert.Equal(JsonSerializer.Serialize(expected, JsonSerializerOptions.Web), JsonSerializer.Serialize(results[i], JsonSerializerOptions.Web));
+        }
+    }
+
+    [Fact]
+    public void A_Merge_Of_Two_Patches_A_Report_Or_A_Missing_File_Exits_With_1()
+    {
+        var results = new SimProfileResults(GamePatch.Current, DateTime.UtcNow, []);
+        var current = Write("current.json", JsonSerializer.Serialize(results, SimProfileResults.Json));
+        var older = Write("older.json", JsonSerializer.Serialize(results with { Patch = GamePatch.Current with { Name = "older" } }, SimProfileResults.Json));
+        var output = Path.Combine(_folder, "report.json");
+
+        Assert.Equal(1, Run("merge", current, older, "--output", output));
+        Assert.Equal(1, Run("merge", current, SimProfileReportFixture.Path, "--output", output));
+        Assert.Equal(1, Run("merge", current, Path.Combine(_folder, "missing.json"), "--output", output));
+        Assert.False(File.Exists(output));
     }
 
     [Fact]
@@ -169,6 +226,8 @@ public sealed class CliProgramTests : IDisposable
 
     [Theory]
     [InlineData("--profile a.simc --format xml")]
+    [InlineData("merge")]
+    [InlineData("merge a.json --format text")]
     public void A_Usage_Error_Exits_With_2(string commandLine) => Assert.Equal(2, Run(commandLine.Split(' ')));
 
     [Fact]
@@ -187,6 +246,7 @@ public sealed class CliProgramTests : IDisposable
 
     [Theory]
     [InlineData("[suggest] --help")]
+    [InlineData("merge --help")]
     public void Help_Exits_With_0(string commandLine) => Assert.Equal(0, Run(commandLine.Split(' ')));
 
     [Fact]
