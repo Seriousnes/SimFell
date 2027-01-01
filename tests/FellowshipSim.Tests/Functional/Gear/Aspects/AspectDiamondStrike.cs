@@ -107,4 +107,18 @@ public class AspectDiamondStrike
 
         AssertRatio(1.4, beams[1].Value / beams[0].Value);
     }
+
+    [Fact]
+    public void Hits_Of_An_Ability_With_The_Tag_AbilityType_Trait_Roll_No_Diamond_Strike_By_Ability_168()
+    {
+        var fight = StepFights.Of("Rime", augmentations: [new(DiamondStrike.AspectId, 1), new(EmeraldJudgement.AspectId, 1)]);
+        var procs = fight.ForceProcs(key => key == EmeraldJudgement.ProcKey ? true : key == DiamondStrike.ProcKey ? false : null);
+
+        fight.Cast("Frost Bolt");
+        fight.Wait(2);
+
+        using var check = new Checks(fight);
+        check.True(fight.Ticks(EmeraldJudgement.DamageEffectId).Count > 0, "an Emerald Judgement hit");
+        check.Equal(fight.AllDamage().Count(hit => hit.AbilityId != 1000093), procs.ChancesOf(DiamondStrike.ProcKey).Count, what: "Diamond Strike rolls");
+    }
 }

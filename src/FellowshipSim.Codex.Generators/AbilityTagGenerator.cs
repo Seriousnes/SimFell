@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Fellowship.SDK;
 using Fellowship.SDK.Documents;
+using Fellowship.SDK.Models;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
 using static FellowshipSim.Codex.Generators.ExportMarkers;
@@ -18,6 +19,8 @@ public sealed class AbilityTagGenerator : IIncrementalGenerator
     private const string OffensiveSkill = "AbilityType.Skill.Offensive";
     private const string SecondarySkill = "AbilityType.Skill.Secondary";
     private const string Targeted = "AbilityType.Targeted";
+    private const string Trait = "AbilityType.Trait";
+    private const int EffectLogIdOffset = 1_000_000;
 
     private static readonly ImmutableArray<string> OutsideUndyingHeart =
     [
@@ -30,7 +33,7 @@ public sealed class AbilityTagGenerator : IIncrementalGenerator
         "AbilityType.Relic",
         "AbilityType.SetBonus",
         "AbilityType.Taunt",
-        "AbilityType.Trait",
+        Trait,
         "AbilityType.Utility",
     ];
 
@@ -42,9 +45,10 @@ public sealed class AbilityTagGenerator : IIncrementalGenerator
         new("TargetedOffensive", new([OffensiveSkill, Targeted]), new(OutsideTargetedOffensive)),
         new("PrimarySkills", new([Skill]), new([SecondarySkill])),
         new("UndyingHeartSkills", new([Skill]), new(OutsideUndyingHeart)),
+        new("TraitLogIds", new([Trait]), new([]), WithEffectLogIds: true),
     ];
 
-    private sealed record TagQuery(string Name, EquatableArray<string> All, EquatableArray<string> None)
+    private sealed record TagQuery(string Name, EquatableArray<string> All, EquatableArray<string> None, bool WithEffectLogIds = false)
     {
         public bool Matches(IReadOnlyList<string> tags) => All.All(tag => Has(tags, tag)) && !None.Any(tag => Has(tags, tag));
 
@@ -86,7 +90,7 @@ public sealed class AbilityTagGenerator : IIncrementalGenerator
         {
             ct.ThrowIfCancellationRequested();
             var text = line.ToString();
-            if (!text.StartsWith(AbilityLineStart, StringComparison.Ordinal) || !text.Contains(Skill)) continue;
+            if (!text.StartsWith(AbilityLineStart, StringComparison.Ordinal) || !text.Contains(Skill) && !text.Contains(Trait)) continue;
             EntityDocument? document;
             try
             {
@@ -100,11 +104,16 @@ public sealed class AbilityTagGenerator : IIncrementalGenerator
             string[] tags = [.. ability.AbilityTags ?? []];
             for (var i = 0; i < Queries.Length; i++)
             {
-                if (Queries[i].Matches(tags)) abilities[i].Add(ability.Id);
+                if (!Queries[i].Matches(tags)) continue;
+                abilities[i].Add(ability.Id);
+                if (Queries[i].WithEffectLogIds) abilities[i].UnionWith(EffectLogIds(ability));
             }
         }
         return new Export(new([.. Queries.Select((query, i) => new QueryAbilities(query.Name, new([.. abilities[i]])))]), buildDate);
     }
+
+    private static IEnumerable<int> EffectLogIds(AbilityDocument ability) =>
+        (ability.Applies ?? []).Concat(ability.Parts ?? []).Where(part => part.Type == EntityType.Effect).Select(part => part.Id + EffectLogIdOffset);
 
     private static string Write(Export export)
     {

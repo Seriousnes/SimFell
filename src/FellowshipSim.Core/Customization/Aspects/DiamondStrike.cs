@@ -1,4 +1,5 @@
 using FellowshipSim.Core.Customization.Gems;
+using FellowshipSim.Core.Import;
 
 namespace FellowshipSim.Core.Customization.Aspects;
 
@@ -24,7 +25,7 @@ public partial class DiamondStrike : Aspect
         var rppm = new RealPpm(ProcKey, Tuned.AspectProcsPerMinute);
         hero.OnDamageDealt += (in dmg) =>
         {
-            if (dmg.Target is not { } target || dmg.SimContext is not { } ctx || dmg.AbilityId == beam.DamageLogId) return;
+            if (dmg.Target is not { } target || dmg.SimContext is not { } ctx || GameAbilityTags.TraitLogIds.Contains(dmg.AbilityId)) return;
             if (!rppm.Roll(hero, ctx, target)) return;
             var now = ctx.CurrentTime;
             var amplified = target.Auras.GetStacks(Amplified, now);
