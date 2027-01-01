@@ -15,7 +15,7 @@ public class AeonaEdgeOfRuinTests
         var fight = new AeonaTalentFight([EdgeOfRuin.TalentId]);
         fight.Change(StatType.Haste, 0.25 - fight.Hero.GetHaste(fight.Now));
         fight.Hero.EchoesOfRuin.Splinters.Apply(fight.Ctx, fight.Enemy);
-        var hits = fight.PlainHits(1_003_152);
+        var hits = fight.PlainHits(2060);
 
         fight.Hero.FleetingHour.Execute(fight.Ctx, fight.Enemy);
 
@@ -29,7 +29,7 @@ public class AeonaEdgeOfRuinTests
         fight.Hero.EchoesOfRuin.Splinters.Apply(fight.Ctx, fight.Enemy);
         for (var id = 2; id <= 4; id++) fight.Hero.EchoesOfRuin.Splinters.Apply(fight.Ctx, fight.AddEnemy(id));
         fight.AddEnemy(5);
-        var hits = fight.PlainHits(1_003_152);
+        var hits = fight.PlainHits(2060);
 
         fight.Hero.FleetingHour.Execute(fight.Ctx, fight.Enemy);
 
@@ -39,7 +39,7 @@ public class AeonaEdgeOfRuinTests
     }
 
     [Fact]
-    public void Effect_3152_Heals_The_Member_With_The_Least_Health_For_Its_Damage()
+    public void Effect_3152_Heals_The_Member_With_The_Least_Health_For_Its_Damage_Under_Ability_2060()
     {
         var fight = new AeonaTalentFight([EdgeOfRuin.TalentId]);
         var least = fight.Ctx.Party[2];
@@ -49,8 +49,9 @@ public class AeonaEdgeOfRuinTests
         var dealt = 0.0;
         var healed = 0.0;
         fight.Hero.OnDamageDealt += (in DamageContext hit) => dealt += hit.Amount;
-        fight.Hero.OnHealingDone += (done, _, member, _) =>
+        fight.Hero.OnHealingDone += (done, ability, member, _) =>
         {
+            Assert.Equal(2060, ability!.HealLogId);
             Assert.Same(least, member);
             healed += done.Raw;
         };

@@ -2,14 +2,14 @@ namespace FellowshipSim.Core.Heroes.Aeona.Talents;
 
 public partial class EdgeOfRuin : Talent
 {
-    public const int EffectId = 3152;
+    public const int AbilityId = 2060;
 
     public override string Name => TalentName;
     public override int Id => TalentId;
 
     private sealed class Ruin : Abilities.AeonaAbility
     {
-        public Ruin(Aeona owner, double coefficient) : base(owner, LogIds.Effect(EffectId), TalentName)
+        public Ruin(Aeona owner, double coefficient) : base(owner, AbilityId, TalentName)
         {
             BaseCoefficient = coefficient;
             Dealt += (ctx, _, dealt, _) => Aeona.Relay(ctx, this, dealt);
