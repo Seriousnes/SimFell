@@ -1,3 +1,4 @@
+using FellowshipSim.Core.Engine;
 
 namespace FellowshipSim.Tests;
 
@@ -61,6 +62,43 @@ public class AeonaStaggerClockTests
         fight.RunTo(30);
 
         Assert.Equal([new(7, 100), new(10, 150), new(13, 150), new(16, 150), new(19, 150)], ticks);
+    }
+
+    [Fact]
+    public void A_Death_Empties_The_Pool_And_The_Clock_Resumes_With_Its_Remainder_After_The_Revive()
+    {
+        var fight = new AeonaTalentFight();
+        fight.FillHealth();
+        var ticks = Ticks(fight, 1);
+        var member = fight.Ctx.Party[1];
+        fight.Stagger(member, 300);
+        fight.RunTo(1.0);
+        fight.Ctx.Kill(member);
+        Assert.Equal(0, fight.Hero.DeferredFate.StaggerOf(member));
+        fight.RunTo(4.0);
+        fight.Ctx.Revive(member, 1.0);
+        fight.RunTo(5.0);
+        fight.Stagger(member, 700);
+        fight.RunTo(30);
+
+        Assert.Equal([new(7, 100), new(10, 150), new(13, 150), new(16, 150), new(19, 150)], ticks);
+    }
+
+    [Fact]
+    public void An_Add_After_A_Pause_At_A_Countdown_Of_0_Starts_A_Full_Period()
+    {
+        var fight = new AeonaTalentFight();
+        fight.FillHealth();
+        var ticks = Ticks(fight, 1);
+        var member = fight.Ctx.Party[1];
+        fight.Ctx.Schedule(SimTime.FromSeconds(3.0), _ => fight.Hero.DeferredFate.Cleanse(member, 1000), "Test");
+        fight.Stagger(member, 300);
+        fight.RunTo(4.0);
+        Assert.Empty(ticks);
+        fight.Stagger(member, 300);
+        fight.RunTo(30);
+
+        Assert.Equal([new(7, 60), new(10, 60), new(13, 60), new(16, 60), new(19, 60)], ticks);
     }
 
     [Fact]

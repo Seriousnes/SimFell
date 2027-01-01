@@ -79,15 +79,15 @@ public sealed partial class DeferredFate(Aeona owner)
 
     private SimTime Period => SimTime.FromSeconds(Tuned.TickSeconds);
 
-    private static void Pause(Pool pool, SimTime now)
+    private void Pause(Pool pool, SimTime now)
     {
         if (!pool.Running) return;
         pool.Next.Cancel();
-        pool.Left = pool.Due - now;
+        pool.Left = pool.Due > now ? pool.Due - now : Period;
         pool.Running = false;
     }
 
-    private static void Empty(Pool pool, SimTime now)
+    private void Empty(Pool pool, SimTime now)
     {
         Array.Clear(pool.Buckets);
         Pause(pool, now);
