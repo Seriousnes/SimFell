@@ -51,7 +51,7 @@ public class CompletionsTests
         {
             foreach (var name in kind.Names)
             {
-                var properties = kind.Properties is { Count: > 0 } kindProperties ? kindProperties : [null];
+                var properties = kind.Properties is { Count: > 0 } kindProperties ? kindProperties.Cast<string?>() : [null];
                 foreach (var property in properties)
                 {
                     var path = ConditionBuilder.JoinPath(_vocabulary, new PathParts(kind.Id, name.Slug, property));

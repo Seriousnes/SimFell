@@ -22,10 +22,11 @@ public class UniqueSeedsTests
 
     private void AssertEachFightHasItsOwnSeed(RunSeed? run, params RunPart[] parts)
     {
-        var shared = _ranking.Fights!.GroupBy(f => f.Seed).Where(g => g.Count() > 1).Select(g => string.Join(" | ", g)).ToList();
+        var fights = _ranking.Fights!;
+        var shared = fights.GroupBy(f => f.Seed).Where(g => g.Count() > 1).Select(g => string.Join(" | ", g)).ToList();
         Assert.True(shared.Count == 0, shared.FirstOrDefault());
-        Assert.Equal(parts.Order(), _ranking.Fights.Select(f => f.Seeds.Part).Distinct().Order());
-        var simmed = Assert.Single(_ranking.Fights.Select(f => f.Seeds.Run).Distinct());
+        Assert.Equal(parts.Order(), fights.Select(f => f.Seeds.Part).Distinct().Order());
+        var simmed = Assert.Single(fights.Select(f => f.Seeds.Run).Distinct());
         if (run != null) Assert.Equal(run, simmed);
     }
 

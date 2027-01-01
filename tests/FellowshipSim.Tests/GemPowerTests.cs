@@ -55,7 +55,7 @@ public class GemPowerTests
 
     private static void Kill(SimulationContext ctx, EnemyTarget enemy)
     {
-        ctx.Player.TriggerDamageDealt(new DamageContext(ctx.Player, enemy, 1, "Attack", default, 1, false, ctx.CurrentTime, ctx));
+        ctx.Player.TriggerDamageDealt(new DamageContext(ctx.Player, enemy, 1, "Attack", TallyName.Of("Attack"), 1, false, ctx.CurrentTime, ctx));
         ctx.RemoveEnemy(enemy, defeated: true);
     }
 

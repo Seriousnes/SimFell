@@ -152,7 +152,7 @@ public sealed partial class Gunde : Hero
         _feathersAlive += count;
         ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds), c =>
         {
-            for (var i = 0; i < count; i++) Auras.Apply(_owedInBlood.Held, c.CurrentTime);
+            for (var i = 0; i < count; i++) Auras.Apply(_owedInBlood.TunedBuff, c.CurrentTime);
         }, FeatherName);
         ctx.Schedule(SimTime.FromSeconds(Tuned.FeatherPickupSeconds + Tuned.FeatherSecondsAfterPickup), _ => _feathersAlive -= count, FeatherName);
     }

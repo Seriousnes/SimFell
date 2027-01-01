@@ -19,7 +19,7 @@ public abstract class Hero : Actor
         AddResource(SpiritPoints);
         OnDamageDealt += (in dmg) =>
         {
-            if (dmg.Target is { } enemy) EarnSpiritPoints(enemy, enemy.HealthFraction, dmg.SimContext);
+            if (dmg.Target is { } enemy && dmg.SimContext is { } ctx) EarnSpiritPoints(enemy, enemy.HealthFraction, ctx);
         };
         OnEnemyDefeated += (ctx, enemy) => EarnSpiritPoints(enemy, 0.0, ctx);
         OnEnemyDefeated += (ctx, enemy) =>

@@ -1,10 +1,12 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Runtime.Versioning;
 using System.Text;
 using FellowshipSim.Logs;
 
 namespace FellowshipSim.UI.Services;
 
+[UnsupportedOSPlatform("browser")]
 public sealed class LoopbackSignInLauncher(Func<string, Task> openBrowser) : ISignInLauncher
 {
     public static readonly TimeSpan Wait = TimeSpan.FromMinutes(5);

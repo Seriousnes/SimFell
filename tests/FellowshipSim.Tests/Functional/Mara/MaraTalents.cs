@@ -466,7 +466,7 @@ public class MaraTalents
         fight.Set(Mara.ComboPoints, 1);
         fight.Cast<HemorrhagingStrike>();
 
-        Assert.Equal(1, fight.Ticks(Hemotoxin.BurstEffectId).Count);
+        Assert.Single(fight.Ticks(Hemotoxin.BurstEffectId));
     }
 
     [Fact]

@@ -696,6 +696,6 @@ each gear slot and no stat line.
 `tools/write-reports.sh <patch>` sims the folder on the `Default` dungeon into `reports/<patch>.html` and
 `reports/<patch>.json`. The Reports workflow sims each profile in a job of its own, all with one seed, merges the results and
 publishes the reports at https://simfelldev.github.io/SimFell/reports/.
-It also posts an image of each patch's charts to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
+It then posts an image of each patch's charts, with a link to the report, to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
 message for each patch. A later run edits the patch's message, whose ID the workflow commits to
 `.github/discord-messages/<patch>.txt`.

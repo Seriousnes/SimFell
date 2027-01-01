@@ -44,6 +44,7 @@
 
   <PropertyGroup Condition="'$(RegenerateCodex)' == 'true'">
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);CODEX028;CODEX037;CODEX050;CODEX054;CODEX055;CODEX056;CODEX059</WarningsNotAsErrors>
     <CompilerGeneratedFilesOutputPath>$(BaseIntermediateOutputPath)codex-generated</CompilerGeneratedFilesOutputPath>
   </PropertyGroup>
 

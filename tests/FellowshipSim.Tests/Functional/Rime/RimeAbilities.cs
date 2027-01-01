@@ -381,6 +381,6 @@ public class RimeAbilities
         using var check = new Checks();
         check.Equal(enemies, eruption.Count, what: "enemies hit");
         foreach (var hit in eruption)
-            check.Ratio(hit.Target == stacked ? 1.0 : expectedAround, hit.Value / alone, what: hit.Target == stacked ? "the stacked enemy" : hit.Target);
+            check.Ratio(hit.Target == stacked ? 1.0 : expectedAround, hit.Value / alone, what: hit.Target == stacked ? "the stacked enemy" : hit.Target ?? "no target");
     }
 }

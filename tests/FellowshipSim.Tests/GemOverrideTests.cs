@@ -267,7 +267,7 @@ public class GemOverrideTests
         var healed = new List<double>();
         ctx.Player.OnHealingDone += (done, _, _, _) => healed.Add(done.Amount / ctx.HeroMember.Health.Max);
         var enemy = ctx.AddEnemy(1, 1, "Enemy");
-        ctx.Player.TriggerDamageDealt(new DamageContext(ctx.Player, enemy, 1, "Attack", default, 1, false, ctx.CurrentTime, ctx));
+        ctx.Player.TriggerDamageDealt(new DamageContext(ctx.Player, enemy, 1, "Attack", TallyName.Of("Attack"), 1, false, ctx.CurrentTime, ctx));
         ctx.RemoveEnemy(enemy, defeated: true);
         ctx.RunUntil(SimTime.FromSeconds(30));
         var expertise = 1.0 + ctx.Player.Expertise(SimTime.Zero);

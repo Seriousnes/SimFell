@@ -13,7 +13,7 @@ public partial class SweepingStrike : HelenaAbility
 
     public double BloodRallyHealShare { get; set; }
 
-    private Heal? _bloodRallyHeal;
+    private BloodRallyHeal? _bloodRallyHeal;
     private PeriodicEffect? _bloodRallyTicks;
 
     private SweepingStrikeBleed? _bleed;
@@ -55,12 +55,12 @@ public partial class SweepingStrike : HelenaAbility
     private void BeginBloodRally(SimulationContext ctx)
     {
         if (_bloodRallyTicks is { IsActive: true }) _bloodRallyTicks.Stop(ctx);
-        var heal = _bloodRallyHeal ??= new Heal(Helena);
+        var heal = _bloodRallyHeal ??= new BloodRallyHeal(Helena);
         _bloodRallyTicks = PeriodicEffect.Begin(ctx, BloodRally.Name, BloodRallyBuff.Duration.TotalSeconds, Tuned.HealthRegenPeriod,
             tickOnStart: false, partialFinalTick: false, onTick: (c, _) => heal.HealHealthShare(c, c.HeroMember, BloodRallyHealShare));
     }
 
-    private sealed class Heal(Helena owner) : Ability(owner, LogIds.Effect(BloodRallyEffectId), BloodRally.Name, AbilityCategory)
+    private sealed class BloodRallyHeal(Helena owner) : Ability(owner, LogIds.Effect(BloodRallyEffectId), BloodRally.Name, AbilityCategory)
     {
         public override void Execute(SimulationContext ctx, EnemyTarget target) { }
     }

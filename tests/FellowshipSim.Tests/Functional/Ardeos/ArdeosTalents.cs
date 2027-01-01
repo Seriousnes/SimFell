@@ -330,7 +330,7 @@ public class ArdeosTalents
         using var check = new Checks(fight);
         check.Equal(2, flares.Count);
         check.True(flares.Select(flare => flare.Target).Order().SequenceEqual([enemies[1].Name, enemies[2].Name]));
-        foreach (var flare in flares) check.Ratio(0.5, flare.Value / waveDamage, what: flare.Target);
+        foreach (var flare in flares) check.Ratio(0.5, flare.Value / waveDamage, what: flare.Target ?? "no target");
     }
 
     [Theory]
@@ -351,7 +351,7 @@ public class ArdeosTalents
 
         using var check = new Checks(fight);
         check.Equal(burning, flares.Count);
-        foreach (var flare in flares) check.Ratio(share, flare.Value / waveDamage, what: flare.Target);
+        foreach (var flare in flares) check.Ratio(share, flare.Value / waveDamage, what: flare.Target ?? "no target");
     }
 
     [Fact]
@@ -370,7 +370,7 @@ public class ArdeosTalents
         using var check = new Checks(fight);
         check.Equal(4, flares.Count);
         check.Equal(4, flares.Select(flare => flare.Target).Distinct().Count(), what: "enemies flaring up");
-        foreach (var flare in flares) check.Ratio(0.5 * Math.Sqrt(3.0 / 4), flare.Value / waveDamage, what: flare.Target);
+        foreach (var flare in flares) check.Ratio(0.5 * Math.Sqrt(3.0 / 4), flare.Value / waveDamage, what: flare.Target ?? "no target");
     }
 
     [Theory]

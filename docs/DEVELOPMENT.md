@@ -16,6 +16,8 @@ dotnet build -c Release
 dotnet test -c Release
 ```
 
+A warning is an error in every project and tool, a package with a known vulnerability included.
+
 The tests also replay every fight in `data/fights` and rewrite its review page.
 
 CI also runs these checks:

@@ -361,13 +361,13 @@ public class ExternalHealingTests
     }
 
     [Fact]
-    public void A_Tanks_Sim_To_A_Target_Error_Of_1_Ends_With_A_Margin_Of_1_Percent_Or_Less()
+    public async Task A_Tanks_Sim_To_A_Target_Error_Of_1_Ends_With_A_Margin_Of_1_Percent_Or_Less()
     {
         var text = "helena=\"Tank\"\nprimary_stat=150\nstamina=356\narmor=1855\ncrit_rating=51\nhaste_rating=191\nexpertise_rating=92\n"
             + "incoming_damage=true\ntarget_error=1\nthreads=4\nduration=120\n"
             + DefaultActionLists.Read("Helena", DefaultActionLists.Names("Helena")[0]);
         var sim = SimProfile.Parse(text);
-        var result = new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings).Result;
+        var result = await new LocalSimEngine().SimulateAsync(sim.Profile, sim.Settings);
 
         Assert.NotNull(result.MeanExternalHealingRequired);
         Assert.True(result.Iterations < SimProfile.DefaultTargetErrorIterations);

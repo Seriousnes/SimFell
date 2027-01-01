@@ -169,7 +169,7 @@ public class GundeOverrideTests
         build.LegendaryItemIds.Add(CarrionOnslaught.LegsItemId);
         var fight = Fight(1, build, Lines(Ability("owed_in_blood", "max_stacks", limit), Ability("owed_in_blood", "buff_seconds", 40)));
         Assert.Equal(250, Assert.Single(fight.Hero.SituationalAuras, aura => aura.Id == OwedInBlood.Buff.Id).MaxStacks);
-        AssertAura(fight.Hero, fight, fight.Ability<OwedInBlood>().Held, 40.0, 250);
+        AssertAura(fight.Hero, fight, fight.Ability<OwedInBlood>().TunedBuff, 40.0, 250);
     }
 
     [Theory]

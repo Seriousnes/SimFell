@@ -66,6 +66,10 @@ public sealed class ItemGenerator : IIncrementalGenerator
         "CODEX061", "A rarity's modifier slots differ by rule set, or an item's rarity has no rule",
         "Rarity {0} of the rule set {1} has the modifier slots {2}", "Codex", DiagnosticSeverity.Error, true);
 
+    private static readonly DiagnosticDescriptor NoStatEnchantPower = new(
+        "CODEX063", "The settings have no stat enchant power curve",
+        "The items of the settings have no statEnchantPower curve", "Codex", DiagnosticSeverity.Error, true);
+
     private const string NoArmorType = "None";
 
     private const string WholeType = "int";
@@ -235,9 +239,12 @@ public sealed class ItemGenerator : IIncrementalGenerator
             items.Add(new Item(hero, document.Id, name, slot, document.Rarity == Rarity.Legendary, weaponAbility,
                 new([.. weights]), armorType, new([.. dungeons]), icon));
         }
+        var enchantPowers = new List<int>();
+        if (settings.Items.StatEnchantPower is { } enchantPower) enchantPowers.AddRange(levels.Select(l => (int)CurveReading.At(enchantPower, l)));
+        else problems.Add(new Problem(NoStatEnchantPower.Id, new([])));
         var definitions = settings.StatCalculation.SlotDefinitions;
         var gearLevels = new GearLevels(step, top, FirstLegendaryLevel(settings), topLegendary, new([.. staminaPerTemper]),
-            new([.. levels.Select(l => (int)CurveReading.At(settings.Items.StatEnchantPower, l))]),
+            new([.. enchantPowers]),
             new([.. rarities.Values]),
             new([.. firstLevels.Select(f => new NamedLevel(f.Key, f.Value))]),
             new([.. ModifierSlotNames.Select(m => new NamedLevel(m.Kind, definitions[m.Slot].MinimumItemLevel))]),
@@ -313,7 +320,7 @@ public sealed class ItemGenerator : IIncrementalGenerator
     private static void Write(SourceProductionContext context, Export? export, EquatableArray<string> kinds)
     {
         if (export == null || !kinds.Any()) return;
-        var descriptors = new[] { UnheldStat, TemperCheck, NoGearKind, SharedId, NoWeaponAbility, ArmorCheck, RarityRules }.ToDictionary(d => d.Id);
+        var descriptors = new[] { UnheldStat, TemperCheck, NoGearKind, SharedId, NoWeaponAbility, ArmorCheck, RarityRules, NoStatEnchantPower }.ToDictionary(d => d.Id);
         foreach (var problem in export.Problems)
         {
             context.ReportDiagnostic(Diagnostic.Create(descriptors[problem.Id], Location.None, [.. problem.Arguments]));

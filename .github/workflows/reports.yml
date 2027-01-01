@@ -136,13 +136,15 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
         uses: actions/deploy-pages@v5
 
   discord:
     name: Post the charts to Discord
-    needs: site
+    needs: [site, deploy]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -171,6 +173,7 @@ jobs:
         env:
           WEBHOOK: ${{ secrets.DISCORD_REPORTS_WEBHOOK }}
           GH_TOKEN: ${{ github.token }}
+          SITE: ${{ needs.deploy.outputs.url }}
         run: |
           if [ -z "$WEBHOOK" ]; then
             echo "::error::The repository has no DISCORD_REPORTS_WEBHOOK secret."
@@ -179,7 +182,8 @@ jobs:
           for record in reports/*.json; do
             patch=$(basename "$record" .json)
             title="**$(jq -r .patch.name "$record") / $(sed 's/-/ /g; s/\b./\u&/g' <<< "$patch")**"
-            payload=$(jq -nc --arg title "$title" --arg file "$patch.png" '{content: $title, attachments: [{id: 0, filename: $file}]}')
+            payload=$(jq -nc --arg title "$title" --arg site "${SITE%/}" --arg patch "$patch" \
+              '{content: "\($title)\n[Sim Result](<\($site)/reports/\($patch | @uri).html>)", attachments: [{id: 0, filename: "\($patch).png"}]}')
             form=(--form-string "payload_json=$payload" -F "files[0]=@charts/$patch.png;type=image/png")
 
             file="repos/$GITHUB_REPOSITORY/contents/.github/discord-messages/$patch.txt"

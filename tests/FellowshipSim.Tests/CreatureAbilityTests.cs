@@ -194,8 +194,8 @@ public class CreatureAbilityTests
         Assert.Equal(99, abilities.Count(a => a.CastInterruptible == true));
         Assert.Equal(52, abilities.Count(a => a.ChangeTargetOnTaunt));
         Assert.Equal(0, abilities.Count(a => a.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat));
-        Assert.Equal(1, GameCreatures.All.SelectMany(c => c.Abilities)
-            .Where(s => s.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat).Select(s => s.AbilityId).Distinct().Count());
+        Assert.Single(GameCreatures.All.SelectMany(c => c.Abilities)
+            .Where(s => s.Target?.ThreatMode == CreatureThreatMode.ThreatSortedPreferNonHighestThreat).Select(s => s.AbilityId).Distinct());
     }
 
     [Fact]
