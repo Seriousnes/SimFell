@@ -438,6 +438,26 @@ public class MaraTalents
     }
 
     [Fact]
+    public void An_Enemy_That_Returns_During_A_Corrosive_Spill_Has_A_New_Effect_By_Effect_2310()
+    {
+        var fight = SpillFight(0.0);
+
+        fight.Cast<QueensFang>();
+        var start = fight.Ticks(CorrosiveSpill.DamageEffectId)[0].Time.TotalSeconds;
+        fight.WaitUntil(start + 1.1);
+        fight.Context.RemoveEnemy(fight.Enemy);
+        fight.WaitUntil(start + 1.3);
+        fight.Context.AddEnemy(fight.Enemy.Id, fight.Enemy.InstanceId, fight.Enemy.Name);
+        fight.Wait(5);
+
+        var ticks = fight.Ticks(CorrosiveSpill.DamageEffectId);
+        using var check = new Checks(fight);
+        check.Equal(3, ticks.Count, what: "spill ticks");
+        check.Seconds(start + 1.3, ticks[1].Time.TotalSeconds);
+        check.Seconds(start + 2.8, ticks[2].Time.TotalSeconds);
+    }
+
+    [Fact]
     public void Two_Corrosive_Spills_Are_One_Effect_Until_The_Last_Area_Ends_By_Effect_2310()
     {
         var fight = SpillFight(0.0);

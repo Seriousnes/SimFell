@@ -266,8 +266,11 @@ public class SimulationContext
             enemy.CurrentHealth = maxHealth;
         }
         enemy.Arise(this);
+        EnemyArisen?.Invoke(this, enemy);
         return enemy;
     }
+
+    public event Action<SimulationContext, EnemyTarget>? EnemyArisen;
 
     public event Action<SimulationContext, EnemyTarget>? EnemyDemising;
 
