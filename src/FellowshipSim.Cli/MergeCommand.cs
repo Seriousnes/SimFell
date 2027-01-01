@@ -10,7 +10,7 @@ public sealed class MergeCommand : Command
 
     public Argument<string[]> Files { get; } = new("files")
     {
-        Description = $"Files of --format {SimfellCommand.NameOf(CliOutputFormat.Results)}, all of one patch. The report has their profiles in the order of the files.",
+        Description = $"Files of --format {SimfellCommand.NameOf(CliOutputFormat.Results)}, all of one patch and one engine version. The report has their profiles in the order of the files.",
         Arity = ArgumentArity.OneOrMore,
     };
 

@@ -19,6 +19,7 @@ public class SimProfileReportTests
         var read = JsonSerializer.Deserialize<SimProfileReport>(json, Web)!;
         Assert.Equal(json, JsonSerializer.Serialize(read, Web));
         Assert.Equal(report.Patch, read.Patch);
+        Assert.Equal(report.EngineVersion, read.EngineVersion);
         Assert.Equal(report.CreatedAt, read.CreatedAt);
         Assert.Equal(report.Rows, read.Rows);
     }

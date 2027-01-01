@@ -687,7 +687,7 @@ files, with the profiles in the order of the files:
 dotnet run --project src/FellowshipSim.Cli -c Release -- merge rime.json mara.json --format html --output report.html
 ```
 
-`--format` is `json` (the default) or `html`, and the files are of one patch.
+`--format` is `json` (the default) or `html`, and the files are of one patch and one engine version.
 
 ### Profiles and reports of a patch
 
@@ -699,3 +699,5 @@ publishes the reports at https://simfelldev.github.io/SimFell/reports/.
 It then posts an image of each patch's charts, with a link to the report, to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
 message for each patch. A later run edits the patch's message, whose ID the workflow commits to
 `.github/discord-messages/<patch>.txt`.
+
+The reports, their index page and the Discord message name the sim's version: `0.5.0` is the release, and `0.5.0+3` is 3 commits after it.

@@ -170,7 +170,7 @@ foreach (var patch in reports.GroupBy(r => r.Report.Patch).OrderByDescending(g =
         var head = SimProfileReportHead.Of(report);
         var created = report.CreatedAt.ToUniversalTime();
         results.Append("    <h4>").Append(Encode(name)).Append("</h4>\n    <ul>\n      <li><a href=\"").Append(Encode(Address(name + PageExtension))).Append("\">")
-            .Append(Encode(string.Join(", ", [Heroes(report), .. head.Fight]))).Append("</a>\n        <div class=\"meta\">");
+            .Append(Encode(string.Join(", ", [Heroes(report), .. head.Fight]))).Append("</a>\n        <div class=\"meta\"><span>").Append(Encode($"SimFell {report.EngineVersion}")).Append("</span>");
         if (head.Iterations is { } iterations) results.Append("<span>").Append(Encode($"{iterations.ToString("N0", inv)} iterations")).Append("</span>");
         results.Append("<span><time datetime=\"").Append(created.ToString("yyyy-MM-dd", inv)).Append("\">").Append(Encode(created.ToString("d MMMM yyyy", inv)))
             .Append("</time></span></div></li>\n    </ul>\n");

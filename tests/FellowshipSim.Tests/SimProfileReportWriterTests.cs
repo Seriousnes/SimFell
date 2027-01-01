@@ -187,10 +187,11 @@ public class SimProfileReportWriterTests
     }
 
     [Fact]
-    public void HeadNamesPatchDungeonIterationsAndSeed()
+    public void HeadNamesPatchVersionDungeonIterationsAndSeed()
     {
         var head = Regex.Match(Html, "<header>(.*?)</header>", RegexOptions.Singleline).Groups[1].Value;
         Assert.Contains("Patch 0.5.1.0", head);
+        Assert.Contains("<span>SimFell 0.4.0</span>", head);
         Assert.Contains("2026-12-07 12:00 UTC", head);
         Assert.Contains("<span>Default</span>", head);
         Assert.Contains("<span>Eternal 10</span>", head);

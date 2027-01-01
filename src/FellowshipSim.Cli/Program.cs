@@ -142,7 +142,7 @@ static async Task<int> RunAsync(ParseResult parse, CancellationToken cancel)
             : TextSummary.Format(profiles[0].Result), options.OutputPath, output, error);
     }
 
-    return await WriteAsync(TextOf(new SimProfileResults(FellowshipSim.Logs.GamePatch.Current, DateTime.UtcNow, profiles), options.Format), options.OutputPath, output, error);
+    return await WriteAsync(TextOf(new SimProfileResults(FellowshipSim.Logs.GamePatch.Current, EngineVersion.Text, DateTime.UtcNow, profiles), options.Format), options.OutputPath, output, error);
 }
 
 static string TextOf(SimProfileResults results, CliOutputFormat format) => format switch
