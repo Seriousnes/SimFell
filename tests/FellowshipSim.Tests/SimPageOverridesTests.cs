@@ -320,10 +320,10 @@ public class SimPageOverridesTests
         Assert.Contains($">Game {AbilityFields.Text(OverrideNames.Of(page.Build).Values(OverrideKind.Ability, "frost_bolt").Single(v => v.Name == "coefficient").Default)}<", card);
         Assert.Contains("value=\"2.2\"", card);
         Assert.Contains("Rime has no ability 'invictus'", card);
-        Assert.DoesNotContain("Every value is the game's.", card);
+        Assert.Contains("class=\"edit-rows\"", card);
 
         page.Overrides = [];
-        Assert.Contains("Every value is the game's.", System.Net.WebUtility.HtmlDecode(await RenderAsync<OverridesCard>(parameters)));
+        Assert.DoesNotContain("class=\"edit-rows\"", await RenderAsync<OverridesCard>(parameters));
     }
 
     private sealed class NoScripts : IJSRuntime
