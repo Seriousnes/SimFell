@@ -40,25 +40,13 @@
 @if (Run.DropsItsDungeonsItems)
 {
     <div class="dungeons-head">
-        <span id="droptimizer-dungeons" class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
+        <span class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
         <button type="button" class="secondary-button small" @onclick="All">All</button>
         <button type="button" class="secondary-button small" @onclick="None">None</button>
         <button type="button" class="secondary-button small" data-tooltip="@($"The dungeons the game offers at {Run.Title}")" @onclick="Offered">Offered</button>
     </div>
-    <div class="dungeons" role="group" aria-labelledby="droptimizer-dungeons">
-        @foreach (var dungeon in State.DropDungeons)
-        {
-            var picked = !State.LeftOutDungeons.Contains(dungeon);
-            var offered = Run.Offers(dungeon);
-            <label @key="dungeon" class="dungeon @(picked ? "on" : "")" data-tooltip="@(offered ? null : OfferedText(dungeon))">
-                <input type="checkbox" @bind:get="picked" @bind:set="v => Pick(dungeon, v)" />
-                <span>@dungeon</span>
-                @if (!offered)
-                {
-                    <span class="not-offered">not at @Run.Difficulty</span>
-                }
-            </label>
-        }
+    <div class="dungeons">
+        <MultiSelect Label="Dungeons" Options="DungeonOptions" OnChange="Pick" />
     </div>
 }
 <div class="fields">
@@ -126,10 +114,18 @@
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
 
-    private Task Pick(string dungeon, bool picked)
+    private IReadOnlyList<SelectOption> DungeonOptions => [.. State.DropDungeons.Select(OptionOf)];
+
+    private SelectOption OptionOf(string dungeon)
     {
-        if (picked) State.LeftOutDungeons.Remove(dungeon);
-        else State.LeftOutDungeons.Add(dungeon);
+        var offered = Run.Offers(dungeon);
+        return new SelectOption(dungeon, dungeon, !State.LeftOutDungeons.Contains(dungeon), offered ? null : OfferedText(dungeon), Note: offered ? null : $"not at {Run.Difficulty}");
+    }
+
+    private Task Pick(SelectChange change)
+    {
+        if (change.Selected) State.LeftOutDungeons.Remove(change.Key);
+        else State.LeftOutDungeons.Add(change.Key);
         return OnChanged.InvokeAsync();
     }
 

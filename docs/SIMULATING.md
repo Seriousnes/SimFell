@@ -305,8 +305,8 @@ where no such line follows, it belongs to the dungeon or the last pull.
 
 ### Affixes
 
-The **Dungeon** card has a tile for each affix with its game description. The engine models these five; the others change
-no enemy or member:
+**Affixes** on the **Dungeon** card is a list to choose from, and each selected affix is a badge with its game description
+and a ✕ to remove it. The engine models these five; the others change no enemy or member:
 
 - `anomalous_orbs`: orbs with an interruptible cast, which take 4 times the damage while not casting and give the hero gem power
   at their death. Enemy lines named `Anomalous Orb` replace the default waves.

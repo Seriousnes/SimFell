@@ -302,7 +302,7 @@ public class SimPageOverridesTests
 
     private static async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters, SimPageState? page = null) where T : IComponent
     {
-        await using var services = new ServiceCollection().AddSingleton(page ?? new SimPageState()).AddSingleton(CandidateLimits.Desktop).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddSingleton(page ?? new SimPageState()).AddSingleton(CandidateLimits.Desktop).AddSingleton<IJSRuntime, NoScript>().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<T>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     }
