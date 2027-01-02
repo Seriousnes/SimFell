@@ -10,11 +10,10 @@
         </label>
         @if (!On)
         {
-            <span class="meta">Off. Enable Droptimizer to rank the items a dungeon run can drop. One mode is on at a time.</span>
+            <span class="meta">Enable Droptimizer to rank the items a dungeon run can drop. One mode is on at a time.</span>
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each candidate is your current build with one drop of the run. The best candidates get more fights in each stage.</p>
         <div class="fields run">
             <label class="field">
                 League
@@ -87,9 +86,7 @@
             </label>
         </div>
         <FocusChoice State="State" OnChanged="OnChanged" />
-        <RankingTotalText Total="State.TotalOf(RankingKind.Droptimizer, Limits)" Problem="@(State.Build.Gear.Count == 0 ? NoGearText : null)">
-            <span class="meta">An item counts once for each slot and item level it can have.</span>
-        </RankingTotalText>
+        <RankingTotalText Total="State.TotalOf(RankingKind.Droptimizer, Limits)" Problem="@(State.Build.Gear.Count == 0 ? NoGearText : null)" />
     </div>
 </Card>
 

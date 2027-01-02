@@ -4,7 +4,6 @@
     @if (Problem == null || Total.IsAboveTheMost)
     {
         <strong>@Total.Text(CultureInfo.CurrentCulture)</strong>
-        @ChildContent
     }
     @if (Problem is { } problem)
     {
@@ -27,6 +26,4 @@
     [Parameter, EditorRequired] public RankingTotal Total { get; set; }
 
     [Parameter] public string? Problem { get; set; }
-
-    [Parameter] public RenderFragment? ChildContent { get; set; }
 }

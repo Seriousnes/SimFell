@@ -1,63 +1,7 @@
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  min-width: 0;
-}
-
-.tile > span:first-child {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.tile strong {
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-
-.value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-}
-
-.value b {
-  font-size: 13px;
-}
-
-.value i {
-  color: var(--muted);
-  font-size: 12px;
-  font-style: normal;
-}
-
 .focus {
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 14px;
-}
-
-.tile em {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  font-style: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .card {
@@ -80,10 +24,6 @@
   gap: 8px 16px;
 }
 
-.card-head .legend {
-  margin-left: auto;
-}
-
 .small {
   min-height: 0;
   padding: 5px 11px;
@@ -98,27 +38,6 @@
   font-size: 15px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.legend i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 10px;
-  border-radius: 2px;
-}
-
-.legend span {
-  margin-left: 10px;
 }
 
 table {
@@ -224,24 +143,10 @@ tr.base .track .zero {
   background: currentColor;
 }
 
-.legend i.gain {
-  background: linear-gradient(90deg in oklch, var(--better), var(--best));
-}
-
-.bar.same,
-.legend i.same {
+.bar.same {
   background: #52525b;
 }
 
-.legend i.loss {
-  background: linear-gradient(90deg in oklch, var(--worse), var(--worst));
-}
-
-.tile strong.gain {
-  color: var(--better);
-}
-
-.tile strong.same,
 td.same {
   color: var(--muted);
 }
@@ -699,25 +604,7 @@ td.item > * {
   }
 }
 
-@media (max-width: 860px) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 600px) {
-  .tile {
-    padding: 12px;
-  }
-
-  .tile strong {
-    font-size: 18px;
-  }
-
-  .legend {
-    display: none;
-  }
-
   tbody tr {
     gap: 8px 14px;
   }

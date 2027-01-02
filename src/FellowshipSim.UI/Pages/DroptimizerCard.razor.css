@@ -10,11 +10,6 @@
   opacity: 0.45;
 }
 
-.hint {
-  margin: 14px 0 0;
-  font-size: 13px;
-}
-
 .dungeons-head {
   display: flex;
   align-items: center;

@@ -9,11 +9,10 @@
         </label>
         @if (!On)
         {
-            <span class="meta">Off. Enable Best in bag to find the best gear among the items you own. One mode is on at a time.</span>
+            <span class="meta">Enable Best in bag to find the best gear among the items you own. One mode is on at a time.</span>
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each candidate is your current build in one combination of the items checked. The best candidates get more fights in each stage.</p>
         @if (State.Build.Bag.Count == 0)
         {
             <div class="empty">
@@ -57,10 +56,6 @@
                                     <span class="equipped">Equipped</span>
                                 }
                             </label>
-                        }
-                        @if (!locked && kind.Options.All(o => State.LeftOutItems.Contains(o.Item.Id)))
-                        {
-                            <span class="meta">Every item is unchecked: the gear worn stays.</span>
                         }
                     </div>
                 }

@@ -1,10 +1,5 @@
 @inject LogsSettingsStore Settings
 <Card Title="FellowshipLogs API access">
-    <p class="hint">
-        Fights are downloaded from
-        <a href="https://www.fellowshiplogs.com" target="_blank" rel="noopener">FellowshipLogs</a>
-        with this app's API client.
-    </p>
     @if (Settings.HasAccess)
     {
         <Message Kind="MessageKind.Ok">API access is set up.</Message>

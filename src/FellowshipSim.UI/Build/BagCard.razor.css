@@ -7,10 +7,6 @@
   font-size: 12px;
 }
 
-.bag-empty {
-  margin: 0;
-}
-
 .bag-items {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

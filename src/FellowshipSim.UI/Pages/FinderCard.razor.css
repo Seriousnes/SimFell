@@ -17,11 +17,6 @@
   opacity: 0.45;
 }
 
-.hint {
-  margin: 14px 0 0;
-  font-size: 13px;
-}
-
 .finders {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -12,11 +12,10 @@
         </div>
         @if (!On)
         {
-            <span class="meta">Off. Enable Finder to sim changes to your build. One mode is on at a time.</span>
+            <span class="meta">Enable Finder to sim changes to your build. One mode is on at a time.</span>
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each run is your current build with one change, against the build as it is.</p>
         <div class="finders" role="radiogroup" aria-label="Finder">
             @foreach (var kind in Enum.GetValues<FinderKind>())
             {

@@ -12,11 +12,10 @@
         </label>
         @if (!On)
         {
-            <span class="meta">Off. Enable Compare to sim two or more builds and action lists. One mode is on at a time.</span>
+            <span class="meta">Enable Compare to sim two or more builds and action lists. One mode is on at a time.</span>
         }
     </div>
     <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each row is one run: a build with an action list. A new row's list starts as its hero's Default, and the list menu shows only that hero's lists. Row 1 is the baseline the results compare against. While Compare is on, the Selected APL picker on 2. Modes is disabled.</p>
         @if (_error != null)
         {
             <p class="field-error">@_error</p>

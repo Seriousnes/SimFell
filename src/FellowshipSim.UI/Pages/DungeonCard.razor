@@ -136,11 +136,7 @@
                         <input @ref="_linkInput" autocomplete="off" spellcheck="false" placeholder="https://www.fellowshiplogs.com/reports/code?fight=6"
                                disabled="@_importBusy" @bind="_importLink" @bind:event="oninput" />
                     </label>
-                    <p class="hint">A report link with its fight. The pulls, their enemies and their durations come from the fight.</p>
-                }
-                else
-                {
-                    <p class="hint">A fight's log link imports on the Damage pattern card: its dungeon, its party and its damage pattern.</p>
+                    <p class="hint">A report link with its fight.</p>
                 }
                 <div class="text-head">
                     <label for="dungeon-import-text">@(LogLink ? "Or a dungeon profile" : "A dungeon profile")</label>
