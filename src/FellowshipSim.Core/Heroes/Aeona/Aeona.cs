@@ -40,6 +40,8 @@ public sealed partial class Aeona : Hero
     public override IReadOnlyList<int> MemberEffectLogIds { get; } =
         [LogIds.Effect(DeferredFate.AuraEffectId), DeferredFate.StaggerLogId];
 
+    public override double StaggerOf(PartyMember member) => DeferredFate.StaggerOf(member);
+
     public double ManaMax => Resources.Get(Mana).Max;
     public double ManaHeld => ResourceAmount(Mana);
     public double ChronaHeld => ResourceAmount(Chrona);

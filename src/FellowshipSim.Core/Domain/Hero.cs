@@ -147,6 +147,8 @@ public abstract class Hero : Actor
 
     public virtual bool ReplayReadsDifficulty => false;
 
+    public virtual double StaggerOf(PartyMember member) => 0.0;
+
     public virtual IReadOnlyList<AuraDef> MemberAuras => [];
 
     public bool ApplyMemberAura(PartyMember member, AuraDef aura, SimTime now)

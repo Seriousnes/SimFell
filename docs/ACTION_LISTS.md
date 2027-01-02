@@ -78,9 +78,11 @@ Bloomin' Boomshrooms) heal a member. An ability for a dead member has the dead m
 | `party.size`, `party.alive`, `party.dead` | the party's members, the hero included |
 | `party.health.pct.min`, `party.health.pct.avg`, `party.deficit` | the living members' health |
 | `party.below.<n>` | the living members under n% health |
+| `party.stagger` | the damage Aeona has staggered that the living members have yet to take |
 | `tank.health.pct`, `healer.health.pct` | the first living member of the role; 100 with none |
 | `tank.incoming_damage_<n>s`, `tank.incoming_hits_<n>s` | the tank's, with `.pct`; 0 with none |
-| `member.health.pct`, `member.health.deficit`, `member.absorb` | the picked member's |
+| `member.health.pct`, `member.health.deficit`, `member.absorb`, `member.absorb.pct` | the picked member's |
+| `member.stagger`, `member.stagger.pct` | the damage Aeona has staggered that the member has yet to take |
 | `member.role.tank`, `.healer`, `.dps`, `member.is_hero` | 1 or 0 |
 | `member.buff.<aura>.up`, `member.buff.<aura>.remains` | an aura on the member |
 | `member.incoming_damage_<n>s`, `member.incoming_hits_<n>s` | the member's, with `.pct` |

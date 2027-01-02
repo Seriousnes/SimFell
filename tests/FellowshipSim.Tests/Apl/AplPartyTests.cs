@@ -112,6 +112,43 @@ public class AplPartyTests
     }
 
     [Fact]
+    public void Stagger_Values_Read_The_Damage_Aeonas_Party_Has_Yet_To_Take()
+    {
+        var hero = HeroImporter.Import(new CharacterBuild { Hero = "Aeona", PrimaryStat = 200, Stamina = 500 });
+        var ctx = new SimulationContext(hero) { Deaths = true };
+        ctx.MakeParty([new PartyMemberSpec("Tanky", Role.Tank, "Helena", 600, 700), new PartyMemberSpec("Frosty", Role.Dps, "Rime", 400, 300)]);
+        hero.ResetForIteration();
+        hero.BeginFight(ctx);
+        var tank = Member(ctx, "Tanky");
+        var frosty = Member(ctx, "Frosty");
+        var aeona = (FellowshipSim.Core.Heroes.Aeona.Aeona)hero;
+        aeona.DeferredFate.Add(ctx, tank, 0.2 * tank.Health.Max);
+        aeona.DeferredFate.Add(ctx, frosty, 0.1 * frosty.Health.Max);
+        ctx.ApplyAbsorb(tank, hero, 996, 0.05 * tank.Health.Max, 12, 0.5);
+
+        ctx.AplMember = tank;
+        Assert.Equal(0.2 * tank.Health.Max, Read(ctx, "member.stagger"), 6);
+        Assert.Equal(20, Read(ctx, "member.stagger.pct"), 6);
+        Assert.Equal(5, Read(ctx, "member.absorb.pct"), 6);
+        ctx.AplMember = frosty;
+        Assert.Equal(10, Read(ctx, "member.stagger.pct"), 6);
+        Assert.Equal(0.2 * tank.Health.Max + 0.1 * frosty.Health.Max, Read(ctx, "party.stagger"), 6);
+
+        frosty.Health.Lose(frosty.Health.Max + 1, ctx);
+        Assert.Equal(0.2 * tank.Health.Max, Read(ctx, "party.stagger"), 6);
+    }
+
+    [Fact]
+    public void Stagger_Values_Are_0_For_A_Hero_Who_Staggers_No_Damage()
+    {
+        var (ctx, _, _) = Fight();
+        ctx.AplMember = Member(ctx, "Tanky");
+        Assert.Equal(0, Read(ctx, "member.stagger"));
+        Assert.Equal(0, Read(ctx, "member.stagger.pct"));
+        Assert.Equal(0, Read(ctx, "party.stagger"));
+    }
+
+    [Fact]
     public void Role_And_Party_Values_With_No_Living_Member_Of_Them()
     {
         var (ctx, _, _) = Fight();

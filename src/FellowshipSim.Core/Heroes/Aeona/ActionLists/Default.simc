@@ -1,18 +1,32 @@
-# Aeona's default action list. Her damage heals the party (Deferred Fate: Relay and Mass Relay), so the list casts her damage
-# while every member is above its health shares, and her direct heals and cleanses below them. The order of the damage
-# follows the logged Aeona players' casts a minute (data/fights, PFtrX9RZJxmv1QfT fight 2: Oblivion 18.0, Time Shard 11.4,
-# Twilight Skybolt 5.7, Temporal Barrage 3.9, Unfolding Doom 3.7, Entropy's Claim 3.3, Echoes of Ruin 3.2, Restore Continuity
-# 3.1, Fleeting Hour 1.8, Amend Fate 1.3).
+# Aeona's default action list. Her damage heals the party (Deferred Fate: Relay and Mass Relay), so the list is her damage
+# rotation, with heals only for a member in danger.
 actions.precombat=snapshot_stats
-actions=epoch_break,if=party.below.40>=2
+# Heals go to a member who would die without them: health and absorbs, less the stagger still to tick, is under what a big
+# hit takes. Twilight Skybolt is first, then Amend Fate in place of an Oblivion, then Temporal Barrage.
+actions=twilight_skybolt,target_ally=1,target_if=min:member.health.pct+member.absorb.pct-member.stagger.pct,if=member.health.pct+member.absorb.pct-member.stagger.pct<40
+actions+=/amend_fate,target_if=min:member.health.pct+member.absorb.pct-member.stagger.pct,if=member.health.pct+member.absorb.pct-member.stagger.pct<30&member.stagger.pct>=10
+actions+=/temporal_barrage,target_ally=1,target_if=min:member.health.pct+member.absorb.pct-member.stagger.pct,if=member.health.pct+member.absorb.pct-member.stagger.pct<20
+# Chrona Tap pays for the rotation's Mana. Without it, the Mana an Amend Fate gives back keeps a long fight going.
+actions+=/amend_fate,target_if=max:member.stagger,if=mana<600&member.stagger.pct>=5
 actions+=/fleeting_hour
-actions+=/twilight_skybolt
-actions+=/restore_continuity,if=party.below.70>=2
-actions+=/amend_fate,target_if=min:member.health.pct,if=member.health.pct<40
-actions+=/flash_revision,target_if=min:member.health.pct,if=member.health.pct<35
-actions+=/unfolding_doom
+# Epoch Break right after Unfolding Doom, while Continuum Shift is up: Oblivions for its free casts, then the Time Shard. It is no
+# emergency heal: its cast time is a danger to a low party.
+actions+=/epoch_break,if=buff.continuum_shift.up|!talent.continuum_shift
+# One Twilight Skybolt charge stays back for an emergency heal and for Martial Initiative on the Time Shard with Continuum Shift.
+# With Unfolding Doom more than 8 s away it recharges in time. A target about to die takes every charge.
+actions+=/twilight_skybolt,if=cooldown.twilight_skybolt.charges>=2|(debuff.unfolding_doom.up&!buff.continuum_shift.up&cooldown.unfolding_doom.remains>8)|target.health.pct<20
+# With Continuum Shift up: Oblivion until the Chrona runs out, then the Time Shard, which refills it.
+actions+=/oblivion,if=buff.continuum_shift.up&(!buff.epoch_break.up|buff.epoch_break.remains>=1.5)
+actions+=/twilight_skybolt,if=buff.continuum_shift.up&buff.martial_initiative.remains<2
+actions+=/time_shard,if=buff.continuum_shift.up
 actions+=/entropys_claim
-actions+=/temporal_barrage,if=buff.fleeting_hour.up|cooldown.fleeting_hour.remains>10
+# Every third Time Shard (at rank 4) sets off The Vehement for a share of its damage. The list builds the stacks and leaves the
+# last hit to a Time Shard with Continuum Shift, which hits harder. Having them ready for Unfolding Doom is worth more than the
+# Chrona a Time Shard can waste at the cap.
+actions+=/time_shard,if=blessing.the_vehement&cooldown.unfolding_doom.remains<3&!buff.the_vehement.at_max_stacks
+actions+=/unfolding_doom
 actions+=/oblivion
+actions+=/time_shard,if=blessing.the_vehement&!buff.the_vehement.at_max_stacks
 actions+=/echoes_of_ruin,if=!dot.echoes_of_ruin.ticking
+actions+=/temporal_barrage
 actions+=/time_shard

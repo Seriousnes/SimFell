@@ -142,6 +142,17 @@ public partial class PropertyExpression : IAplExpression
         return sum;
     }
 
+    private static double PartyStagger(SimulationContext ctx)
+    {
+        var party = ctx.Party;
+        var sum = 0.0;
+        for (var i = 0; i < party.Count; i++)
+        {
+            if (!party[i].Health.IsDead) sum += ctx.Player.StaggerOf(party[i]);
+        }
+        return sum;
+    }
+
     private static double RoleHealthPercent(SimulationContext ctx, Role role)
     {
         var party = ctx.Party;

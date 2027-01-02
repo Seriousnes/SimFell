@@ -184,7 +184,7 @@ public class HealingDeficitTests
     public void Staggered_Damage_That_Kills_Has_Deferred_Fate_As_Its_Cause()
     {
         var profile = RankingFixture.Profile("Aeona");
-        var result = SimResult.From(new MonteCarloSimulator(profile.Build, AplParser.ParseScript(profile.ActionList))
+        var result = SimResult.From(new MonteCarloSimulator(profile.Build, AplParser.ParseScript("actions=time_shard"))
             .Run(SimTime.FromSeconds(120), iterations: 1000, degreeOfParallelism: 4, fight: new SimSettings(1000, 120, Seed: 1).FightFor(profile), seeds: FightSeeds.Of(1)));
         var causes = result.PartyDeaths!.Members.SelectMany(m => m.ByAbility!).Concat(result.Deaths!.ByAbility).ToList();
 
