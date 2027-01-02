@@ -1,63 +1,7 @@
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 12px;
-}
-
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 14px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  min-width: 0;
-}
-
-.tile > span:first-child {
-  color: var(--muted);
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.tile strong {
-  font-size: 22px;
-  font-variant-numeric: tabular-nums;
-}
-
-.value {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 6px;
-}
-
-.value b {
-  font-size: 13px;
-}
-
-.value i {
-  color: var(--muted);
-  font-size: 12px;
-  font-style: normal;
-}
-
 .focus {
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 14px;
-}
-
-.tile em {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 12px;
-  font-style: normal;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .card {
@@ -80,10 +24,6 @@
   gap: 8px 16px;
 }
 
-.card-head .legend {
-  margin-left: auto;
-}
-
 .small {
   min-height: 0;
   padding: 5px 11px;
@@ -98,27 +38,6 @@
   font-size: 15px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 12px;
-}
-
-.legend i {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  margin-left: 10px;
-  border-radius: 2px;
-}
-
-.legend span {
-  margin-left: 10px;
 }
 
 table {
@@ -224,31 +143,12 @@ tr.base .track .zero {
   background: currentColor;
 }
 
-.legend i.gain {
-  background: linear-gradient(90deg in oklch, var(--better), var(--best));
-}
-
-.bar.same,
-.legend i.same {
+.bar.same {
   background: #52525b;
 }
 
-.legend i.loss {
-  background: linear-gradient(90deg in oklch, var(--worse), var(--worst));
-}
-
-.tile strong.gain {
-  color: var(--better);
-}
-
-.tile strong.same,
 td.same {
   color: var(--muted);
-}
-
-.tag {
-  border-color: var(--accent);
-  color: var(--heading);
 }
 
 .buttons {
@@ -275,24 +175,6 @@ td.same {
   align-items: center;
   gap: 6px 12px;
   margin-top: 12px;
-}
-
-.verdict {
-  display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.verdict.gain {
-  border-color: var(--accent);
-  background: var(--selected);
-}
-
-.verdict.loss {
-  border-color: rgb(248 113 145 / 0.5);
 }
 
 td.change {
@@ -466,24 +348,6 @@ td.item > * {
   font-size: 11px;
 }
 
-.loses,
-.stage {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: fit-content;
-  margin-top: 4px;
-  font-size: 11px;
-}
-
-.loses {
-  font-weight: 600;
-}
-
-.stage {
-  color: var(--muted);
-}
-
 .details {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -505,7 +369,6 @@ td.item > * {
 
 .mean,
 .gain-cell,
-.verdict-cell,
 .row-buttons {
   white-space: nowrap;
 }
@@ -518,14 +381,6 @@ td.item > * {
 .gain-cell span {
   display: block;
   color: var(--muted);
-  font-size: 11px;
-}
-
-.tag {
-  display: block;
-  width: fit-content;
-  margin-top: 4px;
-  color: var(--heading);
   font-size: 11px;
 }
 
@@ -643,29 +498,19 @@ td.item > * {
     padding: 6px 0;
   }
 
-  tr.base .change,
-  tr.base .verdict-cell {
+  tr.base .change {
     display: none;
   }
 
   .row-buttons {
     order: 3;
     flex: 0 0 170px;
+    margin-left: auto;
   }
 
   .track .zero {
     top: 0;
     bottom: 0;
-  }
-
-  td.verdict-cell {
-    display: flex;
-    order: 1;
-    flex: 0 0 340px;
-    flex-wrap: wrap;
-    min-height: 29px;
-    align-items: center;
-    gap: 4px 10px;
   }
 
   .bag .mean {
@@ -682,42 +527,12 @@ td.item > * {
     align-self: center;
   }
 
-  .bag .verdict-cell {
-    order: 0;
-    flex: 1 0 calc(100% - 240px);
-    padding-left: 36px;
-  }
-
   .bag .row-buttons {
     order: 0;
-  }
-
-  .verdict-cell .tag,
-  .verdict-cell .loses,
-  .verdict-cell .stage {
-    margin-top: 0;
-  }
-}
-
-@media (max-width: 860px) {
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 600px) {
-  .tile {
-    padding: 12px;
-  }
-
-  .tile strong {
-    font-size: 18px;
-  }
-
-  .legend {
-    display: none;
-  }
-
   tbody tr {
     gap: 8px 14px;
   }
@@ -743,13 +558,6 @@ td.item > * {
   .bag .change {
     order: 0;
     flex: 1 0 100%;
-  }
-
-  td.verdict-cell,
-  .bag .verdict-cell {
-    padding-left: 0;
-    order: 0;
-    flex: 1 1 150px;
   }
 
   .row-buttons {

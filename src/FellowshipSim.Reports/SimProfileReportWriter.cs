@@ -82,6 +82,7 @@ tr.profile-row td{padding:6px 0 12px;border:none}
     {
         html.Append("<header><h1>Sim results</h1>\n<p class=\"meta\">");
         html.Append("<span>Patch ").Append(Encoded(report.Patch.Name)).Append("</span>");
+        html.Append("<span>SimFell ").Append(Encoded(report.EngineVersion)).Append("</span>");
         html.Append("<span>").Append(Encoded(report.CreatedAt.ToUniversalTime().ToString("yyyy-MM-dd HH:mm", Inv))).Append(" UTC</span></p>\n");
         var shared = SharedSettings(SimProfileReportHead.Of(report));
         if (shared.Count > 0)

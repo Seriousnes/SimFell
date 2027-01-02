@@ -8,7 +8,6 @@
                     data-tooltip="Import a logged fight's dungeon, party and damage pattern" @onclick="() => _importOpen = true"><Icon Shape="IconShape.Import" /></button>
         </Actions>
         <ChildContent>
-            <p class="hint">Generic enemy hits on the party. Each kind of hit repeats at its interval in its phase.</p>
             <Message Kind="_status.Kind">@_status.Text</Message>
             <div class="choices" role="radiogroup" aria-label="Damage pattern list">
                 @foreach (var list in Enum.GetValues<PatternList>())
@@ -37,10 +36,6 @@
                                     OnDelete="() => Change(() => Remove(index))" />
                 }
             </ol>
-            @if (State.PatternList == PatternList.None)
-            {
-                <p class="meta">No hit (incoming_hit=none).</p>
-            }
             <div class="adds">
                 @if (readOnly)
                 {

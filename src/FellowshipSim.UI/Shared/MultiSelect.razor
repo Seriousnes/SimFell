@@ -1,0 +1,144 @@
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+<div class="control @(_open ? "open" : "")" role="group" aria-label="@Label">
+    @foreach (var option in Options.Where(o => o.Selected))
+    {
+        <span @key="option.Key" class="badge @(option.Invalid ? "invalid" : "")" data-tooltip="@option.Tooltip">
+            @if (option.Icon != null)
+            {
+                <GameIcon Url="@option.Icon" Size="20" />
+            }
+            @option.Label
+            <button type="button" class="remove" aria-label="Remove @option.Label" @onclick="() => RemoveAsync(option.Key)">✕</button>
+        </span>
+    }
+    <button @ref="_button" type="button" class="trigger" aria-label="Choose @Noun" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleAsync">
+        @if (!Options.Any(o => o.Selected))
+        {
+            <span>Choose @Noun</span>
+        }
+        <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+    </button>
+    @if (_open)
+    {
+        <div @ref="_popup" class="popup">
+            <input @ref="_search" class="search" type="text" role="combobox" aria-controls="@($"{_id}-list")" aria-expanded="true"
+                   aria-autocomplete="list" aria-label="Search @Noun" placeholder="Search @Noun" spellcheck="false" autocomplete="off" />
+            <ul @ref="_list" id="@($"{_id}-list")" role="listbox" aria-label="@Label" aria-multiselectable="true">
+                <li class="kind" role="presentation">
+                    <ul role="group" aria-label="@Label">
+                        @foreach (var (index, option) in Options.Where(o => !o.Invalid).Index())
+                        {
+                            <li @key="option.Key" id="@($"{_id}-{index}")" role="option" class="@(option.Selected ? "on" : "")" aria-checked="@(option.Selected ? "true" : "false")"
+                                data-search="@option.Label.ToLowerInvariant()" data-tooltip="@option.Tooltip"
+                                @onmousedown="() => OnChange.InvokeAsync(new SelectChange(option.Key, !option.Selected))" @onmousedown:preventDefault>
+                                @if (option.Icon != null)
+                                {
+                                    <GameIcon Url="@option.Icon" Size="24" />
+                                }
+                                <span class="name">@option.Label</span>
+                                <span class="check" aria-hidden="true">@(option.Selected ? "✓" : "")</span>
+                            </li>
+                        }
+                    </ul>
+                </li>
+                <li class="none" hidden>No matches</li>
+            </ul>
+        </div>
+    }
+</div>
+
+@code {
+    private static int s_count;
+
+    [Parameter, EditorRequired] public string Label { get; set; } = "";
+
+    [Parameter, EditorRequired] public IReadOnlyList<SelectOption> Options { get; set; } = [];
+
+    [Parameter] public EventCallback<SelectChange> OnChange { get; set; }
+
+    private string Noun => Label.ToLowerInvariant();
+
+    private readonly string _id = $"multi-select-{Interlocked.Increment(ref s_count)}";
+    private ElementReference _button, _popup, _search, _list;
+    private IJSObjectReference? _module, _handle;
+    private DotNetObjectReference<MultiSelect>? _self;
+    private bool _open, _attach, _focus;
+
+    private Task RemoveAsync(string key)
+    {
+        _focus = true;
+        return OnChange.InvokeAsync(new SelectChange(key, false));
+    }
+
+    private async Task ToggleAsync()
+    {
+        if (_open)
+        {
+            await Close(false);
+            return;
+        }
+        _open = true;
+        _attach = true;
+    }
+
+    [JSInvokable]
+    public async Task Close(bool focusButton)
+    {
+        if (!_open) return;
+        await DetachAsync();
+        _open = false;
+        _focus = focusButton;
+        StateHasChanged();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        try
+        {
+            if (_attach && _open)
+            {
+                _attach = false;
+                _module ??= await JS.InvokeAsync<IJSObjectReference>("import", "./_content/FellowshipSim.UI/apl/valuePicker.js");
+                _self ??= DotNetObjectReference.Create(this);
+                _handle = await _module.InvokeAsync<IJSObjectReference>("open", _button, _popup, _search, _list, _self);
+            }
+            if (_focus)
+            {
+                _focus = false;
+                await _button.FocusAsync();
+            }
+        }
+        catch (Exception exception) when (exception is JSDisconnectedException or JSException or OperationCanceledException)
+        {
+        }
+    }
+
+    private async Task DetachAsync()
+    {
+        if (_handle is not { } handle) return;
+        _handle = null;
+        try
+        {
+            await handle.InvokeVoidAsync("dispose");
+            await handle.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await DetachAsync();
+        try
+        {
+            if (_module != null) await _module.DisposeAsync();
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        _self?.Dispose();
+    }
+}

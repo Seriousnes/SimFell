@@ -272,7 +272,7 @@ public class RankingPagesTests
     }
 
     [Fact]
-    public async Task A_Balance_Result_Has_Both_Gains_And_The_Loss_Beside_The_Score()
+    public async Task A_Balance_Result_Has_Both_Gains_Beside_The_Score()
     {
         var profile = RankingFixture.Profile("Sylvie");
         var html = await RenderAsync<RankingResult>(null, With("Ranking", Sides(RankingFixture.Profile("Sylvie").Build, new(RankMeasure.Balance, RankMeasure.Hps), new(1200, 1, 5), new(1700, 2, 5))),
@@ -281,7 +281,7 @@ public class RankingPagesTests
         Assert.Contains($"+{2.5:0.00}%", html);
         Assert.Contains($"+{20.0:0.00}%", html);
         Assert.Contains($"−{15.0:0.00}%", html);
-        Assert.Contains($"−{15.0:0.00}% HPS", html);
+        Assert.DoesNotContain(">Verdict<", html);
     }
 
     [Fact]

@@ -71,11 +71,7 @@ test('a report with overrides has their notice first, and one without them has n
   await go('#hr_rime')
   const notice = report().querySelector('.report-body')!.firstElementChild!
   expect(notice.querySelector('h3')!.textContent).toBe('Overridden game values')
-  expect([...notice.querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent))).toEqual([
-    ['Value', 'Game', 'Sim'],
-    ['Frost Bolt coefficient', '2.017', '2.2'],
-    ['Frost Bolt cast time', '1.5', '0.0125'],
-  ])
+  expect(notice.querySelector('pre code')!.textContent).toBe('override.ability.frost_bolt.coefficient=2.2\noverride.ability.frost_bolt.cast_time=0.0125')
 })
 
 test('a group of abilities opens and closes', async () => {

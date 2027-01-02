@@ -12,6 +12,7 @@
     <EnableDefaultCssItems>false</EnableDefaultCssItems>
 
     <ApplicationTitle>SimFell</ApplicationTitle>
+    <ApplicationIcon>..\FellowshipSim.UI\wwwroot\icon\simfell.ico</ApplicationIcon>
     <ApplicationId>dev.simfell.fellowshipsim</ApplicationId>
     <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
     <ApplicationVersion>1</ApplicationVersion>

@@ -78,11 +78,6 @@
   color: var(--heading);
 }
 
-.hint {
-  margin: 14px 0 0;
-  font-size: 13px;
-}
-
 @media (max-width: 640px) {
   .choices {
     grid-template-columns: minmax(0, 1fr);

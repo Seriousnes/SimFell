@@ -36,6 +36,8 @@ jobs:
       seed: ${{ steps.run.outputs.seed }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -50,7 +52,8 @@ jobs:
           echo "seed=$(cat /proc/sys/kernel/random/uuid)" >> "$GITHUB_OUTPUT"
       - name: Publish simfell and the site's tool
         run: |
-          dotnet publish src/FellowshipSim.Cli -c Release -o artifacts/tools/simfell
+          version=$(git describe --tags --abbrev=0 --match 'v[0-9]*')
+          dotnet publish src/FellowshipSim.Cli -c Release "-p:SimFellVersion=${version#v}" -o artifacts/tools/simfell
           dotnet publish tools/reports-index.cs -c Release -o artifacts/tools/reports-index
       - uses: actions/upload-artifact@v7
         with:
@@ -182,8 +185,8 @@ jobs:
           for record in reports/*.json; do
             patch=$(basename "$record" .json)
             title="**$(jq -r .patch.name "$record") / $(sed 's/-/ /g; s/\b./\u&/g' <<< "$patch")**"
-            payload=$(jq -nc --arg title "$title" --arg site "${SITE%/}" --arg patch "$patch" \
-              '{content: "\($title)\n[Sim Result](<\($site)/reports/\($patch | @uri).html>)", attachments: [{id: 0, filename: "\($patch).png"}]}')
+            payload=$(jq -nc --arg title "$title" --arg version "$(jq -r .engineVersion "$record")" --arg site "${SITE%/}" --arg patch "$patch" \
+              '{content: "\($title)\nSimFell \($version) · [Sim Result](<\($site)/reports/\($patch | @uri).html>)", attachments: [{id: 0, filename: "\($patch).png"}]}')
             form=(--form-string "payload_json=$payload" -F "files[0]=@charts/$patch.png;type=image/png")
 
             file="repos/$GITHUB_REPOSITORY/contents/.github/discord-messages/$patch.txt"

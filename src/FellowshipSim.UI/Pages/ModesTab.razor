@@ -1,10 +1,13 @@
 @using FellowshipSim.Core.Import
 @inject SimPageState State
 @inject ISimEngine Engine
-<FightCards State="State" OnChanged="OnChanged" DungeonLogLink="!State.IncomingDamageOn" />
+<FightCards State="State" OnChanged="OnChanged" DungeonLogLink="!State.IncomingDamageOn">
+    <AfterFight>
+        <ModeCard State="State" Heroes="Heroes" Lists="Lists" OnChanged="OnChanged" />
+    </AfterFight>
+</FightCards>
 <PartyCompositionCard State="State" OnChanged="OnChanged" />
 <IncomingDamageCards State="State" OnChanged="OnChanged" />
-<OverridesCard State="State" OnChanged="OnChanged" />
 @if (!BuildHeroes.IsBuildOnly(State.Build.Hero))
 {
     <ActionListsCard @key="State.Build.Hero" Lists="State.ActionListEditor(State.Build.Hero, Engine)" Hero="@State.Build.Hero"
@@ -12,11 +15,7 @@
                      OnPicked="PickedAsync" OnSaved="OnListsChanged" Disabled="@(State.Extra == SimExtra.Compare)"
                      @bind-Open="State.ActionListEditorOpen" />
 }
-<CompareCard Heroes="Heroes" Lists="Lists" OnChanged="OnChanged" />
-<FinderCard State="State" OnChanged="OnChanged" />
-<DroptimizerCard State="State" OnChanged="OnChanged" />
-<BestInBagCard State="State" OnChanged="OnChanged" />
-<CustomizationCard State="State" OnChanged="OnChanged" />
+<OverridesCard State="State" OnChanged="OnChanged" />
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Heroes { get; set; } = [];

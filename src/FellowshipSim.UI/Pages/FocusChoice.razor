@@ -20,10 +20,6 @@
         </div>
     </fieldset>
 }
-else if (State.HasIncomingDamageFields)
-{
-    <p class="hint">The ranking is by DPS. With Incoming damage on, a @(State.HeroRole == Role.Tank ? "tank" : "healer") has a choice of focus.</p>
-}
 
 @code {
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;

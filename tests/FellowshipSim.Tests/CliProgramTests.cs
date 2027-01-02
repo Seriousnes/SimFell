@@ -102,7 +102,7 @@ public sealed class CliProgramTests : IDisposable
         Assert.Equal(0, Run(["merge", .. files, "--format", format, "--output", output]));
 
         var parts = files.Select(f => JsonSerializer.Deserialize<SimProfileResults>(File.ReadAllText(f), SimProfileResults.Json)!).ToList();
-        var report = new SimProfileReport(GamePatch.Current, parts.Max(p => p.CreatedAt), [.. parts.Select(p => Assert.Single(p.Profiles).Row)]);
+        var report = new SimProfileReport(GamePatch.Current, EngineVersion.Text, parts.Max(p => p.CreatedAt), [.. parts.Select(p => Assert.Single(p.Profiles).Row)]);
         Assert.Equal(format == "html"
             ? SimProfileReportWriter.Render(report, [.. parts.Select(p => p.Profiles[0].Result)])
             : JsonSerializer.Serialize(report, new JsonSerializerOptions(JsonSerializerOptions.Web) { WriteIndented = true }) + Environment.NewLine, File.ReadAllText(output));
@@ -129,14 +129,16 @@ public sealed class CliProgramTests : IDisposable
     }
 
     [Fact]
-    public void A_Merge_Of_Two_Patches_A_Report_Or_A_Missing_File_Exits_With_1()
+    public void A_Merge_Of_Two_Patches_Two_Versions_A_Report_Or_A_Missing_File_Exits_With_1()
     {
-        var results = new SimProfileResults(GamePatch.Current, DateTime.UtcNow, []);
+        var results = new SimProfileResults(GamePatch.Current, EngineVersion.Text, DateTime.UtcNow, []);
         var current = Write("current.json", JsonSerializer.Serialize(results, SimProfileResults.Json));
         var older = Write("older.json", JsonSerializer.Serialize(results with { Patch = GamePatch.Current with { Name = "older" } }, SimProfileResults.Json));
+        var otherVersion = Write("version.json", JsonSerializer.Serialize(results with { EngineVersion = "other" }, SimProfileResults.Json));
         var output = Path.Combine(_folder, "report.json");
 
         Assert.Equal(1, Run("merge", current, older, "--output", output));
+        Assert.Equal(1, Run("merge", current, otherVersion, "--output", output));
         Assert.Equal(1, Run("merge", current, SimProfileReportFixture.Path, "--output", output));
         Assert.Equal(1, Run("merge", current, Path.Combine(_folder, "missing.json"), "--output", output));
         Assert.False(File.Exists(output));

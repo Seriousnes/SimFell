@@ -4,6 +4,7 @@ using FellowshipSim.Core.Engine;
 using FellowshipSim.Core.Import;
 using FellowshipSim.Core.Overrides;
 using FellowshipSim.Engine;
+using FellowshipSim.Engine.Ranking;
 using FellowshipSim.UI.Apl;
 using FellowshipSim.UI.Build;
 using FellowshipSim.UI.Debugger;
@@ -301,7 +302,7 @@ public class SimPageOverridesTests
 
     private static async Task<string> RenderAsync<T>(Dictionary<string, object?> parameters, SimPageState? page = null) where T : IComponent
     {
-        await using var services = new ServiceCollection().AddSingleton(page ?? new SimPageState()).BuildServiceProvider();
+        await using var services = new ServiceCollection().AddSingleton(page ?? new SimPageState()).AddSingleton(CandidateLimits.Desktop).AddSingleton<IJSRuntime, NoScript>().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
         return await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<T>(ParameterView.FromDictionary(parameters))).ToHtmlString());
     }
@@ -320,10 +321,10 @@ public class SimPageOverridesTests
         Assert.Contains($">Game {AbilityFields.Text(OverrideNames.Of(page.Build).Values(OverrideKind.Ability, "frost_bolt").Single(v => v.Name == "coefficient").Default)}<", card);
         Assert.Contains("value=\"2.2\"", card);
         Assert.Contains("Rime has no ability 'invictus'", card);
-        Assert.DoesNotContain("Every value is the game's.", card);
+        Assert.Contains("class=\"edit-rows\"", card);
 
         page.Overrides = [];
-        Assert.Contains("Every value is the game's.", System.Net.WebUtility.HtmlDecode(await RenderAsync<OverridesCard>(parameters)));
+        Assert.DoesNotContain("class=\"edit-rows\"", await RenderAsync<OverridesCard>(parameters));
     }
 
     private sealed class NoScripts : IJSRuntime
@@ -397,16 +398,46 @@ public class SimPageOverridesTests
     }
 
     [Fact]
-    public async Task The_Notice_Has_A_Row_For_Each_Override_And_No_Markup_For_None()
+    public async Task The_Notice_Has_A_Line_For_Each_Override_And_No_Markup_For_None()
     {
-        var applied = OverrideCheck.Applied(BuildEditor.NewBuild("Rime"), [Entry("override.ability.frost_bolt.cast_time=4")])!;
+        var applied = OverrideCheck.Applied(BuildEditor.NewBuild("Rime"), [Entry("override.ability.frost_bolt.cast_time=4"), Entry(FrostBolt)])!;
 
-        var notice = await RenderAsync<OverrideNotice>(new() { ["Overrides"] = applied });
+        var notice = System.Net.WebUtility.HtmlDecode(await RenderAsync<OverrideNotice>(new() { ["Overrides"] = applied }));
 
         Assert.Contains("Overridden game values", notice);
-        Assert.Contains("Frost Bolt cast time", notice);
-        Assert.Contains(">4<", notice);
+        Assert.Contains($">override.ability.frost_bolt.cast_time=4\n{FrostBolt}</code></pre>", notice);
         Assert.Equal("", (await RenderAsync<OverrideNotice>(new() { ["Overrides"] = null })).Trim());
+    }
+
+    [Fact]
+    public async Task The_Notice_Of_Several_Runs_Has_A_List_For_Each_Set_Of_Runs()
+    {
+        var build = BuildEditor.NewBuild("Rime");
+        const string castTime = "override.ability.frost_bolt.cast_time=4";
+        var notice = System.Net.WebUtility.HtmlDecode(await RenderAsync<OverrideNotice>(new()
+        {
+            ["Overrides"] = OverrideCheck.Applied(build, [Entry(FrostBolt), Entry(castTime)]),
+            ["RunsOf"] = (Func<AppliedOverride, string>)(o => o.Value == "cast_time" ? "#1: Base" : "Every run"),
+        }));
+
+        Assert.Matches($"(?s)<h4[^>]*>Every run</h4>.*{System.Text.RegularExpressions.Regex.Escape(FrostBolt)}</code>.*<h4[^>]*>#1: Base</h4>.*{System.Text.RegularExpressions.Regex.Escape(castTime)}</code>", notice);
+    }
+
+    [Theory]
+    [InlineData(SimExtra.None, null)]
+    [InlineData(SimExtra.Finder, "class=\"finders\"")]
+    [InlineData(SimExtra.Droptimizer, "Tempers on a drop")]
+    [InlineData(SimExtra.BestInBag, "Your bag is empty.")]
+    [InlineData(SimExtra.Customizations, "Kinds to change")]
+    public async Task The_Mode_Card_Shows_The_Selected_Mode_Alone(SimExtra mode, string? shown)
+    {
+        string[] bodies = ["class=\"finders\"", "Tempers on a drop", "Your bag is empty.", "Kinds to change"];
+        var page = new SimPageState { Extra = mode };
+        var card = await RenderAsync<ModeCard>(new() { ["State"] = page, ["Heroes"] = Array.Empty<string>(), ["Lists"] = Array.Empty<ActionListEntry>() }, page);
+
+        Assert.Equal(shown == null ? [] : [shown], bodies.Where(card.Contains));
+        Assert.Matches($"aria-selected=\"true\"[^>]*>{ModeCard.Title(mode)}<", card);
+        Assert.Equal(Enum.GetValues<SimExtra>().Length, card.Split("role=\"tab\"").Length - 1);
     }
 
     [Fact]

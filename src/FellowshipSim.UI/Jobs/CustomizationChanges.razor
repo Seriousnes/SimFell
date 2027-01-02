@@ -73,7 +73,6 @@
                     <td class="place"></td>
                     <td class="l total" colspan="2">
                         <strong>Whole change</strong>
-                        <span class="meta">Gain from a separate sim of the first and last build</span>
                     </td>
                     <td class="gain-cell @(View.Best == null ? "" : GainClass)">
                         <strong style="@(View.Best == null ? null : View.RowStyle(View.GainOf(View.Best.Result)))">@(View.Best == null ? "" : View.GainText(View.Best.Result))</strong>
@@ -102,7 +101,6 @@
             </tfoot>
         </table>
     }
-    <p class="hint">@View.RoundsText</p>
 </section>
 <section class="card">
     <h3>@(Best == null ? "Customizations" : "Before and after")</h3>

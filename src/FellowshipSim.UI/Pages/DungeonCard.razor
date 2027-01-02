@@ -76,20 +76,9 @@
         </label>
     </div>
 
-    <div class="affixes" role="group" aria-label="Dungeon affixes">
+    <div class="affixes">
         <span class="affixes-label">Affixes</span>
-        <div class="affix-grid">
-            @foreach (var affix in DungeonAffix.All)
-            {
-                var key = affix.Key;
-                var on = State.Dungeon.Affixes.Contains(key);
-                <label @key="key" class="affix @(on ? "taken" : "")" data-tooltip="@affix.Description">
-                    <input type="checkbox" @bind:get="on" @bind:set="v => SetAffix(key, v)" />
-                    <GameIcon Url="@affix.Icon" Size="28" />
-                    <span class="name">@affix.Name</span>
-                </label>
-            }
-        </div>
+        <MultiSelect Label="Affixes" Options="AffixOptions" OnChange="SetAffix" />
     </div>
 
     <ol class="pulls">
@@ -136,11 +125,7 @@
                         <input @ref="_linkInput" autocomplete="off" spellcheck="false" placeholder="https://www.fellowshiplogs.com/reports/code?fight=6"
                                disabled="@_importBusy" @bind="_importLink" @bind:event="oninput" />
                     </label>
-                    <p class="hint">A report link with its fight. The pulls, their enemies and their durations come from the fight.</p>
-                }
-                else
-                {
-                    <p class="hint">A fight's log link imports on the Damage pattern card: its dungeon, its party and its damage pattern.</p>
+                    <p class="hint">A report link with its fight.</p>
                 }
                 <div class="text-head">
                     <label for="dungeon-import-text">@(LogLink ? "Or a dungeon profile" : "A dungeon profile")</label>
@@ -205,9 +190,12 @@
 
     private int CommentRows => Math.Max(1, (State.Dungeon.Comment ?? "").Split('\n').Length);
 
-    private Task SetAffix(string key, bool on) => Change(State.Dungeon with
+    private IReadOnlyList<SelectOption> AffixOptions =>
+        [.. DungeonAffix.All.Select(a => new SelectOption(a.Key, a.Name, State.Dungeon.Affixes.Contains(a.Key), a.Description, a.Icon))];
+
+    private Task SetAffix(SelectChange change) => Change(State.Dungeon with
     {
-        Affixes = DungeonAffix.All.Select(a => a.Key).Where(k => k == key ? on : State.Dungeon.Affixes.Contains(k)).ToList(),
+        Affixes = DungeonAffix.All.Select(a => a.Key).Where(k => k == change.Key ? change.Selected : State.Dungeon.Affixes.Contains(k)).ToList(),
     });
 
     private Task SetComment(string comment) => Change(State.Dungeon with { Comment = string.IsNullOrWhiteSpace(comment) ? null : comment });

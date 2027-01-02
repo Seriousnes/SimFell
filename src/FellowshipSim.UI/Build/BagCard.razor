@@ -5,10 +5,6 @@
         <button type="button" class="secondary-button small" disabled="@(Editor.GearWorn == 0)" data-tooltip="Add each item worn, with its item level, rarity and tempers" @onclick="AddWorn">Add worn gear</button>
         <button type="button" class="secondary-button small" disabled="@(Entries.Count == 0)" data-tooltip="Remove every item from the bag" @onclick="Clear">Clear</button>
     </div>
-    @if (Entries.Count == 0)
-    {
-        <p class="hint bag-empty">The bag is empty. Add the items you own.</p>
-    }
     <div class="bag-items">
         @foreach (var entry in Entries)
         {

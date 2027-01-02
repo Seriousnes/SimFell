@@ -200,8 +200,8 @@ public sealed class DroptimizerRunTests : IDisposable
         state.UseBuild(RankingFixture.Profile("Rime").Build);
         state.LeftOutDungeons.Clear();
         var every = state.DropCandidateCount;
-        Assert.Equal(state.DropDungeons, state.PickedDungeons);
-        state.LeftOutDungeons.UnionWith(state.DropDungeons.Skip(1));
+        Assert.Equal(state.OfferedDungeons, state.PickedDungeons);
+        state.LeftOutDungeons.UnionWith(state.OfferedDungeons.Skip(1));
         Assert.InRange(state.DropCandidateCount, 1, every - 1);
         state.LeftOutDungeons.UnionWith(state.DropDungeons);
         Assert.Equal(0, state.DropCandidateCount);

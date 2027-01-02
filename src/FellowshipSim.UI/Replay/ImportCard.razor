@@ -23,12 +23,10 @@
                 <div class="linked-bar">
                     @if (State.ShowAllFights)
                     {
-                        <span class="meta">All @fights.Count fights; the link's is outlined.</span>
                         <button type="button" class="link-button" @onclick="() => State.ShowAllFights = false">Show only fight @linked.Id</button>
                     }
                     else
                     {
-                        <span class="meta">The fight from the link.</span>
                         <button type="button" class="link-button" @onclick="() => State.ShowAllFights = true">Show all @fights.Count fights</button>
                     }
                 </div>

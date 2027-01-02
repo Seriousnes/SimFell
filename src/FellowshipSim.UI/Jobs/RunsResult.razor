@@ -15,33 +15,10 @@
 else
 {
     <OverrideNotice Overrides="Overridden" RunsOf="RunsWith" />
-    <div class="tiles">
-        <div class="tile">
-            <span>@BaseName</span>
-            <strong>@FormatNumber(Base.Result.MeanDps) DPS</strong>
-            <em>@(BaseName == BaselineName ? Base.Label : "what the others are measured against")</em>
-        </div>
-        <div class="tile">
-            <span>Best change</span>
-            <strong class="@(Verdict(Best) == 0 ? "same" : "")" style="@StyleOf(Best)">@Signed(Change(Best))</strong>
-            <em>@(Best == Base ? "nothing beat it" : Best.Label)</em>
-        </div>
-        <div class="tile">
-            <span>Better</span>
-            <strong class="gain">@Others.Count(r => Verdict(r) > 0) of @Others.Count</strong>
-            <em>a real gain, not chance</em>
-        </div>
-        <div class="tile">
-            <span>Too close to call</span>
-            <strong>@Others.Count(r => Verdict(r) == 0)</strong>
-            <em>could be chance either way</em>
-        </div>
-    </div>
 
     <section class="card">
         <div class="card-head">
             <h3>Sim Results</h3>
-            <span class="legend"><i class="gain"></i>Better <i class="same"></i>Too close to call <i class="loss"></i>Worse <span data-tooltip="Each sim is many random fights, so its DPS wobbles a little. The thin line around a bar is how far chance alone could move it.">· thin line: how far chance could move it</span></span>
         </div>
         <div class="scroll">
             <table>
@@ -49,7 +26,6 @@ else
                     <tr>
                         <th>#</th>
                         <th class="l">Run</th>
-                        <th>DPS</th>
                         @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
                         {
                             <th data-tooltip="External healing required a second: the health the hero lost and the damage others' absorbs took, less its own effective heals on itself up to the health it lost since it was last at full health. Lower is better.">EHRPS</th>
@@ -72,7 +48,6 @@ else
                         }
                         <th data-tooltip="@($"Against the {BaseName.ToLowerInvariant()}")">Change</th>
                         <th class="change-head"></th>
-                        <th class="l" data-tooltip="Better or Worse when the change is bigger than chance alone could make it">Verdict</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -98,17 +73,6 @@ else
                                 @if (run.Result.Overrides is { Count: > 0 })
                                 {
                                     <span class="tag overrides">Overrides</span>
-                                }
-                            </td>
-                            <td class="two">
-                                <strong>@FormatNumber(run.Result.MeanDps)</strong>
-                                @if (Primary && run.Result.PrimaryTargetDps is { } primary)
-                                {
-                                    <span data-tooltip="The DPS to the first target alone">@FormatNumber(primary) main target</span>
-                                }
-                                @if (Boss && run.Result.BossDps is { } boss)
-                                {
-                                    <span data-tooltip="The DPS to bosses over the time of boss fighting">@FormatNumber(boss) bosses</span>
                                 }
                             </td>
                             @if (Runs.Any(r => r.Result.MeanExternalHealingRequired != null))
@@ -161,12 +125,6 @@ else
                                     }
                                 </div>
                             </td>
-                            <td class="l">
-                                @if (!isBase)
-                                {
-                                    <span class="verdict @Class(run)" data-tooltip="@VerdictTitle(run)">@VerdictText(run)</span>
-                                }
-                            </td>
                             <td>
                                 <div class="buttons">
                                     @if (!isBase)
@@ -203,7 +161,6 @@ else
 
     private string? _loaded;
 
-    private const double PrimaryTargetShownBelowShare = 0.999;
     private const double RangePaddingShare = 0.05;
     private const double MinimumRangePadding = 0.1;
 
@@ -212,29 +169,29 @@ else
 
     private static readonly AppliedOverride[] NoOverrides = [];
 
-    private static IEnumerable<AppliedOverride> OverridesOf(SimRun run) => (run.Result.Overrides ?? NoOverrides).Select(o => o with { Line = "" });
+    private static IReadOnlyList<AppliedOverride> OverridesOf(SimRun run) => run.Result.Overrides ?? NoOverrides;
 
-    private IReadOnlyList<AppliedOverride> Overridden => [.. Runs.SelectMany(OverridesOf).Distinct()];
+    private static AppliedOverride ValueOf(AppliedOverride overridden) => overridden with { Line = "" };
+
+    private IReadOnlyList<AppliedOverride> Overridden => [.. Runs.SelectMany(OverridesOf).DistinctBy(ValueOf)];
+
+    private IReadOnlyList<SimRun> Ranked => [Base, .. Others.OrderByDescending(r => r.Result.MeanDps)];
 
     private string RunsWith(AppliedOverride overridden)
     {
-        var runs = Runs.Where(r => OverridesOf(r).Contains(overridden)).ToList();
+        var runs = Ranked.Index().Where(r => OverridesOf(r.Item).Select(ValueOf).Contains(ValueOf(overridden))).ToList();
         return runs.Count == Runs.Count ? "Every run"
-            : runs.Count <= MostNamedRuns ? string.Join(", ", runs.Select(r => r.Label))
-            : $"{runs.Count} of {CompareCard.Runs(Runs.Count)}";
+            : runs.Count <= MostNamedRuns ? string.Join(", ", runs.Select(r => $"{PlaceOf(r.Index)}: {r.Item.Label}"))
+            : string.Join(", ", runs.Select(r => PlaceOf(r.Index)));
     }
+
+    private string PlaceOf(int rank) => rank == 0 ? BaseName : $"#{rank}";
 
     private SimRun Base => Runs[0];
 
     private string BaseName => Base.Label == SimRun.CurrentBuildLabel ? SimRun.CurrentBuildLabel : BaselineName;
 
     private IReadOnlyList<SimRun> Others => Runs.Skip(1).ToList();
-
-    private SimRun Best => Others.Where(r => Change(r) > 0).MaxBy(r => r.Result.MeanDps) ?? Base;
-
-    private bool Primary => Runs.Any(r => r.Result.PrimaryTargetDps is { } targetDps && targetDps > 0 && targetDps < r.Result.MeanDps * PrimaryTargetShownBelowShare);
-
-    private bool Boss => Runs.Any(r => r.Result.BossDps is > 0);
 
     private bool Heroes => Runs.Select(r => r.Hero).Distinct(StringComparer.OrdinalIgnoreCase).Count() > 1;
 
@@ -254,12 +211,6 @@ else
         new(RankMeasure.Dps, Change(run), Base.Result.MeanDps > 0 ? DifferenceMargin(run) / Base.Result.MeanDps * Core.Domain.Percentage.PerFraction : 0);
 
     private string? StyleOf(SimRun run) => GainScale.Of(Others.Select(GainOf)).StyleOf(GainOf(run));
-
-    private string VerdictText(SimRun run) => Verdict(run) switch { > 0 => "Better", < 0 => "Worse", _ => "Too close to call" };
-
-    private string VerdictTitle(SimRun run) =>
-        $"{SignedN(run.Result.MeanDps - Base.Result.MeanDps)} DPS; chance alone could move it by up to {FormatNumber(DifferenceMargin(run))} DPS " +
-        $"over {FormatNumber(run.Result.Iterations)} fights, so the change is {(Verdict(run) == 0 ? "no bigger than chance" : "bigger than chance (95% sure)")}.";
 
     private string Class(SimRun run) => run == Base ? "same" : Verdict(run) switch { > 0 => "gain", < 0 => "loss", _ => "same" };
 

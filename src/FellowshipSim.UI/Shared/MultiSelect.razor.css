@@ -1,0 +1,164 @@
+.control {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 5px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--input);
+}
+
+.control.open,
+.control:hover {
+  border-color: var(--accent);
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 2px 4px 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--selected);
+  color: var(--heading);
+  font-size: 13px;
+}
+
+.badge.invalid {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.remove {
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.remove:hover {
+  background: var(--row-hover);
+  color: var(--text);
+}
+
+.trigger {
+  display: flex;
+  flex: 1 1 40px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 4px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.chevron {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  margin-left: auto;
+}
+
+.trigger:focus-visible {
+  outline: none;
+}
+
+.control:has(.trigger:focus-visible),
+.remove:focus-visible,
+.search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.popup {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 9;
+  width: min(360px, 100%);
+  padding: 6px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.25);
+}
+
+.search {
+  display: block;
+  width: calc(100% - 12px);
+  height: 32px;
+  margin: 0 6px 4px;
+  padding: 0 8px;
+  font-size: 14px;
+}
+
+.popup ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.popup > ul {
+  max-height: min(50vh, 420px);
+  overflow-y: auto;
+}
+
+[role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+[role="option"][hidden] {
+  display: none;
+}
+
+[role="option"]:hover {
+  background: var(--row-hover);
+}
+
+[role="option"][aria-selected="true"] {
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+[role="option"].on {
+  color: var(--heading);
+}
+
+.name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.check {
+  flex: none;
+  width: 14px;
+}
+
+.none {
+  padding: 6px 12px;
+  color: var(--muted);
+  font-size: 14px;
+}

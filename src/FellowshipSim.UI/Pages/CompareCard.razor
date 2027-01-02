@@ -4,89 +4,74 @@
 @inject SimPageState State
 @inject ProfileStore Profiles
 @inject Visitor Visitor
-<Card>
-    <div class="head">
-        <label class="switch">
-            <input type="checkbox" checked="@On" @onchange="Toggle" />
-            <span class="switch-title">Compare</span>
-        </label>
-        @if (!On)
-        {
-            <span class="meta">Off. Enable Compare to sim two or more builds and action lists. One mode is on at a time.</span>
-        }
-    </div>
-    <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <p class="hint">Each row is one run: a build with an action list. A new row's list starts as its hero's Default, and the list menu shows only that hero's lists. Row 1 is the baseline the results compare against. While Compare is on, the Selected APL picker on 2. Modes is disabled.</p>
-        @if (_error != null)
-        {
-            <p class="field-error">@_error</p>
-        }
-        <ol class="rows">
-            @for (var i = 0; i < State.CompareRows.Count; i++)
+@if (_error != null)
+{
+    <p class="field-error">@_error</p>
+}
+<ol class="rows">
+    @for (var i = 0; i < State.CompareRows.Count; i++)
+    {
+        var row = State.CompareRows[i];
+        var hero = HeroOf(row);
+        var problem = State.OverridesProblem(row);
+        var open = _open.Contains(row);
+        <li @key="row" class="compare-row @(i == 0 ? "base" : "")">
+            <span class="num">@(i + 1)</span>
+            <span class="hero">@hero</span>
+            <select aria-label="Build" @bind:get="BuildValue(row)" @bind:set="v => PickBuild(row, v)">
+                <option value="">Current build (@State.Build.Name)</option>
+                @if (row.Copy is { } copy)
+                {
+                    <option value="@CopyValue">@copy.Build.Name</option>
+                }
+                @foreach (var saved in _saved)
+                {
+                    <option @key="saved" value="@BuildValue(saved)">@saved.Name · @saved.Hero</option>
+                }
+            </select>
+            <select aria-label="Action list" @bind="row.ListValue">
+                @if (row.ListValue.Length == 0 || row.HasOwnList)
+                {
+                    <option value="">@State.OwnListName(row)</option>
+                }
+                @foreach (var list in Lists.Where(l => l.Hero.Equals(hero, StringComparison.OrdinalIgnoreCase)))
+                {
+                    <option @key="Sim.ListValue(list)" value="@Sim.ListValue(list)">@list.Name@(list.Shared ? " (shared)" : "")</option>
+                }
+            </select>
+            <button type="button" class="secondary-button overrides @(problem != null ? "invalid" : "")" aria-expanded="@(open ? "true" : "false")"
+                    data-tooltip="The game values this run alone replaces" @onclick="() => ToggleOverrides(row)">Overrides@(row.Overrides.Count > 0 ? $" ({row.Overrides.Count})" : "")</button>
+            <span class="end">
+                @if (i == 0)
+                {
+                    <span class="tag">baseline</span>
+                }
+                <button type="button" class="remove" data-tooltip="Remove this run" aria-label="Remove run @(i + 1)" @onclick="() => Remove(row)">✕</button>
+            </span>
+            @if (open)
             {
-                var row = State.CompareRows[i];
-                var hero = HeroOf(row);
-                var problem = State.OverridesProblem(row);
-                var open = _open.Contains(row);
-                <li @key="row" class="compare-row @(i == 0 ? "base" : "")">
-                    <span class="num">@(i + 1)</span>
-                    <span class="hero">@hero</span>
-                    <select aria-label="Build" @bind:get="BuildValue(row)" @bind:set="v => PickBuild(row, v)">
-                        <option value="">Current build (@State.Build.Name)</option>
-                        @if (row.Copy is { } copy)
-                        {
-                            <option value="@CopyValue">@copy.Build.Name</option>
-                        }
-                        @foreach (var saved in _saved)
-                        {
-                            <option @key="saved" value="@BuildValue(saved)">@saved.Name · @saved.Hero</option>
-                        }
-                    </select>
-                    <select aria-label="Action list" @bind="row.ListValue">
-                        @if (row.ListValue.Length == 0 || row.HasOwnList)
-                        {
-                            <option value="">@State.OwnListName(row)</option>
-                        }
-                        @foreach (var list in Lists.Where(l => l.Hero.Equals(hero, StringComparison.OrdinalIgnoreCase)))
-                        {
-                            <option @key="Sim.ListValue(list)" value="@Sim.ListValue(list)">@list.Name@(list.Shared ? " (shared)" : "")</option>
-                        }
-                    </select>
-                    <button type="button" class="secondary-button overrides @(problem != null ? "invalid" : "")" aria-expanded="@(open ? "true" : "false")"
-                            data-tooltip="The game values this run alone replaces" @onclick="() => ToggleOverrides(row)">Overrides@(row.Overrides.Count > 0 ? $" ({row.Overrides.Count})" : "")</button>
-                    <span class="end">
-                        @if (i == 0)
-                        {
-                            <span class="tag">baseline</span>
-                        }
-                        <button type="button" class="remove" data-tooltip="Remove this run" aria-label="Remove run @(i + 1)" @onclick="() => Remove(row)">✕</button>
-                    </span>
-                    @if (open)
-                    {
-                        <div class="editor">
-                            <SettingLinesTabs State="State" Keys="SimPageState.OverrideKeys" Overrides="row.OverrideLines" Build="State.BuildOf(row)"
-                                              CheckBuilds="() => State.BuildOf(row) is { } build ? [build] : []" OnChanged="OnChanged"
-                                              Placeholder="override.ability.frost_bolt.coefficient=2.2">
-                                <OverrideFields Build="State.BuildOf(row)" Overrides="row.Overrides" Problem="entry => State.OverrideProblem(row, entry)"
-                                                OnChange="overrides => SetOverrides(row, overrides)" />
-                            </SettingLinesTabs>
-                        </div>
-                    }
-                    else if (problem != null)
-                    {
-                        <p class="field-error">@problem</p>
-                    }
-                </li>
+                <div class="editor">
+                    <SettingLinesTabs State="State" Keys="SimPageState.OverrideKeys" Overrides="row.OverrideLines" Build="State.BuildOf(row)"
+                                      CheckBuilds="() => State.BuildOf(row) is { } build ? [build] : []" OnChanged="OnChanged"
+                                      Placeholder="override.ability.frost_bolt.coefficient=2.2">
+                        <OverrideFields Build="State.BuildOf(row)" Overrides="row.Overrides" Problem="entry => State.OverrideProblem(row, entry)"
+                                        OnChange="overrides => SetOverrides(row, overrides)" />
+                    </SettingLinesTabs>
+                </div>
             }
-        </ol>
-        <div class="adds">
-            <button type="button" class="add" @onclick="AddRun">+ Add a run</button>
-            <button type="button" class="add" disabled="@(_saved.Count == 0)" @onclick="AddEverySavedBuild">+ Every saved build</button>
-            <button type="button" class="add" @onclick="AddEverySavedList">+ Every saved action list</button>
-            <button type="button" class="clear" disabled="@(State.CompareRows.Count == 0)" @onclick="ClearAll">Clear all</button>
-        </div>
-    </div>
-</Card>
+            else if (problem != null)
+            {
+                <p class="field-error">@problem</p>
+            }
+        </li>
+    }
+</ol>
+<div class="adds">
+    <button type="button" class="add" @onclick="AddRun">+ Add a run</button>
+    <button type="button" class="add" disabled="@(_saved.Count == 0)" @onclick="AddEverySavedBuild">+ Every saved build</button>
+    <button type="button" class="add" @onclick="AddEverySavedList">+ Every saved action list</button>
+    <button type="button" class="clear" disabled="@(State.CompareRows.Count == 0)" @onclick="ClearAll">Clear all</button>
+</div>
 
 @code {
     [Parameter, EditorRequired] public IReadOnlyList<string> Heroes { get; set; } = [];
@@ -100,8 +85,6 @@
     private string? _error;
 
     private const string CopyValue = "copy";
-
-    private bool On => State.Extra == SimExtra.Compare;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -163,14 +146,6 @@
 
     private static string DefaultList(string hero) => $"builtin/{hero}/{DefaultActionLists.DefaultName}";
 
-    private async Task Toggle(ChangeEventArgs change)
-    {
-        var on = change.Value is true;
-        State.Extra = on ? SimExtra.Compare : SimExtra.None;
-        if (on && State.CompareRows.Count == 0) AddRun();
-        await OnChanged.InvokeAsync();
-    }
-
     private async Task PickBuild(CompareRow row, string? value)
     {
         if (value == CopyValue) return;
@@ -183,7 +158,9 @@
         await OnChanged.InvokeAsync();
     }
 
-    private void AddRun() => State.CompareRows.Add(new CompareRow { ListValue = DefaultList(State.Build.Hero) });
+    public static CompareRow NewRun(string hero) => new() { ListValue = DefaultList(hero) };
+
+    private void AddRun() => State.CompareRows.Add(NewRun(State.Build.Hero));
 
     private async Task AddEverySavedBuild()
     {

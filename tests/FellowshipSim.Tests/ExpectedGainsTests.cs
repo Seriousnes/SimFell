@@ -183,23 +183,30 @@ public class ExpectedGainsTests
     }
 
     [Fact]
-    public void The_Page_Picks_The_Offered_Dungeons_Again_After_A_Change_Of_Difficulty_League_Or_Hero()
+    public void The_Page_Keeps_The_Dungeons_Picked_After_A_Change_Of_Difficulty_And_Picks_The_Offered_Ones_After_A_Change_Of_League_Or_Hero()
     {
         string[] seven = ["Empyrean Sands", "Sailor's Abyss", "Stormwatch", "Urrak Markets"];
         var state = new SimPageState();
         Assert.Equal(seven, state.PickedDungeons);
         Assert.Equal(13, state.DropDungeons.Count);
-        state.LeftOutDungeons.Clear();
+        Assert.Null(state.DungeonsProblem);
+        state.DropRun = state.DropRun with { Difficulty = 12 };
+        Assert.Equal("Some dungeons not available at this difficulty", state.DungeonsProblem);
+        Assert.Equal(["Stormwatch", "Urrak Markets"], state.PickedDungeons);
+        Assert.Equal(["Scryer's Peak", "Stormwatch", "Urrak Markets", "Wyrmheart"], state.OfferedDungeons);
         state.DropRun = state.DropRun with { Difficulty = 50 };
+        Assert.Empty(state.PickedDungeons);
+        state.PickOfferedDungeons();
+        Assert.Null(state.DungeonsProblem);
         Assert.Equal(["Cithrel's Fall", "Ransack of Drakheim", "The Heart of Tuzari"], state.PickedDungeons);
         state.DropRun = new DungeonRun(League.Pinnacle, 14);
         state.DropRun = DungeonRun.Default;
         Assert.Equal(seven, state.PickedDungeons);
-        state.LeftOutDungeons.Clear();
+        state.LeftOutDungeons.Add("Stormwatch");
         state.DropRun = state.DropRun with { CasualRarity = GearRarity.Rare };
-        Assert.Equal(13, state.PickedDungeons.Count);
+        Assert.Equal(3, state.PickedDungeons.Count);
         state.UseBuild(RankingFixture.Profile("Rime").Build);
-        Assert.Equal(13, state.PickedDungeons.Count);
+        Assert.Equal(3, state.PickedDungeons.Count);
         state.UseBuild(RankingFixture.Profile("Mara").Build);
         Assert.Equal(seven, state.PickedDungeons);
     }

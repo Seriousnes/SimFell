@@ -1,6 +1,6 @@
 namespace FellowshipSim.Engine;
 
-public sealed record SimProfileReport(GamePatch Patch, DateTime CreatedAt, IReadOnlyList<SimProfileReportRow> Rows)
+public sealed record SimProfileReport(GamePatch Patch, string EngineVersion, DateTime CreatedAt, IReadOnlyList<SimProfileReportRow> Rows)
 {
     public bool SharesHero(SimProfileReportRow row) => Rows.Count(r => r.Hero == row.Hero) > 1;
 

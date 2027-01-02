@@ -4,15 +4,14 @@
         <label class="choice @(State.Mode == SimMode.TrainingDummies ? "on" : "")">
             <input type="radio" name="@_group" checked="@(State.Mode == SimMode.TrainingDummies)" @onchange="() => State.Mode = SimMode.TrainingDummies" />
             <strong>Training dummies</strong>
-            <span class="meta">Training dummies for the full fight. With two or more dummies, the report also shows the DPS to the first dummy.</span>
         </label>
         <label class="choice @(State.Mode == SimMode.Dungeon ? "on" : "")">
             <input type="radio" name="@_group" checked="@(State.Mode == SimMode.Dungeon)" @onchange="() => State.Mode = SimMode.Dungeon" />
             <strong>Dungeon</strong>
-            <span class="meta">Trash pulls and boss pulls in sequence. Each pull ends when its enemies die. The report also shows the DPS to bosses.</span>
         </label>
     </div>
 </Card>
+@AfterFight
 
 @if (State.Mode == SimMode.Dungeon)
 {
@@ -68,6 +67,8 @@
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter] public RenderFragment? AfterFight { get; set; }
 
     [Parameter] public RenderFragment? MoreSettings { get; set; }
 

@@ -100,9 +100,10 @@ ability has five more values:
 - A number that gives a fight no end, an error or no finite result, or a fight that takes over 10 seconds of real time (60 in
   the browser app), ends the sim with one problem that names its overrides:
   `The fight has no end with these overrides: talent.bursting_swallows.proc_chance=1`.
-- Results and reports name each override with its default.
-- On the **Sim** page, the **Overrides** card on Modes has the overrides of every run, and **Overrides** on a **Compare** row
-  those of that run alone. The row's own wins.
+- A sim's result opens with a banner of its override lines. The command line's summary and a ranking's HTML report have each
+  override with its default.
+- On the **Sim** page, the **Overrides** card at the end of Modes has the overrides of every run, and **Overrides** on a
+  **Compare** row those of that run alone. The row's own wins.
 - On the command line, `--override ability.frost_bolt.coefficient=2.2` is the line at the top of each file. It is repeatable.
 - The [editor](VSCODE_EXTENSION.md#overrides-and-copies) completes the names, with each value's default.
 
@@ -304,8 +305,8 @@ where no such line follows, it belongs to the dungeon or the last pull.
 
 ### Affixes
 
-The **Dungeon** card has a tile for each affix with its game description. The engine models these five; the others change
-no enemy or member:
+**Affixes** on the **Dungeon** card is a list to choose from, and each selected affix is a badge with its game description
+and a ✕ to remove it. The engine models these five; the others change no enemy or member:
 
 - `anomalous_orbs`: orbs with an interruptible cast, which take 4 times the damage while not casting and give the hero gem power
   at their death. Enemy lines named `Anomalous Orb` replace the default waves.
@@ -373,8 +374,8 @@ damage, where no party member heals the tank:
 
 ## Gear rankings
 
-Three modes of the **Modes** tab rank changes to the hero's gear, on the fight and the action list of the Sim page. One
-mode is on at a time, and [the command line](#rank-gear-from-the-command-line) has the same three.
+Three tabs of the **Mode** card on **Modes** rank changes to the hero's gear, on the fight and the action list of the Sim
+page. The selected tab is the mode **Run sim** runs, and [the command line](#rank-gear-from-the-command-line) has the same three.
 
 | Question | Ranking |
 | --- | --- |
@@ -389,8 +390,8 @@ A DPS hero ranks by DPS. A tank or a healer ranks by a [focus](#focus-of-a-tank-
 - **The action list** stays the same for every candidate. A ranking shows the best gear for that list, and a large
   change of stats or another Legendary can need another list. Sim the best builds with a list written for them before a
   costly change.
-- **The total** is on each card before a run, and changes with the picks: the items of Droptimizer, the combinations of
-  Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the card has a warning:
+- **The total** is on each mode's tab before a run, and changes with the picks: the items of Droptimizer, the combinations of
+  Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the tab has a warning:
   the run takes long, and fewer picks give a faster result.
 - **[Overrides](#overrides)** apply to the current build and to every candidate. An override of a record a candidate lacks,
   such as a Legendary it takes off, is left out for that candidate alone.
@@ -401,9 +402,10 @@ Droptimizer sims the current build with one drop at a time, in each slot the ite
 
 - **Run.** The league and the difficulty set the item levels and the rarities of the drops, and the card shows them. The
   default is Eternal 7. From Eternal 7 on, the drops are the same at every difficulty.
-- **Dungeons.** An Eternal run drops the items of its dungeon. The card picks the dungeons the game offers at the
-  difficulty and marks the others `not at <difficulty>`. **Offered** picks them again. A Pinnacle or a Casual run drops
-  the items of every dungeon.
+- **Dungeons.** An Eternal run drops the items of its dungeon. The list has the dungeons the game offers at the
+  difficulty, and **All** picks each of them. A dungeon picked before a change of difficulty keeps its badge. It is
+  red when the new difficulty has no such dungeon, and **Run sim** is off until it is removed. A Pinnacle or a Casual run
+  drops the items of every dungeon.
 - **Casual.** The drops are for the slots at the build's lowest item level. The game data has no rarity for them, so the
   player picks it (Epic).
 - **Tempers.** Each drop has its most tempers. A row's gain then includes the tempers the item worn lacks.
@@ -514,13 +516,16 @@ Each row is one build against the current build:
 - **Margin** is the gain's margin of error at 95% confidence.
 - **Color**: a better result is green to blue, and a worse one is yellow to red. In each column the best result of the ranking is the bluest
   and the worst is the reddest. A result within its margin is gray.
+- **Order**: rows that reached a later stage are first, and the rows of one stage are in the order of their gain.
+- **Current build** has its own place among the rows. **Go to current build** goes to it.
+
+Each row of the HTML report and of the command line's summary also has:
+
 - **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
 - **Loss**: a Better row with a loss of DPS, HPS or EHRPS above its margin names it, such as `−15.30% HPS`, or `+15.30% EHRPS` for a tank.
-- **Stage** is the last stage of the row. Rows that reached a later stage are first, and the rows of one stage are in the
-  order of their gain.
-- **Current build** has its own place among the rows. **Go to current build** goes to it.
+- **Stage** is the last stage of the row.
 
 **Run details** has the fight, the counts of fights and candidates, the time taken, the engine version and the seed.
 
@@ -687,7 +692,7 @@ files, with the profiles in the order of the files:
 dotnet run --project src/FellowshipSim.Cli -c Release -- merge rime.json mara.json --format html --output report.html
 ```
 
-`--format` is `json` (the default) or `html`, and the files are of one patch.
+`--format` is `json` (the default) or `html`, and the files are of one patch and one engine version.
 
 ### Profiles and reports of a patch
 
@@ -698,4 +703,6 @@ each gear slot and no stat line.
 publishes the reports at https://simfelldev.github.io/SimFell/reports/.
 It then posts an image of each patch's charts, with a link to the report, to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
 message for each patch. A later run edits the patch's message, whose ID the workflow commits to
-`.github/discord-messages/<patch>.txt`.
+`.github/discord-messages/<patch>.txt`. The Release workflow starts the Reports workflow after each release.
+
+The reports, their index page and the Discord message name the version of SimFell, the latest release at the workflow's commit.
