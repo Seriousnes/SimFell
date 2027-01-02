@@ -695,9 +695,9 @@ dotnet run --project src/FellowshipSim.Cli -c Release -- merge rime.json mara.js
 each gear slot and no stat line.
 `tools/write-reports.sh <patch>` sims the folder on the `Default` dungeon into `reports/<patch>.html` and
 `reports/<patch>.json`. The Reports workflow sims each profile in a job of its own, all with one seed, merges the results and
-publishes the reports at https://simfelldev.github.io/SimFell/reports/. The Release workflow starts it after each release.
+publishes the reports at https://simfelldev.github.io/SimFell/reports/.
 It then posts an image of each patch's charts, with a link to the report, to Discord through the webhook in the `DISCORD_REPORTS_WEBHOOK` secret, one
 message for each patch. A later run edits the patch's message, whose ID the workflow commits to
-`.github/discord-messages/<patch>.txt`.
+`.github/discord-messages/<patch>.txt`. The Release workflow starts the Reports workflow after each release.
 
 The reports, their index page and the Discord message name the version of SimFell, the latest release at the workflow's commit.
