@@ -85,7 +85,6 @@ else
                             <th data-tooltip="The difference between the row and row 1, in percent of the current build">@RankingView.FromBestTitle</th>
                         }
                         <th class="change-head">@_view.GainTitle</th>
-                        <th class="l" data-tooltip="Better or Worse when the gain or loss is bigger than chance alone could make it">Verdict</th>
                         <th></th>
                     </tr>
                 </thead>
@@ -197,21 +196,6 @@ else
                                             <i class="whisker" style="@Span(Percent(Gain(line.Result) - Margin(line.Result)), Percent(Gain(line.Result) + Margin(line.Result)))"></i>
                                         </div>
                                     </td>
-                                    <td class="l verdict-cell">
-                                        <span class="verdict @Class(line.Result)" data-tooltip="@_view.VerdictTip(line.Result)">@_view.VerdictText(line.Result)</span>
-                                        @if (line.TiesTheBest && _view.Best != null)
-                                        {
-                                            <span class="tag" data-tooltip="The difference to the best row could be chance">@RankingView.TieText</span>
-                                        }
-                                        @if (_view.LossOf(line.Result) is { } loss)
-                                        {
-                                            <span class="loses" style="@_view.RowStyle(loss)"><Icon Shape="IconShape.Warning" />@_view.LossText(loss)</span>
-                                        }
-                                        @if (_view.StageOf(line.Result) is { } stage)
-                                        {
-                                            <span class="stage" data-tooltip="@($"The last stage of the row. {stage.Tip}")">@stage.Name</span>
-                                        }
-                                    </td>
                                     <td class="row-buttons">
                                         <div class="buttons">
                                             <button type="button" class="secondary-button load" @onclick="() => Load(line)">Load</button>
@@ -275,8 +259,8 @@ else
 
     private const double RangePaddingShare = 0.05;
     private const double MinimumRangePadding = 0.1;
-    private const int BagColumns = 7;
-    private const int DropColumns = 8;
+    private const int BagColumns = 6;
+    private const int DropColumns = 7;
 
     private readonly HashSet<string> _closed = [];
     private readonly Dictionary<RankingGroup, ElementReference> _currentBuilds = [];
@@ -380,7 +364,6 @@ else
                 @SideCell(_view.FromBest(_view.Base), RankingView.FromBestTitle, _view.FromBestStyle)
             }
             <td class="change"><div class="track"><i class="zero" style="left: @FormatPosition(Position(0))%"></i></div></td>
-            <td class="l verdict-cell"></td>
             <td class="row-buttons">
                 <div class="buttons">
                     <button type="button" class="secondary-button" @onclick="() => ShowReport(null)">View report</button>

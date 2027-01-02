@@ -151,11 +151,6 @@ td.same {
   color: var(--muted);
 }
 
-.tag {
-  border-color: var(--accent);
-  color: var(--heading);
-}
-
 .buttons {
   display: flex;
   justify-content: flex-end;
@@ -180,24 +175,6 @@ td.same {
   align-items: center;
   gap: 6px 12px;
   margin-top: 12px;
-}
-
-.verdict {
-  display: inline-block;
-  padding: 2px 10px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-
-.verdict.gain {
-  border-color: var(--accent);
-  background: var(--selected);
-}
-
-.verdict.loss {
-  border-color: rgb(248 113 145 / 0.5);
 }
 
 td.change {
@@ -371,24 +348,6 @@ td.item > * {
   font-size: 11px;
 }
 
-.loses,
-.stage {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: fit-content;
-  margin-top: 4px;
-  font-size: 11px;
-}
-
-.loses {
-  font-weight: 600;
-}
-
-.stage {
-  color: var(--muted);
-}
-
 .details {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
@@ -410,7 +369,6 @@ td.item > * {
 
 .mean,
 .gain-cell,
-.verdict-cell,
 .row-buttons {
   white-space: nowrap;
 }
@@ -423,14 +381,6 @@ td.item > * {
 .gain-cell span {
   display: block;
   color: var(--muted);
-  font-size: 11px;
-}
-
-.tag {
-  display: block;
-  width: fit-content;
-  margin-top: 4px;
-  color: var(--heading);
   font-size: 11px;
 }
 
@@ -548,29 +498,19 @@ td.item > * {
     padding: 6px 0;
   }
 
-  tr.base .change,
-  tr.base .verdict-cell {
+  tr.base .change {
     display: none;
   }
 
   .row-buttons {
     order: 3;
     flex: 0 0 170px;
+    margin-left: auto;
   }
 
   .track .zero {
     top: 0;
     bottom: 0;
-  }
-
-  td.verdict-cell {
-    display: flex;
-    order: 1;
-    flex: 0 0 340px;
-    flex-wrap: wrap;
-    min-height: 29px;
-    align-items: center;
-    gap: 4px 10px;
   }
 
   .bag .mean {
@@ -587,20 +527,8 @@ td.item > * {
     align-self: center;
   }
 
-  .bag .verdict-cell {
-    order: 0;
-    flex: 1 0 calc(100% - 240px);
-    padding-left: 36px;
-  }
-
   .bag .row-buttons {
     order: 0;
-  }
-
-  .verdict-cell .tag,
-  .verdict-cell .loses,
-  .verdict-cell .stage {
-    margin-top: 0;
   }
 }
 
@@ -630,13 +558,6 @@ td.item > * {
   .bag .change {
     order: 0;
     flex: 1 0 100%;
-  }
-
-  td.verdict-cell,
-  .bag .verdict-cell {
-    padding-left: 0;
-    order: 0;
-    flex: 1 1 150px;
   }
 
   .row-buttons {

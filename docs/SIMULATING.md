@@ -514,13 +514,16 @@ Each row is one build against the current build:
 - **Margin** is the gain's margin of error at 95% confidence.
 - **Color**: a better result is green to blue, and a worse one is yellow to red. In each column the best result of the ranking is the bluest
   and the worst is the reddest. A result within its margin is gray.
+- **Order**: rows that reached a later stage are first, and the rows of one stage are in the order of their gain.
+- **Current build** has its own place among the rows. **Go to current build** goes to it.
+
+Each row of the HTML report and of the command line's summary also has:
+
 - **Verdict** is **Better** or **Worse** when the gain or the loss is above its margin, else **Too close to call**.
   About 1 in 20 rows equal to the current build is outside its margin by chance.
 - **Tie with the best**: the difference to the first row is within their margin. Chance could explain the order of ties.
 - **Loss**: a Better row with a loss of DPS, HPS or EHRPS above its margin names it, such as `−15.30% HPS`, or `+15.30% EHRPS` for a tank.
-- **Stage** is the last stage of the row. Rows that reached a later stage are first, and the rows of one stage are in the
-  order of their gain.
-- **Current build** has its own place among the rows. **Go to current build** goes to it.
+- **Stage** is the last stage of the row.
 
 **Run details** has the fight, the counts of fights and candidates, the time taken, the engine version and the seed.
 
