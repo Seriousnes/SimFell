@@ -11,6 +11,7 @@
         </label>
     </div>
 </Card>
+@AfterFight
 
 @if (State.Mode == SimMode.Dungeon)
 {
@@ -66,6 +67,8 @@
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
+
+    [Parameter] public RenderFragment? AfterFight { get; set; }
 
     [Parameter] public RenderFragment? MoreSettings { get; set; }
 

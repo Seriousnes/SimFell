@@ -100,9 +100,10 @@ ability has five more values:
 - A number that gives a fight no end, an error or no finite result, or a fight that takes over 10 seconds of real time (60 in
   the browser app), ends the sim with one problem that names its overrides:
   `The fight has no end with these overrides: talent.bursting_swallows.proc_chance=1`.
-- Results and reports name each override with its default.
-- On the **Sim** page, the **Overrides** card on Modes has the overrides of every run, and **Overrides** on a **Compare** row
-  those of that run alone. The row's own wins.
+- A sim's result opens with a banner of its override lines. The command line's summary and a ranking's HTML report have each
+  override with its default.
+- On the **Sim** page, the **Overrides** card at the end of Modes has the overrides of every run, and **Overrides** on a
+  **Compare** row those of that run alone. The row's own wins.
 - On the command line, `--override ability.frost_bolt.coefficient=2.2` is the line at the top of each file. It is repeatable.
 - The [editor](VSCODE_EXTENSION.md#overrides-and-copies) completes the names, with each value's default.
 
@@ -373,8 +374,8 @@ damage, where no party member heals the tank:
 
 ## Gear rankings
 
-Three modes of the **Modes** tab rank changes to the hero's gear, on the fight and the action list of the Sim page. One
-mode is on at a time, and [the command line](#rank-gear-from-the-command-line) has the same three.
+Three tabs of the **Mode** card on **Modes** rank changes to the hero's gear, on the fight and the action list of the Sim
+page. The selected tab is the mode **Run sim** runs, and [the command line](#rank-gear-from-the-command-line) has the same three.
 
 | Question | Ranking |
 | --- | --- |
@@ -389,8 +390,8 @@ A DPS hero ranks by DPS. A tank or a healer ranks by a [focus](#focus-of-a-tank-
 - **The action list** stays the same for every candidate. A ranking shows the best gear for that list, and a large
   change of stats or another Legendary can need another list. Sim the best builds with a list written for them before a
   costly change.
-- **The total** is on each card before a run, and changes with the picks: the items of Droptimizer, the combinations of
-  Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the card has a warning:
+- **The total** is on each mode's tab before a run, and changes with the picks: the items of Droptimizer, the combinations of
+  Best in bag, and the changes in the first round of the customization optimizer. Above 300,000 the tab has a warning:
   the run takes long, and fewer picks give a faster result.
 - **[Overrides](#overrides)** apply to the current build and to every candidate. An override of a record a candidate lacks,
   such as a Legendary it takes off, is left out for that candidate alone.

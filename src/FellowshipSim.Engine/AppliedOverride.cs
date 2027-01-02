@@ -6,6 +6,8 @@ public sealed record AppliedOverride(string Line, string Record, string Value, d
 {
     public string Title() => $"{Record} {ValueText(Value)}";
 
+    public string LineText() => $"{Line}={AbilityFields.Text(Amount)}";
+
     public string Text() => $"{Title()} {AbilityFields.Text(Amount)}";
 
     public string GameText() => $"{Text()} (game {AbilityFields.Text(Default)})";

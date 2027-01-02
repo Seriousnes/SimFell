@@ -157,30 +157,19 @@
     text-transform: uppercase;
   }
 
-  .override-notice table {
-    align-self: flex-start;
-    border-collapse: collapse;
-    font-size: 13px;
-    font-variant-numeric: tabular-nums;
+  .override-notice pre {
+    margin: 0;
+    overflow-x: auto;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    font: 13px/1.5 var(--code-font);
+    white-space: pre;
   }
 
-  .override-notice th,
-  .override-notice td {
-    padding: 4px 24px 4px 0;
-    text-align: right;
-  }
-
-  .override-notice th {
-    color: var(--muted);
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-  }
-
-  .override-notice :is(th, td):first-child {
-    text-align: left;
-    overflow-wrap: anywhere;
+  .override-notice code {
+    font: inherit;
   }
 
   .tiles {

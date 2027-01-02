@@ -1,20 +1,7 @@
-.head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-}
-
-.start {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-}
-
-.body.off {
-  opacity: 0.45;
+.with {
+  margin: 14px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .finders {

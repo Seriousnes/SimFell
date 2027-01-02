@@ -169,17 +169,23 @@ else
 
     private static readonly AppliedOverride[] NoOverrides = [];
 
-    private static IEnumerable<AppliedOverride> OverridesOf(SimRun run) => (run.Result.Overrides ?? NoOverrides).Select(o => o with { Line = "" });
+    private static IReadOnlyList<AppliedOverride> OverridesOf(SimRun run) => run.Result.Overrides ?? NoOverrides;
 
-    private IReadOnlyList<AppliedOverride> Overridden => [.. Runs.SelectMany(OverridesOf).Distinct()];
+    private static AppliedOverride ValueOf(AppliedOverride overridden) => overridden with { Line = "" };
+
+    private IReadOnlyList<AppliedOverride> Overridden => [.. Runs.SelectMany(OverridesOf).DistinctBy(ValueOf)];
+
+    private IReadOnlyList<SimRun> Ranked => [Base, .. Others.OrderByDescending(r => r.Result.MeanDps)];
 
     private string RunsWith(AppliedOverride overridden)
     {
-        var runs = Runs.Where(r => OverridesOf(r).Contains(overridden)).ToList();
+        var runs = Ranked.Index().Where(r => OverridesOf(r.Item).Select(ValueOf).Contains(ValueOf(overridden))).ToList();
         return runs.Count == Runs.Count ? "Every run"
-            : runs.Count <= MostNamedRuns ? string.Join(", ", runs.Select(r => r.Label))
-            : $"{runs.Count} of {CompareCard.Runs(Runs.Count)}";
+            : runs.Count <= MostNamedRuns ? string.Join(", ", runs.Select(r => $"{PlaceOf(r.Index)}: {r.Item.Label}"))
+            : string.Join(", ", runs.Select(r => PlaceOf(r.Index)));
     }
+
+    private string PlaceOf(int rank) => rank == 0 ? BaseName : $"#{rank}";
 
     private SimRun Base => Runs[0];
 

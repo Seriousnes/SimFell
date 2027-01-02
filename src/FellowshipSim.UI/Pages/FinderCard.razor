@@ -1,52 +1,34 @@
-<Card>
-    <div class="head">
-        <div class="start">
-            <label class="switch">
-                <input type="checkbox" checked="@On" @onchange="Toggle" />
-                <span class="switch-title">Finder</span>
-            </label>
-            @if (State.Overrides.Count > 0)
+@if (State.Overrides.Count > 0)
+{
+    <p class="with">With @AppliedOverride.CountText(State.Overrides.Count)</p>
+}
+<div class="finders" role="radiogroup" aria-label="Finder">
+    @foreach (var kind in Enum.GetValues<FinderKind>())
+    {
+        var selected = kind == State.Finder;
+        <label @key="kind" class="finder @(selected ? "on" : "")">
+            <input type="radio" name="finder" checked="@selected" @onchange="() => Pick(kind)" />
+            <strong>@Title(kind)</strong>
+            <span class="meta">@Describe(kind)</span>
+            @if (Choices(kind) is { Count: > 0 } choices)
             {
-                <span class="meta">With @AppliedOverride.CountText(State.Overrides.Count)</span>
-            }
-        </div>
-        @if (!On)
-        {
-            <span class="meta">Enable Finder to sim changes to your build. One mode is on at a time.</span>
-        }
-    </div>
-    <div class="body @(On ? "" : "off")" inert="@(!On)">
-        <div class="finders" role="radiogroup" aria-label="Finder">
-            @foreach (var kind in Enum.GetValues<FinderKind>())
-            {
-                var selected = On && kind == State.Finder;
-                <label @key="kind" class="finder @(selected ? "on" : "")">
-                    <input type="radio" name="finder" checked="@selected" @onchange="() => Pick(kind)" />
-                    <strong>@Title(kind)</strong>
-                    <span class="meta">@Describe(kind)</span>
-                    @if (Choices(kind) is { Count: > 0 } choices)
+                var ranks = kind == State.Finder ? State.FinderRanks : FinderRanks.NextRank;
+                <span class="pick">
+                    @foreach (var (choice, label) in choices)
                     {
-                        var ranks = kind == State.Finder ? State.FinderRanks : FinderRanks.NextRank;
-                        <span class="pick">
-                            @foreach (var (choice, label) in choices)
-                            {
-                                <button @key="choice" type="button" class="@(ranks == choice ? "on" : "")" @onclick="() => PickRanks(kind, choice)">@label</button>
-                            }
-                        </span>
+                        <button @key="choice" type="button" class="@(ranks == choice ? "on" : "")" @onclick="() => PickRanks(kind, choice)">@label</button>
                     }
-                    <span class="runs">@CompareCard.Runs(Count(kind))</span>
-                </label>
+                </span>
             }
-        </div>
-    </div>
-</Card>
+            <span class="runs">@CompareCard.Runs(Count(kind))</span>
+        </label>
+    }
+</div>
 
 @code {
     [Parameter, EditorRequired] public SimPageState State { get; set; } = null!;
 
     [Parameter] public EventCallback OnChanged { get; set; }
-
-    private bool On => State.Extra == SimExtra.Finder;
 
     public static IReadOnlyList<FinderChoice> Choices(FinderKind kind) => kind switch
     {
@@ -81,12 +63,6 @@
         {
             return 0;
         }
-    }
-
-    private async Task Toggle(ChangeEventArgs change)
-    {
-        State.Extra = change.Value is true ? SimExtra.Finder : SimExtra.None;
-        await OnChanged.InvokeAsync();
     }
 
     private Task Pick(FinderKind kind)
