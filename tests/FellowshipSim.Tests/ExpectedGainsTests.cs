@@ -189,12 +189,15 @@ public class ExpectedGainsTests
         var state = new SimPageState();
         Assert.Equal(seven, state.PickedDungeons);
         Assert.Equal(13, state.DropDungeons.Count);
+        Assert.Null(state.DungeonsProblem);
         state.DropRun = state.DropRun with { Difficulty = 12 };
+        Assert.Equal("Some dungeons not available at this difficulty", state.DungeonsProblem);
         Assert.Equal(["Stormwatch", "Urrak Markets"], state.PickedDungeons);
         Assert.Equal(["Scryer's Peak", "Stormwatch", "Urrak Markets", "Wyrmheart"], state.OfferedDungeons);
         state.DropRun = state.DropRun with { Difficulty = 50 };
         Assert.Empty(state.PickedDungeons);
         state.PickOfferedDungeons();
+        Assert.Null(state.DungeonsProblem);
         Assert.Equal(["Cithrel's Fall", "Ransack of Drakheim", "The Heart of Tuzari"], state.PickedDungeons);
         state.DropRun = new DungeonRun(League.Pinnacle, 14);
         state.DropRun = DungeonRun.Default;

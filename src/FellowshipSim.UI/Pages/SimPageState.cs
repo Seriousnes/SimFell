@@ -102,6 +102,10 @@ public sealed class SimPageState
 
     public IReadOnlyList<string> PickedDungeons => [.. OfferedDungeons.Where(d => !LeftOutDungeons.Contains(d))];
 
+    public const string DungeonsUnavailable = "Some dungeons not available at this difficulty";
+
+    public string? DungeonsProblem => DropDungeons.Except(LeftOutDungeons).All(DropRun.Offers) ? null : DungeonsUnavailable;
+
     public void PickOfferedDungeons()
     {
         LeftOutDungeons.Clear();

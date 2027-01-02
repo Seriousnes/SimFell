@@ -46,6 +46,10 @@
     </div>
     <div class="dungeons">
         <MultiSelect Label="Dungeons" Options="DungeonOptions" OnChange="Pick" />
+        @if (State.DungeonsProblem is { } problem)
+        {
+            <p class="field-error" role="alert">@problem</p>
+        }
     </div>
 }
 <div class="fields">

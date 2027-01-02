@@ -40,7 +40,7 @@
     </nav>
     <div class="run">
         <span class="summary">@Summary()</span>
-        @{ var problem = BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : State.OverridesProblem(); }
+        @{ var problem = BuildHeroes.IsBuildOnly(State.Build.Hero) ? $"{State.Build.Hero} is not in the engine yet" : State.OverridesProblem() ?? DungeonsProblem; }
         <button type="button" class="run-button" disabled="@(NothingToRun || problem != null)"
                 data-tooltip="@problem" @onclick="StartAsync">Run sim</button>
     </div>
@@ -270,6 +270,8 @@
 
     private string TotalText(RankingKind kind) => State.TotalOf(kind, Limits).Text(CultureInfo.CurrentCulture);
 
+    private string? DungeonsProblem => State.Extra == SimExtra.Droptimizer ? State.DungeonsProblem : null;
+
     private bool NothingToRun => BuildHeroes.IsBuildOnly(State.Build.Hero) || State.Extra switch
     {
         SimExtra.Compare => State.CompareRows.Count == 0,
@@ -395,6 +397,11 @@
         if (State.CompositionProblem is { } composition)
         {
             State.Status = MessageState.Error(composition);
+            return;
+        }
+        if (DungeonsProblem is { } dungeons)
+        {
+            State.Status = MessageState.Error(dungeons);
             return;
         }
         if (State.OverridesProblem() is { } overrides)
