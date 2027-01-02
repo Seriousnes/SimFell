@@ -86,9 +86,9 @@ public sealed class SimPageState
         get => _dropRun;
         set
         {
-            var sameDungeons = value.League == _dropRun.League && value.Difficulty == _dropRun.Difficulty;
+            var sameLeague = value.League == _dropRun.League;
             _dropRun = value;
-            if (!sameDungeons) PickOfferedDungeons();
+            if (!sameLeague) PickOfferedDungeons();
         }
     }
 
@@ -98,12 +98,14 @@ public sealed class SimPageState
 
     public IReadOnlyList<string> DropDungeons => GearItem.DungeonsOf(Build.Hero);
 
-    public IReadOnlyList<string> PickedDungeons => [.. DropDungeons.Where(d => !LeftOutDungeons.Contains(d))];
+    public IReadOnlyList<string> OfferedDungeons => [.. DropDungeons.Where(DropRun.Offers)];
+
+    public IReadOnlyList<string> PickedDungeons => [.. OfferedDungeons.Where(d => !LeftOutDungeons.Contains(d))];
 
     public void PickOfferedDungeons()
     {
         LeftOutDungeons.Clear();
-        LeftOutDungeons.UnionWith(DropDungeons.Except(DropRun.OfferedTo(Build.Hero)));
+        LeftOutDungeons.UnionWith(DropDungeons.Except(OfferedDungeons));
     }
 
     public DropCandidates DropCandidates => Build.Gear.Count == 0 ? new([], [], false, []) :

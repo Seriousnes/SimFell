@@ -40,10 +40,9 @@
 @if (Run.DropsItsDungeonsItems)
 {
     <div class="dungeons-head">
-        <span class="label">Dungeons (@State.PickedDungeons.Count of @State.DropDungeons.Count)</span>
-        <button type="button" class="secondary-button small" @onclick="All">All</button>
+        <span class="label">Dungeons (@State.PickedDungeons.Count of @State.OfferedDungeons.Count)</span>
+        <button type="button" class="secondary-button small" data-tooltip="@($"Every dungeon the game offers at {Run.Title}")" @onclick="All">All</button>
         <button type="button" class="secondary-button small" @onclick="None">None</button>
-        <button type="button" class="secondary-button small" data-tooltip="@($"The dungeons the game offers at {Run.Title}")" @onclick="Offered">Offered</button>
     </div>
     <div class="dungeons">
         <MultiSelect Label="Dungeons" Options="DungeonOptions" OnChange="Pick" />
@@ -114,12 +113,12 @@
 
     private static string TextOf(int tempers) => tempers.ToString(CultureInfo.InvariantCulture);
 
-    private IReadOnlyList<SelectOption> DungeonOptions => [.. State.DropDungeons.Select(OptionOf)];
+    private IReadOnlyList<SelectOption> DungeonOptions => [.. State.DropDungeons.Select(OptionOf).Where(o => o.Selected || !o.Invalid)];
 
     private SelectOption OptionOf(string dungeon)
     {
         var offered = Run.Offers(dungeon);
-        return new SelectOption(dungeon, dungeon, !State.LeftOutDungeons.Contains(dungeon), offered ? null : OfferedText(dungeon), Note: offered ? null : $"not at {Run.Difficulty}");
+        return new SelectOption(dungeon, dungeon, !State.LeftOutDungeons.Contains(dungeon), offered ? null : OfferedText(dungeon), Invalid: !offered);
     }
 
     private Task Pick(SelectChange change)
@@ -131,19 +130,13 @@
 
     private Task All()
     {
-        State.LeftOutDungeons.Clear();
+        State.PickOfferedDungeons();
         return OnChanged.InvokeAsync();
     }
 
     private Task None()
     {
         State.LeftOutDungeons.UnionWith(State.DropDungeons);
-        return OnChanged.InvokeAsync();
-    }
-
-    private Task Offered()
-    {
-        State.PickOfferedDungeons();
         return OnChanged.InvokeAsync();
     }
 

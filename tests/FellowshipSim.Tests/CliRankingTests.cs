@@ -90,12 +90,12 @@ public sealed class CliRankingTests : IDisposable
 
     [Fact]
     public Task Droptimizer_Has_The_Pages_Rows_With_Its_Options_And_Dungeons_In_Any_Order() =>
-        AssertPageRows("--rank droptimizer --from wyrmheart --from 'Silken Hollow' --difficulty 5 --drop-tempers 3", RankingFixture.Profile("Rime"), page =>
+        AssertPageRows("--rank droptimizer --from stormwatch --from 'Godfall Quarry' --difficulty 5 --drop-tempers 3", RankingFixture.Profile("Rime"), page =>
         {
             page.DropRun = new DungeonRun(League.Eternal, 5);
             page.DropTempers = 3;
             page.LeftOutDungeons.Clear();
-            page.LeftOutDungeons.UnionWith(page.DropDungeons.Except(["Wyrmheart", "Silken Hollow"]));
+            page.LeftOutDungeons.UnionWith(page.DropDungeons.Except(["Stormwatch", "Godfall Quarry"]));
         }, PageDrops);
 
     [Fact]

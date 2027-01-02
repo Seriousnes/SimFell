@@ -402,8 +402,9 @@ Droptimizer sims the current build with one drop at a time, in each slot the ite
 
 - **Run.** The league and the difficulty set the item levels and the rarities of the drops, and the card shows them. The
   default is Eternal 7. From Eternal 7 on, the drops are the same at every difficulty.
-- **Dungeons.** An Eternal run drops the items of its dungeon. The card picks the dungeons the game offers at the
-  difficulty and marks the others `not at <difficulty>`. **Offered** picks them again. A Pinnacle or a Casual run drops
+- **Dungeons.** An Eternal run drops the items of its dungeon. The list has the dungeons the game offers at the
+  difficulty, and **All** picks each of them. A dungeon picked before a change of difficulty keeps its badge. Its border is
+  red when the new difficulty has no such dungeon, and the run leaves it out. A Pinnacle or a Casual run drops
   the items of every dungeon.
 - **Casual.** The drops are for the slots at the build's lowest item level. The game data has no rarity for them, so the
   player picks it (Epic).

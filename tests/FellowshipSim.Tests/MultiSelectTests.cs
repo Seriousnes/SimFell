@@ -21,21 +21,22 @@ public class MultiSelectTests
     [Fact]
     public async Task Each_Selected_Option_Is_A_Badge_With_A_Remove_Button()
     {
-        var html = await RenderAsync(new("a", "Stormwatch", true), new("b", "Wyrmheart", true, Note: "not at 7"), new("c", "Silken Hollow", false));
+        var html = await RenderAsync(new("a", "Stormwatch", true), new("b", "Wyrmheart", true, Invalid: true), new("c", "Silken Hollow", false));
 
-        Assert.Equal(2, html.Split("class=\"badge\"").Length - 1);
+        Assert.Equal(2, html.Split("class=\"badge ").Length - 1);
         Assert.Contains("aria-label=\"Remove Stormwatch\"", html);
         Assert.Contains("aria-label=\"Remove Wyrmheart\"", html);
-        Assert.Contains("not at 7", html);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(html, "class=\"badge invalid\""));
         Assert.DoesNotContain("Silken Hollow", html);
+        Assert.DoesNotContain(">Choose dungeons<", html);
     }
 
     [Fact]
-    public async Task No_Selection_Has_The_List_Button_Alone()
+    public async Task The_Placeholder_Shows_With_No_Selection()
     {
         var html = await RenderAsync(new SelectOption("a", "Stormwatch", false));
 
-        Assert.DoesNotContain("class=\"badge\"", html);
-        Assert.Contains("Choose dungeons", html);
+        Assert.DoesNotContain("class=\"badge ", html);
+        Assert.Contains(">Choose dungeons<", html);
     }
 }

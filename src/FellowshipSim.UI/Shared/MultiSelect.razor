@@ -4,21 +4,20 @@
 <div class="control @(_open ? "open" : "")" role="group" aria-label="@Label">
     @foreach (var option in Options.Where(o => o.Selected))
     {
-        <span @key="option.Key" class="badge" data-tooltip="@option.Tooltip">
+        <span @key="option.Key" class="badge @(option.Invalid ? "invalid" : "")" data-tooltip="@option.Tooltip">
             @if (option.Icon != null)
             {
                 <GameIcon Url="@option.Icon" Size="20" />
             }
             @option.Label
-            @if (option.Note != null)
-            {
-                <span class="note">@option.Note</span>
-            }
             <button type="button" class="remove" aria-label="Remove @option.Label" @onclick="() => RemoveAsync(option.Key)">✕</button>
         </span>
     }
-    <button @ref="_button" type="button" class="trigger" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleAsync">
-        <span>Choose @Noun</span>
+    <button @ref="_button" type="button" class="trigger" aria-label="Choose @Noun" aria-haspopup="listbox" aria-expanded="@(_open ? "true" : "false")" @onclick="ToggleAsync">
+        @if (!Options.Any(o => o.Selected))
+        {
+            <span>Choose @Noun</span>
+        }
         <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
     </button>
     @if (_open)
@@ -29,7 +28,7 @@
             <ul @ref="_list" id="@($"{_id}-list")" role="listbox" aria-label="@Label" aria-multiselectable="true">
                 <li class="kind" role="presentation">
                     <ul role="group" aria-label="@Label">
-                        @foreach (var (index, option) in Options.Index())
+                        @foreach (var (index, option) in Options.Where(o => !o.Invalid).Index())
                         {
                             <li @key="option.Key" id="@($"{_id}-{index}")" role="option" class="@(option.Selected ? "on" : "")" aria-checked="@(option.Selected ? "true" : "false")"
                                 data-search="@option.Label.ToLowerInvariant()" data-tooltip="@option.Tooltip"
@@ -39,10 +38,6 @@
                                     <GameIcon Url="@option.Icon" Size="24" />
                                 }
                                 <span class="name">@option.Label</span>
-                                @if (option.Note != null)
-                                {
-                                    <span class="note">@option.Note</span>
-                                }
                                 <span class="check" aria-hidden="true">@(option.Selected ? "✓" : "")</span>
                             </li>
                         }
