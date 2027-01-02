@@ -27,11 +27,13 @@ section{padding:4px 12px 12px}
 
 """;
 
+    public static string IconLink { get; } = $"<link rel=\"icon\" type=\"image/svg+xml\" href=\"data:image/svg+xml;base64,{Convert.ToBase64String(Encoding.UTF8.GetBytes(ReportClient.Icon))}\">";
+
     public static StringBuilder Start(string title, string style)
     {
         var html = new StringBuilder();
         html.Append("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n");
-        html.Append("<title>").Append(WebUtility.HtmlEncode(title)).Append("</title>\n<style>\n").Append(ReportClient.Style).Append('\n').Append(style)
+        html.Append("<title>").Append(WebUtility.HtmlEncode(title)).Append("</title>\n").Append(IconLink).Append("\n<style>\n").Append(ReportClient.Style).Append('\n').Append(style)
             .Append("</style></head><body><main>\n");
         return html;
     }

@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths:
+      - assets/icon/simfell-icon-small.svg
       - profiles/**
       - src/FellowshipSim.Cli/**
       - src/FellowshipSim.Codex.Generators/**

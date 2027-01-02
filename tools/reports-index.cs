@@ -1,4 +1,5 @@
 #:project ../src/FellowshipSim.Engine/FellowshipSim.Engine.csproj
+#:project ../src/FellowshipSim.Reports/FellowshipSim.Reports.csproj
 #:property PublishAot=false
 
 using System.Globalization;
@@ -6,6 +7,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using FellowshipSim.Engine;
+using FellowshipSim.Reports;
 
 const string Folder = "reports";
 const string Profiles = "profiles";
@@ -205,6 +207,7 @@ string Page(string head, string body) => $"""
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 {head}<title>SimFell {Title}</title>
+{ReportHtml.IconLink}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600&display=swap">
 <style>
 {Style}</style>

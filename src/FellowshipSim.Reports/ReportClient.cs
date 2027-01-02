@@ -6,6 +6,8 @@ public static class ReportClient
 
     public static string Style { get; } = Read("report.css").Replace("/*$vite$:1*/", "").TrimEnd();
 
+    public static string Icon { get; } = Read("simfell-icon.svg");
+
     private static string Read(string name)
     {
         using var stream = typeof(ReportClient).Assembly.GetManifestResourceStream(name)

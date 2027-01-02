@@ -22,6 +22,7 @@
     <ClientSource Include="$(UIAssets)tooltip\tooltip.js;$(UIAssets)css\app.css;$(UIAssets)css\design-system.css" />
     <EmbeddedResource Include="$(ClientDir)dist\report.js" LogicalName="report.js" />
     <EmbeddedResource Include="$(ClientDir)dist\report.css" LogicalName="report.css" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\..\assets\icon\simfell-icon-small.svg" LogicalName="simfell-icon.svg" />
   </ItemGroup>
 
   <Target Name="InstallReportClient" Inputs="$(ClientDir)package.json;$(ClientDir)package-lock.json"

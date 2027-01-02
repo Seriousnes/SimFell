@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using FellowshipSim.Core.Domain;
@@ -102,6 +103,13 @@ public class SimProfileReportWriterTests
             Assert.Contains($"<pre>{WebUtility.HtmlEncode(row.Profile)}</pre>", table);
         }
         Assert.Equal(Report.Rows.Count, Regex.Matches(table, "<details>").Count);
+    }
+
+    [Fact]
+    public void TheHeadHasTheSimFellIcon()
+    {
+        var icon = Regex.Match(Html[..Html.IndexOf("</head>", StringComparison.Ordinal)], "<link rel=\"icon\" type=\"image/svg\\+xml\" href=\"data:image/svg\\+xml;base64,([^\"]+)\">");
+        Assert.StartsWith("<svg ", Encoding.UTF8.GetString(Convert.FromBase64String(icon.Groups[1].Value)));
     }
 
     [Fact]
