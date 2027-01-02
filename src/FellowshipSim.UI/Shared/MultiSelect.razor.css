@@ -78,7 +78,11 @@
   margin-left: auto;
 }
 
-.trigger:focus-visible,
+.trigger:focus-visible {
+  outline: none;
+}
+
+.control:has(.trigger:focus-visible),
 .remove:focus-visible,
 .search:focus-visible {
   outline: 2px solid var(--accent);
