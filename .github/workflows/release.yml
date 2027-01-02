@@ -272,3 +272,16 @@ jobs:
           git add -A
           git commit -m "SimFell $VERSION (${GITHUB_SHA::7})" || { echo "The site is unchanged."; exit 0; }
           git push
+
+  reports:
+    name: Start the Reports workflow
+    needs: [tag, release, web]
+    if: ${{ !cancelled() && !failure() && needs.tag.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Sim the patch reports with the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run reports.yml --repo "$GITHUB_REPOSITORY" --ref main
